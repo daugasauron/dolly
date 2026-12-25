@@ -25,3 +25,17 @@ the same WGSL first, and find it in the browser's cache. To be looked at: what t
 
 **How to know it's done.** A browser test: one process draws a frame every display frame while another creates a pipeline that takes over a second; the first one's longest gap stays under 100 ms. Page side only,
 no image is rebuilt.
+
+**The mend, played on the frozen copies, 26 December (r1).** One chain of requests for each program (7c4c306ee) and one clock of empty submissions in place of one timer for every wait (9e7b72785); both are in
+round/unlock. For the frozen copies, whose Worker is the one before 7c4c306ee, both together: `scratch-r1/cold/patch/clock/host/gpu/worker.mjs`, sha256 3b5f46731d91. House18, 1280x800, the same walk, a new browser
+profile and an empty driver store, the first 30 s after the first picture; traced. **One play of this exact file so far**, the old page's second play directly after it, load about 30:
+
+| | old page, play 1 | old page, play 2 | with this file, play 1 |
+|---|---|---|---|
+| right after the first picture | 3417 ms | 2267 ms | 283 ms |
+| longest gap | 4150 ms | 4433 ms | 283 ms |
+| gaps of 300 ms and more | 6 | 6 | 0 |
+| middle picture during the drags | - | 17-83 ms | 33-50 ms |
+| submissions to the card in the trace | - | 35786 | 9181 |
+
+In the old page's two longest gaps one pipeline was being made nearly all the time (4.2 of 4.4 s, 1.2 of 1.4 s) and Chrome's graphics thread worked 0.2 to 0.3 s. With the file pipelines took up to 3.8 s and the picture went on.

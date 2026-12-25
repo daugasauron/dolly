@@ -166,3 +166,13 @@ memory; R2 corrected that. Whether a profile in memory can be late too isn't kno
 The same ten with the profile really in memory (`scratch-R2/demos/played/slow-first-memory.txt`, 08:08, load 49 to 55): 2.3, 2.2, 2.2, 2.3, 2.2, 2.2, 2.2, 8.7,
 2.2 and 1.7 s, `getDirectory()` 8 to 43 ms. By R2's reading the one of 8.7 s was slow at every step of the page and did not stand at the store. So the
 standstill was seen only with the profile on the busy disk.
+
+**The small mend stands: `next/late-store-small` 811bf6e1c** (R3, 26 December 08:28), on round/unlock 7cb3895e6, not merged; the candidate for this version if the ten openings
+on the quiet PC call for one.
+- A start waits 1 s for the store to open, then downloads. Packs asked for before the store opens are not kept on that visit; from then on it is used as today. A
+  pack whose three downloads failed (no network) waits up to 60 s for the kept copy.
+- Not covered: once the store is open, a start still waits without a limit for each look into it and each write.
+- `test/pack-store-browser.mjs` with a store 3 s late, one that never opens, and a saved session opened from a late one while the server refuses every pack: Firefox 10
+  of 10, Chrome 3 of 3, WebKit once (the store that never opens alone). 548 source tests.
+- On the page without the mend two of the four new source tests never end (the late store, the one that never opens); the first visit and the start without a network pass there too.
+- Memory was not measured. The code that keeps packs is unchanged.
