@@ -12,7 +12,8 @@ eye, a press on a room in it moves the eye into it, and by then it is the house;
 room, or out of it into the room round it, where it is as large as life. In the model's rooms the model stands again.
 
 From outside (`arrive`) the house is cut open: a ray comes into a room, to a wall cut through, beside the house or to the
-water, which mirrors it. A window in a room nobody looks into is asked for a picture once a second.
+water, which mirrors it. Only the window in use is asked for a picture with each of the house's; the others that are seen take turns,
+and one that is not seen draws nothing (`Hall.feeds`).
 
 The card's compiler needs some seconds for the kernel. Meanwhile the processor draws the room with the same functions (`Stage.sketch`),
 coarse and then finer, and a small kernel hangs the windows in it, so the house stands and answers from the first picture.

@@ -561,25 +561,37 @@ def signs(mut stage: Stage, mut hall: Hall) raises:
     hall.changed = True
 
 
-comptime REST = 1000  # ms between the pictures of a window in a room nobody looks into,
-comptime SMALL = 30  # and of one that is seen, but not the one before the eye.
+def in_picture(hall: Hall, stage: Stage, i: Int) -> Bool:
+    """Whether anything of the window is on the screen; what is beside it, over or under it, is mirrored in the floor."""
+    if hall.windows[i].room != hall.room or hall.out or hall.gone_out > 0 or hall.trip > 0:
+        return hall.shows(i) or hall.doll.held
+    ref s = hall.sheets[i]
+    var left = Float32(1e9)
+    var right = Float32(-1e9)
+    var before = 0
+    for corner in range(4):
+        var at = stage.on_screen(s.at + s.turn.of_vec(vec(Float32(s.width) * (Float32(corner % 2) - 0.5), Float32(s.height) * (Float32(corner // 2) - 0.5), 0) * s.scale))
+        left = min(left, at[0])
+        right = max(right, at[0])
+        before += 1 if at[2] > 0 else 0
+    return before > 0 and (before < 4 or (right > 0 and left < Float32(stage.width)))
 
 
-def asked(mut manager: Manager, mut hall: Hall, mut framed: List[UInt64]) raises:
-    """The windows whose pictures are on their way asked for the next; one that nobody sees rests first."""
+def asked(mut manager: Manager, mut hall: Hall, stage: Stage, mut framed: List[UInt64]) raises -> Bool:
+    """The windows whose pictures are on their way asked for the next (Hall.feeds). True: one that is seen waits for its turn."""
+    var waits = False
     var later = List[UInt64]()
     for id in framed:
         var i = hall.find(id)
-        var rest = 0
-        if i >= 0 and (hall.out or hall.windows[i].id != hall.focused()):
-            rest = SMALL if hall.shows(i) else REST
-        if i >= 0 and hall.now - hall.windows[i].fed < rest:
-            later.append(id)
-            continue
         if i >= 0:
-            hall.windows[i].fed = hall.now
+            var seen = in_picture(hall, stage, i)
+            if not hall.feeds(i, seen):
+                later.append(id)
+                waits = waits or seen
+                continue
         _ = manager.send(id, Record.of(FRAME))
     framed = later^
+    return waits
 
 
 def press(mut hall: Hall, mut front: Front, x: Float32, y: Float32, finger: Bool) -> Bool:
@@ -644,6 +656,8 @@ def main() raises:
     var records = List[Record]()
     var touches = List[Touch]()
     var framed = List[UInt64]()
+    var in_turn = False  # One of them is seen and waits only for its turn.
+    var flew = 0  # When the picture on its way to the page was drawn.
     var began = Int(perf_counter_ns())
     var last = began
     var tick = began  # The second's.
@@ -705,7 +719,7 @@ def main() raises:
         if hall.tilt.file:
             ready.append(PollFd(hall.tilt.file.value().fd, POLL_IN, 0))
         var busy = (hall.moving or hall.changed or (not stage.built and stage.sketch_step > 0)) and not covered
-        _ = poll(Span(ready), 1 if pace.flying else (0 if busy else max(pace.timeout(), -1) if pace.timeout() > 0 else (4 if framed else 8 if folders.folders or waiting else 50 if hall.cables.ends else 100)))
+        _ = poll(Span(ready), 1 if pace.flying else (0 if busy else max(pace.timeout(), -1) if pace.timeout() > 0 else (4 if in_turn else 8 if folders.folders or waiting else 50 if hall.cables.ends else 100)))
         if ready[2].revents & POLL_IN:
             break
         hall.now = Int(perf_counter_ns()) // 1_000_000
@@ -895,7 +909,7 @@ def main() raises:
             var next = hall.beside()
             if next >= 0:  # What somebody asks for does not wait for the house's own.
                 hall.wishes.insert(0, hall.wishes.pop(next))
-            if next >= 0 or (hall.under_way() == 0 and hall.next_wish(stage.built and hall.rests() and hall.now - hall.opened_at > 2000)):
+            if next >= 0 or (hall.under_way() == 0 and not hall.settles() and hall.next_wish(stage.built and hall.rests() and hall.now - hall.opened_at > 2000)):
                 hall.wishes[0].began = hall.now
                 hall.renamed = True
                 if hall.wishes[0].cable == 0:
@@ -1035,7 +1049,8 @@ def main() raises:
                     print("shakira:", (drawn - before_drawn) // 1_000_000, "ms between two pictures of something that moves, at", (now - began) // 1_000_000)
                 before_drawn = drawn
                 if pace.presented(display):
-                    asked(manager, hall, framed)
+                    flew = now
+                    in_turn = asked(manager, hall, stage, framed)
             elif shown > 0:
                 covered = True
             # What a slow device spares, by what a frame takes here, not by a guess at the device: often until
@@ -1057,13 +1072,16 @@ def main() raises:
                         timed.clear()
         elif not hall.moving:
             last = now
+        var flying = pace.flying
         _ = pace.ready(display)
+        if flying and not pace.flying:
+            hall.takes = (hall.takes * 3 + min((Int(perf_counter_ns()) - flew) // 1_000_000, 500)) // 4
         if now - max(drawn, asked_of) > 5_000_000_000:
             # Nothing was drawn for long: where the device is lost, nothing else would tell, and this ends the program.
             stage.device.synchronize()
             asked_of = Int(perf_counter_ns())
         if framed and not pace.flying:
-            asked(manager, hall, framed)
+            in_turn = asked(manager, hall, stage, framed)
         if shape != cursor:
             display.set_cursor(shape)
             cursor = shape

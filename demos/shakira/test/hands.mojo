@@ -613,6 +613,36 @@ def typed_behind(mut room: Room) raises:
     room.hall.outbox.clear()
 
 
+@inline(.never)
+def fed(mut room: Room) raises:
+    # The used window draws with every picture, the others in turn, and what is not seen not at all.
+    var used = room.hall.find(room.hall.focused())
+    var counts: List[Int] = [0, 0, 0]
+    var others = List[Int]()
+    for i in range(len(room.hall.windows)):
+        if i != used and len(others) < 2:
+            others.append(i)
+    room.hall.takes = 50
+    for _ in range(40):
+        room.hall.now += 50
+        counts[0] += 1 if room.hall.feeds(used, True) else 0
+        for n in range(2):
+            counts[n + 1] += 1 if room.hall.feeds(others[n], True) else 0
+    expect(counts[0] == 40, "the used one always")
+    expect(counts[1] >= 18 and counts[2] >= 18 and counts[1] + counts[2] <= 40, "the two others in turn")
+    room.hall.now += 5000
+    expect(not room.hall.feeds(others[0], False), "one that is not seen draws nothing")
+    room.hall.windows[others[0]].wish.stops = True
+    room.hall.windows[others[0]].opened = True
+    room.hall.windows[others[0]].pictures = 1
+    room.hall.opened_at = room.hall.now
+    expect(room.hall.settles(), "nothing starts beside one that has shown nothing yet")
+    room.hall.windows[others[0]].pictures = 3
+    expect(not room.hall.settles(), "and then the next")
+    room.hall.windows[others[0]].wish.stops = False
+    room.hall.takes = 16
+
+
 def main() raises:
     var width = Int(argv()[1])
     var height = Int(argv()[2])
@@ -642,6 +672,7 @@ def main() raises:
     room.settle()
     two_fingers(room)
     typed_behind(room)
+    fed(room)
     room.shoot()
     if width < height:
         act("programs", room.hall, room.front)

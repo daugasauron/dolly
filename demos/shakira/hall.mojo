@@ -34,6 +34,8 @@ comptime PLUG = 12  # Has a cable's end.
 comptime RISES = 13  # On the model while it still rises: what it is on counts once that stands.
 comptime HOLD = 350  # ms a finger rests on a window before it lifts it, where a drag scrolls the house.
 comptime ROOMS = 6
+comptime SEEN = 30  # ms at least between two pictures of a window that is seen, but not used.
+comptime SETTLES = 15_000  # ms at most that the next program waits for one whose shaders take long (Hall.settles).
 comptime KEYS = 256  # So many records of keys are remembered for a window (Hall.behind).
 comptime RESTS = 2000  # ms without a hand or a key, after which the house does what nobody asked for: it holds the picture up.
 comptime NONE = -1
@@ -227,7 +229,8 @@ struct Window(Copyable, Movable):
     var outside: Bool  # Or on the terrace, WALLED as well.
     var framed: Bool  # A picture in its own frame: taken anywhere, it is carried.
     var room: Int
-    var fed: Int  # ms, when it was last asked for a picture.
+    var fed: Int  # ms, when it was last asked for a picture,
+    var pictures: Int  # and how often in all.
     var news: Bool  # Its past has not its last picture yet.
     var wish: Wish  # What it was opened by; without a command: by another program.
     var keys: List[Record]  # What was last typed into it,
@@ -237,6 +240,7 @@ struct Window(Copyable, Movable):
         self.keys = List[Record]()
         self.keyed = 0
         self.fed = 0
+        self.pictures = 0
         self.news = False
         self.wish = Wish(room, String())
         self.id = id
@@ -341,6 +345,8 @@ struct Hall(Movable):
     var unwanted: UInt64  # and one that was closed: its program is not to open,
     var pressed: UInt64  # and one that was pressed: its program is wanted now.
     var opened_at: Int  # ms, when a window last opened.
+    var takes: Int  # ms from a picture of the house to when the page shows it, lately.
+    var fed: Int  # ms, when one of the windows that are only seen was last asked for a picture.
     var others: List[Stood]  # Of the house before this one, until they are here again.
     var wishes: List[Wish]  # What is still to open; first those that have been started (`under_way`).
     var out: Bool  # The eye is to be before the house,
@@ -429,6 +435,8 @@ struct Hall(Movable):
         self.unwanted = 0
         self.pressed = 0
         self.opened_at = 0
+        self.takes = 16
+        self.fed = 0
         self.wishes = List[Wish]()
         self.others = List[Stood]()
         self.out = False
@@ -974,6 +982,25 @@ struct Hall(Movable):
     def rests(self) -> Bool:
         """Whether nobody has done anything for a while."""
         return len(self.hands) == 0 and self.now - self.stirred >= RESTS
+
+    def feeds(mut self, i: Int, seen: Bool) -> Bool:
+        """Whether the window is asked for its next picture now. The one somebody uses always is; one that is only SEEN at most with
+        every second picture of the house, one of them a picture, so that many slow ones do not hold up the hand; the others not."""
+        ref w = self.windows[i]
+        if self.out or w.id != self.focused():
+            if not seen or self.now - w.fed < max(SEEN, 2 * self.takes) or self.now - self.fed < self.takes:
+                return False
+            self.fed = self.now
+        w.fed = self.now
+        w.pictures += 1
+        return True
+
+    def settles(self) -> Bool:
+        """Whether a program whose shaders stop the picture has a window and has shown nothing in it yet: none starts beside it."""
+        for w in self.windows:
+            if w.wish.stops and w.opened and w.pictures < 3 and self.now - self.opened_at < SETTLES:
+                return True
+        return False
 
     def next_wish(mut self, quiet: Bool) -> Bool:
         """The next window to open comes first in the list: one just asked for, one of the eye's room, then, where nothing else is
