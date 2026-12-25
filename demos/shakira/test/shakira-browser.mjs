@@ -92,7 +92,7 @@ for (const browser of browsers) await demoTest(`shakira${phone ? " on a phone's 
     await leader("v"); await delay(1500);
     await shot("8-the-house");
     assert.ok((await found(green)).count > 100, "in the model its window shows the same");
-    await page.mouse.click(...await at(0.68, 0.32)); await delay(500);
+    await page.mouse.click(...await at(0.78, 0.42)); await delay(500); // The bare wall of the sixth room.
     await shot("9-into-it");
     await delay(3000);
     await shot("10-another-room");
