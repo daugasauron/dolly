@@ -693,7 +693,7 @@ with zipfile.ZipFile(sys.argv[1], "w") as wheel:
       // Before a first save the page says what it holds, and saves nothing until answered.
       await pi.locator("#saves > button").click();
       await saveLine(/a key typed into \/login/);
-      await pi.getByRole("button", { name: "Cancel", exact: true }).click();
+      await pi.getByRole("button", { name: "No", exact: true }).click();
       await saveLine(/Nothing is saved as gone in this browser/);
       assert.equal(await pi.evaluate(() => window.dolly.sessionName ?? null), null);
       // Lines sent while Pi starts, which it refuses by itself, are run in their order once it is ready.

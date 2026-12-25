@@ -11,3 +11,5 @@ body:has(> #saves:not([hidden])) > #dolly { position: relative; flex: 1; min-hei
 #saves [role="status"] { flex: 1; line-height: 1.9; }
 #saves a { color: var(--dolly-accent); }
 @media (pointer: coarse) { #saves button, #saves a { min-height: 44px; display: inline-flex; align-items: center; } }
+/* On a narrow screen the question before a first save, the only one with three buttons, has the line to itself. */
+@media (max-width: 40rem) { #saves:has([role="status"] button + button + button) > :is(button, a) { display: none; } }

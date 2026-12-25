@@ -46,9 +46,9 @@ export async function openSaves(image, files) {
   const once = () => { asking = false; void save(); }, stop = () => localStorage.removeItem(alone);
   function ask() {
     asking = true;
-    say("A save keeps the whole sandbox in this browser, not encrypted: the files, the conversation, and a key typed into /login. " +
-      "Whoever uses this browser can open it.", ["Save after each answer", () => { localStorage.setItem(alone, ""); once(); }], ["Save once", () => { stop(); once(); }],
-      ["Cancel", () => { asking = false; shown = undefined; }]);
+    say("A save keeps files, conversation and a key typed into /login in this browser, not encrypted: whoever uses it can open them.",
+      ["Save after each answer", () => { localStorage.setItem(alone, ""); once(); }], ["Once", () => { stop(); once(); }],
+      ["No", () => { asking = false; shown = undefined; }]);
   }
   async function remove() {
     const name = dolly.sessionName;

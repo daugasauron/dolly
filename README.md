@@ -56,7 +56,7 @@ The three changes most people want first, made in `my-agent` while `npm start` r
 line on what it is. `--model` also takes `openai`, `google`, `openrouter`, `mistral` and others; a wrong name
 prints them all.
 
-Know this before you put work in it:
+Before you put work in it:
 
 - **Nothing in the page is secret.** Whoever opens it can read every file of it: your instructions, the recipe,
   the workspace. So no key belongs there, and the build stops at one it recognizes. A key typed into `/login`
@@ -149,8 +149,7 @@ Then what else it may ask, in `Dollyfile-release-notes`, on a line of its own ab
 HTTP GET https://api.example.com/v1/*
 ```
 
-`npm start`, open the address, and ask: "Write the notes of the next version." The two addresses are
-stand-ins: put your own in their place.
+`npm start`, open the address, and ask: "Write the notes of the next version." Put your own two addresses in.
 
 ### What you can change
 
@@ -168,6 +167,7 @@ Leave `npm start` running and change a file: it builds again and says when to re
 | A model of your own | `npx dolly-build add my-agent --model ID@ADDRESS` writes `public/agent/models.json` and the `HTTP` row. For another protocol change both: `"api"` may also be `openai-responses`, `anthropic-messages` or `google-generative-ai` |
 | Where it may go | `HTTP GET POST https://api.example.com/v1/* authorization` in the recipe: the methods, the address (a last `/*` means every path below it), and the key headers that may go along |
 | A command of your own | in the recipe, below `todo`, which shows how: a script, or [a program in C](#more) |
+| A picture for the visitor | the agent opens a PNG with its `read` tool (say so in `AGENTS.md`), and it stands in the conversation. To save it, ask the agent to `download` it |
 | A file of yours in the image | `SOURCE ./boats.txt /usr/share/boats.txt` in the recipe, and `FILE /usr/share/boats.txt` to keep it |
 | What starts | `FILE /etc/dolly/init.slop` in the recipe: Pi, then a shell |
 | The first words a visitor sees | `start` in `public/agent/extensions/sandbox.js`; Pi's settings are in `public/agent/settings.json` |
@@ -182,12 +182,13 @@ C++), `nvim`, `tmux`, `less`, `poppler` (reads PDFs).
 
 - `npm run build`, then copy `site/` to any web server with `https://`, at its root or in a folder.
 - The model's address must be one your visitors reach: with `127.0.0.1` it is their own computer.
-- To publish again, copy `site/` over the old one. A folder named by 16 letters and digits that is no longer in
-  `site/` may go once no tab from before is open.
-- To show it inside another page, that page sends [two headers](docs/product.md#put-it-into-your-page). `init` also
-  writes a GitHub workflow that builds it (`.github/workflows/`), with the lines for GitHub Pages commented out.
-- On a phone a row with Esc, Tab, Ctrl and arrows stands over the keyboard, and a line has some 45 characters: let your
-  commands print short ones.
+- To publish again, copy `site/` over the old one. Whoever has it open notices nothing until they reload. A folder
+  named by 16 letters and digits that is no longer in `site/` may go once no tab from before is open.
+- To show it inside another page, that page must send [two headers](docs/product.md#put-it-into-your-page), which a
+  plain web server does not: there, link to it. `init` also writes a GitHub workflow that builds it.
+- After a click on something of your own beside the terminal, a click into the terminal gives it the keys back; from
+  your code, `document.querySelector("#keyboard").focus()`.
+- A phone has some 45 characters to a line, and a row with Esc, Tab, Ctrl and arrows: let your commands print short lines.
 
 ### Keep the work
 
@@ -198,13 +199,14 @@ Put `REQUIRES HOST snapshot@0` into the recipe, below the other `REQUIRES` lines
 - To have it ask at the start, write `<footer id="saves" data-ask hidden>` in `public/index.html`.
 - A save takes some seconds, on a busy PC most of a minute; what closes before "Saved" is lost.
 - The plain address opens the last save, files and conversation; "Start afresh" is beside Save.
-- After you change the sandbox, a save still opens the old one. The page says so, and one click brings the files into
-  the new one, in `/workspace/recovered-NAME`.
+- After you publish a new version, a save still opens the old one. The page says so, and one click brings the files,
+  not the conversation, into the new one, in `/workspace/recovered-NAME`.
 
 ### More
 
 **Be asked before a request goes out.** Put this into `public/main.mjs`, above `const { boot }`, with your model's
-address. The page asks, so nothing in the sandbox can answer for you:
+address. The page asks, so nothing in the sandbox can answer for you. Each host still needs its `HTTP` row, by its
+exact name: what has no row is refused, not asked:
 
 ```js
 const send = globalThis.fetch;
@@ -227,7 +229,7 @@ EXPORTS TOOL tide
 
 The compiler is then half of what a visitor downloads (27 of 56 MB). To leave it out, type `! download /usr/bin/tide`
 in the page, put that file beside the recipe, write `SOURCE ./tide /usr/bin/tide` for the first two lines, and take
-out the `INSTALL` row of `cc`. After a new version of Dolly, compile it again. There is no compiler for Rust here.
+out the `INSTALL` row of `cc`. After a new version of Dolly, compile it again.
 
 ### What it can and cannot do
 
