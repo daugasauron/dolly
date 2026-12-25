@@ -4,7 +4,8 @@
 // buttons are the page's, below the terminal, and a press of one is read as
 // its record. While it
 // holds the lease no finger is the pointer; without a holder a finger still
-// scrolls the terminal and two change its font. A process beside the
+// scrolls the terminal, which runs on after a finger lifted in its movement until
+// a touch, and two change its font. A process beside the
 // foreground program is refused. On a phone (Chromium's Pixel 7) the terminal
 // fits 48 columns. Where no pointer hovers, the page's Paste button shows beside
 // a program's buttons alone, once a finger has lifted, not before nor after a
@@ -44,6 +45,8 @@ async function scrollback({ run, text }) {
   await run("awk 'BEGIN { for (i = 0; i < 100; i++) printf \"DOLLY-SCROLL-%03d\\n\", i }'");
   return Math.min(...[...(await text()).matchAll(/DOLLY-SCROLL-(\d+)/g)].map(match => Number(match[1])));
 }
+// A finger at rest this long leaves the terminal where it is as it lifts.
+const rest = page => page.waitForTimeout(150);
 const line = number => new RegExp(`DOLLY-SCROLL-${String(number).padStart(3, "0")}`);
 
 await browserTest("touch", { image: "system", server: { fixtures }, timeout: 300_000 }, async ({ name, server, open }) => {
@@ -193,11 +196,28 @@ await browserTest("touch", { image: "system", server: { fixtures }, timeout: 300
   await waitForSelection(null);
   await fingers("touchStart", drag, [0]);
   for (let n = 1; n <= 11; ++n) await fingers("touchMove", [[drag[0][0], drag[0][1] + n * cell / 2]], [0]);
+  await rest(page);
   await fingers("touchEnd", cdp ? [] : [[drag[0][0], drag[0][1] + 5.5 * cell]], cdp ? [] : [0]);
   await page.waitForFunction(() => __dolly.inputTransport.inputIdle());
   assert.equal(await page.evaluate(() => __dolly.copySelection()), null);
   await waitForText(line(top - 5));
   assert.doesNotMatch(await text(), line(top - 6));
+
+  // Lifted in its movement the text runs on, and a touch stops it where it is.
+  const oldest = async () => Math.min(...[...(await text()).matchAll(/DOLLY-SCROLL-(\d+)/g)].map(match => Number(match[1])));
+  await page.evaluate(() => __dolly.inputTransport.pushScroll(100000, 1));
+  await fingers("touchStart", drag, [0]);
+  for (let n = 1; n <= 4; ++n) await fingers("touchMove", [[drag[0][0], drag[0][1] + n * cell]], [0]);
+  const letGo = () => fingers("touchEnd", cdp ? [] : [[drag[0][0], drag[0][1] + 4 * cell]], cdp ? [] : [0]);
+  await letGo();
+  await page.waitForFunction(() => __dolly.inputTransport.inputIdle());
+  await page.waitForTimeout(200);
+  await fingers("touchStart", drag, [0]);
+  const stopped = await oldest();
+  assert.ok(stopped < top - 4, `${stopped} is no further than the finger went from ${top}`);
+  await page.waitForTimeout(300);
+  assert.equal(await oldest(), stopped);
+  await letGo();
 
   // Under a program that asked for the mouse, as tmux does, the drag is the
   // wheel where the finger is: rows down are steps up at the finger's cell,
@@ -208,6 +228,7 @@ await browserTest("touch", { image: "system", server: { fixtures }, timeout: 300
   const swipe = [1, 2, 3].map(n => [canvas.left + 330, canvas.top + 140 + n * cell]);
   await fingers("touchStart", [[canvas.left + 330, canvas.top + 140]], [0]);
   for (const point of swipe) await fingers("touchMove", [point], [0]);
+  await rest(page);
   await fingers("touchEnd", cdp ? [] : swipe.slice(-1), cdp ? [] : [0]);
   assert.equal(await wheel, 0, await text());
   const cells = await page.evaluate(points => {
@@ -296,6 +317,7 @@ async function phone(open, server) {
   const finger = (type, at) => touch.send("Input.dispatchTouchEvent", { type, touchPoints: at === undefined ? [] : [{ x, y: at }] });
   await finger("touchStart", y);
   for (let step = 1; step <= 11; ++step) await finger("touchMove", y + step * cell / 2);
+  await rest(page);
   await finger("touchEnd");
   await waitForText(line(top - 5));
   assert.doesNotMatch(await text(), line(top - 6));
