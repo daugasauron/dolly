@@ -5,8 +5,8 @@ import { createHash, generateKeyPairSync, sign } from "node:crypto";
 import { crc32 } from "node:zlib";
 
 const sha256 = (...parts) => parts.reduce((hash, part) => hash.update(part), createHash("sha256")).digest();
-// The h1: hash of a module's files (golang.org/x/mod/sumdb/dirhash).
-const h1 = files => `h1:${sha256(files.map(([name, text]) => `${sha256(text).toString("hex")}  ${name}\n`).sort().join("")).toString("base64")}`;
+// The h1: hash of a module's files, given in their names' order (golang.org/x/mod/sumdb/dirhash).
+const h1 = files => `h1:${sha256(files.map(([name, text]) => `${sha256(text).toString("hex")}  ${name}\n`).join("")).toString("base64")}`;
 
 // A zip of stored files.
 function zip(files) {
