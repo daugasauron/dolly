@@ -49,3 +49,9 @@ round. Nothing in the pins suggests otherwise, since all of its inputs are in th
 ## Done when
 A round after a change to `kernel/` or `programs/compiler.cpp` has one images stage that builds the catalog,
 and its `compiler` stage finds the seeds unchanged.
+
+## Decided by the owner, 26 December 2026, 08:41
+
+"Yes rebuild the compilers." For 0.1.12, whose compilers are not a fixed point (Rust's and Cargo's differ in 2 of 393 files, the C compiler's in 2
+of 300, Go's in 10 of 22). Done in the order recommended here: the closure of the five seed images first, pinned until the pins hold, then the catalog
+once. The full pass of the tests comes after it. The stage itself goes into `scripts/round.sh` if the order holds by hand.
