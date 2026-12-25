@@ -196,6 +196,7 @@ FILE /usr/bin/amy-guide
             printf "\033[33m%s\033[0m  %s\n", row[1], row[3]
             if (row[5] && !index(" " here, " " row[1] " ")) printf "  amy install %s   %s MB\n", row[1], row[5]
             if (use) print "  " use
+            if (use ~ /^#include/ && !index(" " here, " cc ")) print "  The compiler: amy install cc"
           }
           printf "%s", found
           if (!chosen && !found) { print "Nothing here is for that. amy which WORD looks through every package."; exit 1 }

@@ -23,6 +23,7 @@ await demoTest("guide", { image: "default", timeout: 3_600_000, browser: process
     const { run, page } = await open();
     try {
       await run(`amy installed | grep -q '^${name} ' || amy install ${name}`);
+      if (use.startsWith("#include")) await run("amy install cc");
       await run(`mkdir /tmp/example && cd /tmp/example && ${writeCommand("line", line)} && /bin/slop -e line`);
       console.log(`${name}: ran`);
     } catch (error) {
