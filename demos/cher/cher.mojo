@@ -25,7 +25,8 @@ alone), a line each) by writing it to /tmp/cher/command and sending it SIGUSR1: 
 key's, and every click's is one too, but `place TITLE WORKSPACE`, the keys file's setting as a
 command: the next window whose title begins so opens on that workspace, whichever is shown then, and
 `not-started NAME`: what `start` began has failed, and is begun again when its workspace is shown again;
-`await NAME` and `ended NAME`: the sender opens NAME for the shown workspace, which says so, until it is over. Usage: cher [COMMAND], until SIGTERM ends it (its keys and leases given
+`await NAME` and `ended NAME`: the sender opens NAME for the shown workspace, which says so, until it is over;
+`asked NAME` and `opens NAME`: NAME has to be installed first, and is, and opens: beside the window in use where somebody typed in between. Usage: cher [COMMAND], until SIGTERM ends it (its keys and leases given
 back). `cher COMMAND` starts the command by the shell as it begins, as its child: what that runs may
 take the page over cher (an application that draws the page itself), and gives it back as it ends.
 """
@@ -46,6 +47,7 @@ from tina.leases import BUTTON, CANCEL, DOWN, UP, Fingers, Touch
 comptime STATE = "/tmp/cher/state"
 comptime COMMAND = "/tmp/cher/command"
 comptime SECOND_NS = 1_000_000_000
+comptime UNSEEN_NS = 3 * SECOND_NS  # What was on the page before cher stays so long at most, for a first program that has not drawn.
 comptime EDGE = 40  # The bottom's band a swipe up opens the keys panel from.
 comptime SWIPE = 60  # A finger moved so far is a swipe, not a tap.
 
@@ -232,6 +234,10 @@ def carry_out(mut desk: Desk, mut bindings: Bindings, binding: Binding) raises:
         desk.not_started(binding.argument)
     elif binding.action == "await":
         desk.await_program(binding.argument)
+    elif binding.action == "asked":
+        desk.installs_now(binding.argument)
+    elif binding.action == "opens":
+        desk.opens_now(binding.argument)
     elif binding.action == "ended":
         desk.ended(binding.argument)
     elif binding.action == "place":
@@ -384,6 +390,7 @@ def main() raises:
             print("cher: its command did not start")
     var shown_frames = 0  # Since the second began.
     var second = Int(perf_counter_ns())
+    var unseen_until = second + UNSEEN_NS  # Until then no frame of cher's while there is nothing to look at but the bar; 0: it is over.
     var fps = 0
     var published = String()
     var used = False  # The keys have been: until then the bar says how.
@@ -414,7 +421,9 @@ def main() raises:
             timeout = min(timeout, desk.rests() + 1)
         if desk.swipe.settling:  # A swipe's settle moves on with the clock.
             timeout = min(timeout, 1)
-        if not covered and not pace.owes() and (desk.dirty() or screen.behind()):
+        if unseen_until != 0:
+            timeout = min(timeout, max(0, (unseen_until - Int(perf_counter_ns())) // 1_000_000 + 1))
+        elif not covered and not pace.owes() and (desk.dirty() or screen.behind()):
             timeout = 0
         _ = poll(Span(ready), timeout)
         desk.now = Int(perf_counter_ns()) // 1_000_000
@@ -424,7 +433,7 @@ def main() raises:
             tell_me.taken()
             told(desk, bindings)
             if bindings.typed:  # The bar's word for the keys.
-                if desk.narrow():
+                if desk.fingers():  # A line of the other panel takes no tap.
                     touch_panel(desk, bindings.tiles(), font, bindings.panel_text)
                 else:
                     panel(desk, bindings.panel(), font, bindings.panel_text)
@@ -432,6 +441,7 @@ def main() raises:
             touches.clear()
             _ = fingers.value().read(touches)
             for touch in touches:
+                unseen_until = 0
                 touched(desk, bindings, finger, touch, font)
                 # Beside the page's keyboard: the keys panel for fingers. Once the first has lifted, since
                 # the buttons' row makes the frame shorter under it.
@@ -453,6 +463,8 @@ def main() raises:
                     bindings.end()  # A click anywhere ends a sequence begun: its panel goes.
                     keyed = True
                 keyed = keyed or record.type == KEY
+                if record.type == KEY or record.type == POINTER and record.action == PRESS:
+                    unseen_until = 0
                 var taken = bindings.take(record)
                 if taken[1]:
                     act(desk, bindings, taken[1].value())
@@ -485,9 +497,13 @@ def main() raises:
             if desk.windows[i].relabel:
                 relabel(desk, i, font)
         _ = desk.animate()
-        ground(desk, desk.ground_says(fetching() if desk.awaits() else String()), font)
+        var fetched = fetching()
+        desk.look_for(fetched)
+        ground(desk, desk.ground_says(fetched), font)
+        if unseen_until != 0 and (not desk.unseen(fetched) or Int(perf_counter_ns()) >= unseen_until):
+            unseen_until = 0
         var tell = False
-        if not covered and not pace.owes() and (desk.dirty() or screen.behind()):
+        if unseen_until == 0 and not covered and not pace.owes() and (desk.dirty() or screen.behind()):
             var start = perf_counter_ns()
             var damage = desk.draw()
             var draw = Int(perf_counter_ns() - start)

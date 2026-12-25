@@ -20,24 +20,40 @@ const workspaceLinks = images => Object.fromEntries(Object.entries(workspaces).f
 
 // The links the domain's pages offer beside the site's: the workspaces among IMAGES, the videos, and
 // the menu, which has moved.
-export const domainLinks = (images = []) => ({ ...workspaceLinks(images), videos: { href: "agents/", text: "Demo videos" },
+export const domainLinks = (images = []) => ({ ...workspaceLinks(images), videos: { href: "agents/", text: "Recordings" },
   images: { href: "images/", text: "Every image of this release" } });
 
 // PAGE, one folder below the site's root, with its links to IMAGES opened in windows (site/windows.mjs).
-export const inWindows = (page, images) => page.replace(/<a href="\.\.\/([a-z0-9-]+)\/">/g, (link, name) =>
-  images.includes(name) ? `<a href="../${name}/" data-window="${name}">` : link)
+export const inWindows = (page, images) => page.replace(/<a href="\.\.\/([a-z0-9-]+)\/(#[a-z0-9-]+)?">/g, (link, name, program = "") =>
+  images.includes(name) ? `<a href="../${name}/${program}" data-window="${name}">` : link)
   .replace("</body>", '  <script type="module" src="../site/windows.mjs"></script>\n  </body>');
+
+// The recordings' page in the front page's own look: FRONT's style, found from one folder below.
+export const recordingsPage = (page, front) => page.replace("<!-- front-style -->", () => /<style>.*?<\/style>/s.exec(front)[0].replaceAll('"./', '"../'));
 
 // The image that runs one program by its name in the address: the front page writes "./program/#python".
 export const PROGRAM_IMAGE = "cher";
-export const frontPage = page => page.replaceAll('"./program/#', `"./${PROGRAM_IMAGE}/#`);
+// Of its cards those stay whose image is among IMAGES, a program's only where the one that runs it is too; a
+// section without a card goes, with the link to it. REPORT gets a line for each card left out.
+export function frontPage(page, images, report = console.log) {
+  const cards = page.replace(/\n *<a [^>]*href="\.\/(program\/#)?([a-z0-9-]+)\/?"[^>]* data-window[^>]*>.*?<\/a>/gs, (card, program, image) => {
+    const absent = [image, ...program ? [PROGRAM_IMAGE] : []].find(needed => !images.includes(needed));
+    if (absent) report(`front page: no card for ${image}, ${absent === image ? "its image" : `the image ${absent}`} is not in this release`);
+    return absent ? "" : card;
+  });
+  const sections = cards.replace(/\n *<section>(?:(?!<a ).)*?<\/section>/gs, "");
+  const gone = [];
+  return sections.replace(/\n *<nav [^>]*(?:id|aria-labelledby)="([a-z]+)"[^>]*>(?:(?!<a ).)*?<\/nav>/gs, (_, id) => (gone.push(id), ""))
+    .replace(/<a href="#([a-z]+)">[^<]*<\/a> ?/g, (link, id) => gone.includes(id) ? "" : link)
+    .replaceAll('"./program/#', `"./${PROGRAM_IMAGE}/#`);
+}
 
 // The release's menu (its index.html) as the domain's images/index.html.
 export function imagesPage(menu) {
   if (!menu.includes("<!-- site-links -->")) throw Error("index is missing the site-links marker");
   const images = [...menu.matchAll(/ data-image="([a-z0-9-]+)"/g)].map(([, image]) => image);
   return inWindows(menu.replaceAll('"./', '"../').replace("<!-- site-links -->",
-    '<p><a href="../">Front page →</a> · <a href="../agents/">Demo videos →</a></p>'), images);
+    '<p><a href="../">Front page →</a> · <a href="../agents/">Recordings →</a></p>'), images);
 }
 
 // The documents of README.md's table in the menu's look, each as GitHub shows it at VERSION's tag; the
@@ -61,7 +77,8 @@ ${rows.map(row => row.split("|").slice(1, 3)).map(([name, about]) => `        <d
 }
 
 // A demo's own page (demos/IMAGE/public/) stands at its image's address, in place of the ordinary
-// page. It names the runtime and the images from there ("../host/..."): a version has a folder of its own.
+// page. It names the runtime and the images from there ("../host/..."): a version has a folder of its own. Its
+// <main id="dolly"> gets the ordinary page's records of the image, so that the release's check is one for all pages.
 export async function ownPages(site, images, demos = new URL("../demos/", import.meta.url)) {
   for (const image of images) {
     const folder = new URL(`${image}/public/`, demos), files = await readdir(folder).catch(() => []);
@@ -70,7 +87,13 @@ export async function ownPages(site, images, demos = new URL("../demos/", import
       const rooted = /(?:(?:src|href)=|from |import |import\(|url\()["']?\/(?!\/)[^\s"')]*/.exec(await readFile(new URL(file, folder), "utf8"));
       if (rooted) throw Error(`demos/${image}/public/${file}: ${rooted[0]} is found from the server's root, not the site's: write it from "../"`);
     }
+    const address = resolve(site, image, "index.html"), own = await readFile(new URL("index.html", folder), "utf8");
+    const records = / data-image-records="[^"]*"/.exec(await readFile(address, "utf8"))?.[0], place = '<main id="dolly"';
+    if (!records || own.split(place).length !== 2 || own.includes("data-image-records")) {
+      throw Error(`demos/${image}/public/index.html: needs one ${place}> for the image's records, which packaging writes`);
+    }
     await cp(folder, resolve(site, image), { recursive: true });
+    await writeFile(address, own.replace(place, () => place + records));
   }
 }
 
@@ -81,15 +104,15 @@ export async function packageDomain(site) {
   for (const folder of ["agents", "front"]) {
     await cp(new URL(folder, domain), resolve(site, folder), { recursive: true, force: false, errorOnExist: true });
   }
-  const pages = { "index.html": frontPage(await read("index.html")), "images/index.html": imagesPage(menu),
-    "docs/index.html": documentsPage(menu, await read("../../README.md"), DOLLY_VERSION) };
   const listed = [...menu.matchAll(/ data-image="([a-z0-9-]+)"/g)].map(([, image]) => image);
-  for (const path of ["agents/index.html", "sessions/index.html"]) {
-    const page = await readFile(resolve(site, path), "utf8").catch(() => null);
-    if (page) pages[path] = inWindows(page, listed);
-  }
+  const pages = { "index.html": frontPage(await read("index.html"), listed), "images/index.html": imagesPage(menu),
+    "docs/index.html": documentsPage(menu, await read("../../README.md"), DOLLY_VERSION) };
+  pages["agents/index.html"] = inWindows(recordingsPage(await read("agents/index.html"), pages["index.html"]), listed);
+  const sessions = await readFile(resolve(site, "sessions/index.html"), "utf8").catch(() => null);
+  if (sessions) pages["sessions/index.html"] = inWindows(sessions, listed);
   const about = await readFile(resolve(site, "llms.txt"), "utf8").catch(() => null);
-  if (about) pages["llms.txt"] = about.replace("- [Menu](./): every image", "- [Menu](images/): every image");
+  if (about) pages["llms.txt"] = about.replace("- [Menu](./): every image",
+    "- [Front page](./): demos and programs, each opens in a window over the page\n- [Menu](images/): every image");
   for (const [path, page] of Object.entries(pages)) {
     await mkdir(dirname(resolve(site, path)), { recursive: true });
     await writeFile(resolve(site, path), page);

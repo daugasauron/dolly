@@ -35,6 +35,12 @@ for (const browser of browsers) await demoTest("SDL programs under cher", { imag
     await shows(page, left + inside[0], top + inside[1], dark, `${name}'s window`);
     await click(page, left + arrow[0], top + arrow[1]);
     await shows(page, left + inside[0], top + inside[1], clear, `${name}'s window folded`);
+    // With a mouse the picture is the whole page, and none of the page's buttons stands under it.
+    assert.deepEqual(await page.evaluate(() => {
+      const canvas = document.querySelector("#display");
+      return { buttons: [...document.querySelectorAll("#buttons button")].filter(button => button.checkVisibility()).length,
+        picture: [canvas.clientWidth, canvas.clientHeight], within: [canvas.parentElement.clientWidth, canvas.parentElement.clientHeight] };
+    }), { buttons: 0, picture: [viewport.width, viewport.height], within: [viewport.width, viewport.height] }, name);
     if (name === "imgui-demo") {
       await page.keyboard.press("F9");
       await shows(page, viewport.width - 40, viewport.height - 40, clear, "imgui-demo at the screen's size");
@@ -60,11 +66,12 @@ for (const browser of browsers) await demoTest("SDL programs under cher", { imag
     const before = await frames(touched.page), ended = touched.submit(`unset DOLLY_WINDOWS; ${command}`);
     ended.catch(() => {});
     await drawing(touched.page, before);
-    // Its 320 columns become the page's, and the page's row of buttons goes as it takes the fingers. A finger that
+    // Its 320 columns become the page's, and of the page's row of buttons only Save stays as it takes the fingers. A finger that
     // rests while the picture grows moves the held pointer (task a-finger-in-a-resize), so wait for the program's blue at full size.
     await touched.page.waitForFunction(() => {
-      const canvas = document.querySelector("#display"), { width, height, clientWidth, clientHeight } = canvas;
-      if (clientHeight !== canvas.parentElement.clientHeight || width !== Math.round(clientWidth * devicePixelRatio) ||
+      const canvas = document.querySelector("#display"), { width, height, clientWidth, clientHeight } = canvas, row = document.querySelector("#buttons");
+      const left = [...row.querySelectorAll("button")].filter(button => button.checkVisibility()).map(button => button.textContent);
+      if (left.join() !== "Save" || clientHeight !== canvas.parentElement.clientHeight - row.offsetHeight || width !== Math.round(clientWidth * devicePixelRatio) ||
         height !== Math.round(clientHeight * devicePixelRatio)) return false;
       const context = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d");
       context.drawImage(canvas, width / 2, height / 2, 1, 1, 0, 0, 1, 1);

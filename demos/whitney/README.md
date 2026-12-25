@@ -11,6 +11,8 @@ So far:
   within it rather than being drawn again;
 - its drawing ([`whitney/draw.mojo`](whitney/draw.mojo)): a frame's aretha draws (rectangles,
   scaled images, alpha, text) with a stack of clips;
+- how far a view scrolls with each frame ([`whitney/scroll.mojo`](whitney/scroll.mojo)): a touchpad and a
+  finger one to one, a finger's fling run out by the clock, a wheel's notch over a few frames;
 - its text ([`whitney/text.mojo`](whitney/text.mojo)):
   - loads a font, through stb_truetype in [`glyphs.c`](glyphs.c);
   - packs each glyph into one aretha mask, the atlas, the first time it is shown;
@@ -40,6 +42,8 @@ Tests:
   device, compares every pixel, checks a clipped line, and times a terminal's screen of text.
   Natively: `cc -c -I DIR_OF_stb_truetype.h glyphs.c` and
   `mojo build -I ../aretha -I ../tina -I . -Xlinker glyphs.o -Xlinker -lm test/text.mojo`.
+- [`test/scroll.mojo`](test/scroll.mojo): the ways of a touchpad, a wheel, a finger and its fling, at
+  frame times the test gives.
 - [`test/whitney-browser.mjs`](test/whitney-browser.mjs) builds a C program on the package's C ABI
   ([`test/c-window.c`](test/c-window.c)) in a session: its fill, triangles, texture and text on the page;
   then ImGui's example on whitney: its windows drawn, a click closing one.
