@@ -674,6 +674,13 @@ struct Hall(Movable):
             self.windows[i].sent_h = size[1]
             self.windows[i].answered = change.width == size[0] and change.height == size[1]
             self.send(change.id, Record.of_resize(size[0], size[1], self.letters()))
+        elif not self.windows[i].opened and change.width > 1 and self.letters() != 1000:
+            # One that does not fill is told the screen's scale too, or its letters are a third as high on a phone, and
+            # the size it wants there; one that was hung here before keeps its own.
+            var most = self.asked()
+            var by = Float32(1) if self.windows[i].wish.given else min(
+                Float32(Int(self.letters())) / 1000, min(Float32(most[0]) / Float32(change.width), Float32(most[1]) / Float32(change.height)))
+            self.send(change.id, Record.of_resize(Int(Float32(change.width) * by), Int(Float32(change.height) * by), self.letters()))
         if not self.windows[i].opened and (change.width > 1 or change.height > 1 or change.title or change.fill):
             self.windows[i].opened = True
             var there = self.windows[i].room
@@ -1319,6 +1326,10 @@ struct Hall(Movable):
         self.pointer_x = x
         self.pointer_y = y
         var second = contact == 0 and (record.flags >> 8) == 2  # The mouse's right button.
+        if contact > 0 and len(self.hands) == 1 and self.takes_back():
+            self.hands.append(Hand(contact, ROOM, 0, x, y, 0, self.now))
+            self.moving = True
+            return
         if self.gone_out > 0 or self.trip > 0:
             if self.out and self.past.whole:
                 self.hands.append(Hand(contact, SCRUB, 0, x, y, Float32(self.past.ago), self.now))
@@ -1376,12 +1387,7 @@ struct Hall(Movable):
         var under = stage.under(self.eye, x, y, self.sheets)
         var i = under[0]
         var hand = Hand(contact, ROOM, 0, x, y, 0, self.now)
-        if contact > 0 and len(self.hands) == 1 and self.hands[0].does != CONTENT:
-            # A second finger: both have the room, whatever the first had taken.
-            self.let_go(0)
-            self.hands[0].does = ROOM
-            self.hands[0].id = 0
-        elif i >= 0 and self.windows[i].id != 0 and not (contact > 0 and len(self.hands) > 0 and self.hands[0].does == ROOM):
+        if i >= 0 and self.windows[i].id != 0 and not (contact > 0 and len(self.hands) > 0 and self.hands[0].does == ROOM):
             hand.id = self.windows[i].id
             hand.far = under[1].far
             var part = self.part_at(i, self.onto(self.sheets[i], x, y))
@@ -1433,6 +1439,30 @@ struct Hall(Movable):
             hand.does = NONE
         self.hands.append(hand^)
         self.moving = True
+
+    def takes_back(mut self) -> Bool:
+        """A second finger comes down: both have the room, whatever the first had taken; but in a window as large as the
+        screen both are its program's."""
+        var i = self.find(self.hands[0].id)
+        var does = self.hands[0].does
+        if does == CONTENT and i >= 0:
+            if self.windows[i].large:
+                return False
+            # Let go beside it, so that it is no click.
+            var id = self.windows[i].id
+            self.send(id, Record.of(POINTER, UInt32(2), -1000, -1000))
+            self.send(id, Record.of(POINTER, RELEASE, -1000, -1000))
+        elif does == LIFT and i >= 0:
+            self.hung[i].held = False
+            self.settle(i, self.windows[i].room)
+        elif does == CARRY or does == TITLE:
+            self.let_go(0)
+        elif does != VISIT and does != ROOM:
+            return False
+        self.hands[0].does = ROOM
+        self.hands[0].id = 0
+        self.spread = 0
+        return True
 
     def let_go(mut self, n: Int):
         """The hand's window stays where it is let go; at the screen's upper edge it becomes as large as the screen."""

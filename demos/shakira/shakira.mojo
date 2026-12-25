@@ -161,6 +161,15 @@ def start(command: String):
     late("starting " + command, asked)
 
 
+def escape(action: UInt32, mut hall: Hall, mut front: Front, mut leader: Leader):
+    var key = Record.of(KEY, action)
+    for i in range(6):
+        key.data[i] = "Escape".as_bytes()[i]
+    key.key_length = 6
+    if not leader.take(key, hall, front) and hall.focused() != 0:
+        hall.send(hall.focused(), key^)
+
+
 def words(hall: Hall) -> List[Tuple[String, String]]:
     """What the finder finds beside programs and files: what the house does."""
     return [
@@ -647,8 +656,9 @@ def main() raises:
             hall.arrange()
             mark("/fingers")
             if fingers:
-                # The page's own bar, for its Paste and Keyboard; the room's buttons are the room's (`bar`).
-                fingers.value().buttons(["programs"])
+                # The page's own bar, for its Paste and Keyboard, which come only beside a button of ours: the key that a
+                # phone's keyboard lacks. The room's buttons are the room's (`bar`).
+                fingers.value().buttons(["Esc"])
         if fingers and ready[4].revents & POLL_IN:
             touches.clear()
             _ = fingers.value().read(touches)
@@ -656,7 +666,8 @@ def main() raises:
             hall.fingers = hall.fingers or hall.held
             for touch in touches:
                 if touch.phase == BUTTON:
-                    act("programs", hall, front)
+                    for action in [PRESS, RELEASE]:
+                        escape(action, hall, front, leader)
                     continue
                 var x = Float32(Int(touch.x))
                 var y = Float32(Int(touch.y))

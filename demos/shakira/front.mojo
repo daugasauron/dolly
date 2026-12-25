@@ -258,8 +258,11 @@ struct Front(Movable):
         for w in hall.windows:
             many += 1 if w.room == hall.room and w.opened and not hall.out and not w.framed and w.tall == 0 else 0
         var wide = min((stage.width - right - x) // max(many, 1), stage.width // 8)
+        var named = wide - 2 * pad >= text_width(size, "mmmm")
+        if not named and many > 1:  # No room for their names: a phone on its side.
+            _ = button(board, spots, x, self.icon("next"), String(), "next", False, 0, INK)
         for w in hall.windows:
-            if w.room != hall.room or not w.opened or hall.out or w.framed or w.tall > 0:
+            if not named or w.room != hall.room or not w.opened or hall.out or w.framed or w.tall > 0:
                 continue
             var name = short(size, w.title, wide - 2 * pad)
             x = button(board, spots, x, List[Float32](), name, String("window ", w.id), w.id == hall.focused(), wide, INK if not w.shelved else GREY)

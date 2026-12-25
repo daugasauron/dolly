@@ -166,6 +166,11 @@ struct Room(Movable):
         expect(abs(a[0] - b[0]) <= most and abs(a[1] - b[1]) <= most, String(what, ": ", a[0], ",", a[1], " not ", b[0], ",", b[1]))
 
 
+def title_at(room: Room) -> Float32:
+    """Where a title is held: left of its marks, which are wider for a finger."""
+    return Float32(-0.8) if room.hall.fingers else -0.3
+
+
 @inline(.never)
 def clicked(mut room: Room) raises:
     # A click on what is seen of a window at the side: it has the keys, and most of it is seen.
@@ -183,15 +188,16 @@ def clicked(mut room: Room) raises:
 def carried(mut room: Room) raises:
     var other = room.hall.focused()
     # Dragged by its title it goes with the hand and stays where it is let go.
-    var hold = room.point(other, -0.3, 1.5)
+    var at = title_at(room)
+    var hold = room.point(other, at, 1.5)
     var to = there(hold[0] + 160, hold[1] + 90)
     room.pull(hold, to)
     room.settle(30)
-    room.near(room.point(other, -0.3, 1.5), to, 6, "carried, it is under the hand")
+    room.near(room.point(other, at, 1.5), to, 6, "carried, it is under the hand")
     room.shoot()
     room.release(to)
     room.settle()
-    room.near(room.point(other, -0.3, 1.5), to, 6, "let go, it stays")
+    room.near(room.point(other, at, 1.5), to, 6, "let go, it stays")
 
 
 @inline(.never)
@@ -224,18 +230,18 @@ def doubled(mut room: Room) raises:
     var width = room.hall.width
     # A second press on its title soon after the first: as large as the screen, sharp; again: as it was.
     var before = room.point(other, 0, 0)
-    room.click(room.point(other, -0.2, 1.5))
-    room.click(room.point(other, -0.2, 1.5))
+    room.click(room.point(other, title_at(room), 1.5))
+    room.click(room.point(other, title_at(room), 1.5))
     room.settle()
     i = room.hall.find(other)
     expect(room.hall.windows[i].large, "a double click makes it large")
     var left = room.point(other, -1, 1)
     var right = room.point(other, 1, -1)
     print("large from", left[0], left[1], "to", right[0], right[1], "size", room.hall.sheets[i].width, room.hall.sheets[i].height)
-    expect(left[0] < 12 and right[0] > Float32(width) - 12, "it fills the screen's width")
+    expect(not room.hall.windows[i].fill or (left[0] < 12 and right[0] > Float32(width) - 12), "it fills the screen's width")
     room.shoot()
-    room.click(room.point(other, -0.2, 1.5))
-    room.click(room.point(other, -0.2, 1.5))
+    room.click(room.point(other, title_at(room), 1.5))
+    room.click(room.point(other, title_at(room), 1.5))
     room.settle()
     print("as it was", room.point(other, 0, 0)[0], before[0], "large", room.hall.windows[room.hall.find(other)].large)
     room.shoot()
@@ -252,6 +258,31 @@ def looked(mut room: Room) raises:
     room.shoot()
     room.release(there(x + 300, 12))
     expect(room.hall.to_yaw > yaw + 0.1, "the room turns")
+    room.settle()
+
+
+@inline(.never)
+def two_fingers(mut room: Room) raises:
+    # One finger on a window is its program's; with a second one both are the room's, and the first was no click.
+    var id = room.hall.focused()
+    var i = room.hall.find(id)
+    var to = room.point(id, 0, 0)
+    var near = room.hall.to_near
+    room.hall.outbox.clear()
+    for contact in [1, 2]:
+        var at = Record.of(POINTER, PRESS)
+        room.hall.down(room.stage, contact, to[0] + Float32(contact) * 40, to[1], at^, False)
+    ref last = room.hall.outbox[len(room.hall.outbox) - 1].record
+    expect(last.action == RELEASE and last.x < 0, "let go beside it")
+    for step in range(1, 5):
+        for contact in [1, 2]:
+            var by = Float32(step) * (Float32(-20) if contact == 1 else Float32(20))
+            room.hall.drag(room.stage, contact, to[0] + Float32(contact) * 40 + by, to[1], Record.of(POINTER, UInt32(2)))
+    expect(room.hall.to_near < near, "two fingers apart: nearer")
+    for contact in [1, 2]:
+        room.hall.up(room.stage, contact, to[0], to[1], Record.of(POINTER, RELEASE))
+    expect(len(room.hall.hands) == 0 and room.hall.windows[i].opened, "and all is let go")
+    room.hall.home()
     room.settle()
 
 
@@ -374,6 +405,7 @@ def main() raises:
     room.settle()
     room.hall.tidy(0)
     room.settle()
+    two_fingers(room)
     room.shoot()
     if width < height:
         act("programs", room.hall, room.front)
@@ -393,7 +425,8 @@ def main() raises:
         return
     clicked(room)
     carried(room)
-    pulled_at(room)
+    if not room.hall.fingers:  # A finger has no edges to pull.
+        pulled_at(room)
     doubled(room)
     looked(room)
     boards(room)
