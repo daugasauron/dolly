@@ -15,10 +15,12 @@
 #   start starting FILE WINDOW [READY]  takes FILE away once a window newer than WINDOW has drawn, or with the file READY:
 #                                    an X server's window comes seconds before its program's
 #   start remove PACKAGE             amy removes it
+#   start restored                   in a saved session opened again: what ran is gone, and an install that the
+#                                    save cut is done anew, its program not opened
 #   start stop NAME                  ends the install that `start open NAME` does; NAME is not opened then
 # What amy says is in /tmp/enya/NAME meanwhile, then "starting" until the program has a window or ends
 # (one that takes the page has none, and "note WORDS" follows for the person), and in NAME.failed once amy has failed.
-# .amy-NAME holds amy's number while it installs, and .stop-NAME is there once that is to end.
+# While amy installs .amy-NAME holds its number and .wants-NAME the packages; .stop-NAME is there once that is to end.
 mkdir -p /tmp/enya
 list() {
   : > /tmp/enya/.listing
@@ -66,6 +68,19 @@ case "$1" in
     rm -f "$said.failed"
     echo removing > "$said"
     if amy remove "$2" >> "$said" 2>&1; then list; rm -f "$said"; else mv "$said" "$said.failed"; fi ;;
+  restored)
+    cut=/tmp/enya-cut
+    rm -rf "$cut" /etc/dolly/artifacts
+    rm -f /tmp/dolly-package-*
+    test ! -e /tmp/enya || mv /tmp/enya "$cut"
+    mkdir -p /tmp/enya
+    rm -rf /tmp/cher  # cher's start waits for this.
+    # The files of a package may be there in part: installed anew, they are whole.
+    for wants in "$cut"/.wants-*; do
+      test ! -e "$wants" || ENYA_OPENS=no /usr/share/enya/start open "${wants#*/.wants-}" : $(cat "$wants") &
+    done
+    wait
+    rm -rf "$cut" ;;
   stop)
     said=/tmp/enya/$2 amy=/tmp/enya/.amy-$2
     # Asked for a moment ago, it may not have begun.
@@ -143,11 +158,12 @@ case "$1" in
       # Who types elsewhere from now until it opens keeps the keys.
       fetched=1
       tell_cher "asked $name"
+      echo "$*" > "/tmp/enya/.wants-$name"
       amy install --progress "$@" >> "$said" 2>&1 &
       echo $! > "/tmp/enya/.amy-$name"
       wait $!
       status=$?
-      rm -f "/tmp/enya/.amy-$name"
+      rm -f "/tmp/enya/.amy-$name" "/tmp/enya/.wants-$name"
       if test -e "/tmp/enya/.stop-$name"; then
         list
         rm -f "$said" "/tmp/enya/.stop-$name"
@@ -157,6 +173,7 @@ case "$1" in
         exit 1
       fi
       if test $status != 0; then mv "$said" "$said.failed"; exit 1; fi
+      if test "$ENYA_OPENS" = no; then list; rm -f "$said"; exit; fi
       # The list again, which only the opening of an application it brought needs first.
       if test -n "$command"; then /usr/share/enya/start list & else list; fi
     fi
