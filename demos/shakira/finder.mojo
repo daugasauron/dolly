@@ -174,7 +174,7 @@ struct Finder(Movable):
             if is_here and name.lower() in known:
                 continue
             known.append(package)
-            self.entries.append(Entry(HERE if is_here else THERE, name, String("bring ", package), text, String() if is_here else String(said[2]), String(), whole))
+            self.entries.append(Entry(HERE if is_here else THERE, name, String("bring ", package), text, String() if is_here else String(said[2].split("/")[0]), String(), whole))
         for one in self.words:
             self.entries.append(Entry(WORD, one[0], one[1], String(), String(), String(), False))
         for folder in materialize[FILES]():
@@ -254,16 +254,17 @@ struct Finder(Movable):
                 return e.name
         return String()
 
-    def megabytes(self, package: String) -> Float64:
-        """What the program's list says the package fetches with all that it needs; 0 unknown."""
+    def megabytes(self, package: String) -> Tuple[Float64, Float64]:
+        """What the program's list says the package fetches with all that it needs, and how much that is unpacked; 0 unknown."""
         for line in lines_of(APPS):
             var said = line.split("|")
             if len(said) == 5 and said[0] == package:
                 try:
-                    return atof(said[2])
+                    var sides = said[2].split("/")
+                    return (atof(sides[0]), atof(sides[len(sides) - 1]))
                 except:
                     break
-        return 0
+        return (0, 0)
 
     def own(self, name: String) -> String:
         """The image's own command for a terminal, files, the web."""

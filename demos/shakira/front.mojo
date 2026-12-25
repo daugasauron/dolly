@@ -434,9 +434,9 @@ def leader_keys() -> List[Item]:
     ]
 
 
-def told_by_amy(called: String, package: String, listed: Float64, text: String) -> String:
-    """What amy says of a fetch as one sum, `Galculator, 9 of 13 MB`, of all that the package brings: LISTED
-    megabytes, unless more has been asked for by now. A last line of another kind (what failed, what starts) as it is."""
+def told_by_amy(called: String, package: String, listed: Tuple[Float64, Float64], text: String) -> String:
+    """What amy says of a fetch as one sum, `Galculator, 9 of 13 MB`, of all that the package brings: LISTED,
+    the megabytes fetched and the same unpacked, which are what amy counts. A last line of another kind (what failed, what starts) as it is."""
     var name = called if called else package
     var before: Float64 = 0
     var got: Float64 = 0
@@ -465,10 +465,11 @@ def told_by_amy(called: String, package: String, listed: Float64, text: String) 
             continue
     if last and not last.startswith("amy: ") and not last.startswith("dollyfile: "):
         return last
-    var total = max(before + of, listed)
+    var unpacked = max(before + of, listed[1])
+    var total = listed[0] if listed[0] > 0 else unpacked
     if before + got == 0 and total > 0:  # amy says nothing while it downloads: no number that stands still.
         return String(name, " is fetched: ", Int(total + 0.5), " MB")
-    return String(name, ", ", Int(before + got + 0.5), " of ", Int(total + 0.5), " MB") if total > 0 else String(name, " is asked for")
+    return String(name, ", ", Int((before + got) / unpacked * total + 0.5), " of ", Int(total + 0.5), " MB") if total > 0 else String(name, " is asked for")
 
 
 def part_of(said: String) -> Float32:

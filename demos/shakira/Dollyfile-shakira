@@ -27,7 +27,7 @@ INSTALL /Dollyfile-transfer 9c4698007da3e34b434f5948e2f1483e15da8fde5127de471ca5
 INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 57105beaeaedb2763ef187e979635853ecdb882dfef96b99422f1d71d3062829
 INSTALL /demos/whitney/Dollyfile-whitney-fonts 99c4fd8fcd26e75b7a7cb2106e2564e64cff1528a33217a7f7ee59b59ca60cf8
 INSTALL /demos/ladybird/Dollyfile-ladybird-whitney 210e84dc14ed90a1c49ca1924dc643f3f5be3136243caa1d4b7d43328e4f3579
-INSTALL /demos/shakira/Dollyfile-shakira-build f85495f6e5eaa3abb4e3278c42ab1cf3ca60bf7039740c128869f777d1385b7c
+INSTALL /demos/shakira/Dollyfile-shakira-build 028bb4100c895915aa6dc585059e4fead73d002eab43b6f1581147dbf756355b
 INSTALL /demos/sweep/Dollyfile-sweep-build a0fdad487c740bc6e7e931fb81ab7be55f409d90a7df02f64eedc7ae9a960a11
 INSTALL /demos/sweep/Dollyfile-agents-repo 14aa7814c46ee138013940cdfa225425929a7ef8880558680b231c63fd0025df
 INSTALL /demos/jumping-jack/Dollyfile-jumping-jack-build 903742542dbdad70e2ff173f067767eea84479c4a8b74e4d537357e2144b1d24
@@ -198,16 +198,27 @@ FILE /etc/shakira/editor
     exec nvim "$SHAKIRA_FILE"
 FILE /usr/share/adele/open/shakira
      /bin/slop /etc/shakira/open
-# bring PACKAGE: fetches the program with amy where it isn't here, then opens it. shell PACKAGE: a shell that has it. What it is doing it
-# says in a file, whose last line the room shows.
+# bring PACKAGE: fetches the program with amy where it isn't here, then opens it. shell PACKAGE: a shell that has it. remove PACKAGE.
+# list: what amy has, for the finder. What it is doing it says in a file, whose last line the room shows; why something failed stays in
+# /tmp/shakira/failed for the finder until it is tried again.
 FILE /etc/shakira/bring
     #!/bin/slop
     how=$1
     package=$2
-    mkdir -p /tmp/shakira/doing
+    mkdir -p /tmp/shakira/doing /tmp/shakira/failed
+    list() { amy list > /tmp/shakira/amy.$$ 2> /dev/null && mv /tmp/shakira/amy.$$ /tmp/shakira/amy; }
+    [ "$how" = list ] && { list; exit; }
     doing=/tmp/shakira/doing/$package
+    failed=/tmp/shakira/failed/$package
+    rm -f $failed
+    if [ "$how" = remove ]; then
+        amy remove $package > /tmp/shakira/remove.$$ 2>&1 || tail -n 1 /tmp/shakira/remove.$$ > $failed
+        rm -f /tmp/shakira/remove.$$
+        list
+        exit
+    fi
     sorry() {
-        printf '%s\n' "$1" >> $doing
+        printf '%s\n' "$1" | tee -a $doing > $failed
         sleep 9
         rm -f $doing
         exit 1
@@ -226,7 +237,11 @@ FILE /etc/shakira/bring
         [ "$one" = - ] && continue
         amy install --progress $one 2>> $doing > /dev/null || sorry "$package did not come: $(tail -n 1 $doing | tr '\r' '\n' | tail -n 1)"
     done
+    [ "$needs" = - ] || list
+    # The packages' variables; the person's own places for programs stay first.
+    path=$PATH
     eval "$(amy env)"
+    export PATH="$path:$PATH"
     if [ "$how" = shell ]; then
         rm -f $doing
         export SHAKIRA_PACKAGE=$package SHELL=/etc/shakira/package-shell

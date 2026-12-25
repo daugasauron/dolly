@@ -6,7 +6,7 @@ from std.ffi import external_call
 from std.sys import argv, is_defined
 
 from finder import PACKAGE, Entry
-from front import Front
+from front import Front, told_by_amy
 from hall import Hall, Wish
 from look import add
 from shakira import act, label, room_menu, signs, window_menu
@@ -294,6 +294,10 @@ def boards(mut room: Room) raises:
     expect(not room.front.finder.remove("blue-tree") and room.front.finder.remove("blue-tree"), "twice removes")
     expect(room.front.finder.going[0] == "blue-tree" and not room.front.finder.goes(tree), "and not a third time")
     room.front.shut()
+    # A fetch: no number before one moves, then a share of the size that the finder shows.
+    expect(told_by_amy("Python", "python", (47.0, 174.0), "") == "Python is fetched: 47 MB", "nothing said yet")
+    expect(told_by_amy("Python", "python", (47.0, 174.0), "amy: fetching zlib 4/4 MB\ramy: fetching python 83/170 MB\r") == "Python, 24 of 47 MB", "half of it")
+    expect(told_by_amy("", "tree", (0.0, 0.0), "amy: no route") == "tree is asked for", "of unknown size")
     # Put away by its mark, and closed by another.
     room.hall.home()
     room.settle()
