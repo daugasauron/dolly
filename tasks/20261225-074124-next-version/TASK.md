@@ -45,6 +45,8 @@ No release, tag, npm publish, deploy or push without the owner's word. The base 
   it is fetched as a package and opened at the first visit, since unpacking it (194 of 272 MB) is most of cher's start. The ImGui example likewise.
 - 25 Dec 07:42, sandboxes: `npm install` in an empty folder inside another project works on that project (it emptied this checkout's packages). The readme's first line
   has to be safe anywhere.
+- 25 Dec 09:10, Seven Kingdoms: out of the round; the game draws, then the shell beside it answers nothing. Green before the release, or it leaves the site by
+  name (task seven-kingdoms-shell on round/unlock).
 
 ## Waiting for the owner
 
