@@ -98,6 +98,9 @@ struct Layer(Movable):
         self.height = 0
 
 
+comptime COARSEST = 8  # The sketch has a point for so many pixels a side at least: with fewer the rooms are blocks.
+
+
 struct Stage(Movable):
     var device: Device
     var width: Int  # The screen's.
@@ -181,7 +184,7 @@ struct Stage(Movable):
 
     def sketch(mut self) raises -> Bool:
         """The room without its windows drawn by the processor, with the same words as the card's, while the card's compiler
-        is at it: at once for every sixteenth pixel a side, then, some milliseconds a call, finer. Whether the device has a
+        is at it: at once for every eighth pixel a side, then, some milliseconds a call, finer. Whether the device has a
         better one now."""
         var head = List[UInt32](length=HEAD, fill=0)
         for n in range(HEAD):
@@ -195,7 +198,7 @@ struct Stage(Movable):
             same = same and (head[n] == self.sketch_of[n] or n == FOCUS or n == APERTURE or n == LAMP)
         if not same:
             self.sketch_of = head.copy()
-            self.sketch_step = 16
+            self.sketch_step = COARSEST
             self.sketch_row = 0
         if self.sketch_step == 0:
             return False
@@ -208,7 +211,7 @@ struct Stage(Movable):
         var scene = ReadWords(unsafe_from_address=Int(head.unsafe_ptr()))
         var into = Words(unsafe_from_address=Int(self.sketch_words.unsafe_ptr()))
         var until = perf_counter_ns() + 10_000_000
-        while self.sketch_row < h and (step == 16 or perf_counter_ns() < until):
+        while self.sketch_row < h and (step == COARSEST or perf_counter_ns() < until):
             for x in range(w):
                 behind[1](x, self.sketch_row, into, scene, scene)
             self.sketch_row += 1

@@ -41,6 +41,10 @@ INSTALL /demos/classicube/Dollyfile-classicube-game a2c5e972b549c53dc1a9d3ef9705
 INSTALL /demos/snow-globe/Dollyfile-snow-globe-build d3581ebd53646ed1310afe762456402038cb1b11dca4f818660df4f4c1a775e8
 SOURCE /dist/static/shakira/film.mp4 c52f5fb1c5e9066f1c5e9a24a3c454f6df3baa90bd4fc2520bfa6f0b11015ef1 /usr/share/shakira/film.mp4
 FILE /usr/share/shakira/film.mp4
+# What hangs for each program until it opens: a picture of its window, by the command's name.
+SOURCE /dist/static/shakira/stills.tar 0000000000000000000000000000000000000000000000000000000000000000 /tmp/stills.tar
+SLOP tar -xf /tmp/stills.tar -C / && rm /tmp/stills.tar
+FOLDER /usr/share/shakira/stills
 FILE /usr/share/shakira/page.html
     <!DOCTYPE html><meta charset="utf-8"><title>A house of windows</title>
     <style>

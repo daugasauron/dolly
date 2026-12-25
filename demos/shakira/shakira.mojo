@@ -14,7 +14,7 @@ from std.time import perf_counter_ns
 
 from board import GREY, LETTERS, YELLOW, text_width, write_text
 from front import BAR, FINDER, HINT, MENU, Front, Item, ago, leader_keys
-from hall import Wish, CARRY, IN_CLOSE, IN_CONTENT, IN_LARGE, IN_SMALL, MARK, NOTHING, ROOMS, Hall
+from hall import Wish, CARRY, IN_CLOSE, IN_CONTENT, IN_LARGE, IN_SMALL, MARK, NOTHING, ROOMS, STILLS, Hall
 from held import Leases
 from keepsake import png
 from pace import Pace
@@ -144,6 +144,33 @@ def label(mut stage: Stage, hall: Hall, i: Int) raises:
                     dot(pixels, left + a, top + side - 1 - b)
     stage.device.write(stage.pixels, s.place + s.mark, pixels.unsafe_ptr(), len(pixels))
     stage.strip_halves(s)
+
+
+def stills(mut hall: Hall):
+    """Each program that is to open has its picture hung first, where /usr/share/shakira/stills has one of the command's name."""
+    for n in range(len(hall.wishes)):
+        var name = String()
+        for word in hall.wishes[n].command.split():
+            if "=" in word and "/" not in word:
+                continue
+            var parts = word.split("/")
+            name = String(parts[len(parts) - 1])
+            break
+        var path = String(STILL, name, ".png\0")
+        var size: List[Int32] = [0, 0]
+        if external_call["still_size", Int32](path.unsafe_ptr(), size.unsafe_ptr()) == 0:
+            continue
+        var most = hall.asked()
+        var by = min(Float32(most[0]) / Float32(size[0]), Float32(most[1]) / Float32(size[1]))
+        hall.still_for(n, name, max(Int(Float32(size[0]) * by), 1), max(Int(Float32(size[1]) * by), 1))
+
+
+def hang(mut stage: Stage, s: Sheet, title: String) raises:
+    var path = String(STILL, title, ".png\0")
+    var pixels = List[UInt32](length=s.width * s.height, fill=0xFF1F1F1F)
+    _ = external_call["still_read", Int32](path.unsafe_ptr(), pixels.unsafe_ptr(), Int32(s.width), Int32(s.height))
+    stage.device.write(stage.pixels, s.place, pixels.unsafe_ptr(), len(pixels))
+    stage.halves(s)
 
 
 def late(what: String, since: Int):
@@ -391,7 +418,8 @@ def window_menu(hall: Hall, i: Int) -> List[Item]:
 
 
 comptime PICTURES = "/workspace/pictures"
-comptime FIRST_WINDOWS = 3  # Those of the room before the house's eye: with them the room's kernel is asked for.
+comptime FIRST_WINDOWS = 1  # The first one can be used: then the room's kernel is asked for.
+comptime STILL = "/usr/share/shakira/stills/"
 
 
 def mark(name: String) raises:
@@ -610,7 +638,7 @@ def main() raises:
     var kept_house = String()  # As it was last written there.
     makedirs(own, exist_ok=True)
     built(hall, own + "/house" if exists(own + "/house") else String("/etc/shakira/house"))
-    var whole_house = False  # All of it has opened: from now on it is kept.
+    stills(hall)
     front.read_icons("/etc/shakira/icons")
     for name in ["/shown", "/built", "/built-coarse", "/slow", "/judged", "/drawn", "/fingers"]:
         if exists(HOME + name):
@@ -776,7 +804,7 @@ def main() raises:
             shown = Int(perf_counter_ns())
             print("shakira: the first picture after", (shown - began) // 1_000_000, "ms")
             mark("/shown")
-        if not compiling and shown > 0 and (len(hall.windows) >= FIRST_WINDOWS or Int(perf_counter_ns()) - shown > 2_500_000_000):
+        if not compiling and shown > 0 and (hall.started(hall.room) >= FIRST_WINDOWS or Int(perf_counter_ns()) - shown > 6_000_000_000):
             # The page shows nothing new while the card's compiler works, so there is something to look at before.
             compiling = True
             var compiler = String("shakira --compile &\0")
@@ -794,14 +822,18 @@ def main() raises:
         hall.still = not stage.built or hall.now - starting < 3000
         if hall.awaited and hall.now - hall.awaited_since > 20_000:
             hall.awaited = String()
-        if len(hall.wishes) > 0 and frames > 0:  # The house is seen before its programs take the processors.
+        if hall.unwanted != 0:
+            hall.refuse()
+        # The house is seen before its programs take the processors; then one after the other, the room before the eye first.
+        if len(hall.wishes) > 0 and frames > 0:
             if hall.wishes[0].began == 0:
-                hall.wishes[0].began = hall.now
-                start(hall.wishes[0].command)
+                if hall.next_wish(stage.built and hall.now - hall.opened_at > 2000):
+                    hall.wishes[0].began = hall.now
+                    hall.renamed = True
+                    start(hall.wishes[0].command)
             elif hall.now - hall.wishes[0].began > 15_000:
                 hall.waive()
-        whole_house = whole_house or len(hall.wishes) == 0
-        if whole_house and hall.now - housekept > 2000 and len(hall.hands) == 0:
+        if shown > 0 and hall.now - housekept > 2000 and len(hall.hands) == 0:
             housekept = hall.now
             var text = hall.kept()
             if text != kept_house:
@@ -866,6 +898,8 @@ def main() raises:
                 if hall.sheets[i].stale or (hall.sheets[i].place < 0 and hall.windows[i].opened):
                     stage.room_for(hall.sheets[i])
                     hall.windows[i].relabel = True
+                    if hall.windows[i].id >= STILLS:
+                        hang(stage, hall.sheets[i], hall.windows[i].title)
                 if hall.windows[i].relabel and hall.sheets[i].place >= 0:
                     label(stage, hall, i)
                     hall.windows[i].relabel = False
