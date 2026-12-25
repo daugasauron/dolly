@@ -516,6 +516,8 @@ struct Finder(Movable):
         if entry.kind != WINDOW and entry.kind != FILE:
             # A description that begins with the word names the command: "rg, which searches files".
             named = named or (entry.kind == TOOL or entry.kind == PACKAGE) and entry.about.lower().startswith(word + ", ")
+            # So does the guide's example: "$ rg dolly".
+            named = named or entry.package in self.guided and self.guide[self.guided.get(entry.package, 0)].use.startswith(String("$ ", word, " "))
             if not places:
                 var package = matched(entry.package, wanted)
                 points = 0
