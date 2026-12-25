@@ -90,10 +90,24 @@ function remove(view) {
   }
 }
 
-// By its button. The history then goes back to as many steps as windows are left (popstate).
+// The history has one step for each open window. A step back comes only after a while, and a window
+// opened meanwhile gets its step then: popstate.
+let returning = false;
+const steps = () => history.state?.dollyWindows ?? 0;
+function matchSteps() {
+  returning = steps() > open.length;
+  if (returning) history.back();
+  else if (steps() < open.length) {
+    // A step back closes a window; it does not scroll the page to where it was at the step's making.
+    history.scrollRestoration = "manual";
+    history.pushState({ dollyWindows: open.length }, "");
+  }
+}
+
+// By its button.
 function close(view) {
   remove(view);
-  if (history.state?.dollyWindows > open.length) history.back();
+  if (!returning) matchSteps();
 }
 
 function ask(view, closing) {
@@ -106,12 +120,13 @@ function ask(view, closing) {
   view.note.querySelector("button:last-child").focus();
 }
 
-addEventListener("popstate", ({ state }) => {
-  while (open.length > (state?.dollyWindows ?? 0)) {
+addEventListener("popstate", () => {
+  if (returning) matchSteps();
+  else while (open.length > steps()) {
     const view = open.at(-1);
     if (!unsaved(view)) { remove(view); continue; }
     // Back is asked about too, and its step is there again.
-    history.pushState({ dollyWindows: open.length }, "");
+    matchSteps();
     ask(view, () => close(view));
     return;
   }
@@ -125,8 +140,13 @@ const viewport = () => document.documentElement.style.setProperty("--dolly-windo
 const SHORT = "It did not start; the browser may be short of memory. Close another window, then try again.";
 function notStarted(view, text = open.length > 1 ? SHORT : "It did not start.") {
   view.section.querySelector(".still")?.remove();
-  say(view, text,
-    button("Try again", "Try again", () => { say(view); show(view); view.frame.focus(); }));
+  say(view, text, button("Try again", "Try again", () => again(view)));
+}
+function again(view) {
+  say(view);
+  show(view);
+  if (view.still !== undefined) cover(view);
+  view.frame.focus();
 }
 
 // Another try is refused too (WebKit, after a dozen or more starts: 4 of 4); a new tab starts it.
@@ -176,7 +196,10 @@ function attach(view) {
     if (dataset.dollyStatus === "failed") {
       if (page.body.textContent.includes("the browser refused the kernel")) refused(view); else notStarted(view);
     }
-    else if (view.lost) say(view);
+    else if (view.lost) {
+      say(view);
+      if (view.still !== undefined) cover(view);
+    }
     view.lost = false;
   };
   new MutationObserver(status).observe(page.documentElement, { attributeFilter: ["data-dolly-status"] });
@@ -206,59 +229,58 @@ function stands(view) {
   }, 1000);
 }
 
-// A demo's own picture over its frame, until its program has shown a frame on the graphics card; what
-// the image says instead, an error or its shell's text, is not kept from view for long.
-const STILL_AFTER_READY = 15_000, SILENT = 15_000;
+// A demo's own picture over its frame, until its program has shown a frame on the graphics card or the
+// image fails or ends (demoEnds). Time alone never uncovers it: the picture's line says that it still starts.
+const SILENT = 15_000, LONG = 15_000, TOO_LONG = 120_000;
 const noGpu = view => say(view, "This demo needs WebGPU, which this browser does not offer here.", element("a", {
   textContent: "How to enable WebGPU ↗", href: new URL("../docs/gpu.md#enabling-webgpu", import.meta.url).href, target: "_blank", rel: "noopener" }));
 function cover(view) {
   if (!navigator.gpu) return noGpu(view);
-  const still = element("div", { className: "still" }, ...view.still ? [element("img", { src: view.still, alt: "" })] : [],
-    element("span", { textContent: `Starting ${view.title}` }));
+  const text = element("span", { textContent: `Starting ${view.title}` }), line = element("div", { className: "line" }, text);
+  const still = element("div", { className: "still" }, ...view.still ? [element("img", { src: view.still, alt: "" })] : [], line);
   view.frame.after(still);
-  let ready;
+  const began = performance.now();
   const watch = setInterval(() => {
-    const page = view.frame.contentDocument, status = page?.documentElement?.dataset.dollyStatus;
+    const page = view.frame.contentDocument, status = page?.documentElement?.dataset.dollyStatus, waited = performance.now() - began;
     const unavailable = page?.querySelector("#gpu-status")?.dataset.gpu === "unavailable";
-    if (status === "ready") ready ??= performance.now();
     const drawn = page && view.frame.contentWindow.__dolly?.gpu?.stats?.frames > 0;
-    if (still.isConnected && !drawn && !unavailable && !["failed", "exited"].includes(status) && !(performance.now() - ready > STILL_AFTER_READY)) return;
+    if (still.isConnected && !drawn && !unavailable && !["failed", "exited"].includes(status)) {
+      if (waited > LONG) text.textContent = status === "ready" ? `${view.title} is loaded; its program still starts` : `Still loading ${view.title}`;
+      if (waited > TOO_LONG && !line.querySelector("button")) line.append(button("Try again", "Try again", () => { still.remove(); again(view); }));
+      return;
+    }
     clearInterval(watch);
     still.remove();
     if (unavailable) noGpu(view);
   }, 100);
 }
 
-// A press alone drops what visibleTerminalText selected.
-async function unselect({ inputTransport }) {
-  const { press, release } = inputTransport.pointerActions;
-  for (const action of [press, release]) await inputTransport.pushPointer(1, 1, action, { shiftKey: true });
-}
-
-// A demo's program that ends, by itself or by a fault, leaves the image's shell: its picture is gone
-// from the page and a prompt waits for keys. The window says so until a program draws again. The
-// prompt is read by selecting the screen, so no more once it is found: the selection is then the visitor's.
+// A demo's program that ends, by itself or by a fault, leaves the image's shell: the window says so
+// until a program draws again. It is known by the page's own state, for a few seconds on end: no picture,
+// nobody has the input, and the terminal is in the mode of a prompt. Nothing is read by a press or a
+// key: a program that starts slowly would take it.
+const ENDED = 4, NEVER_DREW = 15;
 function demoEnds(view) {
   const { frame } = view, page = frame.contentDocument;
-  let without = 0, said = false;
+  let prompts = 0, said = false, drew = false;
   // The frame's own timer, which ends with it.
-  frame.contentWindow.setInterval(async () => {
+  frame.contentWindow.setInterval(() => {
     const canvas = page.querySelector("#gpu-display"), status = page.documentElement.dataset.dollyStatus, dolly = frame.contentWindow.__dolly;
     if (!navigator.gpu || !dolly || page.querySelector("#gpu-status")?.dataset.gpu === "unavailable") return;
     if (canvas && !canvas.parentElement.hidden) {
       if (said) say(view);
       said = false;
-      without = 0;
+      drew = true;
+      prompts = 0;
       return;
     }
-    if (said || status !== "exited" && (status !== "ready" || dolly.terminal.foregroundInterruptible())) return;
-    if (++without % 4 !== 0) return;
-    const prompt = status === "exited" || /^dolly:.*\$\s*$/m.test(await dolly.visibleTerminalText().catch(() => ""));
-    if (status !== "exited") await unselect(dolly);
-    if (!prompt || view.frame !== frame || without === 0) return;
+    const prompt = status === "ready" && dolly.terminal.foregroundPid() > 0 && !dolly.terminal.foregroundInterruptible() &&
+      !dolly.inputTransport.leased() && !dolly.transport.graphicsActive();
+    prompts = prompt || status === "exited" ? prompts + 1 : 0;
+    if (said || prompts < (drew || status === "exited" ? ENDED : NEVER_DREW)) return;
     said = true;
     view.section.querySelector(".still")?.remove();
-    say(view, "This demo has ended.", button("Start again", "Start again", () => { say(view); show(view); cover(view); view.frame.focus(); }),
+    say(view, "This demo has ended.", button("Start again", "Start again", () => again(view)),
       button("Close", "Close the window", () => close(view)));
   }, 1000);
 }
@@ -308,9 +330,7 @@ export function openWindow({ href, title, still, keyboard }, opener) {
   if (!open.length) visualViewport?.addEventListener("resize", viewport, { passive: true });
   viewport();
   open.push(view);
-  // A step back closes a window; it does not scroll the page to where it was at the step's making.
-  history.scrollRestoration = "manual";
-  history.pushState({ dollyWindows: open.length }, "");
+  if (!returning) matchSteps();
   document.body.append(view.section);
   if (still !== undefined) cover(view);
   raise(view);
