@@ -1100,7 +1100,7 @@ struct Desk(Movable):
 
     def ground_says(mut self, fetching: String = "") -> String:
         """What the shown workspace says where it has no window; "" where it has one. FETCHING is the
-        bar's: `ladybird 12 of 66 MB`."""
+        bar's: `ladybird 12 of 66 MB`, then `ladybird unpacking 3 s` and `ladybird starting 3 s`."""
         self.ground_share = -1
         for w in self.windows:
             if w.workspace != 0 and self.shown(w):
@@ -1114,13 +1114,13 @@ struct Desk(Movable):
                     # amy counts what it was given, and is given nothing before the download is whole.
                     if words[1] == "0":
                         return String(wait.name, " is fetched and opens here: ", words[3], " MB")
-                    if words[1] == words[3]:
-                        return String(wait.name, " has come, and opens here once it is unpacked.")
                     try:
                         self.ground_share = min(Int(String(words[1])) * 1000 // max(Int(String(words[3])), 1), 1000)
                         return String(wait.name, " is fetched and opens here: ", words[1], " of ", words[3], " MB")
                     except:
                         pass
+                if len(words) == 4 and words[3] == "s" and words[0].lower().startswith(wait.name.lower()):
+                    return String(wait.name, " has come and is ", "being unpacked: " if words[1] == "unpacking" else "starting: ", words[2], " s")
                 return String(wait.name, " opens here in a moment.")
         return String("Nothing is open here: ", "tap menu" if self.narrow() else String("press ", self.key, " for the menu"), ".")
 

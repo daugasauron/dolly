@@ -15,6 +15,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <time.h>
 
 #include "text.h"
@@ -36,7 +37,7 @@ static char title[256];
 static struct { int space; char name[40]; } waits[8];
 static int wait_count, unused;
 /* What amy fetches: the package, and how much of it. */
-static char fetching[160]; /* NAME N of M MB, for cher; and as the bar says it: no number before one moves. */
+static char fetching[160]; /* NAME N of M MB, NAME unpacking 3 s or NAME starting 3 s, for cher; and as the bar says it. */
 static char fetching_said[160];
 /* The clipboard as it was, that a copy is said for a while: a drag over text copies without a word. */
 enum { COPIED_SECONDS = 3, CLIP_BYTES = 262144 };
@@ -158,9 +159,10 @@ static double listed_megabytes(const char *package, double *unpacked) {
 }
 
 /* The program that enya has amy fetch, and how much of all that it needs is here: amy says a package after
- * another, "amy: fetching gtk from URL: 1.2/3.4 MB", each line over the last. */
+ * another, "amy: fetching gtk from URL: 1.2/3.4 MB", each line over the last. What follows the last byte has
+ * no measure but the time since the file was last written. */
 static void read_fetching(void) {
-  fetching[0] = 0;
+  fetching[0] = fetching_said[0] = 0;
   DIR *folder = opendir("/tmp/enya");
   if (folder == NULL) return;
   for (struct dirent *entry; (entry = readdir(folder)) != NULL && !fetching[0];) {
@@ -169,6 +171,9 @@ static void read_fetching(void) {
     snprintf(path, sizeof(path), "/tmp/enya/%s", entry->d_name);
     FILE *file = fopen(path, "r");
     if (file == NULL) continue;
+    struct stat written;
+    const long since = fstat(fileno(file), &written) == 0 ? (long)(time(NULL) - written.st_mtime) : 0;
+    const char *step = NULL;
     double before = 0, got = 0, of = 0;
     size_t length = 0;
     for (int c; (c = getc(file)) != EOF;) {
@@ -177,6 +182,8 @@ static void read_fetching(void) {
         continue;
       }
       line[length] = 0, length = 0;
+      if (strcmp(line, "starting") == 0) step = "starting";
+      if (strcmp(line, "removing") == 0) step = "removing";
       double now, all;
       const char *amount = strstr(line, "/: ");
       if (amount == NULL || sscanf(line, "amy: fetching %127s", name) != 1 || sscanf(amount + 3, "%lf/%lf", &now, &all) != 2) continue;
@@ -185,6 +192,14 @@ static void read_fetching(void) {
       got = now, of = all;
     }
     fclose(file);
+    /* Its last line is whole: else another package's download has begun. */
+    if (step == NULL && length == 0 && of > 0 && got >= of && since > 0) step = "unpacking";
+    if (step != NULL) {
+      snprintf(fetching, sizeof(fetching), "%.60s %s %ld s", entry->d_name, step, since);
+      if (since < 3) snprintf(fetching_said, sizeof(fetching_said), "%s %.60s", step, entry->d_name);
+      else snprintf(fetching_said, sizeof(fetching_said), "%s %.60s, %ld s", step, entry->d_name, since);
+      continue;
+    }
     double unpacked = 0;
     const double listed = listed_megabytes(entry->d_name, &unpacked);
     const double total = listed > 0 ? listed : before + of, here = listed > 0 ? listed * (before + got) / unpacked : before + got;

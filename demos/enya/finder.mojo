@@ -458,11 +458,13 @@ def read_doing(package: String, failed: Bool, text: String) -> Doing:
                 total = Float64(String(amounts[1])) if len(amounts) > 1 else 0
             except:
                 pass
+            doing.says = "unpacking" if total > 0 and fetched >= total else "being fetched"
+        elif line.startswith("amy: fetching "):
             doing.says = "being fetched"
-        elif line.startswith("dollyfile: INSTALL "):
-            doing.says = "being fetched"  # Unpacked, one package while the next comes: one thing to who waits.
         elif line == "removing":
             doing.says = "being removed"
+        elif line == "starting":
+            doing.says = "starting"
         elif line and failed:
             doing.says = String(line.removeprefix("amy: "))
     doing.fetched += fetched

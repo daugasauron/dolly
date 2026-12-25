@@ -250,8 +250,9 @@ def carry_out(mut desk: Desk, mut bindings: Bindings, binding: Binding) raises:
 
 
 def run(command: String):
-    var line = command + " &\0"  # A C string; the shell returns at once.
-    _ = external_call["system", Int32](line.unsafe_ptr())
+    """A child of cher's own: the display lets only one that descends from who holds the page take it (`blender`)."""
+    var line = command + "\0"  # A C string.
+    _ = external_call["manager_start", Int32](line.unsafe_ptr())
 
 
 def toward(key: String) -> String:
@@ -296,7 +297,7 @@ def told(mut desk: Desk, mut bindings: Bindings) raises:
         var words = line.split()
         if len(words) == 0:
             continue
-        var argument = String(" ").join(words[1:]) if len(words) > 1 else String()
+        var argument = String(line.strip().removeprefix(words[0]).strip())
         act(desk, bindings, Binding(List[String](), String(words[0]), argument, String()))
 
 
@@ -321,7 +322,7 @@ def state(desk: Desk, fps: Int, used: Bool) -> String:
 
 
 def fetching() -> String:
-    """What the bar says is being fetched, `ladybird 12 of 66 MB`, or ""."""
+    """What the bar says is being fetched, `ladybird 12 of 66 MB`, or how it is started, or ""."""
     try:
         with open("/tmp/cher/fetching", "r") as f:
             return String(f.read().strip())

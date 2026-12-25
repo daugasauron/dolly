@@ -21,6 +21,10 @@ def check() raises:
     assert_equal(Int(doing.fetched * 10 + 0.5), 237)
     assert_equal(Int(doing.total * 10 + 0.5), 242)
     assert_equal(read_doing("x", True, "amy: x: Connection refused\n").says, "x: Connection refused")
+    var whole = String("amy: fetching gtk from http://x/\ramy: fetching gtk from http://x/: 0.8/0.8 MB\n")
+    assert_equal(read_doing("x", False, whole).says, "unpacking")
+    assert_equal(read_doing("x", False, whole + "dollyfile: INSTALL gtk\namy: fetching pango from http://x/").says, "being fetched")
+    assert_equal(read_doing("x", False, whole + "starting\n").says, "starting")
     assert_equal(len(matched("Files", "fls")), 3)
     assert_equal(len(matched("Files", "fx")), 0)
 

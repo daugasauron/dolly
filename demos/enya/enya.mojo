@@ -30,6 +30,7 @@ comptime NARROW = 500  # A window narrower, in CSS pixels, is on a phone's scree
 comptime TOUCH = 58  # its rows this tall, in two lines.
 comptime SLACK = 10  # A finger that has moved further moves the list.
 comptime CONTROL: UInt32 = 2
+comptime SIGUSR1: Int32 = 10
 comptime START = "/usr/share/enya/start"
 # The terminal's palette, RGBA words, red in the low byte.
 comptime GROUND: UInt32 = 0xFF262626
@@ -224,7 +225,11 @@ struct Face(Movable):
             var listed = entry.megabytes > 0 and entry.unpacked > 0
             var total = Float64(entry.megabytes) if listed else doing.total
             var fetched = min(doing.fetched * total / Float64(entry.unpacked), total) if listed else doing.fetched
-            if total > 0 and fetched >= 0.05:  # amy has no count before the download is whole.
+            if doing.says == "starting" or doing.says == "unpacking":
+                about = entry.about
+                state = doing.says
+                state_tint = ACCENT
+            elif total > 0 and fetched >= 0.05:  # amy has no count before the download is whole.
                 state = String(amount(fetched), " of ", amount(total), " MB")
                 state_tint = ACCENT
                 var line = max(self.css(2), 1)
@@ -303,6 +308,7 @@ struct Launcher(Movable):
     var finder: Finder
     var busy: List[Doing]
     var asked: List[Tuple[String, Int]]  # Packages whose work was asked for and has not been seen, and when.
+    var opening: String  # The package that Enter was pressed for: enya goes once that is open.
     var looked: Int  # When the files of amy's work were last read.
     var listing: Bool  # amy is being asked what there is.
     var entered: Bool  # Enter was pressed before amy's answer: what is typed opens with it.
@@ -317,6 +323,7 @@ struct Launcher(Movable):
         self.finder = Finder()
         self.busy = doings()
         self.asked = List[Tuple[String, Int]]()
+        self.opening = String()
         self.looked = perf_counter_ns()
         self.pressed = -1
         self.held_top = 0
@@ -345,6 +352,11 @@ struct Launcher(Movable):
         for n in range(min(len(now), len(self.busy))):
             changed = changed or now[n].says != self.busy[n].says or now[n].fetched != self.busy[n].fetched or now[n].failed != self.busy[n].failed
         var fewer = len(now) < len(self.busy)
+        var opens = False
+        for doing in now:
+            opens = opens or doing.package == self.opening
+        if self.opening and not opens:
+            self.running = False
         self.busy = now^
         # `start list` says when it begins and ends; before it has begun, the list there is stands.
         var listing = exists("/tmp/enya/.listing")
@@ -404,6 +416,7 @@ struct Launcher(Movable):
 
     def type(mut self, var query: String):
         self.entered = False
+        self.opening = String()
         self.finder.query = query^
         self.finder.find()
         self.face.sure = String()
@@ -429,13 +442,13 @@ struct Launcher(Movable):
         nothing. enya stays while something is fetched, to show it."""
         if not self.finder.found:
             if " " in self.finder.query:
-                shell(self.finder.query)
+                started(self.finder.query)
                 self.running = False
             self.entered = self.listing and self.running
             return
         ref entry = self.finder.entries[self.finder.found[self.finder.selected].entry]
         if " " in self.finder.query and entry.name.lower() != self.finder.query.lower() and not self.finder.found[self.finder.selected].places:
-            shell(self.finder.query)
+            started(self.finder.query)
             self.running = False
             return
         for n in range(len(self.busy)):
@@ -447,13 +460,14 @@ struct Launcher(Movable):
         if entry.kind == WINDOW:
             shell(String(START, " window ", entry.command))
         elif entry.kind == FILE:
-            shell(String(START, " path ", quoted(entry.command)))
+            started(String(START, " path ", quoted(entry.command)))
         else:
             var name = entry.package if entry.package else entry.name
-            shell(String(START, " open ", quoted(name), " ", quoted(entry.command), " ", entry.install))
+            started(String(START, " open ", quoted(name), " ", quoted(entry.command), " ", entry.install))
         if entry.install:
             self.busy.append(Doing(entry.package, False, String("asking"), 0, 0))
             self.asked.append((entry.package, Int(perf_counter_ns())))
+            self.opening = entry.package
         else:
             self.running = False
 
@@ -509,6 +523,24 @@ def shell(line: String):
     """The line run by a shell that does not wait for it."""
     var command = line + " &\0"  # A C string.
     _ = external_call["system", Int32](command.unsafe_ptr())
+
+
+def started(line: String):
+    """The line run by cher, whose child may take the page over it, as enya's could not once enya is gone; with no
+    cher, by a shell."""
+    try:
+        var pid: Int
+        with open("/tmp/cher/pid", "r") as f:
+            pid = Int(String(f.read().strip()))
+        with open("/tmp/cher/command.enya", "w") as f:
+            f.write("run ", line, "\n")
+        var from_path = String("/tmp/cher/command.enya\0")
+        var to_path = String("/tmp/cher/command\0")
+        if external_call["rename", Int32](from_path.unsafe_ptr(), to_path.unsafe_ptr()) == 0 and external_call["kill", Int32](Int32(pid), SIGUSR1) == 0:
+            return
+    except:
+        pass
+    shell(line)
 
 
 def main() raises:

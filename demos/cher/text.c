@@ -7,6 +7,7 @@
 #include <spawn.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <sys/wait.h>
 
 extern char **environ;
 
@@ -16,6 +17,7 @@ extern char **environ;
 int manager_start(const char *command) {
   char *arguments[] = {"sh", "-c", (char *)command, NULL};
   pid_t pid;
+  while (waitpid(-1, NULL, WNOHANG) > 0) {} /* Those started before that have ended. */
   return posix_spawn(&pid, "/bin/sh", NULL, NULL, arguments, environ) == 0 ? pid : -1;
 }
 

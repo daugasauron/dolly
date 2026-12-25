@@ -12,8 +12,10 @@
 #   start asked COMMAND...           opens the program that the page's address names, if the list has it;
 #                                    once that is over, or for another name, runs COMMAND
 #   start path PATH                  opens a folder in adele, a file as adele opens it
+#   start starting FILE WINDOW       takes FILE away once there is a window newer than WINDOW
 #   start remove PACKAGE             amy removes it
-# What amy says is in /tmp/enya/NAME meanwhile, and in NAME.failed once it has failed.
+# What amy says is in /tmp/enya/NAME meanwhile, then "starting" until the program has a window or ends
+# (one that takes the page has none), and in NAME.failed once amy has failed.
 mkdir -p /tmp/enya
 list() {
   : > /tmp/enya/.listing
@@ -29,6 +31,10 @@ tell_cher() {
   mv /tmp/cher/command.enya /tmp/cher/command
   kill -USR1 "$(cat /tmp/cher/pid)"
 }
+# The newest window's number: cher counts them up.
+newest_window() {
+  { echo 0; sed -n 's/^window \([0-9]*\) .*/\1/p' /tmp/cher/state 2> /dev/null; } | sort -n | tail -n 1
+}
 # A terminal that runs the script it is given.
 terminal_of() {
   export SHELL=$1
@@ -42,6 +48,13 @@ case "$1" in
     rm -f "$said.failed"
     echo removing > "$said"
     if amy remove "$2" >> "$said" 2>&1; then list; rm -f "$said"; else mv "$said" "$said.failed"; fi ;;
+  starting)
+    tries=0
+    while test -e "$2"; do
+      if test "$(newest_window)" -gt "$3"; then rm -f "$2"; fi
+      tries=$((tries + 1))
+      if test $tries -lt 100; then sleep 0.3; else sleep 3; fi
+    done ;;
   waited)
     /usr/share/enya/start file "$3" && exit
     tell_cher "not-started $2" ;;
@@ -94,8 +107,8 @@ case "$1" in
     if test $# != 0; then
       : > "$said"
       if ! amy install --progress "$@" >> "$said" 2>&1; then mv "$said" "$said.failed"; exit 1; fi
-      list
-      rm -f "$said"
+      # The list again, which only the opening of an application it brought needs first.
+      if test -n "$command"; then /usr/share/enya/start list & else list; fi
     fi
     # The packages' variables; the person's own places for programs stay first.
     path=$PATH
@@ -108,6 +121,7 @@ case "$1" in
     fi
     script=/tmp/enya/.shell-$name
     if test -z "$command"; then
+      rm -f "$said"
       {
         printf '#!/bin/slop\nexport SHELL=/bin/slop\n'
         printf 'echo "%s is here. Its programs:"\n' "$name"
@@ -119,17 +133,21 @@ case "$1" in
     asked=$ENYA_ASKED
     unset ENYA_ASKED
     began=$(date +%s)
+    echo starting >> "$said"
+    /usr/share/enya/start starting "$said" "$(newest_window)" &
     /bin/slop -c "$command" > "/tmp/enya/.out-$name" 2>&1
     status=$?
     took=$(($(date +%s) - began))
-    # One that ends at once and badly says why, and one that the address named however long it took: somebody
-    # waits for it. Another program's status later is its own affair.
-    if test $status != 0 && { test $took -lt 5 || test -n "$asked"; }; then
+    # One that ends badly at once or before it had a window says why, and one that the address named however
+    # long it took: somebody waits for it. Another program's status later is its own affair.
+    if test $status != 0 && { test $took -lt 5 || test -e "$said" || test -n "$asked"; }; then
       {
         printf '#!/bin/slop\nexport SHELL=/bin/slop\n'
         printf 'echo "%s ended after %s s (status %s). It said:"\n' "$name" "$took" "$status"
         printf "tail -n 20 '/tmp/enya/.out-%s'\nexec /bin/slop\n" "$name"
       } > "$script"
+      rm -f "$said"
       terminal_of "$script"
-    fi ;;
+    fi
+    rm -f "$said" ;;
 esac
