@@ -1,0 +1,37 @@
+DOLLY 8
+PACKAGE pi-roam
+REQUIRES HOST runtime@0
+REQUIRES HOST download@0
+REQUIRES HOST http@0
+REQUIRES HOST threads@0
+
+# pi-roam as npm publishes it, one TypeScript file that Pi reads: /roam hands the running session to
+# tmux, where it goes on without the terminal it began in. It looks for tmux with which, and gives
+# the session it copied from to trash.
+INSTALL /Dollyfile-posix eda4c39e4a1729a2f8ac1b8e3c54318ee57e150a3f90368d35cb1a4ccb49bdcf
+INSTALL /demos/pi/Dollyfile-pi 475da18018f5a5d6fc0f68a568d113923b1380c4f648e81b419dbd801bc39a8d
+INSTALL /demos/tmux/Dollyfile-tmux f527fbb63b1bfb1cab737f01de197a45323831fe46b68c04ebb96d7f60eb8423
+INSTALL /demos/tools/Dollyfile-trash 317bd586c5dde2b8ce8f26ef3c3f83cbe35596abb17672eea2ad2406fab08860
+REQUIRES TOOL cp
+REQUIRES TOOL gzip
+REQUIRES TOOL mkdir
+REQUIRES TOOL tar
+
+SOURCE /dist/static/pi-roam/pi-roam-0.1.2.tgz a6eac98e829acfc666baf6bfbc058d41712ec2f2679f9b7cec23736d734dc9db /tmp/pi-roam.tgz
+SLOP mkdir -p /home/dolly/.pi/agent/extensions/roam /usr/share/licenses/pi-roam
+SLOP gzip -dc /tmp/pi-roam.tgz | tar -xf - -C /tmp
+SLOP cp /tmp/package/extensions/roam/index.ts /home/dolly/.pi/agent/extensions/roam/index.ts
+SLOP cp /tmp/package/LICENSE /usr/share/licenses/pi-roam/LICENSE
+FILE /home/dolly/.pi/agent/extensions/roam/index.ts
+FILE /usr/share/licenses/pi-roam/LICENSE
+FILE /usr/share/man/cat1/pi-roam.1
+    pi-roam: hands a running Pi session to tmux.
+    
+      /roam [NAME]              in Pi: the session goes on in a tmux window
+      Ctrl+S d, or Ctrl+B d     leaves the window; Pi works on
+      tmux -L pi attach         comes back to it
+      Ctrl+S w                  the windows, one for each session handed over
+    
+    The session's first file goes to ~/.local/share/Trash/files. A tmux server
+    lives in this Dolly alone: nothing outside can attach to it, and Tailscale,
+    which pi-roam starts on macOS, has no part here.

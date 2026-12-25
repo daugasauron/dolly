@@ -1,0 +1,50 @@
+DOLLY 8
+PACKAGE pi-durable
+REQUIRES HOST runtime@0
+REQUIRES HOST download@0
+REQUIRES HOST http@0
+REQUIRES HOST threads@0
+
+# Pi's durable agent runtime as npm publishes it, at the version of the Pi beside it: both use one
+# tree of packages. The pi-durable command (durable/pi-durable.mjs) is an agent on it for each folder.
+# Left out are Photon and pi-images, which need WebAssembly in the engine: a picture is sent as it is
+# or refused. Its code mode needs the same, and its SQLite storage a node:sqlite that Janis lacks.
+INSTALL /Dollyfile-core 814a3d89110fb893dcc7680be615f0cd91628c02cd1896a8d49a93fa0004c907
+INSTALL /Dollyfile-posix eda4c39e4a1729a2f8ac1b8e3c54318ee57e150a3f90368d35cb1a4ccb49bdcf
+INSTALL /demos/pi/Dollyfile-pi 475da18018f5a5d6fc0f68a568d113923b1380c4f648e81b419dbd801bc39a8d
+REQUIRES TOOL find
+REQUIRES TOOL gzip
+REQUIRES TOOL mkdir
+REQUIRES TOOL mv
+REQUIRES TOOL rm
+REQUIRES TOOL tar
+
+SOURCE /dist/static/pi-durable/pi-durable-1.10.0.tgz 7a664ebed4c6fcfc12ac7f5890afdd3ce076e98865dd8135d8c52bd2a6726ec6 /tmp/durable/pi-durable.tgz
+SOURCE /dist/static/pi-durable/chord-1.10.0.tgz 643a57293ddfad304a71fc714408d078c6e30d79a3697640938148c36fc72859 /tmp/durable/chord.tgz
+SLOP CWD /tmp/durable for name in pi-durable chord; do \
+  gzip -dc $name.tgz | tar -xf - && mv package /usr/lib/node_modules/@earendil-works/$name || exit 1; done
+# As in Pi's own tree, source maps and type declarations go.
+SLOP find /usr/lib/node_modules/@earendil-works/pi-durable /usr/lib/node_modules/@earendil-works/chord -type f \( -name '*.map' -o -name '*.d.ts' \) -exec rm {} +
+SOURCE /dist/static/pi-durable/pi-durable.mjs f878bbffefe5fdec1df75806e14468db714b391664e9a858d242b81c1542c99b /usr/lib/node_modules/pi-durable/pi-durable.mjs
+FILE /usr/bin/pi-durable
+    #!/bin/slop
+    exec janis /usr/lib/node_modules/pi-durable/pi-durable.mjs "$@"
+SLOP rm -rf /tmp/durable
+EXPORTS TOOL pi-durable
+FOLDER /usr/lib/node_modules/@earendil-works/pi-durable
+FOLDER /usr/lib/node_modules/@earendil-works/chord
+FILE /usr/lib/node_modules/pi-durable/pi-durable.mjs
+FILE /usr/share/man/cat1/pi-durable.1
+    pi-durable [REQUEST...]: an agent whose work outlives its process.
+    
+      pi-durable REQUEST   gives this folder's agent work and shows what it does
+      pi-durable           goes on with what it left undone when it was ended:
+                           by a signal, a closed tab or a crash
+    
+    Each folder has one agent, whose conversation and running work are on disk
+    before they show, in ~/.pi/agent/durable. A command it was running when it
+    ended may go on by itself and is not run a second time: the model is told
+    that it was interrupted.
+    It takes Pi's accounts, models and default model (pi, /login) and has Pi's
+    read, write, edit and bash tools. A saved session of Dolly keeps it too.
+    Programs import @earendil-works/pi-durable from /usr/lib/node_modules.

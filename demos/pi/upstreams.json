@@ -1,4 +1,6 @@
 [
 {"name": "npm packages", "use": "Pi, the coding agent, and the packages it depends on", "npm": true, "sources": ["dist/static/default/pi-npm.tar"]},
-{"name": "Dolly's desktop tools for Pi", "use": "desktop.js and x11-shot.c: Pi sees and works the X desktop (pi-desktop)", "licence": "MIT", "repository": "https://github.com/daugasauron/dolly", "sources": ["dist/static/pi-desktop/"]}
+{"name": "Dolly's desktop tools for Pi", "use": "desktop.js and x11-shot.c: Pi sees and works the X desktop (pi-desktop)", "licence": "MIT", "repository": "https://github.com/daugasauron/dolly", "sources": ["dist/static/pi-desktop/"]},
+{"name": "pi-durable", "use": "Pi's durable agent runtime, and Chord, which it keeps its state with", "licence": "MIT", "repository": "https://github.com/earendil-works/pi", "pins": ["PI_DURABLE", "PI_CHORD"], "sources": ["dist/static/pi-durable/"]},
+{"name": "pi-roam", "use": "Hands a running Pi session to tmux", "licence": "MIT", "repository": "https://github.com/w-winter/dot314", "pins": ["PI_ROAM"], "sources": ["dist/static/pi-roam/"]}
 ]

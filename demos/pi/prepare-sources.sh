@@ -17,3 +17,11 @@ if has_image pi-dolly; then
   node demos/pi/openrouter-claude.mjs "$(node demos/pi/prepare-pi-npm.mjs)" > "${staging}/pi-models.json"
   copy_static "${staging}/pi-models.json" default/pi/models.json
 fi
+if has_image pi-durable; then
+  copy_static "$(bash scripts/fetch-pinned-archive.sh pi_durable)" pi-durable/pi-durable-1.10.0.tgz
+  copy_static "$(bash scripts/fetch-pinned-archive.sh pi_chord)" pi-durable/chord-1.10.0.tgz
+  copy_static demos/pi/durable/pi-durable.mjs pi-durable/pi-durable.mjs
+fi
+if has_image pi-roam; then
+  copy_static "$(bash scripts/fetch-pinned-archive.sh pi_roam)" pi-roam/pi-roam-0.1.2.tgz
+fi
