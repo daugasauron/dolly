@@ -132,7 +132,7 @@ async function settled(locks) {
   for (const deadline = Date.now() + 10_000; locks.holders;) { assert.ok(Date.now() < deadline, "the lock is let go"); await wait(5); }
 }
 
-test("a first visit keeps every pack and a second one asks for none; a pack no image names goes", async () => {
+test("a first visit keeps every pack and a second one asks for none, also of a slow store; a pack no image names goes", async () => {
   const locks = browser(), metadata = image("a", [100, 70_000, 200_000]);
   (await files()).set("f".repeat(64), Object.assign(new File(), { contents: new Blob(["nobody's"]) }));
   await start(metadata);
@@ -141,6 +141,8 @@ test("a first visit keeps every pack and a second one asks for none; a pack no i
   assert.equal((await files()).size, 3);
   fetches = [];
   await start(metadata);
+  opening = () => wait(1300);
+  await start(metadata);
   assert.deepEqual(fetches, []);
 });
 
@@ -148,7 +150,7 @@ test("a store that never opens, or is refused, holds nothing up", async () => {
   for (const open of [() => new Promise(() => {}), async () => { throw new Error("refused"); }]) {
     browser(open);
     const metadata = image("a", [100, 70_000, 200_000]);
-    assert.ok(await start(metadata) < 5000);
+    assert.ok(await start(metadata) < 10_000);
     assert.equal(fetches.length, 3);
     await wait(20);
     assert.deepEqual(unhandled, []);
@@ -180,7 +182,7 @@ test("without a network a start waits for a late store's packs", async () => {
   const locks = browser(), metadata = image("a", [100, 70_000, 200_000]);
   await start(metadata);
   await settled(locks);
-  opening = () => wait(1500);
+  opening = () => wait(5500);
   serving = async () => { throw new TypeError("no network"); };
   await start(metadata);
   await settled(locks);

@@ -96,9 +96,14 @@ await browserTest("pack store", { server: { handle }, timeout: 240_000,
   assert.equal(await start(`/session/?name=${session}`), "ready", await page.locator("#bootstrap-log").textContent());
   await page.evaluate(() => __dolly.waitForInteractiveTerminal(/dolly:[^\n]*\$\s*$/, "session shell"));
   assert.equal(await page.evaluate(() => __dolly.submit('test "$(cat $HOME/kept)" = kept')), 0);
-  storage = opening(3000);
+  storage = opening(6000);
   assert.equal(await start(`/session/?name=${session}`), "ready", await page.locator("#bootstrap-log").textContent());
   refusing = false;
+  storage = opening(1300);
+  downloads = 0;
+  assert.equal(await start(), "ready");
+  assert.equal(downloads, 0, "a slow store's packs were downloaded");
+  storage = opening(6000);
   // All packs are asked for before the store opens.
   downloads = 0;
   assert.equal(await start(), "ready");

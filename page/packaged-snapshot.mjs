@@ -125,9 +125,10 @@ function checkedMetadata(image, metadata, checked) {
 // Packs are asked for ahead of the one being read, at most PREFETCH_PACKS of
 // them and PREFETCH_BYTES of compressed bytes (one at least), and handed over
 // in order: on a network their round trips overlap instead of adding up.
-// A store not open in STORE_WAIT ms is not waited for: the packs asked for until it is are downloaded
-// and not kept. Only one whose downloads failed, as without a network, waits STORE_LAST_WAIT ms for it.
-const PREFETCH_PACKS = 8, PREFETCH_BYTES = 64 * 1024 * 1024, STORE_WAIT = 1000, STORE_LAST_WAIT = 60_000;
+// A store not open in STORE_WAIT ms is not waited for: until it opens, packs are downloaded, also
+// those it holds, and not kept. One whose downloads failed, as without a network, waits
+// STORE_LAST_WAIT ms for it.
+const PREFETCH_PACKS = 8, PREFETCH_BYTES = 64 * 1024 * 1024, STORE_WAIT = 5000, STORE_LAST_WAIT = 60_000;
 async function* packagedSnapshotParts(metadata, signal) {
   const packs = validateSnapshotPacks(metadata), opening = openPackStore(metadata.image, packs);
   const storeWithin = milliseconds => new Promise(resolve => {
