@@ -24,7 +24,7 @@ How a package's program is opened comes from `cher-apps`'s list, its name and pi
 error has a terminal that shows what it said.
 
 - `enya`: the launcher.
-- `amy-guide`: what the packages are for, how each is used and what it fetches; `amy-guide convert a picture` in a terminal.
+- `amy-guide`: what the packages are for and how each is used, by groups
 
 Tests: [`test/face.mojo`](test/face.mojo), natively, what is found and how it looks, as pictures;
 [`test/enya-browser.mjs`](test/enya-browser.mjs), in a browser. [`guide.test.mjs`](guide.test.mjs) holds the guide against the
