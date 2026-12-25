@@ -81,7 +81,7 @@ fixed), Safari on a device; in Playwright's WebKit wheel and keys scroll and the
 - The sizes under the demos are what Chrome fetched from the hosted copies of 25 December until nothing new came for 12 s,
   each address once: house of windows 115.0 MB, rising city 70.9, the bell 64.7 (packs 60.9, the rest 3.8; agent 06 counted the
   same at a server) and 64.5 more at the first HANG (06's count), Dolly from inside 61.3, every byte 58.7, city of its own code
-  42.0, twenty lines of C 38.2, the forest 28.2; not named: six worlds 9.5, wind 7.3, the office 6.2, dominoes 5.6.
+  42.0, twenty lines of C 38.2, the forest 28.2; not named: six worlds 9.5, wind 7.3, the office 6.2, the second dominoes 7.4.
   The programs' sizes are the first number of cher's own list. Measure them again on the release's images.
 - The demos' addresses (machine-page, windfield and the rest) are images of their own branches; the release needs them built.
 - The demos (class `new`) are provisional: the owner picks; their images are not on this branch, so
