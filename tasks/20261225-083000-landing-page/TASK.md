@@ -41,6 +41,12 @@ wholly into sight, Firefox leaves one that is partly in sight where it is (as li
 Enter opens a window and its program has the keys; Ctrl+Shift+X and Enter close it (08's). Without WebGPU a demo's
 window says so in one sentence.
 
+A tile by its name, 25 December, Chrome: `home.c` of this branch was compiled in a landing session of older images and
+started with the name in `/tmp/opened-with`: `netsurf` opened NetSurf, an unknown name opened nothing, and the file is
+gone after it is read. Not run: the image built with it, and `./program/#NAME` through the page to that image. A build in
+a tree with older images rebuilt the whole closure from system-build; it was stopped. The round builds it, unless cher3
+takes the programs' names first: then `open_asked` in `home.c` goes again.
+
 Not measured: a real phone and its address bar (no rule of the page uses the window's height, nothing is
 fixed), Safari on a device; in Playwright's WebKit wheel and keys scroll and the layout stands. All pictures and icons together: 0.68 MB, loaded as they come near.
 
