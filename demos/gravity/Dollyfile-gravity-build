@@ -10,7 +10,7 @@ REQUIRES HOST threads@0
 REQUIRES HOST aretha@0
 REQUIRES HOST audio@0
 
-# gravity (demos/gravity): a city of the source of Box3D, which moves it. The engine is built here once; make rebuilds what is changed.
+# gravity (demos/gravity): a city of the source of Box3D, which moves it. The engine is built here.
 FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
 USE /demos/mojo/Dollyfile-max c8d674c85a22d46cd2857efa47ff745b5b36d1d86c0254685b22cf4e00a25055
 USE /demos/tina/Dollyfile-tina de393839168d73e2cdae0726e5afa9ac41ce252b8db6ed790397b0466d1d1aa0
@@ -33,7 +33,7 @@ REQUIRES TOOL tar
 SOURCE /dist/static/gravity/source.tar df750a7a8c3bb968ce0ec562f7aaf9a773feb25c3823c19439c913c8707de767 /tmp/gravity.tar
 SLOP tar -xf /tmp/gravity.tar -C /
 SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/gravity/stb_truetype.h
-SLOP mkdir -p /usr/src/gravity/build/objects && make -s -j4 -C /usr/src/gravity/build -f engine.mk engine
+SLOP mkdir -p /usr/src/gravity/build/objects && make -s -j4 -C /usr/src/gravity/build -f engine.mk engine && rm -rf /usr/src/gravity/build/objects
 SLOP CWD /tmp/gravity cc -O2 -c text.c -o text.o && cc -O2 -Wall -c gravity.c -o gravity.o && cc -O2 -Wall -c ui.c -o ui.o && cc -O2 -Wall -c sound.c -o sound.o && cc -O2 -Wall -DPLAYER sound.c -ldolly-audio -o /usr/src/gravity/build/sound
 SLOP CWD /tmp/gravity mojo build -I tina -I . gravity.mojo -Xlinker text.o -Xlinker gravity.o -Xlinker ui.o -Xlinker sound.o -Xlinker -ltina -Xlinker -ldolly-display \
   -Xlinker -ldolly-input -Xlinker -ldolly-clipboard -Xlinker -ldolly-touch -Xlinker --strip-all -o /usr/bin/gravity
@@ -43,9 +43,10 @@ FOLDER /usr/src/gravity
 FILE /usr/share/licenses/gravity/BOX3D
 FILE /usr/share/man/cat1/gravity.1
     gravity SOURCE BUILD: a city whose bricks are the lines of the engine that moves it, Box3D. SOURCE holds src, include and city.c,
-    BUILD engine.mk, which compiles what changed, and the engine.
+    BUILD the engine.
     
-      the button             turns gravity: a line of the engine changes, it is compiled, the city goes on with it
-      a click, one finger    looks around; Escape gives the cursor back
+      a click, a tap         shoots a ball at what is there; the longer it is held, the larger the ball
+      the right button held, one finger dragged
+                             looks around
       W A S D, arrows        move; the wheel or two fingers come nearer
       Ctrl+C                 ends it

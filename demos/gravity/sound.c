@@ -1,9 +1,9 @@
 /* sound.c: what the city sounds like, made here: a knock for each brick whose speed jumps, the rubble's rumble under it, the room
-   about it, and a low tone when a new engine takes over.
+   about it, and the cannon's thump.
    A program of its own (PLAYER) mixes it, so that a late picture tears no sound; gravity writes to it what happens. */
 #include "gravity.h"
 
-enum { KNOCK, RUBBLE, TAKES_OVER };
+enum { KNOCK, RUBBLE, SHOT };
 struct happens { int what; float number[4]; };
 
 #ifndef PLAYER
@@ -38,7 +38,7 @@ void sound_rubble(float much) {
   if (much == before) return;
   before = much, tell((struct happens){RUBBLE, {much}});
 }
-void sound_takes_over(void) { tell((struct happens){.what = TAKES_OVER}); }
+void sound_shot(float size) { tell((struct happens){SHOT, {size}}); }
 
 #else
 #include <math.h>
@@ -87,11 +87,12 @@ static void knock(float size, float jump, float pan, float far) {
   v->wait = (int)((random_unit() + 1) * 380);
 }
 
-/* An engine takes over. */
-static void taken_over(void) {
-  struct voice *v = begin(0.30f, 0);
-  tone(v, 0, 55, 1, 0.50f), tone(v, 1, 82.5f, 0.6f, 0.42f), tone(v, 2, 165, 0.2f, 0.25f);
-  v->bend = 1.000012f;
+/* The cannon: the larger the ball, the lower. */
+static void shot(float size) {
+  struct voice *v = begin(0.34f, 0);
+  const float hertz = 62 / sqrtf(size);
+  tone(v, 0, hertz, 1, 0.13f), tone(v, 1, hertz * 1.5f, 0.5f, 0.08f), tone(v, 2, hertz * 3.1f, 0.25f, 0.03f);
+  v->hiss = 0.35f, v->hiss_fade = expf(-1 / (0.02f * RATE)), v->bend = 0.99992f;
 }
 
 /* The room: four delays that feed themselves, longer to one side than to the other. */
@@ -146,7 +147,7 @@ static int hear(void) {
     if (read(0, &h, sizeof h) != sizeof h) return 0;
     if (h.what == KNOCK) knock(h.number[0], h.number[1], h.number[2], h.number[3]);
     else if (h.what == RUBBLE) rumble_to = fminf(0.5f, h.number[0]);
-    else taken_over();
+    else shot(h.number[0]);
   }
   return 1;
 }

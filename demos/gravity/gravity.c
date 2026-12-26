@@ -1,5 +1,5 @@
-/* gravity.c: the files, the bricks they make, the engine that moves those and the compiler that makes the engine. The city is the source
-   of Box3D; the engine is that source compiled, and city.c. One line of it is changed: the one gravity stands in. */
+/* gravity.c: the files, the bricks they make, the engine that moves those, the cannon, and how the city heals. The city is the source of
+   Box3D; the engine is that source compiled, and city.c. */
 #include "gravity.h"
 
 #include <ctype.h>
@@ -18,18 +18,15 @@
 
 #include "ui.h"
 
-enum { FILES = 160, PAST = 1500 };
+enum { FILES = 160 };
 
 enum { PLAIN, COMMENT, KEYWORD, NUMBER, STRING, DIRECTIVE, TYPE, CALL };
 
 struct file {
   char path[320], name[64], **lines;
   int count, bricks, brick, base;          /* How many bricks, the first of them, how wide its tower is. */
-  float x, z, works;                       /* WORKS: when the compiler began with it, 0 where it is not at it. */
-  int changed;                             /* A line that is not as it was, -1 none. */
+  float x, z;
 };
-
-struct past { float at[3]; int16_t turn[4]; };
 
 static struct file files[FILES];
 static int file_count;
@@ -39,28 +36,16 @@ static uint32_t *text, *far_text;
 static int fresh_from = 1 << 30, fresh_to;
 
 static struct body first[MOST], now_bodies[MOST];
-static struct { float at[3], turn[4]; } before[MOST];
-static int body_count;
+static struct body before[MOST];          /* As they were in the last picture. */
 int awake;
 static float heat[MOST];
-static struct past *past;
-static int past_count, past_at, odd;       /* A ring; PAST_AT is its next place. */
-static float rewind_at;
 
 int state = STANDS;
-char failed[200];                          /* The compiler's or the engine's end, in words. */
 static char root[256], build[256];
-static pid_t engine, next_engine, compiler;
-static int engine_out = -1, next_out = -1, compiler_out = -1;
-static int run_heard;
-static int run;                            /* Which build of the engine moves the city. */
-double compiled_in, compile_began;
-static int built;
-float wave = -1;                           /* Seconds since the new engine took over. */
+static pid_t engine;
+static int engine_in = -1, engine_out = -1;
+static int front;                          /* The file the eye comes from. */
 extern char **environ;
-
-static const char DOWN[] = "def.gravity.y = -10.0f;", UP[] = "def.gravity.y = 4.0f;";
-static int gravity_file, gravity_at, is_up;
 
 /* ---- the files ---- */
 
@@ -146,7 +131,7 @@ static uint32_t mean(const float *sum, float count) {
   return out;
 }
 
-/* A file's bricks written anew, and what they are from afar. */
+/* What is written on a file's bricks, and what they are from afar. */
 static void lay_text(int which) {
   struct file *f = &files[which];
   int comment = 0;
@@ -159,14 +144,14 @@ static void lay_text(int which) {
       uint8_t kinds[WIDE] = {0};
       const char *letters = line < f->count ? f->lines[line] : "";
       if (line < f->count) kinds_of(letters, kinds, WIDE, &comment);
-      const int size = (int)strlen(letters), changed = line == f->changed;
+      const int size = (int)strlen(letters);
       for (int cell = 0; cell < 10; cell++) {
         float sum[3] = {0};
         for (int x = cell * 10; x < cell * 10 + 10; x++) {
           uint32_t c = x < size ? (uint32_t)letters[x] & 127 : 0;
           if (c < 32) c = x < size ? ' ' : 0;
-          out[(row * WIDE + x) / 2] |= (c | (uint32_t)kinds[x] << 7 | (uint32_t)changed << 10) << (x & 1 ? 16 : 0);
-          if (c > 32) for (int k = 0; k < 3; k++) sum[k] += (changed ? changed_ink[k] : inks[kinds[x]][k]) * 0.20f;
+          out[(row * WIDE + x) / 2] |= (c | (uint32_t)kinds[x] << 7) << (x & 1 ? 16 : 0);
+          if (c > 32) for (int k = 0; k < 3; k++) sum[k] += inks[kinds[x]][k] * 0.20f;
         }
         away[row * 10 + cell] = mean(sum, 10);
         for (int k = 0; k < 3; k++) {
@@ -190,7 +175,7 @@ static void lay_text(int which) {
 static int add_file(const char *path, const char *name) {
   if (file_count == FILES) return 0;
   struct file *f = &files[file_count];
-  *f = (struct file){.changed = -1};
+  *f = (struct file){0};
   snprintf(f->path, sizeof f->path, "%s/%s", root, path);
   snprintf(f->name, sizeof f->name, "%s", name);
   if (!read_file(f)) return 0;
@@ -262,13 +247,13 @@ static int by_size(const void *a, const void *b) {
   return g->bricks != f->bricks ? g->bricks - f->bricks : *(const int *)a - *(const int *)b;
 }
 
-/* The large ones in the middle, each file at the free place nearest to it; the one gravity stands in is in front. */
+/* The large ones in the middle, each file at the free place nearest to it; the one the eye comes from is in front. */
 static void lay_out(void) {
   int order[FILES];
   for (int i = 0; i < file_count; i++) {
     struct file *f = &files[i];
     f->brick = brick_count;
-    for (int b = 0; b < f->bricks && brick_count < MOST - 256; b++) bricks[brick_count].file = i, bricks[brick_count++].first = b * LINES;
+    for (int b = 0; b < f->bricks && brick_count < MOST / 4 * 3; b++) bricks[brick_count].file = i, bricks[brick_count++].first = b * LINES;
     f->bricks = brick_count - f->brick;
     f->base = f->bricks <= 12 ? 2 : (f->bricks <= 60 ? 3 : 4);
     order[i] = i;
@@ -277,7 +262,7 @@ static void lay_out(void) {
   for (int n = 0; n < file_count; n++) {
     struct file *f = &files[order[n]];
     float best = 1e9f;
-    if (order[n] == gravity_file) f->x = 0, f->z = 26;
+    if (order[n] == front) f->x = 0, f->z = 26;
     else for (float z = -34; z <= 34; z += 0.5f) for (float x = -34; x <= 34; x += 0.5f) {
       const float far = x * x + z * z * 1.25f;
       if (far >= best || (z > 21.5f && fabsf(x) < 5)) continue;
@@ -305,61 +290,73 @@ static int brick_of_line(int which, int line) {
 
 /* ---- the engine ---- */
 
-static pid_t start(char *const argv[], int *out, int errors) {
-  int up[2];
-  pid_t pid = -1;
-  if (pipe2(up, O_CLOEXEC)) return -1;
-  posix_spawn_file_actions_t acts;
-  posix_spawn_file_actions_init(&acts);
-  posix_spawn_file_actions_adddup2(&acts, up[1], 1);
-  if (errors) posix_spawn_file_actions_adddup2(&acts, up[1], 2);
-  if (posix_spawnp(&pid, argv[0], &acts, NULL, argv, environ)) pid = -1;
-  posix_spawn_file_actions_destroy(&acts);
-  close(up[1]);
-  if (pid < 0) { close(up[0]); return -1; }
-  *out = up[0];
-  return pid;
+/* The world's places: the bricks', then those of the lines that broken bricks fell apart into, the balls', and the ball a hand still holds. */
+enum { BALLS = 24, PARTS = 8, SIGNS = 30 };
+static int lines_at, balls_at, held_at;
+static struct { int brick, slot, row, from; } lines[MOST];   /* ROW of its brick, FROM its first letter. */
+static int next_line, next_ball;
+static unsigned char broken[MOST];
+
+static const float SIGN = 0.09f, THICK = 0.105f, BREAKS = 8, THROWN = 55, FLIES = 1.0f;
+
+/* Orders wait here for the engine: it may itself wait for its last frame to be read. */
+static struct order orders[2 * MOST];
+static size_t told, to_tell;
+static int ordered;
+
+static void order(int at, const struct body *body) {
+  if (to_tell + sizeof *orders > sizeof orders) memmove(orders, (char *)orders + told, to_tell -= told), told = 0;
+  if (to_tell + sizeof *orders > sizeof orders) return;
+  const struct order one = {at, *body};
+  memcpy((char *)orders + to_tell, &one, sizeof one);
+  to_tell += sizeof one, ordered++;
 }
 
-/* The newest engine that was built, begun with the bodies as they are; it takes over once it tells of them. */
-static int start_engine(const struct body *from, int count) {
-  char path[300], program[300];
+static void tell_engine(void) {
+  while (told < to_tell) {
+    const ssize_t n = write(engine_in, (char *)orders + told, to_tell - told);
+    if (n <= 0) return;
+    told += (size_t)n;
+  }
+  told = to_tell = 0;
+}
+
+static int start_engine(void) {
+  char path[300], program[300], list[300];
+  int in[2], out[2];
   snprintf(path, sizeof path, "%s/bodies", build);
   snprintf(program, sizeof program, "%s/engine", build);
-  FILE *out = fopen(path, "wb");
-  if (!out) return 0;
-  fwrite(from, sizeof *from, (size_t)count, out);
-  if (fclose(out)) return 0;
-  char list[300];
   snprintf(list, sizeof list, "%s/ran", build);
+  FILE *file = fopen(path, "wb");
+  if (!file) return 0;
+  fwrite(first, sizeof *first, (size_t)brick_count, file);
+  if (fclose(file) || pipe2(in, O_CLOEXEC) || pipe2(out, O_CLOEXEC)) return 0;
   char *argv[] = {program, path, list, NULL};
-  next_engine = start(argv, &next_out, 0);
-  return next_engine > 0;
-}
-
-static void stop(pid_t *pid, int *out) {
-  if (*out >= 0) close(*out);
-  *out = -1;
-  if (*pid > 0) { kill(*pid, SIGKILL); waitpid(*pid, NULL, 0); }
-  *pid = -1;
+  posix_spawn_file_actions_t acts;
+  posix_spawn_file_actions_init(&acts);
+  posix_spawn_file_actions_adddup2(&acts, in[0], 0);
+  posix_spawn_file_actions_adddup2(&acts, out[1], 1);
+  const int failed_to = posix_spawn(&engine, program, &acts, NULL, argv, environ);
+  posix_spawn_file_actions_destroy(&acts);
+  close(in[0]), close(out[1]);
+  engine_in = in[1], engine_out = out[0];
+  fcntl(engine_in, F_SETFL, O_NONBLOCK);
+  return !failed_to;
 }
 
 static struct { struct frame head; struct body bodies[MOST]; unsigned char ran[FUNCTIONS]; } inbox, latest;
 static struct { int file, from, to; float lit; } functions[FUNCTIONS];  /* The engine's: how lately each ran. */
 static int function_count;
 
-/* The functions of the engine that has just begun: it wrote their list before its first frame. */
+/* The engine's functions: it wrote their list before its first frame. */
 static void meet_functions(void) {
   char path[300], name[64];
   int from, to;
   snprintf(path, sizeof path, "%s/ran", build);
   FILE *in = fopen(path, "r");
-  function_count = 0;
   while (in && function_count < FUNCTIONS && fscanf(in, "%63s %d %d", name, &from, &to) == 3) {
-    int file = -1;
-    for (int i = 0; i < file_count && file < 0; i++) if (!strcmp(files[i].name, name)) file = i;
-    functions[function_count].file = file, functions[function_count].from = from - 1, functions[function_count].to = to - 1;
-    functions[function_count++].lit = 0;
+    functions[function_count].file = file_named(name), functions[function_count].from = from - 1, functions[function_count].to = to - 1;
+    function_count++;
   }
   if (in) fclose(in);
 }
@@ -369,7 +366,7 @@ static size_t frame_size(void) {
 }
 static size_t inbox_size;
 
-/* What an engine wrote, its last whole frame into LATEST: 1 with one, 0 without, -1 at its end. */
+/* What the engine wrote, its last whole frame into LATEST: 1 with one, 0 without, -1 at its end. */
 static int hear(int fd) {
   int whole = 0;
   struct pollfd ready = {.fd = fd, .events = POLLIN};
@@ -389,19 +386,16 @@ static int hear(int fd) {
   return whole;
 }
 
-static void remember(void) {
-  if (awake == 0 || (odd = !odd)) return;
-  struct past *to = past + (size_t)past_at * MOST;
-  for (int i = 0; i < MOST; i++) {
-    const struct body *b = &now_bodies[i];
-    memcpy(to[i].at, i < body_count ? b->at : (float[]){0, -99, 0}, sizeof to[i].at);
-    for (int k = 0; k < 4; k++) to[i].turn[k] = (int16_t)(b->turn[k] * 32767);
-  }
-  past_at = (past_at + 1) % PAST;
-  if (past_count < PAST) past_count++;
+static uint32_t bits(float v) { uint32_t out; memcpy(&out, &v, 4); return out; }
+static float chance(void) { static uint32_t n = 1; n ^= n << 13, n ^= n >> 17, n ^= n << 5; return (float)n / 2147483648.0f - 1; }
+
+/* V of a thing turned by Q. */
+static void turned(const float *q, const float *v, float *out) {
+  const float x = 2 * (q[1] * v[2] - q[2] * v[1]), y = 2 * (q[2] * v[0] - q[0] * v[2]), z = 2 * (q[0] * v[1] - q[1] * v[0]);
+  out[0] = v[0] + q[3] * x + q[1] * z - q[2] * y, out[1] = v[1] + q[3] * y + q[2] * x - q[0] * z, out[2] = v[2] + q[3] * z + q[0] * y - q[1] * x;
 }
 
-static uint32_t bits(float v) { uint32_t out; memcpy(&out, &v, 4); return out; }
+/* ---- what is struck ---- */
 
 /* Dust where stone struck stone hard: it spreads, thins and sinks. */
 enum { CLOUDS = 12 };
@@ -423,206 +417,218 @@ void gravity_dust(uint32_t *to) {
     const float age = (float)(ui_now - clouds[i].born), wide = clouds[i].size * (0.7f + 3.4f * (1 - expf(-age * 1.3f)));
     for (int k = 0; k < 3; k++) to[k] = bits(clouds[i].at[k] + (k == 1 ? wide * 0.25f - age * 0.12f : 0));
     to[3] = bits(wide > 0.05f ? wide : 0.05f);
-    to[4] = bits(clouds[i].size > 0 && age < 6 && state != REWINDS ? 1.15f * fminf(1, age * 9) * expf(-age * 0.75f) * (1 - age / 6) : 0);
+    to[4] = bits(clouds[i].size > 0 && age < 6 && state != HEALS ? 1.15f * fminf(1, age * 9) * expf(-age * 0.75f) * (1 - age / 6) : 0);
   }
 }
 
-/* The bricks whose speed jumped, more than they fall in a moment: the five loudest are heard one by one, the others together. */
+/* Where the line in SLOT lies in its brick: half of them before, half behind. */
+static void in_brick(const struct body *brick, int slot, float *at) {
+  float out[3];
+  turned(brick->turn, (float[]){0, HALF[1] * (1 - ((float)(slot % (PARTS / 2)) + 0.5f) / (PARTS / 4)), slot < PARTS / 2 ? 0.3f : -0.3f}, out);
+  for (int k = 0; k < 3; k++) at[k] = brick->at[k] + out[k];
+}
+
+/* A brick falls apart into lines of what is written on it. */
+static void break_up(int brick, const struct body *b) {
+  const struct file *f = &files[bricks[brick].file];
+  int rows[LINES], count = 0;
+  for (int row = 0; row < LINES && bricks[brick].first + row < f->count; row++) {
+    const char *line = f->lines[bricks[brick].first + row];
+    if (strspn(line, " ") < WIDE - 20 && strlen(line + strspn(line, " ")) > 2) rows[count++] = row;
+  }
+  for (int i = 0; i < count && i < PARTS; i++) {
+    const int row = rows[count > PARTS ? i * count / PARTS : i], at = lines_at + next_line;
+    const char *line = f->lines[bricks[brick].first + row];
+    const int from = (int)strspn(line, " "), size = (int)strlen(line) - from;
+    struct body one = *b;
+    lines[next_line].brick = brick, lines[next_line].slot = i, lines[next_line].row = row, lines[next_line].from = from;
+    next_line = (next_line + 1) % (balls_at - lines_at);
+    one.half[0] = SIGN * 0.5f * (float)(size < SIGNS ? size : SIGNS), one.half[1] = one.half[2] = THICK;
+    in_brick(b, i, one.at);
+    for (int k = 0; k < 3; k++) one.speed[k] = b->speed[k] * 0.7f + (one.at[k] - b->at[k]) * 5 + chance() * 1.5f, one.spin[k] = b->spin[k] + chance() * 5;
+    order(at, &one);
+  }
+  order(brick, &(struct body){0});
+  broken[brick] = 1;
+}
+
+/* Where a ball strikes, the bricks about it break: the more, the larger it is. */
+static void strikes(void) {
+  for (int i = balls_at; i < latest.head.count && i < held_at; i++) {
+    const struct body *was = &now_bodies[i], *is = &latest.bodies[i];
+    const float *a = was->speed, *b = is->speed, x = a[0] - b[0], y = a[1] - b[1], z = a[2] - b[2];
+    if (was->half[0] != is->half[0] || x * x + y * y + z * z < 100) continue;
+    const float reach = 1.1f + 1.7f * is->half[0];
+    for (int k = 0; k < lines_at; k++) {
+      struct body brick = latest.bodies[k];
+      float out[3], n = 0;
+      for (int j = 0; j < 3; j++) out[j] = brick.at[j] - is->at[j], n += out[j] * out[j];
+      if (broken[k] || n > reach * reach) continue;
+      for (int j = 0; j < 3; j++) brick.speed[j] += a[j] * 0.12f + out[j] / sqrtf(n) * 5;
+      break_up(k, &brick);
+    }
+  }
+}
+
+/* What was struck hard enough breaks; the five loudest blows are heard one by one, the others together. */
 static void knock(void) {
   static struct { int i; float jump; } loud[5];
   float all = 0;
+  int breaks = 0;
   memset(loud, 0, sizeof loud);
-  for (int i = 0; i < body_count && i < latest.head.count; i++) {
+  for (int i = 0; i < balls_at && i < latest.head.count; i++) {
+    if (now_bodies[i].half[0] != latest.bodies[i].half[0]) continue;
     const float *a = now_bodies[i].speed, *b = latest.bodies[i].speed;
     const float x = b[0] - a[0], y = b[1] - a[1], z = b[2] - a[2], jump = sqrtf(x * x + y * y + z * z) - 1.3f;
     if (!(jump > 0) || jump > 400) continue;
-    all += jump;
+    const float heard = i < lines_at ? jump : jump * 0.25f;
+    all += heard;
     int least = 0;
     for (int k = 1; k < 5; k++) if (loud[k].jump < loud[least].jump) least = k;
-    if (jump > loud[least].jump) loud[least].i = i, loud[least].jump = jump;
+    if (heard > loud[least].jump) loud[least].i = i, loud[least].jump = heard;
+    if (i < lines_at && !broken[i] && jump > BREAKS && breaks++ < 10) break_up(i, &latest.bodies[i]);
   }
   for (int k = 0; k < 5; k++) if (loud[k].jump > 0) {
     const struct body *b = &latest.bodies[loud[k].i];
     float pan, far;
     ui_hears(b->at, &pan, &far);
-    sound_knock(b->half[1], loud[k].jump, pan, far);
+    sound_knock(loud[k].i < lines_at ? b->half[1] : 0.2f, loud[k].jump, pan, far);
     if (loud[k].jump > 3.5f) dust(b->at, loud[k].jump);
   }
   sound_rubble(all / 260);
 }
 
+static int falling;                        /* How many are seen to move. */
+
 static void take(void) {
-  if (run_heard == run) knock();          /* A new engine's first frame is no blow. */
-  run_heard = run;
+  knock();
+  strikes();
+  falling = 0;
   for (int i = 0; i < latest.head.count; i++) {
     struct body *b = &latest.bodies[i];
-    int whole = 1;                         /* A number that is none: such a brick is nowhere. */
+    int whole = 1;                         /* A number that is none: such a body is nowhere. */
     for (int k = 0; k < 3; k++) whole &= isfinite(b->at[k]) && fabsf(b->at[k]) < 1e5f;
     for (int k = 0; k < 4; k++) whole &= isfinite(b->turn[k]) != 0;
-    if (!whole) *b = (struct body){.half = {b->half[0], b->half[1], b->half[2]}, .at = {0, -999, 0}, .turn = {0, 0, 0, 1}};
-    now_bodies[i] = *b;
+    now_bodies[i] = whole ? *b : (struct body){0};
+    falling += b->speed[0] * b->speed[0] + b->speed[1] * b->speed[1] + b->speed[2] * b->speed[2] > 0.3f;
   }
   awake = latest.head.awake;
   const unsigned char *ran = (const unsigned char *)&latest.bodies[latest.head.count];
   for (int i = 0; i < function_count && i < latest.head.functions; i++) functions[i].lit = ran[i] ? 1 : functions[i].lit * 0.93f;
-  remember();
 }
 
-/* ---- the compiler ---- */
+/* ---- the cannon ---- */
 
-static pid_t warmer = -1;
-static int warmer_out = -1;
-static void warm_compiler(void) {
-  char *argv[] = {"make", "--no-print-directory", "-s", "-C", build, "-f", "engine.mk", "warm", NULL};
-  warmer = start(argv, &warmer_out, 1);
-}
-static void hear_warmer(void) {
-  char said[256];
-  struct pollfd ready = {.fd = warmer_out, .events = POLLIN};
-  if (warmer <= 0 || poll(&ready, 1, 0) <= 0 || read(warmer_out, said, sizeof said) > 0) return;
-  waitpid(warmer, NULL, 0);
-  close(warmer_out);
-  warmer = -1, warmer_out = -1;
+static double shot_at = -1;               /* The last shot since the city stood whole, below 0 none. */
+static struct { float from[3], way[3], radius; } waiting[4];   /* Shots while it heals. */
+static int waiting_count;
+
+/* A ball a hand holds before the eye; none with a radius of 0. */
+void gravity_hold(const float *at, float radius) {
+  now_bodies[held_at] = (struct body){.half = {radius}, .at = {at[0], at[1], at[2]}, .turn = {0, 0, 0, 1}};
 }
 
-static void compile(void) {
-  if (compiler > 0) stop(&compiler, &compiler_out);
-  char *argv[] = {"make", "--no-print-directory", "-s", "-j4", "-C", build, "-f", "engine.mk", "engine", NULL};
-  built = 0;
-  failed[0] = 0;
-  for (int i = 0; i < file_count; i++) files[i].works = 0;
-  compiler = start(argv, &compiler_out, 1);
-  if (compiler < 0) { snprintf(failed, sizeof failed, "The compiler did not start."); state = FAILED; return; }
-  state = COMPILES;
-  compile_began = ui_now;
-}
-
-static void hear_compiler(void) {
-  static char line[400];
-  static int size;
-  struct pollfd ready = {.fd = compiler_out, .events = POLLIN};
-  while (compiler_out >= 0 && poll(&ready, 1, 0) > 0) {
-    char bytes[512];
-    const ssize_t got = read(compiler_out, bytes, sizeof bytes);
-    if (got <= 0) {
-      int status = 0;
-      waitpid(compiler, &status, 0);
-      close(compiler_out);
-      compiler = -1, compiler_out = -1, size = 0;
-      for (int i = 0; i < file_count; i++) files[i].works = 0;
-      built = WIFEXITED(status) && !WEXITSTATUS(status);
-      compiled_in = ui_now - compile_began;
-      stop(&next_engine, &next_out);
-      if (!built || !start_engine(now_bodies, body_count)) {
-        if (!failed[0]) snprintf(failed, sizeof failed, "The compiler ended with %d.", WEXITSTATUS(status));
-        state = FAILED;
-      }
-      return;
-    }
-    for (ssize_t i = 0; i < got; i++) {
-      if (bytes[i] != '\n') { if (size < 399) line[size++] = bytes[i]; continue; }
-      line[size] = 0, size = 0;
-      const char *name = strrchr(line, '/');
-      const int file = !strncmp(line, "cc ", 3) && name ? file_named(name + 1) : -1;
-      if (file >= 0) files[file].works = (float)ui_now;
-      if (strstr(line, "error") && !failed[0]) snprintf(failed, sizeof failed, "%.190s", line);
-    }
-  }
-}
-
-/* The one line that changes, and with it which way everything falls. */
-static void write_gravity(void) {
-  struct file *f = &files[gravity_file];
-  char out[200], *old = f->lines[gravity_at], *at = strstr(old, "def.gravity.y");
-  snprintf(out, sizeof out, "%.*s%s", (int)(at - old), old, is_up ? UP : DOWN);
-  free(old);
-  f->lines[gravity_at] = strdup(out);
-  f->changed = is_up ? gravity_at : -1;
-  lay_text(gravity_file);
-  FILE *to = fopen(f->path, "wb");
-  if (!to) return;
-  for (int i = 0; i < f->count; i++) fprintf(to, "%s\n", f->lines[i]);
-  fclose(to);
-}
-
-static int fallen;                         /* It was turned back: once it lies still the city is built again. */
-void turn_gravity(void) {
-  if (state == REWINDS) return;
-  is_up = !is_up, fallen = !is_up;
-  write_gravity();
-  compile();
-}
-int gravity_is_up(void) { return is_up; }
-const char *gravity_line(void) { return is_up ? UP : DOWN; }
-
-/* The city goes back the way it came, then stands again as at first. */
-static void rewind_city(void) {
-  stop(&engine, &engine_out);
-  stop(&next_engine, &next_out);
-  inbox_size = 0;
-  state = REWINDS;
-  sound_rubble(0.3f);
-  rewind_at = (float)past_count;
-}
-
-static void rewinding(double dt) {
-  const float whole = (float)past_count / 3.2f;
-  rewind_at -= (float)dt * (whole > 60 ? whole : 60);
-  if (rewind_at <= 0 || !past_count) {
-    sound_rubble(0);
-    past_count = past_at = 0;
-    memcpy(now_bodies, first, sizeof first);
-    body_count = brick_count;
-    awake = 0;
-    state = start_engine(first, brick_count) ? STANDS : FAILED;
+/* A ball from FROM to the place the eye sees along WAY: thrown so much higher as it falls until there. */
+void gravity_shoot(const float *from, const float *way, float radius) {
+  if (state == HEALS) {
+    if (waiting_count == 4) return;
+    memcpy(waiting[waiting_count].from, from, sizeof waiting->from), memcpy(waiting[waiting_count].way, way, sizeof waiting->way);
+    waiting[waiting_count++].radius = radius;
     return;
   }
-  const struct past *from = past + (size_t)((past_at - past_count + (int)rewind_at + 2 * PAST) % PAST) * MOST;
-  for (int i = 0; i < body_count; i++) {
-    memcpy(now_bodies[i].at, from[i].at, sizeof from[i].at);
-    for (int k = 0; k < 4; k++) now_bodies[i].turn[k] = (float)from[i].turn[k] / 32767;
-  }
+  const float far = fminf(gravity_meets(from, way), way[1] < -0.02f ? -from[1] / way[1] : 150);
+  struct body ball = {.half = {radius}, .at = {from[0], from[1], from[2]}, .turn = {0, 0, 0, 1}, .speed = {way[0] * THROWN, way[1] * THROWN + 5 * far / THROWN, way[2] * THROWN}};
+  order(balls_at + next_ball, &ball);
+  now_bodies[balls_at + next_ball] = (struct body){0};
+  next_ball = (next_ball + 1) % BALLS;
+  shot_at = ui_now;
+  sound_shot(radius);
 }
 
-int gravity_tick(double now, double dt) {
+/* ---- the city heals ---- */
+
+static struct body were[MOST];
+static float heals_at, heals_until;
+static int heard_by;                      /* The engine has the whole city again once it heard so many orders. */
+static double typed_from[MOST];
+
+static int is_away(int i) {
+  const float *a = now_bodies[i].at, *b = first[i].at, *p = now_bodies[i].turn, *q = first[i].turn;
+  return broken[i] || fabsf(a[0] - b[0]) + fabsf(a[1] - b[1]) + fabsf(a[2] - b[2]) > 0.03f || fabsf(p[0] * q[0] + p[1] * q[1] + p[2] * q[2] + p[3] * q[3]) < 0.9999f;
+}
+
+/* From the ground up, and not all of a row at once. */
+static float begins(int brick) { return first[brick].at[1] * 0.045f + (float)(brick * 7919 % 97) * 0.004f; }
+
+/* The engine is told at once how all stands; meanwhile the pieces are seen to fly there. */
+static void heal(void) {
+  memcpy(were, now_bodies, sizeof were);
+  heals_at = heals_until = 0;
+  for (int i = lines_at; i < held_at; i++) if (now_bodies[i].half[0]) order(i, &(struct body){0});
+  for (int i = 0; i < brick_count; i++) if (is_away(i)) order(i, &(struct body){0});
+  for (int i = 0; i < brick_count; i++) if (is_away(i)) order(i, &first[i]), heals_until = fmaxf(heals_until, begins(i) + FLIES);
+    else were[i].half[0] = 0;
+  heard_by = ordered, state = HEALS, awake = 0;
+}
+
+static void fly(int i, const struct body *home, float begin) {
+  const struct body *from = &were[i];
+  float s = fmaxf(0, fminf(1, (heals_at - begin) / FLIES)), far = 0, along = 0;
+  s = s * s * (3 - 2 * s);
+  for (int k = 0; k < 3; k++) far += (home->at[k] - from->at[k]) * (home->at[k] - from->at[k]);
+  for (int k = 0; k < 4; k++) along += from->turn[k] * home->turn[k];
+  for (int k = 0; k < 3; k++) now_bodies[i].at[k] = from->at[k] + (home->at[k] - from->at[k]) * s;
+  now_bodies[i].at[1] += sinf(s * 3.1415927f) * fminf(3, sqrtf(far) * 0.2f);
+  float size = 0;
+  for (int k = 0; k < 4; k++) now_bodies[i].turn[k] = from->turn[k] * (along < 0 ? s - 1 : 1 - s) + home->turn[k] * s, size += now_bodies[i].turn[k] * now_bodies[i].turn[k];
+  for (int k = 0; k < 4; k++) now_bodies[i].turn[k] /= sqrtf(size);
+}
+
+static void healing(float dt) {
+  heals_at += waiting_count ? dt * 7 : dt;
+  for (int i = 0; i < brick_count; i++) {
+    if (broken[i]) {                       /* It grows about its lines as they arrive, and is empty yet. */
+      const float grown = fmaxf(0, fminf(1, (heals_at - begins(i) - FLIES) * 8 + 1));
+      if (grown > 0 && !now_bodies[i].half[0]) typed_from[i] = ui_now, heat[i] = 1;
+      now_bodies[i] = first[i];
+      for (int k = 0; k < 3; k++) now_bodies[i].half[k] *= grown;
+    } else if (were[i].half[0]) fly(i, &first[i], begins(i));
+  }
+  for (int i = lines_at; i < balls_at; i++) if (were[i].half[0]) {
+    const int brick = lines[i - lines_at].brick;
+    struct body home = first[brick];
+    in_brick(&first[brick], lines[i - lines_at].slot, home.at);
+    fly(i, &home, begins(brick));
+    if (heals_at > begins(brick) + FLIES) now_bodies[i] = (struct body){0};
+  }
+  for (int i = balls_at; i < held_at; i++) now_bodies[i].half[0] = were[i].half[0] * fmaxf(0, 1 - heals_at * 3);
+  if (heals_at < heals_until || latest.head.heard < heard_by) return;
+  memset(broken, 0, sizeof broken);
+  state = STANDS, shot_at = -1;
+  for (int i = 0; i < waiting_count; i++) gravity_shoot(waiting[i].from, waiting[i].way, waiting[i].radius);
+  waiting_count = 0;
+}
+
+void gravity_tick(double now, double dt) {
+  static double still;
   ui_now = now;
-  for (int i = 0; i < body_count; i++) {
-    memcpy(before[i].at, now_bodies[i].at, sizeof before[i].at);
-    memcpy(before[i].turn, now_bodies[i].turn, sizeof before[i].turn);
-  }
-  hear_compiler();
-  static double open_for;
-  if (warmer_out < 0 && open_for >= 0 && (open_for += dt) > 1.5) open_for = -1, warm_compiler();
-  hear_warmer();
-  if (wave >= 0 && (wave += (float)dt) > 4) wave = -1;
-  if (state == REWINDS) { rewinding(dt); return 1; }
-  if (next_engine > 0) {
-    struct pollfd ready = {.fd = next_out, .events = POLLIN};
-    if (poll(&ready, 1, 0) > 0) {
-      stop(&engine, &engine_out);
-      engine = next_engine, engine_out = next_out;
-      next_engine = -1, next_out = -1;
-      inbox_size = 0;
-      meet_functions();
-      if (run++ && built) wave = 0, sound_takes_over();
-      built = 0;
-      if (compiler < 0) state = STANDS;
-    }
-  }
-  if (engine_out < 0) return 0;
+  memcpy(before, now_bodies, sizeof before);
+  if (engine_out < 0) return;
+  tell_engine();
   const int heard = hear(engine_out);
   if (heard < 0) {
-    stop(&engine, &engine_out);
-    snprintf(failed, sizeof failed, "The engine ended.");
+    close(engine_out), close(engine_in), engine_out = -1;
+    waitpid(engine, NULL, 0);
     sound_rubble(0);
     state = FAILED, awake = 0;
-    return 1;
+    return;
   }
+  if (heard && !function_count) meet_functions();
+  if (state == HEALS) { healing((float)dt); return; }
   if (heard) take();
-  static double still;                     /* Few of them move, or it has taken long: enough was seen of it. */
-  still = fallen && state == STANDS && wave < 0 && awake < brick_count / 50 ? still + dt : 0;
-  if (still > 3) fallen = 0, still = 0, rewind_city();
-  return heard && awake;
+  /* Few of them move, or it has taken long: enough was seen of it. */
+  still = shot_at >= 0 && falling < 8 ? still + dt : 0;
+  if (shot_at >= 0 && now - shot_at > 4 && (still > 2 || now - shot_at > 14)) still = 0, sound_rubble(0), heal();
 }
 
 /* ---- for the picture ---- */
@@ -671,42 +677,42 @@ static void grow(int *order, int from, int to, int at) {
 int gravity_tree(uint32_t *nodes) {
   uint32_t *const items = nodes + MOST * 2 * NODE; /* As stone.mojo has them. */
   int order[MOST];
+  int there = 0;
   static struct { uint32_t rows[2]; float lit; } lit[MOST];
   memset(lit, 0, sizeof lit);
-  for (int i = 0; i < function_count && engine > 0; i++) if (functions[i].lit > 0.04f && functions[i].file >= 0) {
+  for (int i = 0; i < function_count; i++) if (functions[i].lit > 0.04f && functions[i].file >= 0) {
     for (int l = functions[i].from; l <= functions[i].to; l++) {
       const int brick = brick_of_line(functions[i].file, l), row = l % LINES;
       lit[brick].rows[row / ROWS] |= 1u << (row % ROWS);
       if (functions[i].lit > lit[brick].lit) lit[brick].lit = functions[i].lit;
     }
   }
-  for (int i = 0; i < body_count; i++) {
-    const struct body *b = &now_bodies[i];
+  for (int i = 0; i <= held_at; i++) {
+    const struct body *b = &now_bodies[i], *was = before[i].half[0] ? &before[i] : b;
+    if (!b->half[0]) continue;
     const float *q = b->turn, *h = b->half;
     float reach[3];
     const float x = q[0], y = q[1], z = q[2], w = q[3];
     const float m[3][3] = {{1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)},
       {2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)}, {2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)}};
-    for (int k = 0; k < 3; k++) reach[k] = fabsf(m[k][0]) * h[0] + fabsf(m[k][1]) * h[1] + fabsf(m[k][2]) * h[2];
+    for (int k = 0; k < 3; k++) reach[k] = !h[1] ? h[0] : fabsf(m[k][0]) * h[0] + fabsf(m[k][1]) * h[1] + fabsf(m[k][2]) * h[2];
     for (int k = 0; k < 3; k++) low[i][k] = b->at[k] - reach[k] - 0.002f, high[i][k] = b->at[k] + reach[k] + 0.002f;
     uint32_t *to = items + (size_t)i * ITEM;
-    for (int k = 0; k < 3; k++) to[k] = bits(b->at[k]), to[7 + k] = bits(h[k]), to[10 + k] = bits(before[i].at[k]);
-    for (int k = 0; k < 4; k++) to[3 + k] = bits(q[k]), to[13 + k] = bits(before[i].turn[k]);
-    float glow = 0;
-    const struct file *f = &files[bricks[i].file];
-    if (f->works > 0) {   /* The compiler's eye goes down the file, brick by brick, over and over. */
-      const float at = fmodf((float)(ui_now - f->works) * 1.1f, 1) * (float)(f->bricks + 4) - 2, off = (float)(bricks[i].first / LINES) - at;
-      glow = 0.35f + 1.5f * expf(-off * off * 0.7f);
-    }
-    heat[i] += (glow - heat[i]) * (glow > heat[i] ? 0.35f : 0.04f);
+    for (int k = 0; k < 3; k++) to[k] = bits(b->at[k]), to[7 + k] = bits(h[k]), to[10 + k] = bits(was->at[k]);
+    for (int k = 0; k < 4; k++) to[3 + k] = bits(q[k]), to[13 + k] = bits(was->turn[k]);
+    heat[i] *= 0.96f;
     to[17] = bits(heat[i]);
-    to[18] = (uint32_t)(bricks[i].file + 1) << 8;
+    const int is_line = i >= lines_at && i < balls_at, brick = is_line ? lines[i - lines_at].brick : i;
+    const double signs = (ui_now - typed_from[brick]) * 2000;
+    to[18] = i < balls_at ? (uint32_t)(bricks[brick].file + 1) : 0;
+    to[19] = !is_line && signs < ROWS * WIDE ? (uint32_t)signs + 1 : 0;
     to[20] = lit[i].rows[0], to[21] = lit[i].rows[1], to[22] = bits(lit[i].lit);
-    order[i] = i;
+    to[23] = is_line ? 1u << 31 | (uint32_t)brick << 16 | (uint32_t)lines[i - lines_at].row << 8 | (uint32_t)lines[i - lines_at].from : 0;
+    order[there++] = i;
   }
   nodes_out = nodes;
   node_at = 0;
-  if (body_count) grow(order, 0, body_count, 1);
+  if (there) grow(order, 0, there, 1);
   return node_at + 1;
 }
 
@@ -723,21 +729,17 @@ int gravity_open(const char *from, const char *into) {
   add_folder("include/box3d");
   add_file("city.c", "city.c");
   add_file("city.h", "city.h");
-  gravity_file = file_named("types.c"), gravity_at = -1;
-  if (gravity_file < 0) return 0;
-  for (int i = 0; i < files[gravity_file].count; i++) if (strstr(files[gravity_file].lines[i], "def.gravity.y =")) gravity_at = i;
-  if (gravity_at < 0) return 0;
+  front = file_count - 2;
+  if (front < 0 || !files[0].count) return 0;
   lay_out();
   text = calloc((size_t)brick_count * TEXT_WORDS, 4);
   far_text = calloc((size_t)brick_count * FAR_WORDS, 4);
-  past = malloc((size_t)PAST * MOST * sizeof *past);
-  if (!text || !far_text || !past) return 0;
+  if (!text || !far_text) return 0;
   for (int i = 0; i < file_count; i++) lay_text(i);
   memcpy(now_bodies, first, sizeof first);
-  body_count = brick_count;
-  for (int i = 0; i < brick_count; i++) memcpy(before[i].at, first[i].at, sizeof before[i].at), memcpy(before[i].turn, first[i].turn, sizeof before[i].turn);
-  if (!strstr(files[gravity_file].lines[gravity_at], DOWN)) write_gravity();   /* Left turned at another time: make then builds it. */
-  if (!start_engine(first, brick_count)) state = FAILED;
+  lines_at = brick_count, held_at = MOST - 1, balls_at = held_at - BALLS;
+  for (int i = 0; i < brick_count; i++) typed_from[i] = -9;
+  if (!start_engine()) state = FAILED;
   return brick_count;
 }
 
@@ -753,18 +755,15 @@ int gravity_fresh(int *from, int *count) {
 
 /* ---- for the eye ---- */
 
-void gravity_place(float *at, float *out) {
-  const struct body *b = &now_bodies[brick_of_line(gravity_file, gravity_at)];
-  const float x = b->turn[0], y = b->turn[1], z = b->turn[2], w = b->turn[3], s = gravity_at % LINES < ROWS ? 1.0f : -1.0f;
-  out[0] = 2 * (x * z + y * w) * s, out[1] = 2 * (y * z - x * w) * s, out[2] = (1 - 2 * (x * x + y * y)) * s;
-  for (int k = 0; k < 3; k++) at[k] = b->at[k] + out[k] * b->half[2];
-}
+/* The middle of the brick the eye comes from: it looks toward +z. */
+void gravity_place(float *at) { memcpy(at, first[files[front].brick].at, sizeof first->at); }
 
-/* How far along a ray the first brick is, 1e9 without one. */
+/* How far along a ray the first brick or line is, 1e9 without one. */
 float gravity_meets(const float *o, const float *d) {
   float best = 1e9f;
-  for (int i = 0; i < brick_count; i++) {
+  for (int i = 0; i < balls_at; i++) {
     const struct body *b = &now_bodies[i];
+    if (!b->half[0]) continue;
     const float x = -b->turn[0], y = -b->turn[1], z = -b->turn[2], w = b->turn[3];
     float p[3], v[3];
     const float from[2][3] = {{o[0] - b->at[0], o[1] - b->at[1], o[2] - b->at[2]}, {d[0], d[1], d[2]}};
@@ -784,19 +783,13 @@ float gravity_meets(const float *o, const float *d) {
   return best;
 }
 
-/* Where the bricks are: their middle, and how far they lie from it. */
-float city_middle(float *at) {
-  float far = 0;
-  int count = 0;
+/* The middle of the city as it stands. */
+void city_middle(float *at) {
   at[0] = at[1] = at[2] = 0;
-  for (int i = 0; i < brick_count; i++) if (now_bodies[i].at[1] > -50) {
-    for (int k = 0; k < 3; k++) at[k] += now_bodies[i].at[k];
-    count++;
-  }
-  if (!count) return 0;
-  for (int k = 0; k < 3; k++) at[k] /= (float)count;
-  for (int i = 0; i < brick_count; i++) if (now_bodies[i].at[1] > -50) far += hypotf(now_bodies[i].at[0] - at[0], hypotf(now_bodies[i].at[1] - at[1], now_bodies[i].at[2] - at[2]));
-  return far / (float)count;
+  for (int i = 0; i < brick_count; i++) for (int k = 0; k < 3; k++) at[k] += first[i].at[k] / (float)brick_count;
 }
 
-int gravity_bodies(void) { return body_count; }
+/* Something is seen to happen. */
+int gravity_moves(void) { return awake > 0 || state == HEALS || now_bodies[held_at].half[0] > 0; }
+
+int gravity_bodies(void) { return held_at + 1; }
