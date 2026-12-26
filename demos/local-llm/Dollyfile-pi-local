@@ -29,12 +29,11 @@ INSTALL /Dollyfile-amy b93f7e8e877ad0339bffabceb28178c677fc9ace2f6c56157f81c192c
 # nena enables the host modules a package needs beyond these.
 INSTALL /Dollyfile-nena 5ef8637929e8b7552705403c8abfab037ab4f172f1d3f0ee6cdc9e8d03163ad9
 # Pi with its provider of the models it runs in the tab (pi-dolly and
-# dolly-llama), and the bundled Qwen3.5-2B, which Pi's settings here choose,
-# with a context its compaction keeps within.
+# dolly-llama). No model is bundled: Pi opens with the choice of one, and
+# downloads it then.
 INSTALL /demos/local-llm/Dollyfile-pi-llm 64b8e201747655a34745425187d8c11214552d1903ca0114463417733b639ae1
-INSTALL /demos/local-llm/Dollyfile-qwen3.5-2b 3333a3924868013839275ca7dd9b067e8d653258a241ee3756ceeeae6c1c7cbe
 FILE /home/dolly/.pi/agent/settings.json
-    {"enableInstallTelemetry":false,"images":{"autoResize":false},"shellPath":"/bin/slop","theme":"dolly","tuiMode":"regular","defaultProvider":"webgpu","defaultModel":"qwen3.5-2b","defaultThinkingLevel":"off","compaction":{"reserveTokens":4096,"keepRecentTokens":6144}}
+    {"enableInstallTelemetry":false,"images":{"autoResize":false},"shellPath":"/bin/slop","theme":"dolly","tuiMode":"regular","quietStartup":"header","defaultProvider":"webgpu","defaultModel":"qwen3.5-2b","defaultThinkingLevel":"off","compaction":{"reserveTokens":8192,"keepRecentTokens":12288}}
 
 FILE /etc/dolly/init.slop
     if test -f "$HOME/.dollyrc"; then
@@ -55,10 +54,5 @@ FILE /etc/dolly/init.slop
     done
     printf '\nDolly: image entry exited; entering the recovery Slop shell.\n'
     /bin/foreground -i /bin/slop
-
-FILE /home/dolly/.dollyrc
-    printf '\033[33mDOLLY / PI\033[0m\n'
-    printf 'Pi and every command run inside the browser Wasm sandbox.\n'
-    printf 'Try: ask Pi about /workspace | ! ls | ! git status | /help\n\n'
 
 ENTRY /bin/foreground -i /bin/slop /etc/dolly/init.slop
