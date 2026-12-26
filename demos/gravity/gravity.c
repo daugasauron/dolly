@@ -760,9 +760,10 @@ int gravity_fresh(int *from, int *count) {
 /* The middle of the brick the eye comes from: it looks toward +z. */
 void gravity_place(float *at) { memcpy(at, first[files[front].brick].at, sizeof first->at); }
 
-/* How far along a ray the first brick or line is, 1e9 without one. */
-float gravity_meets(const float *o, const float *d) {
-  float best = 1e9f;
+/* The first body along D from O, up to the balls, or -1; FAR how far it is, SIDE and ROW the line that is met on a brick's front (0) or back (1). */
+static int first_along(const float *o, const float *d, float *far_off, int *side, int *row) {
+  int found = -1;
+  *far_off = 1e9f;
   for (int i = 0; i < balls_at; i++) {
     const struct body *b = &now_bodies[i];
     if (!b->half[0]) continue;
@@ -775,14 +776,46 @@ float gravity_meets(const float *o, const float *d) {
       float *to = k ? v : p;
       to[0] = a[0] + w * tx + y * tz - z * ty, to[1] = a[1] + w * ty + z * tx - x * tz, to[2] = a[2] + w * tz + x * ty - y * tx;
     }
-    float near = 0, far = best;
+    float near = 0, far = *far_off;
+    int axis = 0;
     for (int k = 0; k < 3; k++) {
       const float inverse = 1 / (fabsf(v[k]) > 1e-7f ? v[k] : 1e-7f), a = (-b->half[k] - p[k]) * inverse, c = (b->half[k] - p[k]) * inverse;
-      near = fmaxf(near, fminf(a, c)), far = fminf(far, fmaxf(a, c));
+      if (fminf(a, c) > near) near = fminf(a, c), axis = k;
+      far = fminf(far, fmaxf(a, c));
     }
-    if (near < far && near > 0) best = near;
+    if (near >= far || near <= 0) continue;
+    *far_off = near, found = i;
+    *side = axis == 2 && v[2] > 0;
+    *row = axis == 1 ? 0 : (int)fmaxf(0, fminf(ROWS - 1, (1 - (p[1] + v[1] * near) / b->half[1]) * 0.5f * ROWS));
   }
-  return best;
+  return found;
+}
+
+float gravity_meets(const float *o, const float *d) {
+  float far;
+  int side, row;
+  first_along(o, d, &far, &side, &row);
+  return far;
+}
+
+/* Whose line is seen along D from O: a brick's, or one that lies in the street. Returns the file, or -1. */
+int gravity_line_at(const float *o, const float *d, int *line) {
+  float far;
+  int side, row;
+  const int i = first_along(o, d, &far, &side, &row), is_line = i >= lines_at;
+  if (i < 0) return -1;
+  const int brick = is_line ? lines[i - lines_at].brick : i, which = bricks[brick].file;
+  *line = bricks[brick].first + (is_line ? lines[i - lines_at].row : side * ROWS + row);
+  if (*line >= files[which].count) *line = files[which].count - 1;
+  return which;
+}
+
+const char *gravity_name(int which, int *count) { return *count = files[which].count, files[which].name; }
+
+/* A line of a file and the kinds of its letters. COMMENT goes from each line to the next. */
+const char *gravity_line(int which, int line, uint8_t *kinds, int most, int *comment) {
+  kinds_of(files[which].lines[line], kinds, most, comment);
+  return files[which].lines[line];
 }
 
 /* The middle of the city as it stands. */
