@@ -24,8 +24,8 @@ struct Heard { age: f32, long: f32, pitch: f32, ears: [f32; 2], phase: f32 }
 pub struct Sound {
     seed: u32, time: f32, next_raven: f32, wind: [Band; 4], crunch: [Band; 2], throat: [Band; 2],
     drops: Vec<Heard>, ravens: Vec<Heard>, step: Option<Heard>, walked: f32, last: V3, foot: f32,
-    /// How far the rain has stopped.
-    pub dry: f32, /** How much of a roof is over one, 0 to 1. */ pub roof: f32, under: f32, rain: [Band; 4], deep: [Band; 2], heard: [f32; 6],
+    /// How hard it rains, 0 to 1.
+    pub hard: f32, /** How much of a roof is over one, 0 to 1. */ pub roof: f32, under: f32, rain: [Band; 4], deep: [Band; 2], heard: [f32; 6],
     /** A car's motor: where, and how fast it goes. */ pub motor: Option<(V3, f32)>, /** A train: where, and how fast it goes. */ pub train: Option<(V3, f32)>, rumble: [Band; 2], rolled: f32, hum: [f32; 3],
     hoots: Vec<Heard>, next_owl: f32,
     echo: [Vec<f32>; 4], at: usize, dull: [f32; 4],
@@ -33,7 +33,7 @@ pub struct Sound {
 impl Default for Sound {
     fn default() -> Self {
         // The walls' distances there and back, in samples.
-        Sound { seed: 9, time: 0.0, next_raven: 4.0, wind: Default::default(), crunch: Default::default(), throat: Default::default(), drops: vec![], ravens: vec![], step: None, walked: 0.0, last: [0.0; 3], foot: 1.0, dry: 0.0, roof: 0.0, under: 0.0, rain: Default::default(), deep: Default::default(), heard: [0.0; 6],
+        Sound { seed: 9, time: 0.0, next_raven: 4.0, wind: Default::default(), crunch: Default::default(), throat: Default::default(), drops: vec![], ravens: vec![], step: None, walked: 0.0, last: [0.0; 3], foot: 1.0, hard: 1.0, roof: 0.0, under: 0.0, rain: Default::default(), deep: Default::default(), heard: [0.0; 6],
             motor: None, train: None, rumble: Default::default(), rolled: 0.0, hum: [0.0; 3], hoots: vec![], next_owl: 5.0,
             echo: [3203, 4691, 7307, 10531].map(|n| vec![0.0; n]), at: 0, dull: [0.0; 4] }
     }
@@ -69,7 +69,7 @@ impl Sound {
         for pair in out.chunks_exact_mut(2) {
             self.time += 1.0 / RATE;
             for (h, m) in self.heard.iter_mut().zip(much) { *h += (m - *h) * 0.00004; } // a new world comes in over half a second
-            let [canyon, street, reef, forest, cavern, minster] = self.heard; let street = street * (1.0 - 0.93 * self.dry);
+            let [canyon, street, reef, forest, cavern, minster] = self.heard; let street = street * self.hard;
             let t = self.time;
             let (a, b) = (self.random() - 0.5, self.random() - 0.5);
             let gust = 0.5 + 0.3 * (t * 0.23).sin() * (t * 0.071 + 1.0).sin() + 0.2 * (t * 0.61 + 2.0).sin() * (t * 0.17).sin();

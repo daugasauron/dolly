@@ -42,7 +42,7 @@ struct Touch { id: u32, now: [f32; 2], from: [f32; 2], walks: bool }
 #[derive(Default)]
 struct Hands {
     keys: Vec<String>, /** Keys that have just gone down. */ pressed: Vec<String>,
-    /** How far one has turned, right and up, since this was last asked. */ turn: [f32; 2], captured: bool,
+    /** How far one has turned, right and up, since this was last asked. */ turn: [f32; 2], /** The mouse has just been taken: its first movement is no movement. */ taken: bool,
     touches: Vec<Touch>, /** Whether one walks by fingers. */ fingers: bool, touched: bool, /** Has looked round, by the mouse or a finger. */ looked: bool,
     /** The screen's points to one of the page's; the picture's to one of the window's. */ dense: f32, part: f32, size: Option<[u32; 2]>,
 }
@@ -66,8 +66,9 @@ impl Hands {
                 }
                 FOCUS if e.action == 0 => self.keys.clear(),
                 DROPPED => { self.keys.clear(); self.touches.clear(); }
+                MOTION if std::mem::take(&mut self.taken) => (),
                 MOTION => { self.turn[0] += e.x as f32 / 1000.0 * TURN; self.turn[1] -= e.y as f32 / 1000.0 * TURN; self.looked = true; }
-                CAPTURE => self.captured = e.action == 1,
+                CAPTURE => self.taken = e.action == 1,
                 SURFACE => {
                     let first = self.dense == 0.0; self.size = Some([e.x.max(16) as u32, e.y.max(16) as u32]); self.dense = (e.reserved[0] as f32 / 1000.0).clamp(0.5, 4.0);
                     if first { self.fingers = (e.x.min(e.y) as f32) < 500.0 * self.dense; } // as small as a phone's; a window made small later is a PC's still
@@ -301,7 +302,8 @@ pub fn run() {
             }
         }
         // One walks.
-        let turn = std::mem::take(&mut hands.turn);
+        // What piled up while a picture took long, or a mouse that leaps as it is taken, doesn't throw the look round.
+        let turn = std::mem::take(&mut hands.turn).map(|t| t.clamp(-0.3, 0.3));
         if r.world.standing() {
             let me = me.get_or_insert_with(|| { println!("the ground after {:.2} s", started.elapsed().as_secs_f32()); match sources.site.from { Some(to) if begins.is_none() => Walker::enters(&r, &to), _ => Walker::begins(&r, begins.take().unwrap_or(sources.site.walk[0])) } });
             me.yaw += turn[0] + (hands.held(&["ArrowRight"]) - hands.held(&["ArrowLeft"])) * dt * 1.8; me.pitch = (me.pitch + turn[1]).clamp(-1.5, 1.5);
@@ -352,7 +354,7 @@ pub fn run() {
         // Before a gate one hears what is behind it, the nearer the more.
         let mut much = [0.0; 6]; let near = 0.6 * (1.0 - before / 24.0).max(0.0).powi(2); much[at_world] = 1.0 - near; if let Some(next) = next { much[next] += near; }
         let sound = &mut speaker.sound;
-        sound.dry = if sources.site.dawn.is_some() { ((r.morning - 0.35) / 0.45).clamp(0.0, 1.0) } else { 0.0 };
+        sound.hard = crate::render::rain(started.elapsed().as_secs_f32());
         if let Some(there) = r.pigeons.startled.take() { sound.clap(there, eye, yaw); }
         let over = (1..9).map(|k| r.world.away([eye[0], eye[1] + 0.25 * k as f32, eye[2]])).fold(9.0, f32::min); sound.roof = ((0.35 - over) / 0.3).clamp(0.0, 1.0);
         sound.train = r.trains.iter().map(|t| (t.place(), t.speed)).min_by(|a, b| (a.0[2] - eye[2]).abs().total_cmp(&(b.0[2] - eye[2]).abs()));

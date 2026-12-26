@@ -3,6 +3,5 @@ fn grain_on(p: vec3f, scale: vec3f, wide: f32) -> vec4f { return vec4f(0); }
 fn lettered(at: vec2f, wide: f32) -> f32 { return -4.0; }
 fn sunward() -> vec3f { return vec3f(0, 1, 0); }
 fn now() -> f32 { return 0.0; }
-var<private> dawned: f32 = 0.0; // the light is gathered with how far the night is over
-fn morning() -> f32 { return dawned; }
+fn raining() -> f32 { return 1.0; }
 fn viewer() -> vec3f { return vec3f(0, 2, 60); }

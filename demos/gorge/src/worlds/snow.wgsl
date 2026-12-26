@@ -1,5 +1,5 @@
 // A forest of pines at night, in falling snow, under northern lights: a lake that is frozen over, a hut whose windows are lit, and
-// a wall of ice with a way through. This file is the whole world: change it while you stand in it and it is made again.
+// a wall of ice with a way through. This file is the whole world.
 //@ sun 0.9 0.62
 //@ walk 12 144 26 5
 //@ snow

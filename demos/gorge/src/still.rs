@@ -1,4 +1,4 @@
-//! Checks and pictures without a window, for work on the worlds: gorge OUT.png [WORLD] [size=W,H] [scale=S] [at=X,Z] [look=YAW,PITCH] [frames=N] [morning=M] [small] [words] [fingers].
+//! Checks and pictures without a window, for work on the worlds: gorge OUT.png [WORLD] [size=W,H] [scale=S] [at=X,Z] [look=YAW,PITCH] [frames=N] [small] [words] [fingers].
 //! gorge room: whether each world fits what the settings give it, on a PC and on a phone. gorge walks: whether one gets through each world, and never into its rock or into a place one cannot leave. They fail where one does not.
 use crate::render::{Camera, Renderer, Settings, Sources, WORLDS};
 use crate::walk::{Body, Bounds, PACE, RUN};
@@ -81,7 +81,6 @@ pub fn run(args: &[String]) {
     let view = out.create_view(&Default::default());
     let [x, z] = of("at").map_or([f32::NAN, sources.site.walk[0]], |a| [a[0], a[1]]); r.world.stand = [0.0, 1.65, z];
     while !r.world.ready() { r.world.grow(&device, &queue, true); }
-    if let Some(m) = of("morning") { r.morning = m[0]; }
     if let Some(l) = of("less") { r.less = l[0] as u32; }
     let words = has("words").then(|| { let mut w = crate::words::Words::new(&device, &queue, format); let fingers = has("fingers").then_some(2.0); w.say(&queue, shown, if fingers.is_some() { "LEFT THUMB  WALK    RIGHT THUMB  LOOK" } else { "CLICK  LOOK ROUND    W A S D  WALK    SHIFT  RUN    N  NEXT WORLD" }, 1.0, fingers, None); w });
     let way = r.world.way(0.0, z); let eye = Body::standing(&r.world, if x.is_nan() { way[0] } else { x }, way[1] + 1.6, z).eye(); let look = of("look").unwrap_or(vec![0.0, 0.0]);

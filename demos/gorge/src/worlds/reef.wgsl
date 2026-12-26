@@ -1,5 +1,4 @@
-// A coral reef under fifteen metres of clear water, and what is left of a ship. This file is the whole world: change it while
-// you swim in it and it is made again, and the light with it. Lines with an at sign are for the engine.
+// A coral reef under fifteen metres of clear water, and what is left of a ship. This file is the whole world. Lines with an at sign are for the engine.
 //@ sun 0.5 0.98
 //@ walk 12 128
 //@ gaze 5 4 139 from 108
@@ -144,7 +143,7 @@ fn corals(p: vec3f, ground: f32) -> vec3f { // how far, what it is, and how far 
     let at = (vec2f(c) + 0.25 + 0.5 * vec2f(part(id, 20u), part(id, 21u))) * CELL; let flat = length(p.xz - at);
     if (flat > 1.7) { if (flat - 1.2 < best.x) { best.x = flat - 1.2; } continue; }
     let under = floor_(at.x, at.y); let foot = under.x; if (under.y < 0.10 && part(id, 22u) > 0.05) { continue; }
-    if (lane(at.x, at.y) < 1.7 + 2.3 * (1.0 - smoothstep(42.0, 46.0, at.y))) { continue; } // and none in the whole width of the gate one comes in by, as far as the first lantern
+    if (lane(at.x, at.y) < 1.7 + 2.3 * (1.0 - smoothstep(42.0, 46.0, at.y))) { continue; } // and none in the whole width of the gate one comes in by, as far as one sees from it
     let low = 1.0 - smoothstep(1.6, 3.4, foot); // near the way it grows thicker, and there are more branches and fans than balls
     if (part(id, 24u) > 0.75 * low + 0.25 + 2.4 * noise(vec3f(at.x * 0.19, 9.0, at.y * 0.19)) + 0.25) { continue; } // gardens, and bare rock between
     let size = 0.50 + 0.80 * part(id, 23u); let which = mix(part(id, 1u), 0.18 + 0.82 * part(id, 1u), low);

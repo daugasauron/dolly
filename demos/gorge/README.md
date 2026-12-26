@@ -7,7 +7,7 @@ world is downloaded.
 - `canyon`: a gorge with a temple cut in its end, after the Treasury at Petra; 62 million triangles.
 - `city`: a street at night in the rain, lit by nothing but its own signs, lanterns and windows; 62 million. What its wet road and its
   glass mirror is traced: a ray for every fourth pixel goes through the world's own field, and `polish.wgsl` shares what
-  they met among their neighbours and the frames before. After a minute the rain lets up and the sun rises. A taxi, another car
+  they met among their neighbours and the frames before. It rains now harder, now less. A taxi, another car
   and trains come and go. The signs' letters are distances, made
   from Noto Sans JP Bold; the letters over the picture are Iosevka Term's, also as distances (both SIL Open Font License).
 - `reef`: corals, shoals and a wreck under sixteen metres of water, the sun in moving beams, through two arches; 56 million.

@@ -26,7 +26,7 @@
     let off = (vec2f(vec2u(x, y)) + 0.5) / vec2f(size) - 0.5; let w = 1.0 - dot(off, off) * 1.4;
     sum += log2(dot(textureLoad(picture, vec2u(x, y), 0).rgb, vec3f(0.21, 0.72, 0.07)) + 0.01) * w; all += w;
   } }
-  let want = clamp(KEY * (1.0 + 1.3 * pow(frame.state.y, 4.0)) / exp2(sum / all), 0.05, 12.0);
+  let want = clamp(KEY / exp2(sum / all), 0.05, 12.0);
   meter[0] = select(mix(meter[0], want, 0.04), want, frame.sun.w < 30.0 || meter[0] <= 0.0);
 }
 

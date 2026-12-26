@@ -1,5 +1,5 @@
 // A cavern under the mountain: what light there is comes from crystals, from small things that live here, and from one hole in
-// the roof. This file is the whole world: change it while you stand in it and it is made again. Lines with an at sign are for the engine.
+// the roof. This file is the whole world. Lines with an at sign are for the engine.
 //@ sun 0.7 1.22
 //@ walk 14 140 13 4
 //@ water -0.12

@@ -1,5 +1,4 @@
-// A gorge with a temple cut in its end, after the Treasury at Petra. This file is the whole world: change it while you stand
-// in it and it is made again, and the light with it. Lines with an at sign are for the engine.
+// A gorge with a temple cut in its end, after the Treasury at Petra. This file is the whole world. Lines with an at sign are for the engine.
 //@ water -0.17
 //@ sun 2.6 0.95
 //@ walk 40 118

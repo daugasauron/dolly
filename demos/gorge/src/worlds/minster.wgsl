@@ -1,5 +1,5 @@
 // A minster in the morning: the sun comes through coloured glass, and its colours lie on the stone and go on from there. This
-// file is the whole world: change it while you stand in it and it is made again. Lines with an at sign are for the engine.
+// file is the whole world. Lines with an at sign are for the engine.
 //@ sun 1.95 0.92
 //@ walk 14 140 10 4
 //@ key 0.11

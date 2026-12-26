@@ -1,8 +1,10 @@
 // gorge on gpu@0, on a real adapter, in a window on the private X display DISPLAY names: one walks as a player does, and
 // where one gets is read from what the program says of every picture (GORGE_SAYS).
-// Usage: [DOLLY_BROWSER=firefox] node demos/gorge/test/gorge-gpu-browser.mjs [walk|fingers|lying|worlds|next|times|full|memory]
+// Usage: [DOLLY_BROWSER=firefox] node demos/gorge/test/gorge-gpu-browser.mjs [walk|stuck|mouse|fingers|lying|worlds|next|times|full|memory]
 // walk: in the canyon by mouse and keys: an even pace, along rock that stands in the way, a key held as the window loses
 //   the keyboard, and through the temple's door. fingers (upright) and lying: by two thumbs on a phone of 390 by 844.
+// stuck: slantwise into the rock where one used to stand still. mouse: taken back after Escape ten times in every world, and
+//   the look, which neither the taking nor a page that stands still for a while throws round.
 // worlds: ten seconds against whatever is there in each of the six. next: every world by the N key.
 // times: how fast each is drawn at 1280 by 720 while one stands and while one runs, the resolution left to itself.
 // full: as on a card on which other programs leave ever less room, and none; then with room again.
@@ -51,7 +53,7 @@ await demoTest(name, { image: "gorge", webgpu: "window", browser, timeout: 540_0
     return track.trim().split("\n").map(line => { const [time, world, ...rest] = line.trim().split(" "), [x, y, z, yaw, pitch, lapse] = rest.map(Number); return { time: Number(time), world, x, y, z, yaw, pitch, lapse }; });
   };
   const pace = (track, from, to) => { const a = track.find(p => p.time >= from), b = track.findLast(p => p.time <= to); return Math.hypot(b.x - a.x, b.z - a.z) / (b.time - a.time); };
-  const parts = { walk, thumbs, worlds, next, times, full, memory };
+  const parts = { walk, stuck, mouse, thumbs, worlds, next, times, full, memory };
   await parts[fingers ? "thumbs" : mode]();
   assert.deepEqual(errors.filter(error => mode !== "full" || !/the test's card is full|nvalid/.test(error)), []);
 
@@ -81,6 +83,45 @@ await demoTest(name, { image: "gorge", webgpu: "window", browser, timeout: 540_0
     const through = await walked("canyon", "GORGE_FROM=118", async () => { await delay(30_000); await keys.down("w"); await delay(12_000); await keys.up("w"); await picture("through"); });
     console.log(`through the door: ${through[0].z} to ${through.at(-1).world} ${through.at(-1).z}`);
     assert.equal(through.at(-1).world, "snow");
+  }
+  async function stuck() {
+    for (const from of [82, 91]) for (const turn of [160, -160, 320, -320]) {
+      const track = await walked("canyon", `GORGE_FROM=${from}`, async () => {
+        await delay(9_000); await page.mouse.click(width / 2, height / 2); await page.waitForFunction(() => document.pointerLockElement);
+        for (let i = 1; i <= 20; i++) { await page.mouse.move(width / 2 + turn / 20 * i, height / 2); await delay(16); }
+        await keys.down("w"); await delay(9_000); await keys.up("w");
+      });
+      // The longest it takes to get half a metre on, from the first step to the last.
+      const moves = track.filter((p, i) => i && Math.hypot(p.x - track[i - 1].x, p.z - track[i - 1].z) > 1e-3), last = moves.at(-1).time;
+      let held = 0;
+      for (const p of moves) { const on = track.find(q => q.time > p.time && Math.hypot(q.x - p.x, q.z - p.z) > 0.5); held = Math.max(held, (on?.time ?? last) - p.time); }
+      const way = pace(track, moves[0].time, last);
+      console.log(`from ${from}, turned ${turn}: ${way.toFixed(2)} m/s as the crow flies for ${(last - moves[0].time).toFixed(1)} s, half a metre took ${held.toFixed(1)} s at most, to ${track.at(-1).x} ${track.at(-1).z}`);
+      assert.ok(last - moves[0].time > 8 && held < 2, "one sticks");
+    }
+  }
+  async function mouse() {
+    for (const world of all) {
+      const track = await walked(world, "", async () => {
+        await delay(9_000);
+        for (let n = 0; n < 10; n++) {
+          await page.mouse.move(width * (n % 2 ? 0.1 : 0.9), height * 0.3); // it comes from far off
+          await page.mouse.click(width / 2, height / 2);
+          await page.waitForFunction(() => document.pointerLockElement, null, { timeout: 4_000 });
+          await delay(300);
+          await page.evaluate(() => document.exitPointerLock()); // as Escape does, which no test can press in the browser's own window
+          await page.waitForFunction(() => !document.pointerLockElement);
+          await delay(1_400);
+        }
+        await page.mouse.click(width / 2, height / 2); await page.waitForFunction(() => document.pointerLockElement); await delay(300);
+        for (let i = 1; i <= 4; i++) await page.mouse.move(width / 2 + 100 * i, height / 2);
+        await page.evaluate(() => { const until = performance.now() + 700; while (performance.now() < until); }); // a page that stands still
+        await delay(500);
+      });
+      const steps = track.slice(1).map((p, i) => Math.abs(p.yaw - track[i].yaw)), most = Math.max(...steps);
+      console.log(`${world}: taken eleven times; the look turns ${most.toFixed(2)} at most from one picture to the next, ${Math.abs(track.at(-1).yaw - track[0].yaw).toFixed(2)} in all`);
+      assert.ok(most <= 0.301, "the look jumps");
+    }
   }
   async function thumbs() {
     const hand = await page.context().newCDPSession(page), touch = (type, ...points) => hand.send("Input.dispatchTouchEvent", { type, touchPoints: points.map(([x, y, id]) => ({ x, y, id })) });

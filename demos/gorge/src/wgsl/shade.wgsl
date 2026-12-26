@@ -27,7 +27,7 @@
 fn lettered(at: vec2f, wide: f32) -> f32 { return (textureSampleLevel(signs, smoothly, at / vec2f(2048.0, 1152.0), 0.0).r * 255.0 - 128.0) / 16.0; }
 fn sunward() -> vec3f { return frame.sun.xyz; }
 fn now() -> f32 { return frame.eye.w; }
-fn morning() -> f32 { return frame.state.y; }
+fn raining() -> f32 { return frame.state.x; }
 fn viewer() -> vec3f { return frame.eye.xyz; }
 const AIR = vec3f(160, 90, 64);
 const DEEP = 90.0;
@@ -94,7 +94,7 @@ fn sunshine(p: vec3f, n: vec3f, spin: f32, taps: i32) -> f32 {
   let g = 0.62; let phase = 0.25 * (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * toward, 1.5) + 0.12;
   let drift = textureSampleLevel(grains, again, p * 0.021 + vec3f(frame.eye.w * 0.006, 0, frame.eye.w * 0.01), 0.0).a * 0.6 + textureSampleLevel(grains, again, p * 0.09 - vec3f(0, frame.eye.w * 0.012, 0), 0.0).a * 0.4;
   let dust = haze(p, drift);
-  let got = (shining() * sun * phase + around(p, vec3f(0)) * 0.9) * HAZE * dust;
+  let got = (SUN * sun * phase + around(p, vec3f(0)) * 0.9) * HAZE * dust;
   // The same place a frame ago.
   let q = frame.previous * vec4f(frame.eye.xyz + way * air_depth((f32(id.z) + 0.5) / AIR.z), 1);
   let was = vec3f(q.xy / q.w * vec2f(0.5, -0.5) + 0.5, (f32(id.z) + 0.5) / AIR.z);
@@ -180,7 +180,7 @@ var<private> turned: f32 = 1.0; // -1 on the car that comes the other way
   let turn = u32(frame.sun.w);
   let spin = fract(52.9829189 * fract(dot(at + 5.588238 * f32(turn % 64u), vec2f(0.06711056, 0.00583715))));
   let way = normalize(world(at, 0.5) - frame.eye.xyz);
-  var colour = sky(way, frame.sun.xyz) + shining() * select(60.0, 0.0, FISH) * smoothstep(0.99994, 0.99998, dot(way, frame.sun.xyz));
+  var colour = sky(way, frame.sun.xyz) + SUN * select(60.0, 0.0, FISH) * smoothstep(0.99994, 0.99998, dot(way, frame.sun.xyz));
   var twice = 0.0; /* how much of the pixel is a mirror that brings the air of its whole way along */ var far = DEEP; var rays = vec4f(0, 0, 0, -1); var share = vec4f(0);
   if (z > 0.0) {
     let p = world(at, z);
@@ -206,8 +206,6 @@ var<private> turned: f32 = 1.0; // -1 on the car that comes the other way
       if (one == 464u && far < 12.0) { // skin: red where the blood is near, pores, a soft edge that light gets through
         let wide = far * frame.jitter.z; let blotch = grain_on(p, vec3f(5.0), wide).a; let pores = grain_on(p, vec3f(97.0), wide); let edge = 1.0 - clamp(-dot(n, way), 0.0, 1.0);
         m.base = m.base * mix(vec3f(0.93, 0.80, 0.74), vec3f(1.08, 0.98, 0.92), clamp(blotch + 0.5, 0.0, 1.0)) * (1.0 + 0.25 * pores.a) + vec3f(0.10, 0.018, 0.008) * edge * edge; m.face = bumped(n, pores.xyz, 0.10); m.rough = 0.46 + 0.2 * pores.a; }
-      if (one >= 504u) { // a rising lantern: paper with a flame low inside, thin in the middle and dark where one sees along it
-        let through = pow(clamp(-dot(n, way), 0.0, 1.0), 1.5); m.glow *= mix(0.14, 1.7, through) * (1.0 - 0.75 * clamp(n.y, -0.6, 1.0)); m.glow += vec3f(0.5, 0.42, 0.12) * through * through * c.a; }
     } else { m = matter(p, face, look.z, look.w, way, far, far * frame.jitter.z); }
     if (PRINTS.x < PRINTS.y && !thing && !plant && far < 30.0 && face.y > 0.6 && look.z >= PRINTS.x && look.z <= PRINTS.y) { m = trodden(m, p); }
     if (TRACED && thing && m.rough > 0.78 && far < 9.0) { // cloth: folds, and its weave from near
@@ -268,7 +266,7 @@ var<private> turned: f32 = 1.0; // -1 on the car that comes the other way
       var back = reflect(way, bent); let low_ = dot(back, face); if (low_ < 0.02) { back = normalize(back + face * (0.04 - 2.0 * low_)); }
       rays = vec4f(back, m.rough * m.rough); share = vec4f(mix(open, 1.0, 0.5) * edge * bare * under * tint, m.rough);
     } else { seen = around(p + face * frame.low.w * 0.55, reflect(way, n)) * open * 0.7; }
-    colour = base * (shining() * stain * lit * sun + fill * hidden * under + lamps * open * under) + (shining() * stain * lit * sun * shine * PI + (glints * open + seen * edge) * bare * under) * tint + m.glow * bare * under;
+    colour = base * (SUN * stain * lit * sun + fill * hidden * under + lamps * open * under) + (SUN * stain * lit * sun * shine * PI + (glints * open + seen * edge) * bare * under) * tint + m.glow * bare * under;
   }
   // Standing water: a mirror at one height, over what lies under it.
   let fall = (WATER - frame.eye.y) / way.y;
