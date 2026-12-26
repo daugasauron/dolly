@@ -12,3 +12,6 @@ To decide: whether pip can fetch the compiler when it first has to compile, with
 180 images, so this goes into a full round, with what else is found: which other packages bring a compiler or a toolkit that their program doesn't use.
 
 Done when Python opens to its prompt without the compiler, and `pip install` of a package with C in it still works.
+
+Compressed, by the catalog's records (agent 01, 26 December): the compiler is 30.5 MB of Python's 46.9, Mojo's 52.8, Rust's 93.9, Zig's 117.6 and OCaml's 64.0 MB.
+Go (75.5), Neovim (8.9) and tmux (0.6) bring none. Lean, Emacs and the windowed programs aren't weighed yet.
