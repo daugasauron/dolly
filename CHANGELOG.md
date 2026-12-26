@@ -89,6 +89,8 @@
   seconds it goes on and downloads its files, also those the storage holds, until the storage opens. In Firefox on a
   busy computer we saw starts wait up to a minute. What remains: storage that opens and then stops answering still
   holds a start up, and without a network a start waits up to a minute for it.
+- Ladybird no longer ends when two pages load at the same moment. Its tabs shared a table of style values that two of them could spoil;
+  each tab has its own now.
 - Ladybird: when pages in two tabs each asked a question, the second took the first's place, so an answer meant for one page
   could go to the other. Each question now keeps its own answer, shown one after another with its page. In 0.1.11 and
   earlier, answer no question whose page you don't see.
