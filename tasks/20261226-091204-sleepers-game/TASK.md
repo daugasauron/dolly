@@ -1,6 +1,6 @@
 # The Sleepers becomes just a game, without Blender
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 330
 - TAGS: release,demos
 
@@ -28,3 +28,7 @@ The owner's whole message and the plan: 20261226-091200-owner-comments-release.
 1280x800, Chrome by thumb at 390x844, Firefox by keys), one each. Godot takes the packed shaders. First picture mostly after 6 to 15 s
 with an empty driver store and 4 to 8 s with a filled one; four starts took 12.6 to 26.1 s, the time before Godot's own, cause not
 found. After the first picture no frame took longer than 0.22 s. Not tried: Firefox at phone size, a real phone, the sounds by ear.
+
+## Closed, 26 December 2026
+
+Dropped: the owner's list of 26 December, 18:12, has no Sleepers. The game stays in git.

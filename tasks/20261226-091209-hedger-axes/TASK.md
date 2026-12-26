@@ -1,6 +1,6 @@
 # Deep hedger: numbers on the axes
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 325
 - TAGS: release,demos
 
@@ -25,3 +25,7 @@ For the release: `fix/hedger-axes` 56b852f6b, the same files under demos/deep-he
 Pictures at PC and phone size; every number is the model's own.
 
 The owner's whole message and the plan: 20261226-091200-owner-comments-release.
+
+## Closed, 26 December 2026
+
+Done on the local copy; the deep hedger left the release (the owner, 26 December, 18:12) and stays local.

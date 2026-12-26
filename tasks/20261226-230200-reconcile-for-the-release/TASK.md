@@ -28,3 +28,53 @@ Six agents (R4, 01, 02, 03, 05, 10) finish what they had in hand, write `work/sw
 
 Merge the handed-over branches, one frozen tree, the images, the tests in Chrome and Firefox, the site and the npm packages, the candidate for the owner. Merging to
 main: told to the owner first. Tag, push, publish and deploy only on the owner's word.
+
+## 1. The owner's words since 0.1.11, against the release branch (23:05; 106 messages read)
+
+Commits are of `round/unlock`. "Shown" means that it has been seen working on a built image.
+
+| Asked | State |
+|---|---|
+| Company sandboxes from npm, one README an agent can follow (22, 25 Dec) | in: `docs/company.md`, README's "A sandbox of your own", `dolly-build init`. Open: the README followed by a stranger on the final packages |
+| Unlock the hardware; all processors, not 4 (25 Dec) | in: 56 programs on the card, `nproc` from the browser |
+| A host module for how the phone is held (24 Dec) | in: `motion@0`, with a test. No released demo uses it |
+| Our old demos out of the code (25 Dec) | in: Slopyard, Airtime, Truck Town, personas, Studio and the others. **Missed:** the demos dropped on 26 Dec still have their folders and recipes in the branch, below |
+| Shorter build cycles (25 Dec) | part: 20261225-080100-short-cycles |
+| Landing: smooth, everything reachable, opens in a window (25 Dec) | in; judged by the owner on 9600 |
+| A dropped file opens the upload (25 Dec) | in, c357095fc |
+| Pi GPUI's "+ project" (25 Dec) | in, f27f42b9b |
+| Save-session screen in Dolly's colours (25 Dec) | in |
+| Text editor in the workspace (25, 26 Dec) | Geany; Zed is 20261226-214500-port-zed, next version |
+| Libraries and command-line tools shown, not only applications (25 Dec) | in: enya's guide |
+| cyndi reworked (25 Dec) | in; "New cyndi is perfect" |
+| Demo videos that were missed (25 Dec) | **open**: which films, the owner picks; no upload before that |
+| Links in Pi GPUI open a tab, the agent writes them so (26 Dec) | in, `href@0`; to be pressed once on the final images |
+| cher's bar has its own ground (26 Dec) | in, fd517c821 |
+| X11 desktop under Start, once (26 Dec) | in |
+| Lean and every package stay (26 Dec) | in: against 0.1.11's list only the demos the owner dropped are missing. **Open:** no page has checked a proof on tonight's images |
+| Neovim slow in cher (26 Dec) | measured three ways, not reproduced; the final comparison is open |
+| House: "did not come" (26 Dec) | was the preview's stale packages; every picture opened in both browsers. To repeat on the final images |
+| House: no Christmas, no sweep (26 Dec, 22:59) | **open**, mine: `swarm/house-demos`; code city and twenty lines need a window mode |
+| Dominoes, six worlds, twenty lines made simple (26 Dec) | in; six worlds starts in Tokyo: with 05 |
+| Code city: no captured mouse, the cannon, simpler (26 Dec) | with 10, `swarm/city-cannon` |
+| Rising city: scrollbar, window, "Try it", real rebuilds, more projects (26 Dec) | with 02; more projects are in |
+| Every byte: zoom to a byte, terminal (26 Dec) | in |
+| Pi in a terminal with local models, newest llama (26 Dec) | `swarm/local-pi` 4c1ba6351: works in Chrome, not ready to merge, `work/swarm/handover/03-last.md` |
+| Pi alone, without a window manager; programs without cher (26 Dec) | in, 9db26c584; its images not yet played |
+| Pi Desktop off the landing (26 Dec) | in |
+| Donna's logo (25, 26 Dec) | a plain one since 26 Dec; the owner has not said whether it will do |
+| Ladybird begins at ladybird.org, no slopshare.dev (26 Dec) | in, shown |
+| NetSurf the same, low priority | cher's part in; the built-in page open |
+| cher: hjkl, names in the bar, no ImGui, Ladybird from the start (26 Dec) | in, f8fbf5a6c, shown in Chrome 23:04: Ladybird's window within 2.8 s |
+| w-winter's pi-roam out; Pi Durable explains itself (26 Dec) | extension out; Pi Durable has no tile; the real one is 20261226-225500-port-pi-roam |
+| Five npm tools; the name `dolly-build` (26 Dec) | tools in the packer; the name waits for the owner's login |
+| Paper desk on a real model, at most $1 (26 Dec) | **open**, not begun |
+| Security findings on branches with tasks (24 Dec) | in the changelog, both |
+
+### Missed until now
+
+1. `bell`, `creature`, `draw-me`, `windfield`, `lantern`, `sleepers`, `furor`, `babel`, `gong` and `bench` are off the site's list and the landing but still in the branch. The
+   owner, 26 Dec: "Drop the other ones from the landing page and this release"; 25 Dec: old demos out "to save space and iteration time". Each stays on a branch
+   and leaves `round/unlock`, once nothing else uses its files. The deep hedger stays local: on its branch, not in the release.
+2. `jumping-jack-build`, `snow-globe-build` and `sweep-build` are still published packages of dropped demos. They go when the house no longer needs them; `agents-repo` stays, Neovim in the house shows it.
+

@@ -1,6 +1,6 @@
 # cher: a top bar that stands out
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 325
 - TAGS: release,cher
 
@@ -23,3 +23,7 @@ Since 09:18 the demo page and the draft landing page lead to the copy at 9482, w
 Pictures at PC and phone size; workspaces 2 and 3 open from an empty store in Chrome and Firefox.
 
 The owner's whole message and the plan: 20261226-091200-owner-comments-release.
+
+## Closed, 26 December 2026
+
+Done: fd517c821, the bar has a ground of its own and a line toward the windows.

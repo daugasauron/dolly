@@ -1,6 +1,6 @@
 # cyndi goes into the release as the owner saw it
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 320
 - TAGS: release,demos
 
@@ -19,3 +19,7 @@ What the owner saw is the copy at 9459. The release carries exactly that look; o
 The release's cyndi and the copy at 9459 look the same in pictures side by side.
 
 The owner's whole message and the plan: 20261226-091200-owner-comments-release.
+
+## Closed, 26 December 2026
+
+Done: cyndi is in the release as the owner saw it.

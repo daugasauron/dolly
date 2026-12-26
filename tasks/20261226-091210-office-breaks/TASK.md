@@ -1,6 +1,6 @@
 # The office you can break: everything breaks, the walls too
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 340
 - TAGS: release,demos
 
@@ -23,3 +23,7 @@ A list of everything in the room and that it breaks; the ball breaks each wall; 
 The owner's whole message and the plan: 20261226-091200-owner-comments-release.
 
 11:35: walls, posts and the ceiling above them break; the corner opens to the city. Post test 10 of 10 in Chrome and in Firefox, the other four parts once each, on the agent's own build; to try: http://127.0.0.1:9525/furor/. In round/unlock as 83072ab50, not built there yet. Next, until 20:00: the things in the room that still do not break.
+
+## Closed, 26 December 2026
+
+Dropped: the office is not on the owner's list of 26 December, 18:12. It stays in git.
