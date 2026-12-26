@@ -50,7 +50,7 @@ FILE /usr/lib/pkgconfig/libcurl.pc
 SLOP PKG_CONFIG_PATH=/usr/lib/sdl2-x11/pkgconfig pkg-config --exists zlib libcurl icu-i18n libsodium libenet libpng freetype2 vorbisfile fmt libxml-2.0 openal sdl2
 
 # SpiderMonkey: its headers, the two archives, its pkg-config file and licences.
-INSTALL /demos/zero-ad/Dollyfile-spidermonkey f333533aef1a58688c9c4f683a92a9e8e80576d7783f436b95b788207f7fcc63
+INSTALL /demos/zero-ad/Dollyfile-spidermonkey 685dbad595d82078e1e0ed54dbe872897ddd6b0866f397628b40a0fea59f558a
 
 # Probes for test/0ad-enet-browser.mjs, test/0ad-openal-browser.mjs and
 # test/0ad-spidermonkey-browser.mjs.

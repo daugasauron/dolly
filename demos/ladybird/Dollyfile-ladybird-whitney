@@ -12,7 +12,7 @@ REQUIRES HOST aretha@0
 # whatever manager runs, Qt's chrome (tabs, toolbar, menus) drawn with Dear ImGui in Iosevka above
 # the page. A frontend's edit rebuilds this stage alone. `ladybird URL`;
 # `ladybird --headless=screenshot --screenshot-path=FILE URL` draws a page into a PNG.
-FROM /demos/ladybird/Dollyfile-ladybird-libs 6c5f564b61f4b148892fe09694585ca1faa5c93dcf087c28c9dac7d8966166db
+FROM /demos/ladybird/Dollyfile-ladybird-libs 4f43f7e837f85bb1169b3e446479936307a9e84ebf2be6c8bd8f20da5dc60b72
 USE /demos/whitney/Dollyfile-whitney a0e6112b99ec5d6d1097d1e75876ec328be4bdb5e8c23936988f90126d8fa463
 USE /Dollyfile-libdolly-aretha beacfdbda63d0a6d0a0ac1c0b60ad6df984da0ec507283e262a7a689da0facab
 USE /demos/mojo/Dollyfile-max 84197af42989512031c0dddecb4c8523e99e5dbc77268b66e0f5b8204c58ea35
@@ -118,5 +118,5 @@ FILE /etc/fonts/fonts.conf
 # which a build does not enable, so the page is the ladybird package's: the same options, printed
 # by its own build.
 SLOP mkdir -p /usr/share/man/cat1
-COPY /demos/ladybird/Dollyfile-ladybird cc6e3963a196d44bd9e802d38b71594755101f132b494c58366407c1d9b64fa0 /usr/share/man/cat1/ladybird.1 /usr/share/man/cat1/ladybird.1
+COPY /demos/ladybird/Dollyfile-ladybird 27d90c5801cdd995796405df93331d3975fad75da9dded662fde9746bf522d4e /usr/share/man/cat1/ladybird.1 /usr/share/man/cat1/ladybird.1
 FILE /usr/share/man/cat1/ladybird.1
