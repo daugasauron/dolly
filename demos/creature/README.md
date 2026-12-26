@@ -4,7 +4,8 @@
 - `creature-church`: the ruined church it walks in; the image fetches it.
 
 One Godot program (`game/`): the clay is worked on the graphics card (`clay.gd`, `clay.glsl.txt`) and walks by how it was built
-(`creature.gd`). The church is fetched while the clay is worked, and WALK lights up once it stands.
+(`creature.gd`). The church is fetched while the clay is worked, and WALK lights up once it stands. On a phone
+nothing of either is fetched before a tap on a button that says how much it is.
 
 ## Its list
 

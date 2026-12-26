@@ -15,6 +15,9 @@ var plants := 1.0
 var seen := PackedFloat32Array()
 var before := 0.0 # The middle picture when something last helped, or was first given up,
 var vain := 0 # and how many things have changed nothing since.
+var low := 0.0 # The middle picture just before all was given back to see what that costs,
+var held := 0 # and how much had been given up that did help.
+var helps := false # That was asked, and it costs too much.
 var rest := 0.0 # Seconds until more is tried again.
 var pause := 15.0
 var blind := 0.0 # Seconds in which nothing is given up, since that did not help.
@@ -45,6 +48,8 @@ func picture(ms: float) -> bool:
 		return blind <= 0 and fewer(middle)
 	before = 0
 	vain = 0
+	low = 0
+	helps = helps and less > least
 	if middle < beat * 1.08 and rest <= 0:
 		return more()
 	return false
@@ -58,15 +63,23 @@ func total() -> float:
 
 
 func fewer(middle: float) -> bool:
+	if low:
+		helps = middle > low * 1.2
+		less = held if helps else least
+		low = 0
+		rest = 30
+		blind = 0.0 if helps and less == GIVEN_UP.size() else 300.0
+		return helps
 	if not before or middle < before * 0.93:
 		before = middle
 		vain = 0
-	if vain == 4:
-		less = maxi(least, less - 4)
+	# Also before the first plant goes.
+	if vain == 4 or less == GIVEN_UP.size() and not helps:
+		low = middle
+		held = less - vain if vain == 4 else less
+		less = least
 		before = 0
 		vain = 0
-		rest = 30
-		blind = 300
 		return true
 	vain += 1
 	rest = pause

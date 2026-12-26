@@ -32,6 +32,15 @@ func _init() -> void:
 	run(one, 300, func(_p: Pace) -> float: return 26.0)
 	ask("where giving up does not help the plants stay", one.plants == 1 and one.less <= 4, one)
 	one = Pace.new()
+	run(one, 60, func(p: Pace) -> float: return 38.0 if p.less == 0 else 34.0)
+	ask("nor where the first thing helped a little", one.plants == 1 and one.less == 0, one)
+	one = Pace.new()
+	var began := {"ms": 60.0}
+	run(one, 60, func(_p: Pace) -> float:
+		began.ms = maxf(36, began.ms - 0.05)
+		return began.ms)
+	ask("nor where the PC only got less busy meanwhile", one.plants == 1 and one.less == 0, one)
+	one = Pace.new()
 	run(one, 60, func(p: Pace) -> float: return 6 + 24 * p.now().scale * p.now().scale)
 	ask("a slower card gives up what nobody sees", one.less > 0 and one.less < 7 and one.plants == 1, one)
 	one = Pace.new()

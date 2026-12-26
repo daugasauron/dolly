@@ -27,7 +27,7 @@ REQUIRES TOOL mkdir
 REQUIRES TOOL rm
 
 SOURCE /dist/static/creature/keep.c 15b6c45f6b48d17c2c6ddadb660607218f81dc5d9871112194836002ce378a32 /tmp/keep.c
-SOURCE /dist/static/creature/start.pck 3ea4c33871301c051756205806f724f6cad0715f03b5a283fa69598a8b685765 /usr/share/creature/start.pck
+SOURCE /dist/static/creature/start.pck 0cb40a2c4bac0fd5b49f553e24d3c5e1741cfb2314e08187864119ea7f93c3bc /usr/share/creature/start.pck
 SLOP cc -O1 /tmp/keep.c -o /usr/bin/creature-keep
 SLOP rm /tmp/keep.c
 # What nothing here runs or reads: every file lies in the page's memory, and a phone has little.

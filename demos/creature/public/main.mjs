@@ -2,6 +2,7 @@
 // comes out as one (creature-keep over console@0), and nothing here reads more of it than its length and its signs.
 import { hostManifests } from "../host/manifests.mjs";
 import { boot } from "../page/browser.mjs";
+import { webgpuBrowsers } from "../site/webgpu-browsers.mjs";
 
 const LIST = /^[A-Za-z0-9_-]{2,8000}$/;
 const element = id => document.getElementById(id);
@@ -47,9 +48,17 @@ element("copy").addEventListener("click", async () => {
 addEventListener("hashchange", () => location.reload());
 
 async function start() {
-  if (given) { element("cover").classList.add("plain"); on = linked ? "Somebody's creature is on its way" : "Your creature is on its way"; then = ""; element("said").textContent = `${on}.`; }
-  if (!await navigator.gpu?.requestAdapter().catch(() => null)) throw new Error("This page draws with WebGPU, which this browser does not offer here. Try a current Chrome or Edge.");
+  if (given) { element("cover").classList.add("plain"); on = linked ? "Somebody's creature is on its way" : "Your creature is on its way"; then = ""; }
+  if (!await navigator.gpu?.requestAdapter().catch(() => null)) throw new Error(`This page draws with WebGPU, which this browser does not offer here. ${webgpuBrowsers}`);
   const fingers = matchMedia("(pointer: coarse)").matches, dots = Math.min(devicePixelRatio, 2);
+  // On a phone nothing of it is fetched before a tap that knew how much it is.
+  if (fingers) {
+    element("said").textContent = linked ? "Somebody made you a creature." : given ? "Your creature is kept in this page's address." : "You pull a creature of clay into shape, let go, and it walks.";
+    element("start").hidden = false;
+    await new Promise(tapped => element("start").addEventListener("click", tapped, { once: true }));
+    element("start").hidden = true;
+  }
+  waits = setInterval(wait, 1000, performance.now());
   // Two pixels a point: a phone's three are more than display@0 is high.
   if (fingers) Object.defineProperty(window, "devicePixelRatio", { value: dots, configurable: true });
   // What is no list goes in as a sign that there was one: the creature says so.
@@ -71,11 +80,12 @@ async function start() {
 }
 // Seconds and no moving bar: whatever moves over the picture takes four fifths of the game's own pictures (Chrome, 26 December 2026).
 let on = "The clay is on its way", then = "You pull it into shape, let go, and it walks.";
-const waits = setInterval(() => {
-  const seconds = Math.round(performance.now() / 1000);
+let waits;
+function wait(since) {
+  const seconds = Math.round((performance.now() - since) / 1000);
   if (shaped) clearInterval(waits);
-  else if (seconds > 2) element("said").textContent = `${on}, ${seconds}\u00a0s. ${seconds < 12 ? then : "The first time, your graphics card gets ready for it."}`;
-}, 1000);
+  else element("said").textContent = `${on}, ${seconds}\u00a0s. ${seconds < 12 ? then : "The first time, your graphics card gets ready for it."}`;
+}
 start().catch(error => {
   clearInterval(waits);
   element("cover").classList.remove("gone");

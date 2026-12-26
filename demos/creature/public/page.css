@@ -7,6 +7,7 @@ body { margin: 0; user-select: none; -webkit-user-select: none; }
 #cover.plain { background: #a9b1b5; }
 #cover.gone { opacity: 0; pointer-events: none; }
 #cover p { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); box-sizing: border-box; width: min(620px, 100% - 16px); min-height: 60px; margin: 0; padding: 16px; background: rgb(14 14 14 / .85); text-align: center; }
+#start { position: absolute; left: 50%; bottom: 120px; transform: translateX(-50%); width: min(620px, 100% - 16px); min-height: 60px; border: 0; background: #f2d45c; color: #0e0e0e; font: inherit; cursor: pointer; }
 #copy { position: fixed; top: calc(10px + env(safe-area-inset-top)); right: 10px; min-width: 116px; min-height: 48px; padding: 0 14px; border: 0; background: rgb(14 14 14 / .85); color: #f2d45c; font: inherit; cursor: pointer; }
 #buttons { display: none !important; }
 /* Which card draws: the page says it only where it is none (host/gpu). */
