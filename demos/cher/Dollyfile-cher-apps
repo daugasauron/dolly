@@ -42,6 +42,7 @@ EXPORTS TOOL cherctl
 FILE /usr/share/cher/apps
     terminal|-|0|window terminal|/usr/share/cher/run shell
     adele|adele|1|window adele|/usr/share/cher/run files
+    mariah|mariah|6|window mariah|/usr/share/cher/run edit
     pi-dolly|pi-dolly|23/92|window terminal|/usr/share/cher/run term pi
     pi-gpui|pi-gpui|33/124|window Pi GPUI|pi-gpui /workspace
     padu|padu|42/174|window Padu|padu
@@ -181,6 +182,7 @@ FILE /usr/share/cher/run
         mv /tmp/cher/command.run /tmp/cher/command
         kill -USR1 "$(cat /tmp/cher/pid)" ;;
       files) exec adele "${2:-/home/dolly}" ;;
+      edit) exec mariah "${2:-${CHER_FOLDER:-/home/dolly}}" ;;
       web)
         # What it opens at: the page asked for, else the tour of the image that has one, else a page
         # that is here, whatever the network does.

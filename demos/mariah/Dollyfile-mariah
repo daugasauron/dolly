@@ -1,0 +1,102 @@
+DOLLY 8
+PACKAGE mariah
+REQUIRES HOST runtime@0
+REQUIRES HOST gpu@0
+REQUIRES HOST aretha@0
+REQUIRES HOST threads@0
+
+# mariah, a text editor (demos/mariah): gpui-component's editor with tree-sitter's colours, on GPUI's
+# platform for whitney (demos/gpui), compiled by Cargo from pinned sources, offline: a window of /dev/win.
+FROM /demos/mariah/Dollyfile-mariah-crates 3ea0099a26f81039fc07affdfd1f3d05096344fac7be4a0f4813cec2fde6574f
+USE /demos/whitney/Dollyfile-whitney 1f731e019a7185bf9f4cdd950c7cba47386a3c9c979c5673128968142ef5001f
+USE /demos/mojo/Dollyfile-max c8d674c85a22d46cd2857efa47ff745b5b36d1d86c0254685b22cf4e00a25055
+USE /Dollyfile-libdolly-aretha beacfdbda63d0a6d0a0ac1c0b60ad6df984da0ec507283e262a7a689da0facab
+INSTALL /demos/whitney/Dollyfile-whitney-fonts 637a0d27a9434602ed335ecbc2eb48a374d648f3066b7bf9160d8bcb07fcf0d1
+REQUIRES LIB whitney
+REQUIRES LIB mojo-rt
+REQUIRES LIB mojo-gpu
+REQUIRES TOOL cargo
+REQUIRES TOOL cp
+REQUIRES TOOL find
+REQUIRES TOOL gzip
+REQUIRES TOOL mkdir
+REQUIRES TOOL mv
+REQUIRES TOOL rm
+REQUIRES TOOL tar
+REQUIRES TOOL touch
+
+SOURCE /dist/static/mariah/app.tar.gz 0b6472d16e224d5fc9e74ceb3fa703f2fe3bd358ecd876217f51c1f17c7c62b3 /tmp/app.tar.gz
+SLOP gzip -dc /tmp/app.tar.gz | tar -xf - -C / && rm /tmp/app.tar.gz
+# Cargo tells what changed by files' times. A stage's files come with those of their writing, some
+# later than what was built from them: all get one time, and ours, built empty there, are built again.
+SLOP rm -rf /opt/mariah/target/debug/.fingerprint/gpui-* /opt/mariah/target/debug/.fingerprint/mariah-*
+SLOP find /opt/mariah -exec touch -t 198001020000 {} +
+SLOP CWD /opt/mariah/mariah cargo build -j 2 --offline --target-dir /opt/mariah/target
+SLOP mkdir -p /usr/share/licenses/mariah /usr/share/dolly/builds
+SLOP mv /opt/mariah/target/debug/mariah /usr/bin
+SLOP CWD /opt/mariah cp mariah/Cargo.lock /usr/share/dolly/builds/mariah.lock
+SLOP CWD /opt/mariah cp gpui/gpui-component-0.5.1/LICENSE-APACHE /usr/share/licenses/mariah/gpui-component-LICENSE
+SLOP rm -rf /opt/mariah
+SLOP mariah --version
+EXPORTS TOOL mariah
+FILE /usr/bin/mariah
+SOURCE /dist/static/mariah/mariah.svg e842fff6771930a96c15c5e1b9f4250f0aa8962df373eb3d5cfb506bfdf7c877 /usr/share/icons/hicolor/scalable/apps/mariah.svg
+FILE /usr/share/icons/hicolor/scalable/apps/mariah.svg
+FILE /usr/share/man/cat1/mariah.1
+    mariah: a text editor in a window, under whatever window manager runs.
+    
+      mariah [FOLDER] [+LINE] [FILE[:LINE]]...
+    
+    It opens the files, each in a tab, beside the tree of FOLDER (else of the first file's folder,
+    else of the current one). It ends when its window is closed, so EDITOR=mariah serves Git and
+    others. Control+K shows every key; each command is also in the list "All commands".
+    A file above 4 MiB is shown without colours.
+# What adele opens with it.
+FILE /usr/share/adele/open/mariah
+    .txt mariah
+    .md mariah
+    .c mariah
+    .h mariah
+    .cc mariah
+    .cpp mariah
+    .hpp mariah
+    .rs mariah
+    .py mariah
+    .js mariah
+    .mjs mariah
+    .ts mariah
+    .tsx mariah
+    .jsx mariah
+    .json mariah
+    .toml mariah
+    .yaml mariah
+    .yml mariah
+    .go mariah
+    .zig mariah
+    .mojo mariah
+    .rb mariah
+    .lua mariah
+    .ml mariah
+    .lean mariah
+    .java mariah
+    .sh mariah
+    .css mariah
+    .sql mariah
+    .diff mariah
+    .patch mariah
+    .ini mariah
+    .conf mariah
+    .log mariah
+    Makefile mariah
+    Dockerfile mariah
+FILE /usr/share/applications/mariah.desktop
+    [Desktop Entry]
+    Type=Application
+    Name=Mariah
+    Comment=A text editor
+    Exec=mariah %F
+    Icon=mariah
+    Categories=Development;TextEditor;
+    MimeType=text/plain;
+FILE /usr/share/dolly/builds/mariah.lock
+FOLDER /usr/share/licenses/mariah

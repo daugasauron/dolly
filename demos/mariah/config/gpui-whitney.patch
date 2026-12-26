@@ -1,0 +1,179 @@
+diff --git a/src/event.rs b/src/event.rs
+index 187826985..ffd67a32e 100644
+--- a/src/event.rs
++++ b/src/event.rs
+@@ -57,6 +57,37 @@ const SHOWN: u32 = 67;
+ const DOUBLE_CLICK: Duration = Duration::from_millis(400);
+ const DOUBLE_CLICK_DISTANCE: f32 = 4.0;
+ 
++/// A finger that moved so far drags; one that rested so long first selects as the mouse does.
++const SLOP: f32 = 10.0;
++const REST: Duration = Duration::from_millis(400);
++/// What a flung content's speed falls by e in, and where it stops, in pixels a second.
++const FLING: f32 = 0.33;
++const SLOWEST: f32 = 40.0;
++
++/// A finger (a POINTER with a contact): a tap is a click, a rest a double click, which selects a word,
++/// a drag scrolls what is under it.
++struct Finger {
++    since: Instant,
++    from: (f32, f32),
++    last: (f32, f32),
++    when: Instant,
++    speed: (f32, f32),
++    drags: Option<Drag>,
++}
++
++#[derive(Clone, Copy, PartialEq)]
++enum Drag {
++    Scrolls,
++    Selects,
++}
++
++/// Content a finger let go of while it moved.
++struct Fling {
++    at: (f32, f32),
++    speed: (f32, f32),
++    when: Instant,
++}
++
+ /// What records leave unsaid: where the pointer is, what it holds, which click this is.
+ #[derive(Default)]
+ pub struct Decoder {
+@@ -65,9 +96,87 @@ pub struct Decoder {
+     pressed: Option<Button>,
+     click: Option<(Instant, Button, f32, f32, usize)>,
+     modifiers: Modifiers,
++    /// The screen's, 0 until it is told.
++    scale: f32,
++    finger: Option<Finger>,
++    fling: Option<Fling>,
+ }
+ 
+ impl Decoder {
++    fn finger(&mut self, action: u32, x: f32, y: f32, modifiers: Modifiers, scale: f32, events: &mut Vec<Event>) {
++        let now = Instant::now();
++        let button = Button::Left;
++        match (action, self.finger.take()) {
++            (1, _) => {
++                self.finger = Some(Finger { since: now, from: (x, y), last: (x, y), when: now, speed: (0.0, 0.0), drags: None });
++                // A touch stops what still moves, and is no click then.
++                if self.fling.take().is_some() {
++                    self.finger.as_mut().unwrap().drags = Some(Drag::Scrolls);
++                }
++            }
++            (0, Some(finger)) => match finger.drags {
++                Some(Drag::Selects) => events.push(Event::PointerUp { x, y, button, clicks: 1, modifiers }),
++                Some(Drag::Scrolls) => {
++                    let speed = finger.speed;
++                    if now - finger.when < Duration::from_millis(60) && speed.0.hypot(speed.1) > 4.0 * SLOWEST {
++                        self.fling = Some(Fling { at: finger.from, speed, when: now });
++                    }
++                }
++                None => {
++                    let ((x, y), clicks) = (finger.from, if now - finger.since < REST { 1 } else { 2 });
++                    events.push(Event::PointerMove { x, y, pressed: None, modifiers });
++                    events.push(Event::PointerDown { x, y, button, clicks, modifiers });
++                    events.push(Event::PointerUp { x, y, button, clicks, modifiers });
++                    // No finger hovers.
++                    events.push(Event::PointerMove { x: -1.0, y: -1.0, pressed: None, modifiers });
++                }
++            },
++            (_, Some(mut finger)) => {
++                let (from, slop) = (finger.from, SLOP * scale);
++                if finger.drags.is_none() && (x - from.0).hypot(y - from.1) > slop {
++                    finger.drags = Some(if now - finger.since < REST { Drag::Scrolls } else { Drag::Selects });
++                    if finger.drags == Some(Drag::Selects) {
++                        events.push(Event::PointerDown { x: from.0, y: from.1, button, clicks: 1, modifiers });
++                    }
++                }
++                match finger.drags {
++                    Some(Drag::Selects) => events.push(Event::PointerMove { x, y, pressed: Some(button), modifiers }),
++                    Some(Drag::Scrolls) => {
++                        let (dx, dy) = (x - finger.last.0, y - finger.last.1);
++                        let passed = (now - finger.when).as_secs_f32().max(0.001);
++                        let share = 1.0 - (-passed / 0.04).exp();
++                        finger.speed.0 += (dx / passed - finger.speed.0) * share;
++                        finger.speed.1 += (dy / passed - finger.speed.1) * share;
++                        (finger.last, finger.when) = ((x, y), now);
++                        events.push(Event::Scroll { x: from.0, y: from.1, dx, dy, lines: false, modifiers });
++                    }
++                    None => {}
++                }
++                self.finger = Some(finger);
++            }
++            _ => {}
++        }
++    }
++
++    /// What a flung content moved by since it was last asked.
++    pub(crate) fn fling(&mut self, events: &mut Vec<Event>) {
++        let Some(fling) = &mut self.fling else { return };
++        let now = Instant::now();
++        let passed = (now - fling.when).as_secs_f32();
++        if passed < 0.004 {
++            return;
++        }
++        let slows = (-passed / FLING).exp();
++        let way = FLING * (1.0 - slows);
++        let (dx, dy) = (fling.speed.0 * way, fling.speed.1 * way);
++        events.push(Event::Scroll { x: fling.at.0, y: fling.at.1, dx, dy, lines: false, modifiers: self.modifiers });
++        (fling.speed, fling.when) = ((fling.speed.0 * slows, fling.speed.1 * slows), now);
++        // Nothing asked for so long: what it moved is at its end.
++        if passed > 0.25 || fling.speed.0.hypot(fling.speed.1) < SLOWEST {
++            self.fling = None;
++        }
++    }
++
+     pub(crate) fn decode(&mut self, record: &Record, events: &mut Vec<Event>) {
+         let modifiers = Modifiers {
+             shift: record.modifiers & 1 != 0,
+@@ -117,6 +226,11 @@ impl Decoder {
+                 }
+                 events.push(Event::Focus(record.action != 0));
+             }
++            // A finger's contact is a.
++            POINTER if record.a > 0 => {
++                self.modifiers = modifiers;
++                self.finger(record.action, record.x as f32, record.y as f32, modifiers, self.scale.max(1.0), events);
++            }
+             POINTER => {
+                 (self.x, self.y) = (record.x as f32, record.y as f32);
+                 let (x, y) = (self.x, self.y);
+@@ -159,11 +273,11 @@ impl Decoder {
+                 events.push(Event::Scroll { x: self.x, y: self.y, dx, dy, lines: record.action != 0, modifiers });
+             }
+             DROPPED => self.release(events),
+-            RESIZE if record.x > 0 && record.y > 0 => events.push(Event::Resize {
+-                width: record.x,
+-                height: record.y,
+-                scale: (record.a > 0).then(|| record.a as f32 / 1000.0),
+-            }),
++            RESIZE if record.x > 0 && record.y > 0 => {
++                let scale = (record.a > 0).then(|| record.a as f32 / 1000.0);
++                self.scale = scale.unwrap_or(self.scale);
++                events.push(Event::Resize { width: record.x, height: record.y, scale });
++            }
+             CLOSE => events.push(Event::Close),
+             FRAME => events.push(Event::Frame),
+             SHOWN => events.push(Event::Shown(record.action != 0)),
+@@ -181,6 +295,7 @@ impl Decoder {
+     /// What was held is no longer: its release went elsewhere, or was lost.
+     fn release(&mut self, events: &mut Vec<Event>) {
+         self.hold(Modifiers::default(), events);
++        self.finger = None;
+         if let Some(button) = self.pressed.take() {
+             events.push(Event::PointerUp { x: self.x, y: self.y, button, clicks: 1, modifiers: self.modifiers });
+         }
+diff --git a/src/window.rs b/src/window.rs
+index 47318caff..8df418b39 100644
+--- a/src/window.rs
++++ b/src/window.rs
+@@ -45,6 +45,7 @@ impl Window {
+         loop {
+             let count = unsafe { ffi::whitney_read(self.handle.as_ptr(), records.as_mut_ptr(), records.len() as i32) };
+             if count <= 0 {
++                self.decoder.fling(&mut events);
+                 return events;
+             }
+             for record in &records[..count as usize] {

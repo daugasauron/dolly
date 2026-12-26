@@ -1,0 +1,345 @@
+diff -ruN a/src/highlighter/highlighter.rs b/src/highlighter/highlighter.rs
+--- a/src/highlighter/highlighter.rs	2026-12-26 08:08:01.426985863 +0900
++++ b/src/highlighter/highlighter.rs	2026-12-26 08:08:01.467985651 +0900
+@@ -400,7 +400,7 @@
+                 let last_range = last_item.map(|item| &item.range).unwrap_or(&(0..0));
+                 let last_highlight_name = last_item.map(|item| item.name.clone());
+ 
+-                if last_range.end <= node_range.start
++                if last_range.end == node_range.start
+                     && last_highlight_name.as_ref() == Some(&highlight_name)
+                 {
+                     highlights.push(HighlightItem::new(
+@@ -411,10 +411,7 @@
+                     // case:
+                     // last_range: 213..220, last_highlight_name: Some("property")
+                     // last_range: 213..220, last_highlight_name: Some("string")
+-                    highlights.push(HighlightItem::new(
+-                        node_range,
+-                        last_highlight_name.unwrap_or(highlight_name),
+-                    ));
++                    highlights.push(HighlightItem::new(node_range, highlight_name));
+                 } else {
+                     highlights.push(HighlightItem::new(node_range, highlight_name.clone()));
+                 }
+diff -ruN a/src/input/input.rs b/src/input/input.rs
+--- a/src/input/input.rs	2026-12-26 08:08:01.433985826 +0900
++++ b/src/input/input.rs	2026-12-26 08:08:01.458985698 +0900
+@@ -196,7 +196,8 @@
+         v_flex()
+             .size_full()
+             .children(state.search_panel.clone())
+-            .child(div().flex_1().child(input_state.clone()).map(|this| {
++            // The horizontal scrollbar stands under the last line, not over it.
++            .child(div().flex_1().min_h_0().when(!state.soft_wrap, |this| this.pb(px(16.))).child(input_state.clone()).map(|this| {
+                 if let Some(last_layout) = state.last_layout.as_ref() {
+                     let left = if last_layout.line_number_width.is_zero() {
+                         px(0.)
+diff -ruN a/src/input/mode.rs b/src/input/mode.rs
+--- a/src/input/mode.rs	2026-12-26 08:08:01.434985821 +0900
++++ b/src/input/mode.rs	2026-12-26 08:08:01.461985682 +0900
+@@ -205,6 +205,10 @@
+                 if !force && highlighter.borrow().is_some() {
+                     return;
+                 }
++                // Plain text has no grammar: nothing is parsed.
++                if language.as_ref() == "text" {
++                    return;
++                }
+ 
+                 let mut highlighter = highlighter.borrow_mut();
+                 if highlighter.is_none() {
+diff -ruN a/src/input/popovers/context_menu.rs b/src/input/popovers/context_menu.rs
+--- a/src/input/popovers/context_menu.rs	2026-12-26 08:08:01.435985816 +0900
++++ b/src/input/popovers/context_menu.rs	2026-12-26 08:08:01.459985692 +0900
+@@ -52,7 +52,7 @@
+             this.mouse_position = event.position;
+             this.menu.update(cx, |menu, cx| {
+                 let new_menu = PopupMenu::new(cx)
+-                    .when(is_code_editor, |m| {
++                    .when(is_code_editor && (has_goto_definition || has_code_action), |m| {
+                         m.menu_with_enable(
+                             t!("Input.Go to Definition"),
+                             Box::new(input::GoToDefinition),
+diff -ruN a/src/input/search.rs b/src/input/search.rs
+--- a/src/input/search.rs	2026-12-26 08:08:01.436985812 +0900
++++ b/src/input/search.rs	2026-12-26 08:08:01.458985698 +0900
+@@ -5,7 +5,7 @@
+ use gpui::{
+     App, AppContext as _, Context, Empty, Entity, FocusHandle, Focusable, Half,
+     InteractiveElement as _, IntoElement, KeyBinding, ParentElement as _, Pixels, Render, Styled,
+-    Subscription, Window, actions, canvas, div, prelude::FluentBuilder as _,
++    Subscription, Window, actions, canvas, div, prelude::FluentBuilder as _, px,
+ };
+ use ropey::Rope;
+ 
+@@ -15,7 +15,7 @@
+     button::{Button, ButtonVariants},
+     h_flex,
+     input::{
+-        Enter, Escape, IndentInline, Input, InputEvent, InputState, RopeExt as _, Search,
++        Enter, Escape, IndentInline, OutdentInline, Input, InputEvent, InputState, RopeExt as _, Search,
+         movement::MoveDirection,
+     },
+     label::Label,
+@@ -172,6 +172,8 @@
+     replace_mode: bool,
+     matcher: SearchMatcher,
+     input_width: Pixels,
++    /// How many were replaced since this was last looked for.
++    replaced: usize,
+ 
+     open: bool,
+     _subscriptions: Vec<Subscription>,
+@@ -190,6 +192,14 @@
+         });
+     }
+ 
++    /// Opens the search, with the line that replaces or as it was left.
++    pub fn open_search(&mut self, replace: bool, window: &mut Window, cx: &mut Context<Self>) {
++        self.on_action_search(&super::Search, window, cx);
++        if let Some(panel) = self.search_panel.as_ref().filter(|_| replace) {
++            panel.update(cx, |panel, _| panel.replace_mode = true);
++        }
++    }
++
+     pub(super) fn on_action_search(
+         &mut self,
+         _: &Search,
+@@ -220,8 +230,8 @@
+ 
+ impl SearchPanel {
+     pub fn new(editor: Entity<InputState>, window: &mut Window, cx: &mut App) -> Entity<Self> {
+-        let search_input = cx.new(|cx| InputState::new(window, cx));
+-        let replace_input = cx.new(|cx| InputState::new(window, cx));
++        let search_input = cx.new(|cx| InputState::new(window, cx).placeholder("Find"));
++        let replace_input = cx.new(|cx| InputState::new(window, cx).placeholder("Replace with"));
+ 
+         cx.new(|cx| {
+             let _subscriptions =
+@@ -246,6 +256,7 @@
+                 matcher: SearchMatcher::new(),
+                 open: true,
+                 input_width: Pixels::ZERO,
++                replaced: 0,
+                 _subscriptions,
+             }
+         })
+@@ -261,7 +272,7 @@
+         self.search_input.read(cx).focus_handle.focus(window);
+ 
+         self.search_input.update(cx, |this, cx| {
+-            if selected_text.len() > 0 {
++            if selected_text.len() > 0 && selected_text.lines_len() == 1 {
+                 // Set value will emit to update_search_query
+                 this.set_value(selected_text.to_string(), window, cx);
+             }
+@@ -270,6 +281,7 @@
+     }
+ 
+     fn update_search_query(&mut self, cx: &mut Context<Self>) {
++        self.replaced = 0;
+         let query = self.search_input.read(cx).value();
+         let visible_range_offset = self
+             .editor
+@@ -299,7 +311,11 @@
+     }
+ 
+     fn on_action_next(&mut self, _: &Enter, window: &mut Window, cx: &mut Context<Self>) {
+-        self.next(window, cx);
++        if self.replace_mode && self.replace_input.focus_handle(cx).is_focused(window) {
++            self.replace_next(window, cx);
++        } else {
++            self.next(window, cx);
++        }
+     }
+ 
+     fn on_action_escape(&mut self, _: &Escape, window: &mut Window, cx: &mut Context<Self>) {
+@@ -307,13 +323,23 @@
+     }
+ 
+     fn on_action_tab(&mut self, _: &IndentInline, window: &mut Window, cx: &mut Context<Self>) {
+-        self.editor.focus_handle(cx).focus(window);
++        if !self.replace_mode {
++            self.editor.focus_handle(cx).focus(window);
++        } else if self.replace_input.focus_handle(cx).is_focused(window) {
++            self.search_input.focus_handle(cx).focus(window);
++        } else {
++            self.replace_input.focus_handle(cx).focus(window);
++        }
++    }
++
++    fn on_action_back_tab(&mut self, _: &OutdentInline, window: &mut Window, cx: &mut Context<Self>) {
++        self.on_action_tab(&IndentInline, window, cx);
+     }
+ 
+     fn prev(&mut self, _: &mut Window, cx: &mut Context<Self>) {
+         if let Some(range) = self.matcher.next_back() {
+             self.editor.update(cx, |state, cx| {
+-                state.scroll_to(range.start, Some(MoveDirection::Up), cx);
++                state.select(range, cx);
+             });
+         }
+     }
+@@ -321,7 +347,7 @@
+     fn next(&mut self, _: &mut Window, cx: &mut Context<Self>) {
+         if let Some(range) = self.matcher.next() {
+             self.editor.update(cx, |state, cx| {
+-                state.scroll_to(range.end, Some(MoveDirection::Down), cx);
++                state.select(range.start..range.end, cx);
+             });
+         }
+     }
+@@ -343,6 +369,7 @@
+             .get(self.matcher.current_match_ix)
+             .cloned()
+         {
++            self.replaced += 1;
+             let text_state = self.editor.clone();
+ 
+             let next_range = self.matcher.peek().unwrap_or(range.clone());
+@@ -371,6 +398,7 @@
+         if ranges.is_empty() {
+             return;
+         }
++        self.replaced += ranges.len();
+ 
+         let editor = self.editor.clone();
+         cx.spawn_in(window, async move |_, cx| {
+@@ -418,6 +446,7 @@
+             .on_action(cx.listener(Self::on_action_next))
+             .on_action(cx.listener(Self::on_action_escape))
+             .on_action(cx.listener(Self::on_action_tab))
++            .on_action(cx.listener(Self::on_action_back_tab))
+             .font_family(cx.theme().font_family.clone())
+             .items_center()
+             .py_2()
+@@ -435,6 +464,7 @@
+                     .child(
+                         div()
+                             .flex_1()
++                            .max_w(px(480.))
+                             .gap_1()
+                             .child(
+                                 Input::new(&self.search_input)
+@@ -446,6 +476,7 @@
+                                             .compact()
+                                             .ghost()
+                                             .icon(IconName::CaseSensitive)
++                                            .tooltip("Capital letters count")
+                                             .on_click(cx.listener(|this, _, _, cx| {
+                                                 this.case_insensitive = !this.case_insensitive;
+                                                 this.update_search_query(cx);
+@@ -477,6 +508,7 @@
+                             .xsmall()
+                             .ghost()
+                             .icon(IconName::Replace)
++                            .tooltip("Replace too")
+                             .selected(self.replace_mode)
+                             .on_click(cx.listener(|this, _, window, cx| {
+                                 this.replace_mode = !this.replace_mode;
+@@ -493,6 +525,7 @@
+                             .xsmall()
+                             .ghost()
+                             .icon(IconName::ChevronLeft)
++                            .tooltip("The one before (Shift+Enter)")
+                             .disabled(!has_matches)
+                             .on_click(cx.listener(|this, _, window, cx| {
+                                 this.prev(window, cx);
+@@ -503,17 +536,23 @@
+                             .xsmall()
+                             .ghost()
+                             .icon(IconName::ChevronRight)
++                            .tooltip("The next (Enter)")
+                             .disabled(!has_matches)
+                             .on_click(cx.listener(|this, _, window, cx| {
+                                 this.next(window, cx);
+                             })),
+                     )
+                     .child(
+-                        Label::new(self.matcher.label())
++                        Label::new(if !has_matches && self.replaced > 0 {
++                            format!("{} replaced", self.replaced)
++                        } else {
++                            self.matcher.label()
++                        })
+                             .when(!has_matches, |this| {
+                                 this.text_color(cx.theme().muted_foreground)
+                             })
+                             .text_left()
++                            .whitespace_nowrap()
+                             .min_w_16(),
+                     )
+                     .child(div().w_7())
+@@ -522,6 +561,7 @@
+                             .xsmall()
+                             .ghost()
+                             .icon(IconName::Close)
++                            .tooltip("Close (Escape)")
+                             .on_click(cx.listener(|this, _, window, cx| {
+                                 this.on_action_escape(&Escape, window, cx);
+                             })),
+diff -ruN a/src/input/state.rs b/src/input/state.rs
+--- a/src/input/state.rs	2026-12-26 08:08:01.436985812 +0900
++++ b/src/input/state.rs	2026-12-26 08:08:01.460985687 +0900
+@@ -821,6 +821,47 @@
+         self.focus(window, cx);
+     }
+ 
++    /// The selected range, in bytes; empty at the cursor where nothing is selected.
++    pub fn selection(&self) -> Range<usize> {
++        self.selected_range.into()
++    }
++
++    /// Selects a range and scrolls to its end.
++    pub fn select(&mut self, range: Range<usize>, cx: &mut Context<Self>) {
++        self.selection_reversed = false;
++        self.selected_word_range = None;
++        self.selected_range = range.into();
++        self.update_preferred_column();
++        self.scroll_to(self.cursor(), None, cx);
++        cx.notify();
++    }
++
++    /// Scrolls the cursor's line to the middle.
++    pub fn center(&mut self, cx: &mut Context<Self>) {
++        let (Some(layout), Some(bounds)) = (&self.last_layout, &self.last_bounds) else {
++            return;
++        };
++        let line_height = layout.line_height;
++        let row = self.text.offset_to_point(self.cursor()).row;
++        let above = self.text_wrapper.lines.iter().take(row);
++        let top = above.fold(px(0.), |top, line| top + line.height(line_height));
++        let y = (bounds.size.height / 2. - top).min(px(0.));
++        self.deferred_scroll_offset = Some(point(px(0.), y));
++        cx.notify();
++    }
++
++    /// Replaces a range, as one step to undo.
++    pub fn edit(
++        &mut self,
++        range: Range<usize>,
++        new_text: &str,
++        window: &mut Window,
++        cx: &mut Context<Self>,
++    ) {
++        let range = self.range_to_utf16(&range);
++        self.replace_text_in_range_silent(Some(range), new_text, window, cx);
++    }
++
+     /// Focus the input field.
+     pub fn focus(&self, window: &mut Window, cx: &mut Context<Self>) {
+         self.focus_handle.focus(window);
+diff -ruN a/src/tooltip.rs b/src/tooltip.rs
+--- a/src/tooltip.rs	2026-12-26 08:08:01.431985837 +0900
++++ b/src/tooltip.rs	2026-12-26 08:08:01.476985604 +0900
+@@ -96,8 +96,7 @@
+                 .bg(cx.theme().popover)
+                 .border_1()
+                 .border_color(cx.theme().border)
+-                .shadow_md()
+-                .rounded(px(6.))
++                .rounded(cx.theme().radius)
+                 .justify_between()
+                 .py_0p5()
+                 .px_2()

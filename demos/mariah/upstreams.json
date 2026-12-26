@@ -1,0 +1,7 @@
+[
+{"name": "mariah", "use": "mariah: the program (demos/mariah)", "licence": "MIT", "repository": "https://github.com/daugasauron/dolly", "sources": ["dist/static/mariah/app.tar.gz", "dist/static/mariah/mariah.svg", "dist/static/mariah/source.tar"]},
+{"name": "GPUI", "use": "mariah: its interface library, and a file of it to read in editor", "licence": "Apache-2.0", "repository": "https://github.com/zed-industries/zed", "sources": ["dist/static/mariah/app.tar.gz", "dist/static/mariah/source.tar"]},
+{"name": "gpui-component", "use": "mariah: its editor widget", "licence": "Apache-2.0", "repository": "https://github.com/longbridge/gpui-component", "sources": ["dist/static/mariah/app.tar.gz"]},
+{"name": "Lucide", "use": "mariah: its icons", "licence": "ISC", "repository": "https://github.com/lucide-icons/lucide", "sources": ["dist/static/mariah/app.tar.gz"]},
+{"name": "mariah's crates", "use": "mariah-crates: every crate of its Cargo.lock, tree-sitter and its grammars among them, each with its licence in /usr/share/licenses/mariah/crates", "licence": "MIT AND Apache-2.0 AND Apache-2.0 WITH LLVM-exception AND BSD-2-Clause AND BSD-3-Clause AND ISC AND Zlib AND Unicode-3.0 AND MPL-2.0 AND CC0-1.0 AND NCSA", "repository": "https://github.com/rust-lang/crates.io-index", "sources": ["dist/static/mariah/crates-*.part"]}
+]

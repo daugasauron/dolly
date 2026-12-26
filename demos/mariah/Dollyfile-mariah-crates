@@ -1,0 +1,22 @@
+DOLLY 8
+TOOLCHAIN mariah-crates
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST dso@0
+REQUIRES HOST threads@0
+REQUIRES HOST http@0
+
+# A build stage of mariah after mariah-crates-7: the rest, the languages' grammars among them.
+FROM /demos/mariah/Dollyfile-mariah-crates-7 9679acbfad380be1982496ffeaf55d8ce6cfc34cc693700ab5cca9c943278c2c
+REQUIRES TOOL cargo
+REQUIRES TOOL cc
+REQUIRES TOOL find
+REQUIRES TOOL touch
+
+# As in mariah: one time for all, or Cargo builds again what stands.
+SLOP find /opt/mariah -exec touch -t 198001020000 {} +
+SLOP CWD /opt/mariah/mariah cargo build -j 4 --offline --keep-going --target-dir /opt/mariah/target
+EXPORTS FOLDER mariah-build /opt/mariah
+
+ENTRY /bin/foreground -i /bin/slop

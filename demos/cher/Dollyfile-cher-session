@@ -22,8 +22,8 @@ INSTALL /demos/cher/Dollyfile-cher-build 1c6092c37c1ee281e08dc0e28498f422d2ad4bc
 INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal f17619b02b590d3c291e6a07d0e91396320fbff019bd5863a3342026dfdfc94c
 INSTALL /demos/whitney/Dollyfile-whitney-fonts 637a0d27a9434602ed335ecbc2eb48a374d648f3066b7bf9160d8bcb07fcf0d1
 INSTALL /demos/adele/Dollyfile-adele ce8f42c4ca39691f8d7deb7d4c7fb8abc1297ecd1db2c012c4a9dabd1e9cc77f
-INSTALL /demos/cher/Dollyfile-cher-apps 85e26b2f03461d01288a9ded870ce12263b6fd25586bdb845e5b3d648618b845
-INSTALL /demos/enya/Dollyfile-enya 90eae7adb5f6082cc23a7082f1ea00194e294991d8902b11537ed3eb281756b5
+INSTALL /demos/cher/Dollyfile-cher-apps ea60ec672c6c3ed428056b6345c92a23edb24f237e815bcc0d564e8c313f3d5b
+INSTALL /demos/enya/Dollyfile-enya 1c2fcb4d9f3bdcab50a45d6110c7a8652baebaf4c8d33749acd46824721d1b7d
 INSTALL /demos/desktop/Dollyfile-amy-categories 4bb779c342ac490f201d8ce2026fc82c8179ccf97664b91e1b49269ed8ac7e69
 # The first terminal says how to go on, in its first picture: nothing opens that was not asked for.
 FILE /usr/share/cher/first-shell

@@ -1,0 +1,22 @@
+DOLLY 8
+TOOLCHAIN mariah-crates-6
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST dso@0
+REQUIRES HOST threads@0
+REQUIRES HOST http@0
+
+# A build stage of mariah after mariah-crates-5: the next part of its crates.
+FROM /demos/mariah/Dollyfile-mariah-crates-5 5a0bc8f4a129a848d9a0feb217911490027b25a5ba51c39699734f160060a3f2
+REQUIRES TOOL cargo
+REQUIRES TOOL cc
+REQUIRES TOOL find
+REQUIRES TOOL touch
+
+# As in mariah: one time for all, or Cargo builds again what stands.
+SLOP find /opt/mariah -exec touch -t 198001020000 {} +
+SLOP CWD /opt/mariah/mariah cargo build -j 4 --offline --keep-going -p gpui_http_client@0.2.2 -p markup5ever_rcdom@0.3.0 -p rustybuzz@0.20.1 -p gpui_util_macros@0.2.2 -p stacksafe@0.1.4 --target-dir /opt/mariah/target
+EXPORTS FOLDER mariah-build /opt/mariah
+
+ENTRY /bin/foreground -i /bin/slop

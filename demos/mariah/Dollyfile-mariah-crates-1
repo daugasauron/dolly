@@ -1,0 +1,29 @@
+DOLLY 8
+TOOLCHAIN mariah-crates-1
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST dso@0
+REQUIRES HOST threads@0
+REQUIRES HOST http@0
+
+# The first of mariah's build stages: the crates its lock names, compiled by Cargo offline, with nothing in the places of GPUI,
+# gpui-component and the program (prepare-mariah-sources.py), which mariah compiles over the tree kept at /opt/mariah. A stage that is
+# built stays built, so a build that is stopped loses one of eight. Each names crates of which Cargo makes just what the whole needs, about 78 units.
+# The host modules are those of the programs it keeps, rust-build's.
+FROM /demos/rust/Dollyfile-rust-build a17c9a2400f181a446c0da9450367ea0706ebc1bfd1468f9347b2f5a5a96bcc4
+REQUIRES TOOL cargo
+REQUIRES TOOL cat
+REQUIRES TOOL cc
+REQUIRES TOOL gzip
+REQUIRES TOOL rm
+REQUIRES TOOL tar
+
+SOURCE /dist/static/mariah/crates-00.part d083835743ef4159b53a5d10b93ed96dfa263e60c6e8af306c2ab46743565dad /tmp/crates-00.part
+SOURCE /dist/static/mariah/crates-01.part dadefa568f924460723b4afb1370f86100d5ba6dab0b5777af657e3be1496d20 /tmp/crates-01.part
+SLOP cat /tmp/crates-00.part /tmp/crates-01.part | gzip -dc - | tar -xf - -C /
+SLOP rm /tmp/crates-00.part /tmp/crates-01.part
+SLOP CWD /opt/mariah/mariah cargo build -j 4 --offline --keep-going -p rust-i18n-support@3.1.5 -p lsp-types@0.97.0 --target-dir /opt/mariah/target
+EXPORTS FOLDER mariah-build /opt/mariah
+
+ENTRY /bin/foreground -i /bin/slop
