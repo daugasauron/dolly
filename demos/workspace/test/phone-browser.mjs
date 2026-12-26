@@ -14,7 +14,7 @@ await browserTest("the workspace on a phone", { image: "workspace", timeout: 240
     await firstFrame(page);
     await agentReady(page);
     const fingers = await phone(name, page);
-    // A point from the lower right corner of the agent's window, in the page's pixels; and Send, whose
+    // A point from the lower right corner of the agent's window, in the page's pixels; and the whole of Send, whose
     // border turns yellow once there is a message to send.
     const corner = async (right, bottom) => {
       const agent = await windowNamed(page, "Agent"), box = await frameBox(page);
@@ -27,7 +27,7 @@ await browserTest("the workspace on a phone", { image: "workspace", timeout: 240
     await fingers.insert("Please show my files");
     let send;
     await until("Send lit", async () => {
-      const { box, point } = await corner(43, 36), half = Math.round(14 / box.scale);
+      const { box, point } = await corner(48, 41), half = Math.round(21 / box.scale);
       send = point;
       const button = { x: Math.round((point[0] - box.x) / box.scale) - half, y: Math.round((point[1] - box.y) / box.scale) - half, width: 2 * half, height: 2 * half };
       return await share(page, button, [122, 108, 57]) > 0.06;
