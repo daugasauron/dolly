@@ -63,3 +63,18 @@ First slow case: a file of 50,966 lines, Chrome slowed. The letter comes after 2
 (34 / 57 in the file of 2,998 lines); with a letter held, 22 pictures a second. Suspected, not proven: Neovim colours the file again after
 each letter. Next: Chrome's software card (cher takes any card the browser offers and does not switch to its own drawing), no card on the
 slowed setting, the split of one key.
+
+## Likely cause: a card imitated on the processor, 26 December, 17:40 (agent 01)
+
+Chrome with switches for its software card (SwiftShader; the play did not record the card's name yet), against no card at all, where cher
+draws on the processor. 1280x800, all processors, one play each, middle / 95 %:
+
+| | software card | no card |
+|---|---|---|
+| one wheel step, first picture | 161 / 291 ms | 30 / 49 ms |
+| one wheel step, last picture | 286 / 461 ms | 89 / 156 ms |
+| j held | 12 pictures a second | 36 |
+| a letter held | 19 a second, moving 201 ms after | 43, 17 ms after |
+
+The shell slows too (26 a second against 30), so it is cher's drawing under a stream of pictures. Remedy under test: with a software card
+cher draws on the processor (cher-cpu, same build); four paired plays decide. Whether the owner's browser had such a card is not known.
