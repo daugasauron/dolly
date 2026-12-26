@@ -104,10 +104,10 @@ await demoTest(name, { image: "gorge", webgpu: "window", browser, timeout: 540_0
       const track = await walked("canyon", `GORGE_FROM=${from}`, async () => {
         await delay(9_000); await page.mouse.click(width / 2, height / 2); await page.waitForFunction(() => document.pointerLockElement);
         for (let i = 1; i <= 20; i++) { await page.mouse.move(width / 2 + turn / 20 * i, height / 2); await delay(16); }
-        await keys.down("w"); await delay(9_000); await keys.up("w");
+        await keys.down("w"); await delay(9_000); await keys.up("w"); await delay(1_000);
         await keys.down("s"); await delay(1_500); await keys.up("s"); // wherever that led, one turns away and is out
       });
-      const walks = track.filter(p => p.wants), first = walks[0].time, back = walks.findIndex((p, i) => i && p.time - walks[i - 1].time > 0.02 + p.lapse * 2), there = back < 0 ? walks : walks.slice(0, back);
+      const walks = track.filter(p => p.wants), first = walks[0].time, back = walks.findIndex((p, i) => i && p.time - walks[i - 1].time > 0.6), there = back < 0 ? walks : walks.slice(0, back);
       // Every stand of more than 0.3 s: from when to when, where, which way one looked, the field there and the slowest picture meanwhile.
       const stands = [];
       for (let i = 0; i < there.length;) { let j = i; while (j < there.length && Math.hypot(there[j].x - there[i].x, there[j].z - there[i].z) < 0.1) j++;
