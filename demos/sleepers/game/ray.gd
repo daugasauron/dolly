@@ -181,6 +181,12 @@ func flies(delta: float) -> void:
 	var home := Vector3(-35, 0, -75) - position
 	if Vector2(home.x, home.z).length() > WORLD:
 		turn = clampf(angle_difference(heading, atan2(home.x, home.z)) * 2.0, -1.0, 1.0)
+	# Held back over the sea it goes down on the way to the nearer isle.
+	var at_sea := back > 0.5 and land.ground(position.x, position.z) < 0.8
+	if at_sea:
+		var here := Vector2(position.x, position.z)
+		var isle := Land.VALLEY if here.distance_to(Land.VALLEY) < here.length() else Vector2.ZERO
+		turn = clampf(angle_difference(heading, atan2(isle.x - here.x, isle.y - here.y)) * 1.6, -1.0, 1.0)
 	# Nor into the lighthouse.
 	var tower := (TOWER - position) * Vector3(1, 0, 1)
 	if tower.length() < 34.0 and position.y < 34.0:
@@ -189,7 +195,7 @@ func flies(delta: float) -> void:
 			turn = (1.0 if off >= 0.0 else -1.0) * (1.0 - tower.length() / 60.0)
 	bank = lerpf(bank, -turn * 0.55, 1.0 - exp(-delta * 2.6))
 	heading += -bank / 0.55 * delta * 1.25
-	pace = lerpf(pace, PACE + 7.0 * ahead - 7.0 * back, 1.0 - exp(-delta * 0.9))
+	pace = lerpf(pace, PACE + 7.0 * ahead - (0.0 if at_sea else 7.0) * back, 1.0 - exp(-delta * 0.9))
 	if view.hop:
 		view.hop = false
 		push = 1.0
