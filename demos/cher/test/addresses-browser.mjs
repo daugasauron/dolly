@@ -1,4 +1,4 @@
-// Every program that a site's front page names by address (./cher/#NAME) opens there, from the site's own packages:
+// Every program that a site's front page names by address (./program/#NAME) opens in cher too, at ./cher/#NAME, from the site's own packages:
 // its window is on the workspace that is shown, has the keys and more in it than a terminal's cursor, or it has the page. Prints a line for each, NAME, seconds
 // and whether it came; leaves a picture of each in build/evidence. Says for one that did not come what enya and the X server wrote.
 // It needs a site served somewhere, packed or a checkout with its pages, and a GPU window on DISPLAY.
@@ -14,9 +14,9 @@ if (!site) {
   console.log("skipped: needs the address of a site");
   process.exit(77);
 }
-const listed = [...new Set([...(await (await fetch(site)).text()).matchAll(/href="\.\/cher\/#([a-z0-9-]+)"/g)].map(match => match[1]))];
+const listed = [...new Set([...(await (await fetch(site)).text()).matchAll(/href="\.\/program\/#([a-z0-9-]+)"/g)].map(match => match[1]))];
 const names = asked.length ? asked : listed;
-for (const name of names) if (!listed.includes(name)) throw new Error(`the front page has no ./cher/#${name}`);
+for (const name of names) if (!listed.includes(name)) throw new Error(`the front page has no ./program/#${name}`);
 if (!names.length) throw new Error("the front page names no program");
 const evidence = new URL("../../../build/evidence/", import.meta.url).pathname, longest = 150_000;
 await mkdir(evidence, { recursive: true });
