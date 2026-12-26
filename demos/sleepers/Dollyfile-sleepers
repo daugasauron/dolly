@@ -21,7 +21,7 @@ REQUIRES TOOL rm
 REQUIRES TOOL tail
 REQUIRES TOOL tar
 
-SOURCE /dist/static/sleepers/sleepers.tar 97bc2c8f296f8e0f4866e78a94dab0ff3a6147ab1f91396c83d9f2db83ebc66d /tmp/sleepers.tar
+SOURCE /dist/static/sleepers/sleepers.tar 753467b1550d03ff731a23d4e0fba35f66151151d6743139861ef934b01c6daa /tmp/sleepers.tar
 SLOP CWD /usr/share/sleepers tar -xf /tmp/sleepers.tar
 SLOP rm /tmp/sleepers.tar
 

@@ -70,5 +70,4 @@ static func fur(part: MeshInstance3D, count: int, grows: Callable) -> void:
 	grass.multimesh = many
 	grass.material_override = material
 	grass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	grass.visibility_range_end = 70.0
 	part.add_child(grass)
