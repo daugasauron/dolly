@@ -14,7 +14,7 @@ import { DOLLY_IMAGE_BUILD_ID } from "./generated.mjs";
 import { directoryFetch, packBase } from "./images.mjs";
 import { sha256 } from "./static-asset.mjs";
 
-const STORE = "dolly-packs", LOCK = "dolly-packs";
+const STORE = "dolly-packs", LOCK = "dolly-packs", UNWRITTEN = 64 * 1024 * 1024;
 const encoder = new TextEncoder();
 // A site built again keeps its packs' address, and so has one record for an image.
 const recordName = image => sha256(encoder.encode(`${packBase.href}\0${image}`));
@@ -67,6 +67,8 @@ export async function openPackStore(image, packs) {
     release?.();
     return noStore;
   }
+  const stored = new Set();
+  let unwritten = 0;
   return {
     async kept(pack) {
       try {
@@ -75,29 +77,38 @@ export async function openPackStore(image, packs) {
         return { body: file.stream(), keep() {}, discard: () => store.packs.removeEntry(pack.sha256).catch(() => {}) };
       } catch { return null; }
     },
+    // Written beside the reading, which waits for no write: Firefox may take seconds to make a file. The
+    // bytes a slow disk has not taken are held, at most UNWRITTEN of them; past that the pack goes unkept.
     async keeping(pack, body) {
-      // The file holds what was written only once it is closed. A write that
-      // fails, such as one over the quota, leaves the pack unkept.
-      let writable = await store.packs.getFileHandle(pack.sha256, { create: true })
-        .then(handle => handle.createWritable()).catch(() => null);
-      const discard = async () => {
-        const unkept = writable;
-        writable = null;
-        await unkept?.abort().catch(() => {});
+      let unkept = false;
+      const opening = store.packs.getFileHandle(pack.sha256, { create: true }).then(handle => handle.createWritable());
+      let written = opening;
+      const discard = () => {
+        unkept = true;
+        written = opening.then(writable => writable.abort()).catch(() => {});
+        stored.add(written);
       };
+      written.catch(discard);
       return {
         body: body.pipeThrough(new TransformStream({
-          async transform(chunk, controller) {
-            await writable?.write(chunk).catch(discard);
+          transform(chunk, controller) {
+            if (!unkept && unwritten + chunk.byteLength > UNWRITTEN) discard();
+            if (!unkept) {
+              unwritten += chunk.byteLength;
+              written = written.then(async () => { if (!unkept) await (await opening).write(chunk); })
+                .finally(() => { unwritten -= chunk.byteLength; });
+              written.catch(() => { if (!unkept) discard(); });
+            }
             controller.enqueue(chunk);
           },
         })),
-        keep: () => writable?.close().catch(discard),
+        // The file holds what was written only once it is closed.
+        keep() { if (!unkept) stored.add(written.then(async () => { if (!unkept) await (await opening).close(); }).catch(() => {})); },
         discard,
       };
     },
     close(complete) {
-      void release().then(() => complete &&
+      void Promise.all(stored).then(release).then(() => complete &&
         navigator.locks.request(LOCK, { ifAvailable: true }, lock => lock && prune(store))).catch(() => {});
     },
   };
