@@ -253,7 +253,8 @@ pub fn run() {
     let dawns = |sources: &Sources, alone: bool| sources.site.gate.filter(|_| alone && !sources.site.traced).map(|(next, _)| Sources::of(next).dawn()); // the light behind a gate where the next world is made only when one goes there
     let mut gate = Gate::new(&device, format); gate.light = dawns(&sources, settings.alone);
     let mut beyond: Option<Beyond> = None; let mut coming: Option<(usize, std::thread::JoinHandle<Beyond>)> = None; // the world behind the gate, and the one a thread still asks the card for
-    let mut most = PACE_MOST; // blocks a picture has shown to have time for beside the next world: what was too much is remembered let mut ahead: Option<crate::ahead::Ahead> = None;
+    let mut most = PACE_MOST; // blocks a picture has shown to have time for beside the next world: what was too much is remembered
+    let mut ahead: Option<crate::ahead::Ahead> = None;
     let mut me: Option<Walker> = None; let mut begins = Some(from); // nowhere until there is ground; then where the first picture was taken
     let mut onward: Option<(usize, Option<Walker>)> = None; let mut leaves = false; // a world to be made in this one's place, and where one is in it if not at its gate; whether its picture is there already
     let mut asked: Option<Instant> = None; // when N was pressed
