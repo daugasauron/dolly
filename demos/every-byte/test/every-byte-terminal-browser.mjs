@@ -6,11 +6,11 @@
 import assert from "node:assert/strict";
 import { browsers } from "../../browsers.mjs";
 import { delay, demoTest, framePoint } from "../../browser.mjs";
-import { pixels, until, windowSession } from "../../cher/test/windows.mjs";
+import { until, windowSession } from "../../cher/test/windows.mjs";
 import { shell } from "../../landing/test/landing.mjs";
 
 const launch = { chromium: [], firefox: { "dom.webgpu.allow-present-without-readback": false, "dom.events.testing.asyncClipboard": true } };
-const ink = [232, 227, 215], accent = [242, 212, 92], red = [240, 106, 106];
+const ground = [9, 10, 12], ink = [232, 227, 215], accent = [242, 212, 92], red = [240, 106, 106];
 const prompt = "dolly:/workspace$ ";
 
 for (const browser of browsers) await demoTest("every-byte's terminal", { image: "system", webgpu: "window", browser, launch: launch[browser], timeout: 280_000 }, async ({ server, open }) => {
@@ -23,7 +23,7 @@ for (const browser of browsers) await demoTest("every-byte's terminal", { image:
   const told = async () => {
     const state = await said("cat /tmp/every-byte/state 2> /dev/null"), numbers = name => state.match(new RegExp(`^${name} (.*)$`, "m"))?.[1].split(" ").map(Number) ?? [];
     const [x, y, wide, high, columns, rows] = numbers("terminal");
-    return { x, y, wide, high, columns, rows, eye: numbers("eye").join(" "), atPrompt: numbers("prompt")[0] === 1,
+    return { x, y, wide, high, columns, rows, eye: numbers("eye").join(" "), cursor: numbers("cursor").join(" "), atPrompt: numbers("prompt")[0] === 1,
       commands: numbers("commands")[0], text: [...state.matchAll(/^row (.*)$/gm)].map(([, row]) => row) };
   };
   // The state is written a few times a second: until it says so.
@@ -39,9 +39,20 @@ for (const browser of browsers) await demoTest("every-byte's terminal", { image:
 
   const at = await says("the prompt", empty, 90_000);
   const cell = (column, row) => framePoint(page, at.x + (column + 0.5) * at.wide, at.y + (row + 0.5) * at.high);
+  // How much of these cells has the colour, from a screenshot: a picture shown straight from the graphics card is not in __dolly.frame().
   const part = async (colour, column, row, columns, rows) => {
-    const box = { x: at.x + column * at.wide, y: at.y + row * at.high, width: columns * at.wide, height: rows * at.high };
-    return (await pixels(page, [colour], box))[0] / (box.width * box.height);
+    const [x, y] = await framePoint(page, at.x + column * at.wide, at.y + row * at.high);
+    const [right, foot] = await framePoint(page, at.x + (column + columns) * at.wide, at.y + (row + rows) * at.high);
+    const png = (await page.screenshot({ clip: { x, y, width: right - x, height: foot - y } })).toString("base64");
+    return page.evaluate(async ([png, colour]) => {
+      const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
+      const context = new OffscreenCanvas(image.width, image.height).getContext("2d");
+      context.drawImage(image, 0, 0);
+      const { data } = context.getImageData(0, 0, image.width, image.height);
+      let same = 0;
+      for (let i = 0; i < data.length; i += 4) if (colour.every((value, channel) => Math.abs(data[i + channel] - value) <= 8)) same++;
+      return same / (data.length / 4);
+    }, [png, colour]);
   };
   const word = "0123456789".repeat(9);
 
@@ -60,6 +71,7 @@ for (const browser of browsers) await demoTest("every-byte's terminal", { image:
       const changed = `${word.slice(0, 30)}A${word.slice(30, 80)}B${word.slice(80)}`;
       await says("two letters put in, each in its place", state => typed(state) === `${prompt}echo ${changed}`);
       await press("Home", 1);
+      await says("the cursor at its start", state => state.cursor === `${prompt.length} 0`);
       await press("Enter", 1);
       const rows = text => text.padEnd(Math.ceil(text.length / at.columns) * at.columns);
       await says("the command and under it what it says, both whole", state => state.text.join("").startsWith(rows(`${prompt}echo ${changed}`) + rows(changed) + prompt));
@@ -84,10 +96,13 @@ for (const browser of browsers) await demoTest("every-byte's terminal", { image:
       assert.ok(await part(red, 6, row, 6, 1) > 0.9, "a red ground");
     },
     async "no word of the plate over the terminal"() {
-      await line("seq 1 60");
-      await says("the last lines", state => state.text[at.rows - 2].trim() === "60" && state.atPrompt);
-      const [x, y] = [at.x + 30 * at.wide, at.y + 2], ground = await page.evaluate(async ([x, y]) => { const { data, width } = await __dolly.frame(); return [...data.slice((y * width + x) * 4, (y * width + x) * 4 + 3)]; }, [x, y]);
-      for (let n = 0; n < 40; n++, await delay(80)) assert.equal(await part(ground, 30, 0, at.columns - 30, at.rows), 1, "bare where no line reaches");
+      const wide = "w".repeat(28); // Words end at the terminal's edge, their middle on it: only a wide one reaches over its rows.
+      await line(`w=${wide}`);
+      await press("Control+l", 1);
+      await says("an empty screen", empty);
+      await line("echo $w");
+      await says("the word", state => state.text[1].trimEnd() === wide && state.atPrompt);
+      for (let n = 0; n < 60; n++) assert.equal(await part(ground, 30, 0, at.columns - 30, at.rows), 1, "bare where no line reaches");
     },
     async "the wheel"() {
       await line("seq 1 200");
@@ -106,7 +121,7 @@ for (const browser of browsers) await demoTest("every-byte's terminal", { image:
       await line("echo pasted-ok");
       const { eye } = await says("the word", state => state.text[1].startsWith("pasted-ok"));
       await page.evaluate(() => { delete document.documentElement.dataset.clipboardCopy; });
-      await mouse.move(...await cell(0, 1));
+      await mouse.move(...await cell(-0.4, 1)); // Ghostty leaves out a letter pressed past its middle.
       await mouse.down();
       await mouse.move(...await cell(8, 1), { steps: 6 });
       await mouse.move(...await cell(30, 1), { steps: 6 });

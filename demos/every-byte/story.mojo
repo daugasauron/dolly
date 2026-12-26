@@ -226,6 +226,7 @@ struct Story(Movable):
     var net: Int  # The last thing asked of the door, -1 for none, and when the door said no.
     var refused: Int
     var refusal: Int  # Why, as errno.
+    var shell: Int  # The pid of the shell in the terminal, 0 where a tape is played.
     var prompt: Int  # When the shell asked for its next line, 0 for not yet.
     var made: List[Tuple[Int, String, Int]]  # Files written: when, which, how many bytes by then.
     var from_: Int
@@ -249,6 +250,7 @@ struct Story(Movable):
         self.pipes = List[Pipe]()
         self.net = -1
         self.refused = 0
+        self.shell = 0
         self.prompt = 0
         self.refusal = 0
         self.made = List[Tuple[Int, String, Int]]()
@@ -296,7 +298,7 @@ struct Story(Movable):
         self.before.clear()
         self.things_before = self.things.copy()
         for ref body in self.bodies:
-            if body.to == 0:
+            if body.to == 0 and not self.left(body):
                 var kept = body.copy()
                 if kept.pictures:
                     var last = kept.pictures[len(kept.pictures) - 1].copy()
@@ -320,10 +322,14 @@ struct Story(Movable):
         var out = List[Int]()
         for tape in range(len(self.pids)):
             for ref body in self.bodies:
-                if body.pid == self.pids[tape] and body.to:
+                if body.pid == self.pids[tape] and (body.to or self.left(body)):
                     out.append(tape)
                     break
         return out^
+
+    def left(self, body: Body) -> Bool:
+        """Whether it is a shell another has followed."""
+        return self.shell != 0 and body.parent == 0 and body.name == "slop" and body.pid != self.shell
 
     def of(self, pid: Int) -> Int:
         for i in range(len(self.bodies) - 1, -1, -1):
@@ -349,7 +355,7 @@ struct Story(Movable):
         var pid = self.pids[call.body]
         var i = self.of(pid)
         if i < 0:
-            var body = Body(pid, 0, "?" if self.bodies else "/bin/slop", call.from_)
+            var body = Body(pid, 0, "?" if self.bodies and pid != self.shell else "/bin/slop", call.from_)
             var screen = self.new_thing(SCREEN, "terminal")
             for k in range(3):
                 body.holds[k] = screen

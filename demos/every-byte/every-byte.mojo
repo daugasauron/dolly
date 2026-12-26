@@ -146,6 +146,7 @@ struct App(Movable):
         self.story = s.Story()
         var letters = Atlas(font(17), self.window.compositor) if getenv("EVERY_BYTE_FONT") else default_atlas(self.window.compositor, 17)
         self.slate = Slate(letters^, self.window.compositor, 60, 12)
+        self.story.shell = Int(self.slate.shell) if not getenv("EVERY_BYTE_TAPES") else 0
         self.banner = Banner()
         self.pixels = 17
         self.scale = 1000
@@ -978,8 +979,9 @@ def main() raises:
     var began = perf_counter_ns()
     while True:
         if app.slate.ended:
-            app.given()
             app.slate.again()
+            app.story.shell = Int(app.slate.shell)
+            app.given()
         var fds: List[PollFd] = [PollFd(app.window.descriptor(), POLL_IN, 0), PollFd(ending.descriptor(), POLL_IN, 0), app.slate.watched()]
         if app.fingers:
             fds.append(PollFd(app.fingers.value().records.fd, POLL_IN, 0))
