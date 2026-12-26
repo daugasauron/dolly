@@ -35,7 +35,7 @@ test("every command of a use comes with the package", () => {
 const inner = new Set(`
   adwaita-icon-theme-legacy agents-repo amy amy-categories amy-gui amy-guide anykey bell-abbey boost-headers cbindgen cher-apps cher-build cher-session cimgui
   contourpy core cppy cycler desktop-file-utils desktop-wallpaper display dmenu dolly-docs dolly-window dollyfile dominoes-build enet enya et-xmlfile
-  fullscreen-bar ghostty-gtk glib glslang gmqcc gn gnu-config godot gpu-window gravity-build gtk-runtime gtk4-check
+  fullscreen-bar ghostty-gtk glib glslang gmqcc gn gnu-config godot gorge-build gpu-window gravity-build gtk-runtime gtk4-check
   gtksourceview4 hedger icewm icu imgui-sdl2 imgui-x11 janis-install jumping-jack-build kernel kiwisolver ladybird-js ladybird-whitney landing-home lantern-build
   lean lean-meta lean-std libadwaita libdolly-aretha libdolly-audio libdolly-clipboard libdolly-display libdolly-download libdolly-gpu libdolly-http
   libdolly-input libdolly-microphone libdolly-nena libdolly-packages libdolly-threads libdolly-touch libdolly-upload libepoxy libevent libffi libhandy
