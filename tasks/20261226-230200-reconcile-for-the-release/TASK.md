@@ -186,3 +186,15 @@ Still to read: `host/snapshot`, `host/touch`, `programs/`, `config/`'s patches, 
 - `npm` is on the list of published packages. That is one more new name on npm for the owner to approve with the others.
 - The changelog says what was missing: SciPy's wrong numbers with threads, a full filesystem, the city's keys.
 - Five measuring browsers at once left 6 GB of memory. Two at most beside the tests.
+
+## 27 December, to 01:12
+
+- The release copy is complete: 388 images, nothing left to build (`round/unlock` da21749e2, pins 8c80bb5dd). Frozen as `work/swarm/serve-N2`, served on 9740.
+  Opened from it in Chrome without an error: the eight demos, cher, the workspace, the X desktop, the plain terminal, the home planner, Pi.
+- 9600 serves that copy since 01:08. One difference from the release: its Pi (`serve-pi4`, 9741) takes the models other than Qwen3.5-2B and LFM3 from this
+  PC's disk, so that a try downloads nothing; larger ones that are not on the disk fail there. Before: `serve.mjs` with 9544, 9616, 9730.
+- `repeat_last_n` is out again (33b3a3bd4). The second run turned the first one over: all answers counted, 256 tokens lost 2 of 18 to a loop, upstream's 64
+  lost 1 of 14, the whole answer 3 of 8. A 2B model asked for a very long list can loop; Escape stops it. The message of a324f27da has the first count only.
+- The local model's test in Chrome had failed on such an answer and on looking for a question that had scrolled away; it reads the answer's end now.
+- Running since 01:09: the eight demos' tests on the graphics card, both browsers (`tree-pass/build/after-card-010951.log`); the core pass goes on.
+- Packing the site waits for these: it needs 21 GB free by the last count, 18 are.
