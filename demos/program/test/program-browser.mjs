@@ -19,7 +19,7 @@ const names = asked.length ? asked : listed;
 // What a program of the terminal shows once it is there; a language without a prompt of its own has the shell's, below a line on how to begin.
 const says = { python: /^>>>/m, ocaml: /^#/m, nvim: /NVIM v/, tmux: /^\[\S*\] 0:/m, "emacs-gtk": /GNU Emacs/, "pi-roam": /\[Extensions\]\s+roam/,
   ...Object.fromEntries(["go", "mojo", "rust", "zig-llvm", "lean", "pi-durable"].map(name => [name, /^\S+ .*\.\n[\s\S]*dolly:\S*\$ *$/m])) };
-const unwanted = /\/dolly-(?:cher|cher-\w+|xorg-server|xdotool|bar)-system-snapshot/, longest = 240_000;
+const unwanted = /\/dolly-(?:cher|cher-session|xorg-server|xdotool|bar)-system-snapshot/, longest = 240_000;
 const evidence = new URL("../../../build/evidence/", import.meta.url).pathname;
 await mkdir(evidence, { recursive: true });
 const fox = process.env.DOLLY_BROWSER === "firefox";
