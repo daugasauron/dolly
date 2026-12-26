@@ -33,6 +33,7 @@ static int post_struck(int i, vec at, vec v) {
   p->struck = step_now, p->hurt += fast > 5 ? 0.5f : 0.34f; thuds = 1, shake_speed[1] += 0.7f, shake_speed[0] += 0.5f * (any() - 0.5f);
   fling(add(on, back_), scale(back_, 9), 60, 0.011f, grey_, 0, 1.6f), puff(add(on, back_), 0.35f);
   if (first) post_cracks(p, on, v); else for (int k = 0; k < 2; k++) puff(at3(on.x, 2.9f, on.z), 0.2f);
+  if (talks) fprintf(stderr, "  ball: strikes post %d at %.1f m/s, it is hurt %.2f\n", i, fast, p->hurt);
   if (p->hurt < 0.99f) return 0;
   post_gives(p, on, v); return 1;
 }

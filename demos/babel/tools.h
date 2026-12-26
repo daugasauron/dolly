@@ -353,7 +353,7 @@ static void call_crane(vec at) {
   for (int i = 0; i < 7; i++) { const vec o = sub(at3(posts[i][0], 0, posts[i][1]), add(from, scale(way, t))); const float off = dot(o, side_); if (hypotf(o.x, o.z) < 0.75f) from = add(from, scale(side_, off > 0 ? off - 0.75f : off + 0.75f)); } /* Not into a post. */
   crane_steel = begin_thing(10, 1, 0.085f, 0.075f, 0.07f, 0.12f), thing_row_of(crane_steel);
   const vec begins = crane_level(add(from, scale(way, t + 3)));
-  crane.ball = round_body(at3(begins.x, 1.55f, begins.z), scale(way, -6), 0.40f, 2600, crane_steel), crane.goal = crane_level(add(from, scale(way, 1.2f))), crane.goal.y = 1.45f, crane.rest = crane.goal, crane.over = begins, crane.pull = 2.4f, crane.slow = 0, crane.since = 9, crane.cable = sub(begins, at3(0, begins.y, 0));
+  crane.ball = round_body(at3(begins.x, 1.55f, begins.z), scale(way, -6), 0.40f, 2600, crane_steel), crane.goal = crane_level(add(from, scale(way, 1.2f))), crane.goal.y = 1.45f, crane.rest = crane.goal, crane.over = begins, crane.pull = 2.4f, crane.slow = 0, crane.since = 9, crane.aims = -1, crane.cable = sub(begins, at3(0, begins.y, 0));
   for (int i = 0; i < LINKS; i++) { const int l = crane.links[i] = new_solid(at3(0, -9, 0), (float[]){0, 0, 0, 1}, 1, (vec){0}, (vec){0}); ghost_cell(l, crane_steel, METAL, box_hull(at3(0, 0, 0), at3(i & 1 ? 0.007f : 0.024f, 0.115f, i & 1 ? 0.024f : 0.007f))), trace_solid(l), write_pose(l, solids[l].at, solids[l].turn); }
 }
 /* Where he looks there it goes, and on through. */
@@ -362,12 +362,13 @@ static void steer(vec at) {
   vec way = unit(sub(at, eye)); int c = cast(eye, scale(way, 12)); vec hit = c >= 0 ? sees.at : add(eye, scale(way, 6));
   if (c >= 0 && cells[c].body == crane.ball) hit = cast(add(hit, scale(way, 0.86f)), scale(way, 12)) >= 0 ? sees.at : add(eye, scale(way, 6));
   const vec flat = unit(at3(way.x, 0, way.z)); int aims = -1; /* At a post: straight at its middle. */
-  float least = hypotf(hit.x - eye.x, hit.z - eye.z) + 0.6f; /* Not farther than what he sees; between its parts he may look through it. */
-  for (int i = 0; i < 7; i++) if (!frame_[i].gone) { const vec o = at3(posts[i][0] - eye.x, 0, posts[i][1] - eye.z); const float along = dot(o, flat); if (along > 0.5f && along < least && length_of(sub(o, scale(flat, along))) < 0.30f) aims = i, least = along; }
+  float least = 99; const float sees_to = hypotf(hit.x - eye.x, hit.z - eye.z) + 0.6f; /* What stands or flies before a post does not hide it; only the hall's two stand behind a wall. */
+  for (int i = 0; i < 7; i++) if (!frame_[i].gone) { const vec o = at3(posts[i][0] - eye.x, 0, posts[i][1] - eye.z); const float along = dot(o, flat); if (along > 0.5f && along < least && (posts[i][0] < 5 || along < sees_to) && length_of(sub(o, scale(flat, along))) < 0.25f + 0.05f * along) aims = i, least = along; }
   if (aims >= 0) hit.x = posts[aims][0], hit.z = posts[aims][1];
   crane.goal = crane_level(add(hit, scale(flat, 1.5f))), crane.goal.y = crane_level(hit).y; crane.goal.x = fminf(7.2f, fmaxf(-5.4f, crane.goal.x)), crane.goal.z = fminf(4.5f, fmaxf(-7, crane.goal.z)); /* Not off into the town. */
   /* Too near or too slow to break what is before it: it draws back first, as one would. */
   const vec ball = solids[crane.ball].at, v = from3(b3Body_GetLinearVelocity(solids[crane.ball].id)), goes = at3(crane.goal.x - ball.x, 0, crane.goal.z - ball.z), on = unit(goes); int stops;
+  if (talks && crane.aims != aims) fprintf(stderr, "  ball: aims at post %d, he looks %.2f at %.1f %.1f\n", aims, atan2f(flat.x, -flat.z), hit.x, hit.z);
   crane.aims = aims;
   if (aims < 0) if (crane.winds < -0.9f || !crane.winds) if (length_of(goes) > 0.8f && dot(v, on) < 1.5f && (stops = cast(add(ball, scale(on, 0.42f)), scale(on, 0.7f))) >= 0 && solids[cells[stops].body].held) {
     const vec to = sub(ball, scale(on, 2)); crane.winds = 0.7f, crane.wound = at3(fminf(3.4f, fmaxf(-3.4f, to.x)), crane.goal.y, fminf(2.5f, fmaxf(-5, to.z)));
