@@ -142,7 +142,8 @@ cause is likely the same but not shown.
 first form (64 MiB, no waiting): median 3.4 s and 2.8 s, worst 5.3 and 4.5. Chrome holds 26 MiB of a 58 MB image. Left out of the release for WebKit: two pages started at once,
 over and over, were refused the kernel's memory in 15 of 48 starts, and 11 of 48 with a tiny limit, against 1 of 48 with the store before. Why is not known; the next step is
 whether a page left during its writing gives its memory back later.
-The runs, their logs and both stores: `work/swarm/scratch-10/webkit-pairs/` (`pairs.sh` runs all six, in `work/swarm/play-10-pace`).
+The runs, their logs and both stores: `work/swarm/scratch-10/webkit-pairs/` (`pairs.sh` runs all six). They ran in a copy of the built release at 66fcfac43 with the files of `work/swarm/scratch-10/pace-tools/` over it, since deleted for its room.
+Before `swarm/pack-store-beside` is merged again, revert e5d59eb9f, which took it out of the release: git counts its first commits as merged.
 
 ## Done when
 
