@@ -46,9 +46,6 @@ for (const name of browsers) {
     assert.ok(ribbon.dark > 0.5 && ribbon.light < 0.2, `the ribbon is dark: ${JSON.stringify(ribbon)}`);
     assert.ok(margin.light > 0.9, `the page is white: ${JSON.stringify(margin)}`);
     await sleep(5000);
-    // WordCraft offers the sample's missing fonts (Aptos) for download; Escape closes the offer.
-    await page.keyboard.press("Escape");
-    await sleep(1000);
     // A click on the page's text gives the document the keys; Ctrl+End goes to its end. Keys go
     // 30 ms apart, as GridCraft's test types them.
     await page.mouse.click(700, 500);
