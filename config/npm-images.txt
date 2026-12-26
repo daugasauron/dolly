@@ -106,7 +106,6 @@ mojo-terminal
 mousepad
 trash
 pi-gpui
-mariah
 urw-base35-fonts
 whitney-fonts
 workspace-session
