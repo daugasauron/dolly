@@ -171,7 +171,7 @@ await demoTest(name, { image: "gorge", webgpu: "window", browser, timeout: 540_0
     assert.ok(track.at(-1).yaw - track[0].yaw > 0.1); assert.ok(Math.hypot(track.at(-1).x - again.x, track.at(-1).z - again.z) > 2);
   }
   async function mouse() {
-    for (const world of all) {
+    for (const world of half ? half.split(",") : all) {
       const track = await walked(world, "", async () => {
         await delay(9_000);
         for (let n = 0; n < 10; n++) {
