@@ -14,7 +14,7 @@ REQUIRES HOST aretha@0
 INSTALL /Dollyfile-core 814a3d89110fb893dcc7680be615f0cd91628c02cd1896a8d49a93fa0004c907
 INSTALL /Dollyfile-posix eda4c39e4a1729a2f8ac1b8e3c54318ee57e150a3f90368d35cb1a4ccb49bdcf
 INSTALL /demos/cher/Dollyfile-cher-build 1c6092c37c1ee281e08dc0e28498f422d2ad4bc7342e740034ad8e757abfb173
-INSTALL /demos/mariah/Dollyfile-mariah 376fb830f65f2412697af3ec64949142c9a95b7524cee505d5d24d49f7406f9b
+INSTALL /demos/mariah/Dollyfile-mariah ca2de490dfc4b383cb6b0b2a9d18f1092bbf653c9f49fae82876919a05f2497f
 SOURCE /dist/static/mariah/source.tar 2d56cff072f53d60f482a5782d3a18efef9f8b0ddaa5e65cd4ba19ddadbfcbd4 /tmp/mariah.tar
 SLOP tar -xf /tmp/mariah.tar -C / && rm /tmp/mariah.tar
 FOLDER /workspace

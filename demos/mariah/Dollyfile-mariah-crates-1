@@ -11,7 +11,7 @@ REQUIRES HOST http@0
 # gpui-component and the program (prepare-mariah-sources.py), which mariah compiles over the tree kept at /opt/mariah. A stage that is
 # built stays built, so a build that is stopped loses one of eight. Each names crates of which Cargo makes just what the whole needs, about 78 units.
 # The host modules are those of the programs it keeps, rust-build's.
-FROM /demos/rust/Dollyfile-rust-build e8b91f43b87173289e0c277c399f91da23b82d9a42d37b4475795b4c53ffe52f
+FROM /demos/rust/Dollyfile-rust-build a17c9a2400f181a446c0da9450367ea0706ebc1bfd1468f9347b2f5a5a96bcc4
 REQUIRES TOOL cargo
 REQUIRES TOOL cat
 REQUIRES TOOL cc

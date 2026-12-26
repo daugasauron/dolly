@@ -14,7 +14,7 @@ REQUIRES HOST download@0
 # quitting it leaves a shell where deckcraft opens presentations again and deckcraft-cli reads them.
 INSTALL /Dollyfile-core 814a3d89110fb893dcc7680be615f0cd91628c02cd1896a8d49a93fa0004c907
 INSTALL /Dollyfile-posix eda4c39e4a1729a2f8ac1b8e3c54318ee57e150a3f90368d35cb1a4ccb49bdcf
-INSTALL /demos/deckcraft/Dollyfile-deckcraft ded54ec95244309de6f429c8f3aefc93b3fc39e2661cdbd25888d523e700db44
+INSTALL /demos/deckcraft/Dollyfile-deckcraft 15fc3a85406611be4a85312f55aa7865c2be60820cc291a575eed7fa545dc223
 # The shell it leaves takes presentations from the computer and gives them back (transfer:
 # upload, download).
 INSTALL /Dollyfile-transfer 1a1154bcb7e6d00671fbf7b67e24b0b343769539baf1fbc33af970a0d720cc46

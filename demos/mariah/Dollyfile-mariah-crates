@@ -8,7 +8,7 @@ REQUIRES HOST threads@0
 REQUIRES HOST http@0
 
 # A build stage of mariah after mariah-crates-7: the rest, the languages' grammars among them.
-FROM /demos/mariah/Dollyfile-mariah-crates-7 ee374dd73b1eef0a37cc3f11f038436836ae2b455f0d519138656661dc43d780
+FROM /demos/mariah/Dollyfile-mariah-crates-7 9679acbfad380be1982496ffeaf55d8ce6cfc34cc693700ab5cca9c943278c2c
 REQUIRES TOOL cargo
 REQUIRES TOOL cc
 REQUIRES TOOL find

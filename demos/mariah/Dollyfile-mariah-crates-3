@@ -8,7 +8,7 @@ REQUIRES HOST threads@0
 REQUIRES HOST http@0
 
 # A build stage of mariah after mariah-crates-2: the next part of its crates.
-FROM /demos/mariah/Dollyfile-mariah-crates-2 b28cc8410fde65ea42d8e0bb245857290bd37969b6e841bfd2d4302044e818c7
+FROM /demos/mariah/Dollyfile-mariah-crates-2 de02987908cd198475e7bcdf96f2290b5e82ae649d8dd4605c3848011f65adbc
 REQUIRES TOOL cargo
 REQUIRES TOOL cc
 REQUIRES TOOL find
