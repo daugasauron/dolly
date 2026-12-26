@@ -142,10 +142,12 @@ async function hand({ page, text, prompt, start, run, picture, errors }) {
     await delay(1_000); await picture("hand-held");
     await page.mouse.up(); await delay(7_000); await picture("hand-after");
   };
+  // The terminal is read once it has the screen again.
+  const leave = async () => { await page.keyboard.press("q"); assert.equal(await running.done, 0); await page.waitForFunction(() => !globalThis.__dolly.transport.graphicsActive()); };
   await run("clear");
   let running = start("GORGE_GATES=0 GORGE_FROM=108 /bin/foreground /usr/bin/gorge canyon");
   await delay(16_000); await pull();
-  await page.keyboard.press("q"); assert.equal(await running.done, 0);
+  await leave();
   const said = await text(); console.log(said.trim()); assert.match(said, /CLIFF: 134\.0 is [\d.]+ now/);
   const pulled = await cliff(); assert.ok(pulled < 131 && pulled > 90, `the cliff at ${pulled}`);
   // Once more, and back; meanwhile nothing was compiled.
@@ -153,7 +155,7 @@ async function hand({ page, text, prompt, start, run, picture, errors }) {
   await delay(16_000); await page.mouse.move(width / 2, height * 0.45); await delay(1_500); await page.mouse.down(); await delay(300);
   for (let i = 1; i <= 30; i++) { await page.mouse.move(width / 2, height * (0.45 + 0.2 * i / 30)); await delay(33); }
   await delay(500); await page.mouse.up(); await delay(5_000); await page.keyboard.press("z"); await delay(5_000); await picture("hand-back");
-  await page.keyboard.press("q"); assert.equal(await running.done, 0);
+  await leave();
   console.log((await text()).trim()); assert.match(await text(), / is [\d.]+ now/); assert.doesNotMatch(await text(), /made again/);
   assert.equal(await cliff(), pulled);
   // Pressed as the first picture comes, pulled and let go again before there is a hand: it is answered all the same.
@@ -161,12 +163,12 @@ async function hand({ page, text, prompt, start, run, picture, errors }) {
   await page.waitForFunction(() => globalThis.__dolly.transport.graphicsActive()); await page.mouse.move(width / 2, height * 0.4); await page.mouse.down();
   for (let i = 1; i <= 15; i++) { await page.mouse.move(width / 2, height * (0.4 + 0.2 * i / 15)); await delay(33); }
   await page.mouse.up(); await picture("hand-early"); await delay(30_000); await picture("hand-early-after");
-  await page.keyboard.press("q"); assert.equal(await running.done, 0);
+  await leave();
   console.log((await text()).trim()); const early = await cliff(); assert.ok(early < 131 && early > 90, `the cliff at ${early} after an early pull`);
   // The other way round: another program writes the number.
   await run("clear"); running = start(`slop -c "sleep 20; sed 's/^const CLIFF = [0-9.]*/const CLIFF = 126.0/' /usr/share/gorge/canyon.wgsl > ${file}.new; mv ${file}.new ${file}" & GORGE_GATES=0 GORGE_FROM=108 /bin/foreground /usr/bin/gorge canyon`);
   await delay(32_000); await picture("hand-file");
-  await page.keyboard.press("q"); assert.equal(await running.done, 0);
+  await leave();
   console.log((await text()).trim()); assert.match(await text(), /its numbers from/);
   assert.deepEqual(errors, []);
 }
