@@ -257,18 +257,27 @@ abs(scipy.optimize.brentq(lambda x: x * x - 2, 0, 2) - 2 ** 0.5) < 1e-9 and scip
   await chord(page, "Shift+Enter");
   await shows(page, green, "SciPy imported after the reload", { timeout: 300_000 });
 
-  // Opened anew with its last run, a cell stopped twice, more than a second apart, while Python starts:
-  // Python lives, so it's still the first process cyndi started.
-  await page.goto(`${server.origin}/cyndi-sales/`);
-  await page.waitForFunction(() => document.documentElement.dataset.dollyStatus === "ready", null, { timeout: 180_000 });
-  await page.waitForFunction(() => __dolly.transport.graphicsActive(), null, { timeout: 120_000 });
-  await click(page, code, firstLine);
-  await page.keyboard.press("Shift+Enter");
-  await chord(page, ".");
-  await delay(1100);
-  await chord(page, ".");
-  await click(page, code, firstLine);
-  await chord(page, "End");
-  await type(page, `\n# %%\nimport os\n${square("os.getpid() == os.getppid() + 1")}\n`);
-  await until(page, "the Python that two Stops met while it started");
+  // Opened anew with its last run, a cell stopped twice, more than a second apart, while Python starts: Python lives.
+  // One that ended and was started again has a later number, so its figure, as wide as that number is above cyndi's,
+  // is wider than the one of a Python nobody stopped.
+  const widths = [];
+  for (const stops of [2, 0]) {
+    await page.goto(`${server.origin}/cyndi-sales/`);
+    await page.waitForFunction(() => document.documentElement.dataset.dollyStatus === "ready", null, { timeout: 180_000 });
+    await page.waitForFunction(() => __dolly.transport.graphicsActive(), null, { timeout: 120_000 });
+    await click(page, code, firstLine);
+    await page.keyboard.press("Shift+Enter");
+    for (let stop = 0; stop < stops; stop++) {
+      if (stop) await delay(1100);
+      await chord(page, ".");
+    }
+    await click(page, code, firstLine);
+    await chord(page, "End");
+    await type(page, `\n# %%\nimport os\nimport matplotlib.pyplot as plt
+plt.figure(figsize=((os.getpid() - os.getppid()) / 4, 1)).add_axes((0, 0, 1, 1), facecolor="#00ff00")\n`);
+    await chord(page, "Enter");
+    const figure = await shows(page, green, "Python's number", { least: 1000 });
+    widths.push(figure.right - figure.left);
+  }
+  assert.equal(widths[0], widths[1], "two Stops while Python started ended it");
 });

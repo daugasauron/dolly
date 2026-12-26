@@ -15,7 +15,7 @@ REQUIRES TOOL mojo
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/hedger/source.tar aacc18ef0479e3b11f465b119dddc0645a4e2389a0b95005f689e6a307f89b41 /tmp/hedger.tar
+SOURCE /dist/static/hedger/source.tar d3db90d2fdb93aba2e0c36293f0f7419c7acb5d22f375c476ebfcfc678fddbbb /tmp/hedger.tar
 SLOP tar -xf /tmp/hedger.tar -C /
 SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/hedger/stb_truetype.h
 SLOP CWD /tmp/hedger cc -O2 -c -I . glyphs.c -o glyphs.o

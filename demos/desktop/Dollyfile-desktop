@@ -1153,16 +1153,15 @@ FILE /home/dolly/Desktop/ladybird.desktop
     Exec=ladybird
     Icon=org.ladybird.Ladybird
 # Ladybird's home page, which the session opens it at and a window or a tab
-# opens with no address given: the demos page of the release this desktop is
-# built for, which prepare-sources.sh stages from page/version.mjs. Its
+# opens with no address given, ladybird.org. Its
 # bookmarks bar, and IceWM's frame in place of its own title bar, so its border
 # has IceWM's resize cursors as every window's does: its own settings, where
 # its settings page writes them.
-SOURCE /dist/static/desktop/release 0a6c8dc4148eed841498d2c2be544947a62f8f50c381b2e64bcd7ce40461cf34 /tmp/release
-SLOP mkdir -p /home/dolly/.config/Ladybird && printf '{"newTabPageURL": "https://slopshare.dev/v%s/agents/", "showBookmarksBar": true,\n "configVariables": {"ui.window.use_server_side_decorations": true}}\n' "$(cat /tmp/release)" > /home/dolly/.config/Ladybird/Settings.json
 FILE /home/dolly/.config/Ladybird/Settings.json
+    {"newTabPageURL": "https://ladybird.org/", "showBookmarksBar": true,
+     "configVariables": {"ui.window.use_server_side_decorations": true}}
 # Its bookmarks: ladybird-browser's, sites that send CORS headers and load whole.
-COPY /demos/ladybird/Dollyfile-ladybird-browser bb206e119557ccbcff2eb81d363f9b827f766e68f987b44da768dbaefb0d4edb /home/dolly/.config/Ladybird/Bookmarks.json /home/dolly/.config/Ladybird/Bookmarks.json
+COPY /demos/ladybird/Dollyfile-ladybird-browser 76cf296b7180d734d0023e53f302af5456cae628276523ea1e874cc9b1011651 /home/dolly/.config/Ladybird/Bookmarks.json /home/dolly/.config/Ladybird/Bookmarks.json
 FILE /home/dolly/Desktop/pcmanfm.desktop
     [Desktop Entry]
     Type=Application

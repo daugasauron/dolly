@@ -319,6 +319,7 @@ const elsewhere = {
   kernel: "the seed round builds it (scripts/pin-seed-kernel.mjs), dolly.artifacts.mjs checks it",
   "libdolly-aretha": "dolly.artifacts.mjs checks its header; cher's tests (demos/cher) install it",
   html: "html-browser.mjs",
+  href: "the landing image has it, landing-browser.mjs (demos/landing) lists and offers links with it",
 };
 const used = new Set([...preinstalled, ...[programCases, toolCases].flatMap(({ steps }) => steps.flatMap(({ script }) => installs(script))),
   ...Object.keys(elsewhere)]);

@@ -39,10 +39,10 @@ REQUIRES TOOL wasm-opt
 SOURCE /dist/static/ladybird/ui.tar 1f5adbcbc51ba3bf1416f5945f490ca0fc8916d73430255bec836fd9a2908b3d /tmp/ladybird-ui.tar
 SLOP tar -xf /tmp/ladybird-ui.tar -C / && rm /tmp/ladybird-ui.tar
 # Its settings and bookmarks, the X11 desktop's Ladybird's (Bookmarks.json, ladybird-browser's too):
-# sites that send CORS headers and load whole, slopshare.dev first, the bookmarks bar shown.
+# sites that send CORS headers and load whole, the bookmarks bar shown.
 FILE /home/dolly/.config/Ladybird/Settings.json
-    {"newTabPageURL": "https://slopshare.dev/", "showBookmarksBar": true}
-SOURCE /dist/static/ladybird/Bookmarks.json ee8075907acec79c5e64b2f78aa86daab926d0208f9deeb144d926af2ab728e3 /home/dolly/.config/Ladybird/Bookmarks.json
+    {"newTabPageURL": "https://ladybird.org/", "showBookmarksBar": true}
+SOURCE /dist/static/ladybird/Bookmarks.json dd019bbc5d71e767581fb401928c907de9a046d6f494ab926db7bc32a18630ad /home/dolly/.config/Ladybird/Bookmarks.json
 FILE /home/dolly/.config/Ladybird/Bookmarks.json
 SLOP CARGO_NET_OFFLINE=true python3 /opt/ladybird-build/source/ladybird-stage.py link /opt/ladybird-build/build UI/Dolly/Ladybird UI/Dolly
 SLOP mkdir -p /usr/share/Lagom /usr/share/licenses/ladybird
