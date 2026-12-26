@@ -80,8 +80,13 @@ So a movement the compositor makes alone is no mend. Chrome without a window dre
 ## Firefox's slow start
 
 Starts of 7 to 30 s in Firefox beside a loaded PC. Four of 48 were caught with marks (6.9 to 7.7 s): `navigator.storage.getDirectory()` took 2.2 to 2.9 s in three,
-`createWritable()` up to 2.8 s in one. The release waits at most 5 s for the first (cc6dd5c18), and since `swarm/pack-store-beside` for no write at all: 24 starts each in turns,
-median 3.4 s and 2.8 s, worst 5.3 and 4.5. The starts of 17 to 30 s did not come again, so their cause is likely the same but not shown.
+`createWritable()` up to 2.8 s in one. The store waits at most 5 s for the first (cc6dd5c18) and for every write. The starts of 17 to 30 s did not come again, so their
+cause is likely the same but not shown.
+
+`swarm/pack-store-beside` (82cf58745) writes beside the reading: at 32 MiB not written the start waits, 5 s at most without progress. 24 starts each in turns, with the branch's
+first form (64 MiB, no waiting): median 3.4 s and 2.8 s, worst 5.3 and 4.5. Chrome holds 26 MiB of a 58 MB image. Left out of the release for WebKit: two pages started at once,
+over and over, were refused the kernel's memory in 15 of 48 starts, and 11 of 48 with a tiny limit, against 1 of 48 with the store before. Why is not known; the next step is
+whether a page left during its writing gives its memory back later.
 
 ## Done when
 
