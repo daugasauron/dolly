@@ -62,6 +62,18 @@ def title_of(command: String) -> String:
     return String()
 
 
+def instead(picture: Sheet, of: Sheet) -> Sheet:
+    """A PICTURE where another one hangs, as wide."""
+    var one = picture.copy()
+    one.at = of.at
+    one.turn = of.turn
+    one.room = of.room
+    one.scale = of.scale * Float32(of.width) / Float32(one.width)
+    one.material = of.material
+    one.seen = of.seen
+    return one^
+
+
 def wrapped(angle: Float32) -> Float32:
     """The angle within half a turn."""
     return angle - 2 * pi * floor((angle + pi) / (2 * pi))
@@ -392,6 +404,7 @@ struct Hall(Movable):
     var did_look: Bool  # What the hints speak of has been done.
     var did_wheel: Bool
     var wheeled: Int  # ms, when the wheel last turned, and the window it was over then, 0 the room: it stays that one's until it rests.
+    var covers: List[Tuple[UInt64, Sheet]]  # Shown in a window's stead until its program has drawn: what hung there before it.
     var wheel_of: UInt64
     var wheel_at: Tuple[Float32, Float32]  # Where the pointer was when the eye last went nearer or farther: as long as it rests there, the wheel is the eye's.
     var did_scroll: Bool
@@ -487,6 +500,7 @@ struct Hall(Movable):
         self.did_look = False
         self.did_wheel = False
         self.wheeled = -WHEELS
+        self.covers = List[Tuple[UInt64, Sheet]]()
         self.wheel_of = 0
         self.wheel_at = (Float32(-1000), Float32(-1000))
         self.did_scroll = False
@@ -926,7 +940,7 @@ struct Hall(Movable):
             wish.rise = self.windows[still].rise
             for n in range(len(self.order)):
                 before = n if self.order[n] == wish.still else before
-        self.unstill(wish.still)
+        self.unstill(wish.still, change.id if wish.stops else UInt64(0))
         var taken = self.find(wish.takes) if wish.takes != 0 else -1
         if taken >= 0 and self.windows[taken].room == there and self.windows[taken].has_place and not self.windows[taken].large:
             wish.hung = True
@@ -1067,10 +1081,15 @@ struct Hall(Movable):
         w.pictures += 1
         return True
 
+    def blank(self, i: Int) -> Bool:
+        """Whether the window's program, one whose shaders stop the picture, has shown nothing in it yet."""
+        ref w = self.windows[i]
+        return w.wish.stops and w.pictures < 3 and self.now - self.opened_at < SETTLES
+
     def settles(self) -> Bool:
-        """Whether a program whose shaders stop the picture has a window and has shown nothing in it yet: none starts beside it."""
-        for w in self.windows:
-            if w.wish.stops and w.opened and w.pictures < 3 and self.now - self.opened_at < SETTLES:
+        """Whether there is such a window: no program starts beside it."""
+        for i in range(len(self.windows)):
+            if self.windows[i].opened and self.blank(i):
                 return True
         return False
 
@@ -1117,13 +1136,16 @@ struct Hall(Movable):
         self.sheets[i].turn = self.hung[i].home_turn
         self.sheets[i].scale = self.windows[i].to_scale
 
-    def unstill(mut self, id: UInt64):
-        """A still goes, without a word; 0 is none."""
+    def unstill(mut self, id: UInt64, covers: UInt64 = 0):
+        """A still goes, without a word; 0 is none. COVERS: the window it is seen in until that one's program has drawn."""
         var i = self.find(id)
         if i < 0 or id == 0:
             return
         _ = self.windows.pop(i)
-        self.ended.append(self.sheets.pop(i))
+        if covers != 0:
+            self.covers.append((covers, self.sheets.pop(i)))
+        else:
+            self.ended.append(self.sheets.pop(i))
         _ = self.hung.pop(i)
         for n in range(len(self.order)):
             if self.order[n] == id:
@@ -1591,6 +1613,12 @@ struct Hall(Movable):
         if i >= 0:
             var of = self.find(self.past.open)
             moves = self.past.step(self.sheets[of if of >= 0 else i], dt) or moves
+        for n in reversed(range(len(self.covers))):
+            var of = self.find(self.covers[n][0])
+            if of < 0 or not self.blank(of):
+                moves = True
+                var cover = self.covers.pop(n)
+                self.ended.append(cover[1].copy())
         for n in reversed(range(len(self.broken))):
             moves = True
             if not self.broken[n].step(dt, self.floor(), Float32(self.height)):
@@ -1763,14 +1791,12 @@ struct Hall(Movable):
                 if n < 0:
                     all[i].seen = 0  # Not open yet, then.
                     continue
-                var was = self.past.moments[n].sheet.copy()
-                was.at = all[i].at
-                was.turn = all[i].turn
-                was.room = all[i].room
-                was.scale = all[i].scale * Float32(all[i].width) / Float32(was.width)
-                was.material = all[i].material
-                was.seen = all[i].seen
-                all[i] = was^
+                all[i] = instead(self.past.moments[n].sheet, all[i])
+        else:
+            for n in range(len(self.covers)):
+                var i = self.find(self.covers[n][0])
+                if i >= 0:
+                    all[i] = instead(self.covers[n][1], all[i])
         for n in range(len(self.past.moments)):
             if self.past.moments[n].sheet.seen > 0:
                 all.append(self.past.moments[n].sheet.copy())

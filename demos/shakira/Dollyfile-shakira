@@ -117,8 +117,8 @@ FILE /etc/dolly/shell
     printf '  \033[33mdouble click\033[0m a title: as large as the screen, and back\n'
     printf '  \033[33mright click\033[0m for a menu, on a title or beside the windows\n'
     printf '  \033[33mdrag\033[0m beside a window to look round: the room goes all the way\n'
-    printf '  \033[33mscroll\033[0m over a window moves what is in it, beside one goes nearer and farther\n\n'
-    printf '  \033[33mPrograms\033[0m, below, finds and opens everything there is, and what is not here yet\n\n'
+    printf '  \033[33mscroll\033[0m over a window moves what is in it, beside one: nearer, farther\n\n'
+    printf '  \033[33mPrograms\033[0m, below, finds and opens everything, also what is not here yet\n\n'
     printf 'Rather keys? \033[33m`\033[0m (under Esc) shows them all, \033[33m` Space\033[0m finds a program.\n\n'
     exec /bin/slop
 FILE /etc/dolly/editor

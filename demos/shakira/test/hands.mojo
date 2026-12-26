@@ -759,6 +759,24 @@ def fed(mut room: Room) raises:
     room.hall.takes = 16
 
 
+def covered(mut room: Room) raises:
+    """The picture of a program whose shaders take long stays in its window until the program has drawn."""
+    room.hall.wishes.clear()
+    var slow = Wish(room.hall.room, "slow")
+    slow.stops = True
+    slow.began = 1
+    room.hall.wishes.append(slow^)
+    room.hall.still_for(0, "slow, not open yet", 420, 300)
+    var windows = len(room.hall.windows)
+    room.hall.open(Change(NEW, 95, 700, 400, 0, 0, False, "text", 0, "slow"))
+    var i = room.hall.find(95)
+    expect(len(room.hall.windows) == windows and room.hall.shown()[i].width == 420, "its picture is seen in its stead")
+    room.hall.windows[i].pictures = 3
+    _ = room.hall.step(0.016)
+    expect(len(room.hall.covers) == 0 and room.hall.shown()[i].width == 700, "until it has drawn")
+    room.hall.gone(95, room.stage)
+
+
 def main() raises:
     var width = Int(argv()[1])
     var height = Int(argv()[2])
@@ -817,3 +835,4 @@ def main() raises:
         once(room)
     boards(room)
     modelled(room)
+    covered(room)
