@@ -60,3 +60,6 @@ edited; 2. no scrolling back; 3. no selecting or copying; 4. Ctrl+D or exit ends
 vanishes while typing; 7. flying words cover the text; 8. a tap on a phone brings no keyboard. The first is Slop's (redraw_line clears one row, so
 /default/ has it too): core, for the next version.
 City of its own code 9615 and the models page 9618 are with the owner; both merged (c0601211e, 489d597b2). "Twenty lines of C" stays as it is.
+
+20:10: Lean ends between 22:20 and about 01:05 (lean-std took 2.25 times its record on the busy PC). cher, Pi GPUI, the workspace and the landing
+page are built beside it, not after it. The tap for the keyboard (8) needs the page: next version, 20261226-201100.
