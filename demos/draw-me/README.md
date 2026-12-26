@@ -18,7 +18,7 @@ browser fetch it from a pinned revision on Hugging Face, as `/local` does (../lo
 policy, with `curl`, kept only if its SHA-256 is right. Address, sum and size are the line `models` in `Dollyfile-draw-me`. A
 break is continued from where it stopped. As with `/local`, the file belongs to the session: a new visit fetches it anew. If
 Hugging Face cannot be reached, one sentence says so and the recording goes on. The test has a server on this machine give the
-file ([`test/publisher.mjs`](test/publisher.mjs)); the real address was never fetched here, only asked for its size, sum and
+file ([`test/publisher.mjs`](test/publisher.mjs)); this page has not yet fetched from the real address, which was only asked for its size, sum and
 CORS headers (a HEAD request, 26 December 2026).
 
 The model's program says what is in the picture; how it is drawn was written by hand. It writes one C++ function that calls
