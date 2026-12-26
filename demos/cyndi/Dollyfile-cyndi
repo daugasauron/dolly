@@ -49,7 +49,7 @@ SOURCE /dist/static/cyndi/cyndi-console.c 06a799264190bf1e5afe13990e6c6637b8d517
 SOURCE /dist/static/cyndi/cyndi-io.c d49a24e31d2afe7583e0cc65fbee147bd5300407bf5472c1a2d1ab5534c4e97f /tmp/cyndi/cyndi-io.c
 SOURCE /dist/static/cyndi/build.zig cf1cdfdca66884c5c4e581645a3b1205f0e7371d630e14652cfde458e5983048 /tmp/cyndi/build.zig
 SOURCE /dist/static/cyndi/kernel.py e08430fd70750110cffb46cfcc80b7a2e6d050bb9632b5a9eb1f4dd2fe758460 /usr/lib/cyndi/kernel.py
-SOURCE /dist/static/cyndi/record.py 84b540d2eb4a273112234d8de09506e92c0239df8440043256d6fa2f52d25079 /usr/lib/cyndi/record.py
+SOURCE /dist/static/cyndi/record.py c4be555ae4a61ab3c7c7f0402eb6ed6dcedb6ffcb3a9344091afe028650aeba8 /usr/lib/cyndi/record.py
 SOURCE /dist/static/cyndi/pi-skill.md 3329de3bfe5b32f43aae9b8c37e6c0ebd4df07db29c545dfba08755f81f6ddf1 /home/dolly/.pi/agent/skills/cyndi/SKILL.md
 SOURCE /dist/static/cyndi/cyndi.svg de6c58ee5fb79300b30d1792ab7c59b88fc57557e44bd1a276f4d9657a14f6ed /usr/share/icons/hicolor/scalable/apps/cyndi.svg
 SLOP cc -O2 -I/usr/include/cimgui -I/usr/include/sdl2-x11/SDL2 -c /tmp/cyndi/cyndi-io.c -o /tmp/cyndi/cyndi-io.o

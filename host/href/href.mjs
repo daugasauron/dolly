@@ -12,8 +12,6 @@ const ORIGIN = "https://href.dolly.invalid";
 const MAX_LINKS = 32, NAME = /^[a-z0-9-]{1,32}$/, MAX_TEXT = 80, MAX_ADDRESS = 2048;
 const LIMITS = Object.freeze({ maxRequestBytes: MAX_ADDRESS, maxResponseBytes: 8 * 1024, timeoutMilliseconds: 10_000,
   credentialHeaders: new Set() });
-// A note that has just come, or changed its link, takes no click yet: it was meant for what stood there before.
-const SETTLE_MILLISECONDS = 500;
 
 // The embedding's list, checked: each link's URL (http or https, resolved against the page) and text.
 function listed(links) {
@@ -41,14 +39,13 @@ function outsideAddress(bytes) {
   }
 }
 
-export function browser({ links, openLinks = false, keyboard, indicators, get }) {
+export function browser({ links, openLinks = false, answersOnlyWhenStill, keyboard, indicators, get }) {
   const table = listed(links);
   const note = indicators.corner("bottom-right").appendChild(document.createElement("p"));
   note.id = "href-offer";
   note.className = "page-indicator";
   note.hidden = true;
   Object.assign(note.style, { borderColor: "var(--dolly-ui-accent)", overflowWrap: "anywhere", maxHeight: "40vh", overflowY: "auto" });
-  let settled = 0;
   function dismiss() {
     if (note.hidden) return;
     note.hidden = true;
@@ -56,24 +53,26 @@ export function browser({ links, openLinks = false, keyboard, indicators, get })
     indicators.hold("href", false);
     keyboard?.focus({ preventScroll: true });
   }
-  // One offer at a time: the page's text and the URL it opens, and a way to decline. The focus goes to
-  // the link where the page listed it, else to the way out: an Enter typed meanwhile opens no guest's address.
+  // One offer at a time: the page's text and the URL it opens, and a way to decline. A LISTED link has the
+  // focus. For a guest's address no control has it, and none answers to what is pressed too early.
   function offer({ href, text }, listed) {
     const anchor = Object.assign(document.createElement("a"), { target: "_blank", rel: "noopener noreferrer", textContent: `${text} ↗` });
     // The one sink: a URL of the embedding's list, or one outsideAddress admitted.
     anchor.href = href;
-    settled = performance.now() + (listed ? 0 : SETTLE_MILLISECONDS);
     const where = Object.assign(document.createElement("span"), { textContent: ` ${href} ` });
     const decline = Object.assign(document.createElement("button"), { type: "button", textContent: "Dismiss" });
     // The browser opens the tab on the click itself; the note goes after it.
-    for (const type of ["click", "auxclick"]) anchor.addEventListener(type, event => {
-      if (performance.now() < settled) event.preventDefault(); else setTimeout(dismiss);
-    });
+    anchor.addEventListener("click", () => setTimeout(dismiss));
+    anchor.addEventListener("auxclick", event => event.preventDefault()); // A middle click pastes, in a program.
     decline.addEventListener("click", dismiss);
-    note.replaceChildren(anchor, where, decline);
+    const row = Object.assign(document.createElement("div"), { tabIndex: -1 });
+    row.style.outline = "none";
+    row.append(anchor, where, decline);
+    if (!listed) answersOnlyWhenStill(row);
+    note.replaceChildren(row);
     note.hidden = false;
     indicators.hold("href", true);
-    (listed ? anchor : decline).focus({ preventScroll: true });
+    (listed ? anchor : row).focus({ preventScroll: true });
   }
   // While the note has the focus, Enter and Space are the link's or the button's; any other key declines.
   note.addEventListener("keydown", event => {

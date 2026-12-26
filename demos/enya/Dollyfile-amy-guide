@@ -8,7 +8,7 @@ REQUIRES HOST runtime@0
 # A row: PACKAGE|GROUP|WHAT IT IS FOR|OTHER WORDS THAT FIND IT|MEGABYTES|HOW IT IS USED.
 # GROUP is "app" (opened, not typed), or KIND: NAME, whose kind is tool, language or library. The megabytes are what amy fetches
 # beside cher (demos/enya/guide.mjs writes them; an app's are in cher's apps). The use is a line that runs as it stands in an
-# empty folder, "$ COMMAND", or how a program is compiled with a library, "#include <HEADER>; cc a.c FLAGS".
+# empty folder and shows something, "$ COMMAND", or how a program is compiled with a library, "#include <HEADER>; cc a.c FLAGS".
 # guide.test.mjs holds the rows against the recipes, guide-browser.mjs runs every use. A package that only others need has no row.
 FILE /usr/share/amy/guide
     terminal|app|A shell in a window|shell command line console prompt bash sh||
@@ -42,12 +42,12 @@ FILE /usr/share/amy/guide
     imgui-whitney|app|Dear ImGui's example, drawn on the graphics card|||
     donna|app|Dolly inside Dolly: its programs on wasmtime|||
     pcmanfm|app|A file manager with folders as icons|||
-    imagemagick|tool: Pictures, video, sound|Convert, resize and join pictures: png, jpg, webp, svg|image photo convert a picture resize crop thumbnail magick gif png jpg|6|$ magick rose: -resize 300% rose.png
+    imagemagick|tool: Pictures, video, sound|Convert, resize and join pictures: png, jpg, webp, svg|image photo convert a picture resize crop thumbnail magick gif png jpg|6|$ magick rose: -resize 300% rose.png; magick identify rose.png
     ffmpeg|tool: Pictures, video, sound|Convert, cut and join video and sound|movie film audio music mp4 mp3 wav gif convert trim editor|26|$ ffmpeg -f lavfi -i testsrc=d=2 -y test.mp4
-    openimageio|tool: Pictures, video, sound|Look into and change the pictures of film and 3D: exr, tiff, hdr|image exr hdr texture|41|$ oiiotool --pattern checker 256x256 3 -o checker.png
+    openimageio|tool: Pictures, video, sound|Look into and change the pictures of film and 3D: exr, tiff, hdr|image exr hdr texture|41|$ oiiotool --pattern checker 256x256 3 -o checker.png; oiiotool --info checker.png
     speech-to-text|tool: Pictures, video, sound|Write down what is said into the microphone|voice dictation microphone transcribe speech recognition|132|
     draco|tool: Pictures, video, sound|Unpack the squeezed meshes of a 3D file, glTF|3d mesh model|3|
-    typst|tool: Documents|Write a document as text, get a PDF|latex tex markdown pdf paper report letter typesetting|27|$ echo '= Hello' > a.typ; typst compile a.typ
+    typst|tool: Documents|Write a document as text, get a PDF|latex tex markdown pdf paper report letter typesetting|27|$ echo '= Hello' > a.typ; typst compile a.typ; ls -l a.pdf
     poppler|tool: Documents|Take the text, the pictures or the pages out of a PDF|pdftotext pdf extract split merge convert|22|$ pdfinfo -v
     tesseract|tool: Documents|Read the text in a picture or a scan: English, Japanese|ocr scan recognize text image|12|$ tesseract --list-langs
     mandoc|tool: Documents|Show a manual page|man manual help|1|
@@ -64,7 +64,7 @@ FILE /usr/share/amy/guide
     ps|tool: Find and look|What runs|process task list|1|$ ps
     zip|tool: Pack and check files|Pack files into a .zip|compress archive|1|$ zip -r etc.zip /etc/dolly/Dollyfile
     unzip|tool: Pack and check files|Unpack a .zip|extract archive decompress|1|$ unzip -v
-    tar|tool: Pack and check files|Pack and unpack .tar, .tar.gz, .tar.bz2, .tar.xz|archive compress extract|1|$ tar -cf etc.tar /etc/dolly
+    tar|tool: Pack and check files|Pack and unpack .tar, .tar.gz, .tar.bz2, .tar.xz|archive compress extract|1|$ tar -cf etc.tar /etc/dolly; tar -tf etc.tar
     gzip|tool: Pack and check files|Pack and unpack .gz|compress decompress gunzip|1|$ echo hello | gzip | gzip -d
     zstd|tool: Pack and check files|Pack fast and small: .zst; also a C library|compress decompress|1|$ echo hello | zstd | zstd -d
     xz|tool: Pack and check files|Pack as small as it gets: .xz; also a C library|compress lzma decompress|1|$ echo hello | xz | xz -d
@@ -89,6 +89,8 @@ FILE /usr/share/amy/guide
     vi|tool: Write|A very small vi|vim edit text|1|$ vi notes.txt
     emacs|tool: Write|GNU Emacs in the terminal|edit text org|64|$ emacs --batch --eval '(print (* 6 7))'
     tmux|tool: Write|Several shells in one terminal|terminal split session screen|1|$ tmux
+    pi-roam|tool: Agents|Pi goes on in tmux: /roam hands its session over|pi agent tmux background terminal session|26|$ pi
+    pi-durable|tool: Agents|An agent whose work goes on after a crash or a closed tab|pi agent durable resume background|29|
     pi-llm|tool: Models on your graphics card|Pi with models that run here: /local fetches one|ai llm chat local model gpu|26|$ pi
     qwen3.5-2b|tool: Models on your graphics card|Qwen3.5-2B, a language model|ai llm chat local weights|1367|
     lfm3|tool: Models on your graphics card|LFM3-1.7B, a small, quick language model|ai llm chat local weights|1072|
@@ -102,8 +104,8 @@ FILE /usr/share/amy/guide
     rust|language: Languages|The Rust language|rustc code programming|94|$ echo 'fn main() { println!("hello"); }' > a.rs; rustc a.rs; ./a
     cargo|language: Languages|Rust's projects and their crates|rust crates build|103|$ cargo new hello
     mojo|language: Languages|The Mojo language, for the processor and the graphics card|gpu code programming|53|$ echo 'def main(): print("hello")' > a.mojo; mojo build a.mojo; ./a
-    cc|language: Languages|C and C++: clang as cc and c++, with make|c c++ compiler clang gcc code programming|31|$ echo 'int main(void) { return 0; }' > a.c; cc a.c
-    zig|language: Languages|The Zig language, through C|code programming|40|$ echo 'export fn twice(n: c_int) c_int { return 2 * n; }' > a.zig; zig build-obj -ofmt=c -femit-bin=a.c a.zig
+    cc|language: Languages|C and C++: clang as cc and c++, with make|c c++ compiler clang gcc code programming|31|$ printf '#include <stdio.h>\nint main(void) { puts("hello"); }\n' > a.c; cc a.c -o a; ./a
+    zig|language: Languages|The Zig language, through C|code programming|40|$ echo 'export fn twice(n: c_int) c_int { return 2 * n; }' > a.zig; zig build-obj -ofmt=c -femit-bin=a.c a.zig; grep twice a.c
     zig-llvm|language: Languages|The Zig language, with its LLVM back end|code programming|118|$ echo 'pub fn main() void { @import("std").debug.print("hello\n", .{}); }' > a.zig; zig run a.zig
     lua|language: Languages|Lua 5.1, small and quick|script code programming|2|$ lua -e "print(6*7)"
     lua5.5|language: Languages|Lua 5.5, the newest; also a C library|script code programming|1|$ lua5.5 -e "print(6*7)"
@@ -116,21 +118,22 @@ FILE /usr/share/amy/guide
     esbuild|language: Build and inspect programs|Pack JavaScript and TypeScript into one file, at once|bundle javascript webpack|6|$ echo 'let x: number = 1' | esbuild --loader=ts
     pkgconf|language: Build and inspect programs|pkg-config: what to tell cc to use a library|build c|1|$ pkg-config --list-all
     flex|language: Build and inspect programs|Write a scanner: flex and lex|lexer parser|1|$ printf '%%%%\n[0-9]+ puts("number");\n' | flex -t | head
-    yacc|language: Build and inspect programs|Write a parser: Berkeley Yacc|parser bison grammar|1|$ printf '%%%%\ns: ;\n' > a.y; yacc a.y
+    yacc|language: Build and inspect programs|Write a parser: Berkeley Yacc|parser bison grammar|1|$ printf '%%%%\ns: ;\n' > a.y; yacc a.y; ls -l y.tab.c
     gperf|language: Build and inspect programs|A perfect hash function for a list of words|hash|1|$ printf 'red\ngreen\n' | gperf
     llvm|language: Build and inspect programs|LLVM's tools and libraries: llvm-objdump, opt, llc|compiler clang|124|$ llvm-objdump -h /bin/ls
     wabt|language: Build and inspect programs|WebAssembly as text, and back; what a program holds|wasm wat|1|$ echo '(module)' > a.wat; wat2wasm a.wat; wasm-objdump -h a.wasm
     binaryen|language: Build and inspect programs|wasm-opt, which makes WebAssembly smaller and quicker|wasm optimizer|4|$ echo '(module)' > a.wat; wasm-opt a.wat -S -o -
     naga|language: Build and inspect programs|Check shaders, and turn one language into another|wgsl glsl spirv gpu shader|2|$ echo 'fn f() {}' > a.wgsl; naga a.wgsl
-    cython|language: Build and inspect programs|Python that compiles to C|python c extension|49|$ echo 'print(6*7)' > a.pyx; cython a.pyx
+    cython|language: Build and inspect programs|Python that compiles to C|python c extension|49|$ echo 'print(6*7)' > a.pyx; cython a.pyx; ls -l a.c
     python-lsp-server|language: Build and inspect programs|Tells an editor about Python code: pylsp|lsp autocomplete editor python|51|
+    tina-mojo|library: Mojo|Triangles on the graphics card, in a window or on the page|gpu graphics 3d draw webgpu|57|$ cp /usr/share/tina/triangle.mojo . && mojo build triangle.mojo
     numpy|library: Python|Arrays and the mathematics on them|matrix linear algebra science array|52|$ python3 -c "import numpy as np; print(np.arange(5) ** 2)"
     pandas|library: Python|Tables: read, group, join, count|dataframe csv excel statistics data|62|$ python3 -c "import pandas as pd; print(pd.DataFrame({'a': [1, 2]}).describe())"
-    matplotlib|library: Python|Charts as png, svg and pdf|plot graph chart figure|65|$ python3 -c "import matplotlib.pyplot as p; p.plot([1, 4, 9]); p.savefig('a.png')"
-    seaborn|library: Python|Charts of statistics, in few lines|plot graph chart statistics|75|$ python3 -c "import seaborn as s; s.kdeplot([1, 2, 2, 4]).figure.savefig('a.png')"
+    matplotlib|library: Python|Charts as png, svg and pdf|plot graph chart figure|65|$ python3 -c "import matplotlib.pyplot as p; p.plot([1, 4, 9]); p.savefig('a.png')"; ls -l a.png
+    seaborn|library: Python|Charts of statistics, in few lines|plot graph chart statistics|75|$ python3 -c "import seaborn as s; s.kdeplot([1, 2, 2, 4]).figure.savefig('a.png')"; ls -l a.png
     scipy|library: Python|Fit, optimize, integrate, test: the methods of science|statistics optimize math science|69|$ python3 -c "from scipy.optimize import brentq; print(brentq(lambda x: x*x - 2, 0, 2))"
-    pillow|library: Python|Open, change and save pictures|image picture photo pil|49|$ python3 -c "from PIL import Image; Image.new('RGB', (64, 64), 'gold').save('a.png')"
-    openpyxl|library: Python|Read and write Excel files|xlsx spreadsheet excel|48|$ python3 -c "import openpyxl; w = openpyxl.Workbook(); w.active['A1'] = 1; w.save('a.xlsx')"
+    pillow|library: Python|Open, change and save pictures|image picture photo pil|49|$ python3 -c "from PIL import Image; Image.new('RGB', (64, 64), 'gold').save('a.png')"; ls -l a.png
+    openpyxl|library: Python|Read and write Excel files|xlsx spreadsheet excel|48|$ python3 -c "import openpyxl; w = openpyxl.Workbook(); w.active['A1'] = 1; w.save('a.xlsx')"; ls -l a.xlsx
     jinja2|library: Python|Fill in templates|template html text|48|$ python3 -c "import jinja2; print(jinja2.Template('Hello {{ n }}').render(n='you'))"
     tabulate|library: Python|A table as text|table text markdown|47|$ python3 -c "from tabulate import tabulate; print(tabulate([[1, 2], [3, 4]]))"
     fonttools|library: Python|Look into fonts and cut them down|font ttf woff|49|$ python3 -c "import fontTools; print(fontTools.version)"
@@ -141,7 +144,7 @@ FILE /usr/share/amy/guide
     raylib|library: C and C++, windows and games|Make a game in a page of C|game graphics 3d 2d|1|#include <raylib.h>; cc a.c -lraylib
     box3d|library: C and C++, windows and games|Bodies that fall, roll and collide|physics game 3d|1|#include <box3d/box3d.h>; cc a.c -lbox3d
     imgui|library: C and C++, windows and games|Buttons, sliders and plots in a few lines: Dear ImGui|gui interface window|2|#include <imgui/imgui.h>; c++ a.cc -limgui
-    whitney|library: C and C++, windows and games|Windows of cher, drawn on the graphics card|gui window text|1|#include <whitney.h>; cc a.c -lwhitney
+    whitney|library: C and C++, windows and games|Windows drawn on the graphics card; only where cher is|gui window text|1|#include <whitney.h>; cc a.c -lwhitney
     gtk3|library: C and C++, windows and games|GTK 3, the widgets of GNOME programs|gui interface window gnome|7|
     qtbase|library: C and C++, windows and games|Qt 6: Core, Gui and Widgets|gui interface window kde|33|
     zlib|library: C and C++, data and files|Pack and unpack, as gzip and png do|compress deflate|1|#include <zlib.h>; cc a.c -lz

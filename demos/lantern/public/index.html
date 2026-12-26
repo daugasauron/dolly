@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<title>A lantern in Mojo</title>
+<link rel="icon" href="../site/icon.svg">
+<link rel="stylesheet" href="./page.css">
+<div id="picture"><main id="dolly"></main><div id="still"></div></div>
+<section>
+  <nav>
+    <button data-shows="lantern" aria-pressed="true">lantern</button>
+    <button data-shows="knot" aria-pressed="false">knot</button>
+    <span id="growths"><span>it grows as</span><button data-key="1">1</button><button data-key="2">2</button><button data-key="3">3</button><button data-key="4">4</button></span>
+  </nav>
+  <p id="colours"></p>
+  <p id="run"><button id="compile" disabled>Compile and show</button> <span id="says" role="status">Dolly is starting.</span></p>
+  <pre id="errors" hidden></pre>
+  <textarea id="source" aria-label="The program's source" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" disabled></textarea>
+</section>
+<script type="module" src="./main.mjs"></script>
+</html>

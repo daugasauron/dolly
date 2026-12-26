@@ -19,7 +19,7 @@ for it: `amy install` brings the package, `nena` enables the host modules the pa
 
 On a wide screen a window opens framed over home, with a title bar (minimize, window or whole
 screen, close); on a phone each is the whole screen under the bar, a workspace each, and a sideways
-swipe moves between them ([`keys`](keys)). The leader key is the backtick, and its panel says what
+swipe along the bar moves between them ([`keys`](keys)). The leader key is the backtick, and its panel says what
 may follow.
 
 ## Images

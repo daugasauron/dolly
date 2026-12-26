@@ -12,7 +12,7 @@ REQUIRES HOST aretha@0
 # phone-shell, a phone's, and solo, a screen's with one window, which only manage windows; and
 # launcher, a phone's home screen, a window of phone-shell's; bar, a line across cher's screen.
 FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
-USE /demos/mojo/Dollyfile-max 84197af42989512031c0dddecb4c8523e99e5dbc77268b66e0f5b8204c58ea35
+USE /demos/mojo/Dollyfile-max c8d674c85a22d46cd2857efa47ff745b5b36d1d86c0254685b22cf4e00a25055
 USE /demos/tina/Dollyfile-tina de393839168d73e2cdae0726e5afa9ac41ce252b8db6ed790397b0466d1d1aa0
 USE /Dollyfile-libdolly-display 4c437df85e1b05422c62130ad06dbb3c751692783874c4d49d1ea1d6587fe449
 USE /Dollyfile-libdolly-input f23f89e80b1d63075ca9f12628a945ee7e1dda2140446d38a0a3588a43519ac8
@@ -27,7 +27,7 @@ REQUIRES TOOL mojo
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/cher/source.tar 58ad1f4b75b0d3c46ede7e4c8df2f2ec1da005ea2a508bb4e45c2ef1b161e9dc /tmp/cher.tar
+SOURCE /dist/static/cher/source.tar 18bbcd772a19075cac4f7bae8a3b6836b47fcdee183d88b90e8fe77dc997ca13 /tmp/cher.tar
 SLOP tar -xf /tmp/cher.tar -C /
 SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/cher/stb_truetype.h
 SLOP CWD /tmp/cher cc -O2 -c text.c -o text.o
@@ -65,8 +65,8 @@ FILE /usr/share/man/cat1/cher.1
     the bar's place) are in ~/.config/cher/keys (/home/dolly's at first), whose comments say how; its
     leader's w, then R, reads them again, and after its leader a panel shows the keys that may follow. On a
     phone the fingers reach the same keys: a swipe up from the bottom edge (or the page's keys button)
-    shows the panel as tiles, a tap types a tile's key, a swipe to the right goes back; elsewhere a
-    sideways swipe moves between the workspaces. Every command is a key's: a program sends one by
+    shows the panel as tiles, a tap types a tile's key, a swipe to the right goes back; a
+    sideways swipe along the bar moves between the workspaces. Every command is a key's: a program sends one by
     writing it (`fullscreen`, `workspace 3`, `window ID`, `go left`, `keys` for the leader's panel) to /tmp/cher/command and SIGUSR1
     to the process in /tmp/cher/pid. Its state is /tmp/cher/state (workspaces, shown, the size the
     next window is asked, windows framed or full, a line for each window, fps). It runs until SIGTERM ends it.

@@ -3,7 +3,7 @@ new file mode 100644
 index 0000000..82041de
 --- /dev/null
 +++ b/max/mojo/max/gpu/host/_device_context_webgpu.mojo
-@@ -0,0 +1,233 @@
+@@ -0,0 +1,256 @@
 +# ===----------------------------------------------------------------------=== #
 +# Dolly
 +# ===----------------------------------------------------------------------=== #
@@ -39,6 +39,29 @@ index 0000000..82041de
 +    DeviceContext,
 +)
 +from . import Dim, LaunchAttribute
++
++
++def _holds_pointer[T: AnyType]() -> Bool:
++    """Whether a `T` has a pointer in it. The kernel's is 4 bytes, but beside a
++    16-aligned field padding can make both structs one size."""
++    comptime r = reflect[T]
++    comptime name = r.base_name()
++    comptime if name == "Pointer":
++        return True
++    elif (
++        not r.is_struct()
++        or name == "SIMD"
++        or name == "Bool"
++        or name == "_RegTuple"
++        or conforms_to(T, CoordLike)
++    ):
++        return False
++    else:
++        comptime fields = r.field_types()
++        comptime for i in range(r.field_count()):
++            comptime if _holds_pointer[fields[i]]():
++                return True
++        return False
 +
 +
 +@doc_hidden
@@ -88,7 +111,7 @@ index 0000000..82041de
 +            self.too_wide = self.too_wide or offset > 0xFFFF_FFFF
 +            target.unsafe_bitcast[UInt32]()[] = UInt32(offset)
 +            self.buffers.append(address >> 40)
-+        elif host_size == device_size:
++        elif host_size == device_size and not _holds_pointer[ValueType]():
 +            for i in range(host_size):
 +                target[unsafe_offset=i] = source[unsafe_offset=i]
 +        elif conforms_to(ValueType, CoordLike):

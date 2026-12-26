@@ -643,9 +643,22 @@ with zipfile.ZipFile(sys.argv[1], "w") as wheel:
         console.log(`npm packages: ${name} passed in ${((performance.now() - started) / 1000).toFixed(1)}s`);
         continue;
       }
-      // The command of Pi's upload tool shows the site's dialog, which Escape cancels.
+      // The command of Pi's upload tool shows the site's dialog. Keys typed as it comes do not open the browser's
+      // (upload-keys-browser.mjs), a click after a moment does, and Escape cancels.
+      const uploads = pi.locator("#file-upload[open]");
+      let opened = 0;
+      pi.on("filechooser", () => { opened++; });
+      const chosen = shell("upload /tmp/by-click");
+      await uploads.waitFor({ timeout: 60_000 });
+      for (const key of ["Enter", "Space", "Tab", "Enter"]) await pi.keyboard.press(key);
+      await pi.waitForTimeout(1000);
+      assert.equal(opened, 0, "keys opened the browser's file dialog");
+      const [chooser] = await Promise.all([pi.waitForEvent("filechooser", { timeout: 10_000 }), uploads.locator("input").click()]);
+      await chooser.setFiles({ name: "note.txt", mimeType: "text/plain", buffer: Buffer.from("chosen") });
+      assert.equal(await chosen, 0);
+      assert.equal(await shell("grep -qx chosen /tmp/by-click"), 0);
       const uploading = shell("upload /tmp/chosen");
-      await pi.locator("#file-upload[open]").waitFor({ timeout: 60_000 });
+      await uploads.waitFor({ timeout: 60_000 });
       await pi.keyboard.press("Escape");
       assert.equal(await uploading, 1);
       assert.equal(await shell("grep -q '#0fa9e6' ~/.pi/agent/themes/dolly.json && grep -q '\"theme\": \"dolly\"' ~/.pi/agent/settings.json"), 0);

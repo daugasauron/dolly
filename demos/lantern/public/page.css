@@ -1,0 +1,31 @@
+@font-face { font-family: Iosevka; src: url("../dist/IosevkaTerm-SemiBold.woff2") format("woff2"); }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; color-scheme: dark; }
+body { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); background: #1c1c1c; color: #ddd; font: 15px/1.4 Iosevka, monospace; }
+#picture { position: relative; min-height: 0; background: #000; }
+#dolly { position: absolute; inset: 0; isolation: isolate; }
+/* Dolly's row of keys for a finger: these programs are turned, not typed to. */
+#dolly > div:has(> button) { display: none !important; }
+#still { position: absolute; inset: 0; background: center / cover url("./wide.jpg"); transition: opacity 0.6s; pointer-events: none; }
+#still.gone { opacity: 0; }
+section { display: flex; flex-direction: column; gap: 0.6rem; min-height: 0; padding: 0.8rem; }
+section p, nav { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+button { min-width: 2.75rem; min-height: 2.75rem; padding: 0 0.8rem; border: 1px solid #f2d45c; border-radius: 0; background: none; color: #f2d45c; font: inherit; cursor: pointer; }
+button[aria-pressed=true], #compile:enabled { background: #f2d45c; color: #1c1c1c; }
+button:disabled { opacity: 0.4; }
+#growths { display: flex; align-items: center; gap: 0.3rem; margin-left: auto; }
+#colours label { display: flex; align-items: center; gap: 0.5rem; }
+#colours input { width: 4.5rem; height: 2.75rem; padding: 0; border: 1px solid #f2d45c; border-radius: 0; background: none; }
+#source { flex: 1; min-height: 14rem; padding: 0.6rem; border: 1px solid #555; border-radius: 0; background: #262626; color: #ddd; font: inherit; line-height: 1.35; resize: none; tab-size: 4; }
+#source:focus { border-color: #f2d45c; outline: none; }
+#errors { flex: none; max-height: 12rem; margin: 0; overflow: auto; color: #ff8f70; white-space: pre-wrap; }
+[hidden] { display: none !important; }
+@media (max-aspect-ratio: 1) {
+  body { grid-template: minmax(0, 11fr) minmax(0, 9fr) / 100%; }
+  #still { background-image: url("./upright.jpg"); }
+  section { overflow-y: auto; }
+  #source { flex: none; height: 24rem; font-size: 16px; }
+  section { gap: 0.5rem; padding: 0.5rem; }
+  #growths { gap: 0.2rem; }
+  #growths span { display: none; }
+}

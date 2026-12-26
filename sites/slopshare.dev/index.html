@@ -104,7 +104,6 @@
       @media (min-width: 44rem) {
         .cards, .new { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.9rem; }
         .new { --wide: span 2; }
-        .start { grid-template-columns: repeat(3, minmax(0, 1fr)); }
         .start .card { display: block; padding-bottom: 0.6rem; }
         .tiles { grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); }
       }
@@ -128,14 +127,12 @@
             <b>Six worlds to walk through</b> <span>A street in the rain, a reef, a canyon, snow, crystals, a cathedral.</span></a>
           <a class="card" href="./windfield/" data-window="A field in the wind" data-still data-needs-webgpu><img src="./front/windfield-page.webp" srcset="./front/windfield-page-small.webp 800w, ./front/windfield-page.webp 1280w" sizes="auto, (min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#c6c0b8,#d6c3ae,#b69b6e,#af833f,#957535)" alt="" width="1280" height="800" loading="lazy" decoding="async">
             <b>A field in the wind</b> <span>Grass and paper cranes. Draw where the wind blows.</span></a>
-          <a class="card" href="./machine/" data-window="Dolly from inside" data-needs-webgpu><img src="./front/machine-page-page.webp" srcset="./front/machine-page-page-small.webp 480w, ./front/machine-page-page.webp 800w, ./front/machine-page-page-large.webp 1280w" sizes="auto, (min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#293230,#3a352d,#312f2b,#3a3225,#201b16)" alt="" width="800" height="500" loading="lazy" decoding="async">
-            <b>Dolly from inside</b> <span>Type a command and see the programs, their memory and the files. 64 MB.</span></a>
+          <a class="card" href="./lantern/" data-window="A lantern in Mojo" data-needs-webgpu><img src="./front/lantern-page.webp" srcset="./front/lantern-page-small.webp 480w, ./front/lantern-page.webp 800w, ./front/lantern-page-large.webp 1280w" sizes="auto, (min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#4b3c2c,#5e4e39,#594e3d,#4f4332,#59432b)" alt="" width="800" height="500" loading="lazy" decoding="async">
+            <b>A lantern in Mojo</b> <span>Its coloured glass grows on your graphics card. Change its source and compile it in this tab. 3 MB, the compiler 25 MB more.</span></a>
           <a class="card" href="./creature/" data-window="The creature"><img src="./front/creature-page.webp" srcset="./front/creature-page-small.webp 480w, ./front/creature-page.webp 800w, ./front/creature-page-large.webp 1280w" sizes="auto, (min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#6a6052,#6d5e4d,#655b42,#655d3d,#504d37)" alt="" width="800" height="500" loading="lazy" decoding="async">
             <b>Shape a creature and let it run</b> <span>Pull horns and a tail out of the clay, paint it, and it walks through a ruin with others. 250 to 330 MB, a minute to open.</span></a>
           <a class="card" href="./furor/" data-window="The office" data-still data-needs-webgpu><img src="./front/furor-page.webp" srcset="./front/furor-page-small.webp 480w, ./front/furor-page.webp 800w, ./front/furor-page-large.webp 1280w" sizes="auto, (min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#6b6f68,#635c53,#766d65,#887052,#977a58)" alt="" width="800" height="500" loading="lazy" decoding="async">
             <b>An office you can break</b> <span>Seven tools, and it goes back together.</span></a>
-          <a class="card" href="./forest/" data-window="The forest" data-needs-webgpu><img src="./front/forest-alone-page.webp" srcset="./front/forest-alone-page-small.webp 480w, ./front/forest-alone-page.webp 800w, ./front/forest-alone-page-large.webp 1280w" sizes="auto, (min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#6d6056,#73624e,#8f6f46,#87663a,#77572f)" alt="" width="800" height="500" loading="lazy" decoding="async">
-            <b>Every line Dolly ever had, as a forest</b> <span>Its source code: each trunk a file, each ray in it a line you can read. 32 MB.</span></a>
           <a class="card" href="./shakira/" data-window="A house of windows" data-still data-needs-webgpu><img src="./front/shakira-page.webp" srcset="./front/shakira-page-small.webp 480w, ./front/shakira-page.webp 800w, ./front/shakira-page-large.webp 1280w" sizes="auto, (min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#5d5263,#3e3a38,#534c44,#6d6760,#5b5756)" alt="" width="800" height="500" loading="lazy" decoding="async">
             <b>A house of windows over the sea</b> <span>Six rooms with programs in them. 61 MB.</span></a>
           <a class="card" href="./rise/" data-window="A city that rises" data-still data-needs-webgpu><img src="./front/rise-page.webp" srcset="./front/rise-page-small.webp 480w, ./front/rise-page.webp 800w, ./front/rise-page-large.webp 1280w" sizes="auto, (min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#282c40,#37323d,#68615e,#666b69,#50504c)" alt="" width="800" height="500" loading="lazy" decoding="async">
@@ -160,6 +157,8 @@
             <b>Desktop</b> <span>Windows side by side. Its menu finds and opens most programs below.</span></a>
           <a class="card" href="./workspace/" data-window="Workspace"><img src="./front/workspace-page.webp" srcset="./front/workspace-page-small.webp 480w, ./front/workspace-page.webp 800w" sizes="(min-width: 44rem) min(20rem, 23vw), 10rem" style="background:linear-gradient(#232323,#262626,#292929,#252525,#242423)" alt="" width="800" height="500" loading="lazy" decoding="async">
             <b>Workspace with an agent</b> <span>Say what you need. It installs the programs and opens them, with a model you have an account or a key for.</span></a>
+          <a class="card" href="./desktop/" data-window="X11 desktop"><img src="./front/desktop-page.webp" srcset="./front/desktop-page-small.webp 480w, ./front/desktop-page.webp 800w" sizes="(min-width: 44rem) min(20rem, 23vw), 10rem" style="background:linear-gradient(#2a2b28,#1d1f1d,#202325,#2a3234,#2c3740)" alt="" width="800" height="500" loading="lazy" decoding="async">
+            <b>X11 desktop</b> <span>Overlapping windows and a taskbar, with a browser and a terminal. 127 MB.</span></a>
           </div>
         </nav>
         <nav class="groups" id="programs" aria-label="Programs">

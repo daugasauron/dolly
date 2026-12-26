@@ -35,11 +35,11 @@ test("every command of a use comes with the package", () => {
 const inner = new Set(`
   adwaita-icon-theme-legacy agents-repo amy amy-categories amy-gui amy-guide anykey boost-headers cbindgen cher-apps cher-build cher-session cimgui
   contourpy core cppy cycler desktop-file-utils desktop-wallpaper display dmenu dolly-docs dolly-window dollyfile dominoes-build enet enya et-xmlfile
-  forest-build forest-lines fullscreen-bar ghostty-gtk glib glslang gmqcc gn gnu-config godot gpu-window gravity-build gtk-runtime gtk4-check
-  gtksourceview4 hedger icewm icu imgui-sdl2 imgui-x11 janis-install jumping-jack-build kernel kiwisolver ladybird-js ladybird-whitney landing-home
+  fullscreen-bar ghostty-gtk glib glslang gmqcc gn gnu-config godot gpu-window gravity-build gtk-runtime gtk4-check
+  gtksourceview4 hedger icewm icu imgui-sdl2 imgui-x11 janis-install jumping-jack-build kernel kiwisolver ladybird-js ladybird-whitney landing-home lantern-build
   lean lean-meta lean-std libadwaita libdolly-aretha libdolly-audio libdolly-clipboard libdolly-display libdolly-download libdolly-gpu libdolly-http
   libdolly-input libdolly-microphone libdolly-nena libdolly-packages libdolly-threads libdolly-touch libdolly-upload libepoxy libevent libffi libhandy
-  libmd libogg librsvg2.40 libsodium libterminfo libvorbis libxfont2 libxft libxkbcommon libxkbfile llama-cpp llvm22 machine-build machine-tape
+  libmd libogg librsvg2.40 libsodium libterminfo libvorbis libxfont2 libxft libxkbcommon libxkbfile llama-cpp llvm22
   markupsafe max mesa meson-python minizip-ng mojo-terminal nena noto-sans-jp openal opencolorio openexr openjph opentelemetry-cpp packaging parakeet
   pi pi-pane pixman play posix premake protox pybind11 pyparsing pyproject-metadata pystring python-dateutil python-tzdata qt-check rise-build
   rise-git rise-projects rise-seen robin-map sdl2-x11 session-recover setuptools setuptools-scm shakira-apps shakira-build shakira-film shared-mime-info snow-globe-build

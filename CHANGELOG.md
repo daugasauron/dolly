@@ -18,10 +18,13 @@
   - `world`: a land that is twenty lines of C, to change and to fly over.
   - `gravity`: a city made of the source of the physics engine that holds it up: a change is compiled, and the city answers.
   - `dominoes`: a hall of 6,952 dominoes and one push; or your own chain, or your name.
-  - `forest`: every line Dolly's own source ever had. A file is a trunk, a line a ray in its wood; tap one to read it.
-  - `machine`: a command typed there is shown from inside: its calls of the kernel, its files and its memory.
+  - `lantern`: a lantern whose coloured glass grows on the graphics card, beside its Mojo source to change and compile.
   - `rise`: a city of its own code, and Lua or Git as a city whose houses rise while their files are compiled.
   - `shakira`: a house whose rooms hold your windows, with programs in them.
+- `tina-mojo`: draw triangles on the graphics card from a Mojo program, in a window or on the page; `man tina-mojo` begins
+  with an example.
+- `pi-durable` gives an agent work that goes on after a crash or a closed tab, and `pi-roam` hands a running Pi session to
+  tmux. `amy install` either.
 - `deep-hedger` is made anew: a day's option quotes turned back into the futures of the stock under which hedging costs what
   they say.
 - The page's own dialogs (save, upload, a program's question for a device, the list of saves) share one look in Dolly's
@@ -72,6 +75,8 @@
 - The example company's services escape the author of a comment and refuse requests from another site's page.
 - Chrome: a program could fail to start, "could not allocate memory", when many were started at once. It now waits
   up to 5 seconds for the memory of programs that have just ended.
+- Chrome with little memory for the page, as on a computer of about 6 GB: a program with threads could end the whole page
+  as it started, 6 times in 30 where we forced it, also in 0.1.11. Its memory now leaves room for its threads.
 - A browser without a GPU is reported to the program that asks for one, no longer at every start.
   The note goes at the first press anywhere, and the press reaches the program below it. `Ctrl+Shift+F` shows it
   again, with the way to enable WebGPU.

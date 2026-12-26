@@ -19,8 +19,9 @@ side moves them all. A desktop window (`desktop TITLE`)
 is full and under every other window of its workspace. Each window is on a workspace, and only the
 shown workspace's windows are drawn (a switch draws the others' last frames at once, nothing
 redrawn); the window titled `bar` is on every one, across the top or the bottom. On a narrow screen
-a sideways drag is a swipe between workspaces: the shown one and its neighbour follow the pointer,
-and the lift settles on one of them. Sizes are CSS pixels times the screen's scale. It only manages
+a sideways drag on the bar, or where no window is, is a swipe between workspaces: the shown one and
+its neighbour follow the pointer, and the lift settles on one of them. A window's own pixels are its
+program's: a value pulled sideways there moves no workspace. Sizes are CSS pixels times the screen's scale. It only manages
 windows.
 """
 
@@ -58,7 +59,7 @@ comptime NARROW = 700  # A screen narrower, in CSS pixels, is a phone's: each wi
 # SETTLE_MS at most, SETTLE_MIN_MS at least.
 comptime SLOP = 8
 comptime OPENS_MS = 60_000  # How long a program that was installed may take to open its window.
-comptime LONG_MS = 500  # A finger that has rested so long: on the bar it is the leader, elsewhere its window's and no swipe.
+comptime LONG_MS = 500  # A finger that has rested so long on the bar is the leader.
 comptime SAMPLE_MS = 100
 comptime STILL_MS = 40
 comptime FLING = 400
@@ -205,7 +206,7 @@ struct Swipe(Movable):
     """A narrow screen's swipe between workspaces: the press held until its first move says which way
     it goes, the slide that follows the pointer sideways, and the settle after the lift."""
 
-    var holding: Bool  # A press held back: sideways it is the swipe's, else the window's after all.
+    var holding: Bool  # A press held back: sideways it is the swipe's, else the bar's after all.
     var held: Record
     var sliding: Bool
     var x: Int  # The press's point.
@@ -284,7 +285,7 @@ struct Desk(Movable):
     var begun: Bool  # A window has had the keys.
     var pointed: Int  # The last pointer: 1 a finger, 0 the mouse, -1 none yet.
     var framed: List[UInt64]  # Windows drawn into the screen's last frame: told FRAME once it is shown.
-    var blank: List[UInt64]  # Windows whose frame file has had no frame yet: DARK, not the file's black.
+    var blank: List[UInt64]  # Windows whose frame file is `empty` yet: DARK, not the file's black.
     var compositor: Compositor
     var surfaced: Dict[Int, UInt64]  # The handles of the windows' surfaces that changed, the last of each, by its
     # image: the program imports them (compositor.surface, Dolly's alone).
@@ -305,7 +306,8 @@ struct Desk(Movable):
     var ground_place: Rect  # where it is,
     var ground_share: Int  # How much of what comes is there, in thousandths, a line under it; -1 none.
     var ground_said: String  # and what it says, on which screen.
-    var opening: String  # The program whose X server has its window already (the bar's `NAME opening 3 s`), "" none.
+    var server: UInt64  # The window of an X server whose program has not drawn yet; 0 none.
+    var opening: String  # That program (the bar's `NAME opening 3 s`, which ends as the program has a window of its own there).
     var popups: List[String]  # Titles' starts whose windows are popups.
     var desktops: List[String]  # Titles' starts whose windows are desktops.
     var bar: Int  # The bar's height, 0 without one.
@@ -376,6 +378,7 @@ struct Desk(Movable):
         self.ground_place = Rect(0, 0, 0, 0)
         self.ground_share = -1
         self.ground_said = String()
+        self.server = 0
         self.opening = String()
         self.popups = List[String]()
         self.desktops = List[String]()
@@ -514,7 +517,8 @@ struct Desk(Movable):
                 self.asked[i].at = self.now
 
     def empty(self, id: UInt64) -> Bool:
-        """Whether the window's frame file holds nothing but zeros: a new size damages all of it before its program has drawn."""
+        """Whether the window's frame file is black all over: a new size damages all of it before its program has drawn, and an X
+        server shows a black screen until its program has."""
         if not self.files:
             return False
         try:
@@ -523,8 +527,8 @@ struct Desk(Movable):
                     var bytes = file.read_bytes(1 << 16)
                     if len(bytes) == 0:
                         return True
-                    for byte in bytes:
-                        if byte != 0:
+                    for at in range(0, len(bytes) - 3, 4):  # Its colours alone: an X server's black is opaque.
+                        if bytes[at] | bytes[at + 1] | bytes[at + 2] != 0:
                             return False
         except:
             return False
@@ -1176,8 +1180,8 @@ struct Desk(Movable):
         return not fetching
 
     def bare_server(self, w: Window) -> Bool:
-        """Whether it is an X server's window that has its program's name and nothing of it yet: black."""
-        return Bool(self.opening) and w.title == self.opening
+        """Whether it is an X server's window that shows nothing of its program yet."""
+        return w.id == self.server and w.id in self.blank
 
     def shows_server(self) -> Bool:
         for w in self.windows:
@@ -1186,12 +1190,16 @@ struct Desk(Movable):
         return False
 
     def look_for(mut self, fetching: String):
-        """FETCHING is the bar's: which program is `opening`."""
+        """FETCHING is the bar's: which program is `opening`. Its X server's window has its name until it has one of its own."""
         var words = fetching.split()
-        var opening = String(words[0]) if len(words) > 1 and words[1] == "opening" else String()
-        if opening != self.opening:
-            self.opening = opening^
-            self.everything()
+        if len(words) < 2 or not words[1] == "opening":
+            return
+        for w in self.windows:
+            if w.title == String(words[0]) and w.id in self.blank and w.id != self.server:
+                self.server = w.id
+                self.opening = String(words[0])
+                self.everything()
+                return
 
     def ground_says(mut self, fetching: String = "") -> String:
         """What the shown workspace says where it has no window, or one that is a `bare_server`; "" where it has one. FETCHING is the
@@ -1761,12 +1769,9 @@ struct Desk(Movable):
             record.y = Int32(Int(record.y) * w.own[1] // at.height)
         self.send(w.id, record^)
 
-    def shared(mut self, x: Int, y: Int) raises -> UInt64:
+    def shared(self, x: Int, y: Int) -> UInt64:
         """The window that has the pointer, where the point is in it too, for a further finger there;
-        0: none. Two fingers are no swipe between the workspaces: the first's press goes to its window."""
-        if self.swipe.holding:
-            self.swipe.holding = False
-            self.press(self.swipe.held.copy())
+        0: none."""
         var id = self.captured if self.captured != 0 else self.grabbed
         var at = self.window_at(x, y)
         return id if at >= 0 and self.windows[at].id == id and Self.on_picture(self.windows[at], x, y) else 0
@@ -1848,11 +1853,11 @@ struct Desk(Movable):
 
     def swipes(self, x: Int, y: Int) -> Bool:
         """Whether a press there may begin a swipe: on a narrow screen with another workspace to go
-        to, no keys panel up, not on the bar or a popup."""
+        to, no keys panel up, on the bar or where no window is."""
         if not self.narrow() or self.panel >= 0 or len(self.workspaces()) < 2:
             return False
         var at = self.window_at(x, y)
-        return at < 0 or (self.windows[at].workspace != 0 and not self.windows[at].popup)
+        return at < 0 or self.windows[at].workspace == 0
 
     def slide_to(mut self, x: Int):
         """The shown workspace moved as far as the pointer from its press, its neighbour beside it; a
@@ -1909,8 +1914,7 @@ struct Desk(Movable):
     def swiped(mut self, record: Record) raises -> Bool:
         """Whether a swipe takes the pointer's record. A press where one may begin is held until the
         pointer has gone SLOP one way: sideways it slides the workspaces, else the press goes to the
-        window after all, and the record that decided with it (as does a release that comes first).
-        One that has rested goes there too (`rested`)."""
+        bar after all, and the record that decided with it (as does a release that comes first)."""
         var x = Int(record.x)
         if record.action == PRESS:
             self.settled()
@@ -1944,16 +1948,6 @@ struct Desk(Movable):
                 self.swipe.sample(self.now, x)
             return True
         return False
-
-    def rests(self) -> Int:
-        """How long until a press held back has rested LONG_MS, in ms; -1 where none is."""
-        return max(0, self.swipe.samples[0][0] + LONG_MS - self.now) if self.swipe.holding else -1
-
-    def rested(mut self) raises:
-        """A press that has rested is no swipe: it goes to its window where it went down, and all of its finger after it."""
-        if self.rests() == 0:
-            self.swipe.holding = False
-            self.press(self.swipe.held.copy())
 
     def route(mut self, var record: Record) raises:
         """An input@0 record: keys to the focused window, the pointer to the window under it, or all of

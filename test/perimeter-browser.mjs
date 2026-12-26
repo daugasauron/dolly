@@ -10,6 +10,7 @@
 // as docs/embedding.md writes it, with default's modules but nena@0 and no `http` option; (e) the
 // same with a rule admitting the CORS listener.
 // Usage: node test/perimeter-browser.mjs [chromium|firefox ...]
+import { setTimeout as delay } from "node:timers/promises";
 import assert from "node:assert/strict";
 import { browserTest, routeAttributes, workbench } from "./browser.mjs";
 import { siteReference } from "../page/static-asset.mjs";
@@ -147,12 +148,16 @@ async function hostileLinks(submit, page, origin) {
   assert.equal((await page.locator("#href-offer span").textContent()).trim(), whole);
   assert.equal(await page.locator("#href-offer img").count(), 0);
   await page.keyboard.press("Enter");
+  assert.equal(await offer(), whole, "an Enter meant for the program does nothing");
+  await page.locator("#href-offer a").click();
+  assert.equal(await offer(), whole, "nor does a click before half a second without a press");
+  assert.equal(page.context().pages().length, tabs);
+  await delay(700);
+  await page.locator("#href-offer").getByRole("button", { name: "Dismiss" }).click();
   assert.equal(await offer(), null);
   assert.equal(await give("https://example.com/"), 0);
-  await page.evaluate(() => document.querySelector("#href-offer a").click());
-  assert.equal(await offer(), "https://example.com/", "a click in the note's first half second does nothing");
-  assert.equal(page.context().pages().length, tabs);
-  await page.locator("#href-offer").getByRole("button", { name: "Dismiss" }).click();
+  await page.keyboard.press("a");
+  assert.equal(await offer(), null, "typing on declines");
 }
 
 await browserTest("perimeter, http@0", { image: "system", timeout: 900_000, launch,
