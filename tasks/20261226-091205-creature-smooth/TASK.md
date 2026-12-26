@@ -32,3 +32,5 @@ The owner's whole message and the plan: 20261226-091200-owner-comments-release.
 10:40: the trial of the clay alone in Godot holds 60 pictures a second in Chrome and Firefox (204,096 points, on this PC, phone size emulated), and the same strokes give the same creature in 5 of 5 runs. Go given for the pull, the eyes, the abbey, then the link. Numbers: branch swarm/creature-5, 911d7e27b.
 
 12:20: one program, no Blender, with walk and link: http://127.0.0.1:9503/play/ (swarm/creature-5, ef2d4faf2). Open: the plants vanish when the PC is busy, stops of up to 0.6 s while the abbey loads (2.5 s with an empty driver store), the suite test, a branch for the release. next/godot-once (fewer shaders before the first picture) waits for the next core round.
+
+13:55: mended copy on http://127.0.0.1:9506/play/ (branch swarm/creature-round, 0b8f5aa34): the plants stay (seen by the coordinator in Chrome, by the agent in both browsers), longest pause before the walk 0.19 s in three plays a browser, no large download on a phone before a tap. Goes on top of the catalog; the card stays only if green in both browsers by about 22:00 and at the freeze.
