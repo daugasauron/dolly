@@ -8,6 +8,7 @@ import { hostRequirement } from "../host/requirements.mjs";
 import { pageChords } from "./page-chords.mjs";
 import { terminalText } from "./terminal-text.mjs";
 import { imageBase, imageDefinition, loadImages } from "./images.mjs";
+import { refuseUnknownKeys } from "./http-policy.mjs";
 import { pageNetwork, serveNetworkFetches } from "./network.mjs";
 import * as processConstants from "./process-constants.mjs";
 
@@ -73,7 +74,8 @@ function element(tag, properties, attributes = {}) {
 // ({ NAME: { href, text } }) are the links out of the page that href@0 offers by name; `openLinks: true` also lets a program
 // give any web address, which the page shows whole and only the user's click opens. It
 // resolves to the page's API (window.__dolly on the site) once the image's ENTRY runs.
-export function boot(mount, { images, image, modules, site, http = {}, files = {}, session, recover, memory, links, openLinks } = {}) {
+export async function boot(mount, { images, image, modules, site, http = {}, files = {}, session, recover, memory, links, openLinks, ...unknown } = {}) {
+  refuseUnknownKeys(unknown, [], "boot options");
   return run(mount, { images, modules, site, http, memory, links, openLinks }, async registry => {
     // A saved session restores its image as it was saved, as the module that
     // keeps sessions selects it: files are for a fresh start, which `recover` is,

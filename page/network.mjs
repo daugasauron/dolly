@@ -1,4 +1,4 @@
-import { DollyHttpPolicy, httpPolicyConfigurations, restrictDollyHttpPolicy } from "./http-policy.mjs";
+import { DollyHttpPolicy, httpPolicyConfigurations, refuseUnknownKeys, restrictDollyHttpPolicy } from "./http-policy.mjs";
 import { refusalNotices } from "./http-refusals.mjs";
 import { boundedAssetBlob } from "./static-asset.mjs";
 
@@ -13,6 +13,7 @@ import { boundedAssetBlob } from "./static-asset.mjs";
 // MOUNT. `site` resolves a site path; `fetchRequest`, when given, fetches what
 // the policy admits (an embedding's relay), by default the browser's fetch.
 export function pageNetwork({ embedding = {}, inherited, declared, applicationBase, mount, keyboard, fetchRequest }) {
+  refuseUnknownKeys(embedding, ["policy", "relays"], "http options");
   let policy = new DollyHttpPolicy(embedding.policy, embedding.relays);
   // A tab that inherits and holds no policies fails closed.
   if (inherited) policy = restrictDollyHttpPolicy(policy, inherited.policies);

@@ -63,10 +63,26 @@ function positiveInteger(value, fallback, name, maximum = Number.MAX_SAFE_INTEGE
   return result;
 }
 
+// A misspelt key would leave open what its writer means to close.
+export function refuseUnknownKeys(value, known, name) {
+  if (value === null || typeof value !== "object") throw new TypeError(`invalid Dolly ${name}`);
+  const unknown = Object.keys(value).find(key => !known.includes(key));
+  if (unknown !== undefined) throw new TypeError(`unknown key "${unknown}" in Dolly ${name}${known.length ? `; known: ${known.join(", ")}` : ""}`);
+}
+
+function headerNames(values = []) {
+  return new Set(values.map((value) => {
+    const name = String(value).toLowerCase();
+    if (!/^[!#$%&'*+.^_`|~0-9a-z-]+$/.test(name)) {
+      throw new TypeError(`invalid Dolly HTTP header name: ${name}`);
+    }
+    return name;
+  }));
+}
+
 function normalizeRule(rule) {
-  if (rule === null || typeof rule !== "object") {
-    throw new TypeError("invalid Dolly HTTP policy rule");
-  }
+  refuseUnknownKeys(rule, ["origin", "path", "pathPrefix", "methods", "credentialHeaders", "maxRequestBytes",
+    "maxResponseBytes", "timeoutMilliseconds", "credential"], "HTTP policy rule");
   const origin = new URL(rule.origin).origin;
   if (origin !== rule.origin || !/^https?:$/.test(new URL(origin).protocol)) {
     throw new TypeError("Dolly HTTP policy origins must be exact HTTP(S) origins");
@@ -93,19 +109,12 @@ function normalizeRule(rule) {
       "Dolly HTTP credentials belong inside the sandbox; use credentialHeaders",
     );
   }
-  const credentialHeaders = new Set((rule.credentialHeaders ?? []).map((value) => {
-    const name = String(value).toLowerCase();
-    if (!/^[!#$%&'*+.^_`|~0-9a-z-]+$/.test(name)) {
-      throw new TypeError(`invalid Dolly HTTP header name: ${name}`);
-    }
-    return name;
-  }));
   return Object.freeze({
     origin,
     path,
     pathPrefix,
     methods,
-    credentialHeaders,
+    credentialHeaders: headerNames(rule.credentialHeaders),
     maxRequestBytes: positiveInteger(
       rule.maxRequestBytes,
       defaultLimits.maxRequestBytes,
@@ -138,7 +147,7 @@ function pathWithin(pathname, prefix) {
 // `through` + host + path + query. The relay sees the whole request, so it gets
 // no credential header the embedding did not name for it.
 function normalizeRelay(relay) {
-  if (relay === null || typeof relay !== "object") throw new TypeError("invalid Dolly HTTP relay");
+  refuseUnknownKeys(relay, ["origin", "through", "credentialHeaders"], "HTTP relay");
   const origin = new URL(relay.origin).origin;
   const through = new URL(relay.through);
   if (origin !== relay.origin || !/^https?:$/.test(new URL(origin).protocol) ||
@@ -147,19 +156,14 @@ function normalizeRelay(relay) {
       through.username || through.password) {
     throw new TypeError("a Dolly HTTP relay maps an exact origin to an HTTP(S) URL prefix ending in /");
   }
-  const credentialHeaders = new Set((relay.credentialHeaders ?? []).map((value) => {
-    const name = String(value).toLowerCase();
-    if (!credentialHeaderNames.has(name)) throw new TypeError(`invalid Dolly HTTP credential header: ${name}`);
-    return name;
-  }));
-  return [origin, Object.freeze({ through: through.href, credentialHeaders })];
+  return [origin, Object.freeze({ through: through.href, credentialHeaders: headerNames(relay.credentialHeaders) })];
 }
 
-// Where an admitted request for a relayed origin is fetched from.
-function relayUrl(relays, target, headers) {
+// Where a request that RULES admit for a relayed origin is fetched from. A header a rule names is a credential here too.
+function relayUrl(relays, target, headers, rules) {
   const relay = relays.get(target.origin);
   if (!relay) return undefined;
-  for (const name of credentialHeaderNames) {
+  for (const name of [...credentialHeaderNames, ...rules.flatMap(rule => [...rule.credentialHeaders ?? []])]) {
     if (!relay.credentialHeaders.has(name)) headers.delete(name);
   }
   return `${relay.through}${target.host}${target.pathname}${target.search}`;
@@ -170,6 +174,7 @@ export class DollyHttpPolicy {
     if (!Array.isArray(relays) || relays.length > 64) throw new TypeError("invalid Dolly HTTP relays");
     this.relays = new Map(relays.map(normalizeRelay));
     this.hardened = configuration !== undefined;
+    if (this.hardened) refuseUnknownKeys(configuration, ["rules"], "HTTP policy");
     this.rules = this.hardened
       ? Object.freeze((configuration.rules ?? []).map(normalizeRule))
       : Object.freeze([]);
@@ -207,7 +212,7 @@ export class DollyHttpPolicy {
         if (!ordinaryHeaderNames.has(name) && !rule.credentialHeaders.has(name)) headers.delete(name);
       }
     }
-    const relay = relayUrl(this.relays, target, headers);
+    const relay = relayUrl(this.relays, target, headers, [rule]);
     return relay ? { ...rule, followRedirects: false, relay } : rule;
   }
 }
@@ -239,7 +244,7 @@ export function restrictDollyHttpPolicy(policy, inherited) {
       // Every policy must allow it. Sequential header stripping intersects
       // credentials too; neither the parent nor the new embedding can widen it.
       const rules = policies.map(policy => policy.authorize(target, method, headers, bytes));
-      const relay = relayUrl(policy.relays, target, headers);
+      const relay = relayUrl(policy.relays, target, headers, rules);
       return {
         ...(relay && { relay }),
         followRedirects: !relay && rules.every(rule => rule.followRedirects === true),

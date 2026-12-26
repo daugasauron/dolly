@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { DollyHttpPolicy, isDollyCredentialHeader, httpPolicyConfigurations, restrictDollyHttpPolicy } from "../page/http-policy.mjs";
+import { pageNetwork } from "../page/network.mjs";
 import { DOLLY_ERRNO } from "../page/process-constants.mjs";
 import { inspectDollyfile } from "../site/dollyfile-view.mjs";
 
@@ -134,6 +135,28 @@ test("the default policy admits every HTTP(S) destination, the page origin inclu
   }
 });
 
+test("a key the policy does not know is refused by its name, never left out in silence", () => {
+  const origin = "https://api.example", rule = { origin, pathPrefix: "/v1/" };
+  const network = embedding => pageNetwork({ embedding, applicationBase: "https://page.example/", mount: null });
+  for (const [key, make] of [["pathprefix", () => new DollyHttpPolicy({ rules: [{ origin, pathprefix: "/v1/" }] })],
+    ["rule", () => new DollyHttpPolicy({ rule: [rule] })],
+    ["credentials", () => new DollyHttpPolicy(undefined, [{ origin, through: "https://page.example/relay/", credentials: [] }])],
+    ["rules", () => network({ rules: [rule] })]]) {
+    assert.throws(make, error => error instanceof TypeError && error.message.includes(`"${key}"`));
+  }
+});
+
+test("a relay gets a header that a rule names only when the relay names it too", () => {
+  const origin = "https://forge.example", rules = [{ origin, credentialHeaders: ["private-token"] }];
+  const token = relay => {
+    const headers = new Headers({ "private-token": "secret" });
+    new DollyHttpPolicy({ rules }, [{ origin, through: "https://page.example/relay/", ...relay }]).authorize(new URL(`${origin}/x`), "GET", headers, 0);
+    return headers.has("private-token");
+  };
+  assert.equal(token({}), false);
+  assert.equal(token({ credentialHeaders: ["Private-Token"] }), true);
+});
+
 test("a relay is transport for a destination the policy admits, with no credentials of its own", () => {
   const relays = [{ origin: "https://forge.example", through: "https://page.example/relay/" }];
   const policy = new DollyHttpPolicy({ rules: [
@@ -164,7 +187,7 @@ test("a relay is transport for a destination the policy admits, with no credenti
     { origin: "https://forge.example", through: "https://user@page.example/relay/" },
     { origin: "https://forge.example", through: "https://page.example/relay/?next=" },
     { origin: "https://forge.example", through: "file:///relay/" },
-    { origin: "https://forge.example", through: "https://page.example/relay/", credentialHeaders: ["x-custom"] }]) {
+    { origin: "https://forge.example", through: "https://page.example/relay/", credentialHeaders: ["x custom"] }]) {
     assert.throws(() => new DollyHttpPolicy(undefined, [invalid]), TypeError);
   }
 });
