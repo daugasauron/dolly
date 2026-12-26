@@ -188,6 +188,7 @@ windfield
 bell
 bell-abbey
 furor
+sleepers
 lantern
 tina-mojo
 world
