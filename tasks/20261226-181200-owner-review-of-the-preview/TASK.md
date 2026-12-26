@@ -34,3 +34,12 @@
 
 So the models are the centre of that page: in sight from the start, of different makers, one press to get one and one to switch, the same question
 put to another one, each answer with its model's name and speed. Agent 03 has it.
+
+## The owner, 26 December, 18:33
+
+"I feel like there was work before to update and use some later better local models and newer llama not sure thats on main?"
+"I want the latest and greatest in the local LLM demo page"
+
+- The newer models (10 December: Gemma 4 12B, Ministral 3 8B, LFM3, Qwen3.5-9B, Qwen3.8-27B) and llama.cpp 1.1.1 are on main and in the release.
+- llama.cpp 1.2.0 is not: one commit on swarm/agents-llama-1.2 (8e39fcd04, 22 December), type-checked only, never built for Dolly.
+- Decided: the page ships the newest llama that passes here, and the newest models that work with it. Agent 03 has the engine; the models are being looked up.
