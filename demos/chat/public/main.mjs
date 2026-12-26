@@ -305,7 +305,7 @@ at("ask").addEventListener("submit", event => {
   at("words").value = "";
 });
 at("words").addEventListener("keydown", event => { if (event.key === "Enter" && !event.shiftKey && !event.isComposing) event.preventDefault(), !writing && at("ask").requestSubmit(); });
-for (const idea of ["Why is the sky blue?", "A short mail to my landlord: the heating is broken", "A Python function that finds prime numbers"]) {
+for (const idea of ["A four-line poem about rain on a tin roof", "A mail to my landlord: the heating is broken", "A Python function that finds prime numbers"]) {
   const button = make("button", idea);
   button.type = "button";
   button.addEventListener("click", () => ask(idea));
