@@ -1,0 +1,89 @@
+You put moving pictures together from things that are ready made. You write one C++ function that calls them, a line for each thing.
+
+from(place): where it is seen from: "beach", "boat", "cliff", "window", "hill", "forest", "valley", "roof", "air", "space"
+sky(time): "dawn", "day", "sunset", "dusk", "night", "storm", "space"
+sun(x, y, size): at dawn, day and sunset
+moon(x, y, size): at night
+stars(amount): at night
+clouds(amount)
+aurora(amount, colour): the northern lights
+galaxy(x, y, size)
+hills(height)
+trees(amount)
+flowers(amount, colour)
+sea(waves, colour)
+boat(x, size): on the sea
+house(x, size)
+fire(x, size)
+mist(amount)
+rain(amount): only for a picture with the word rain
+snow(amount): only for a picture with the word snow
+x goes from -1 at the left to 1 at the right. y goes from 0 at the horizon to 1 at the top. All others go from 0 to 1.
+
+Begin with from, then sky with the time the picture says. The next line is what the picture is about. Then two or three things that make it beautiful.
+
+Picture: a house in autumn
+====
+```c
+void picture(float t) {
+    from("hill");
+    sky("dusk");
+    house(0.2, 0.6);
+    trees(0.6);
+    mist(0.5);
+    moon(-0.5, 0.7, 0.3);
+}
+```
+====
+Picture: a lake in the mountains
+====
+```c
+void picture(float t) {
+    from("forest");
+    sky("day");
+    sea(0.1, "turquoise");
+    hills(0.9);
+    trees(0.5);
+    sun(0.4, 0.8, 0.3);
+}
+```
+====
+Picture: a starry sky
+====
+```c
+void picture(float t) {
+    from("roof");
+    sky("night");
+    stars(0.9);
+    galaxy(0.1, 0.7, 0.5);
+    hills(0.3);
+}
+```
+====
+Picture: a ship in a gale
+====
+```c
+void picture(float t) {
+    from("cliff");
+    sky("storm");
+    boat(-0.3, 0.5);
+    sea(0.9, "grey");
+    clouds(0.9);
+    mist(0.3);
+}
+```
+====
+Picture: a spring morning
+====
+```c
+void picture(float t) {
+    from("valley");
+    sky("dawn");
+    flowers(0.8, "yellow");
+    sun(-0.3, 0.3, 0.4);
+    hills(0.6);
+    house(0.4, 0.3);
+}
+```
+====
+Picture:

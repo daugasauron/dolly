@@ -1,0 +1,38 @@
+Say in a few words what makes an animal easy to know from the side: its colour, its legs, and the parts that only it and a few others have. Of what is no animal say: not an animal.
+Animal: a giraffe
+====
+yellow, four legs, very long neck, small horns, spots
+====
+Animal: a salmon
+====
+pink, no legs, fins, forked tail
+====
+Animal: a flamingo
+====
+pink, two long legs, long neck, wings, bent beak
+====
+Animal: a rocket
+====
+not an animal
+====
+Animal: a ladybird
+====
+red, six legs, round body, small wings, feelers, spots
+====
+Animal: a rhinoceros
+====
+grey, four short legs, heavy body, one horn on its nose, short tail
+====
+Animal: a tent
+====
+not an animal
+====
+Animal: a squirrel
+====
+red, four legs, pointed ears, big bushy tail
+====
+Animal: a crocodile
+====
+green, four short legs, long mouth, spikes on its back, long tail
+====
+Animal:

@@ -1,0 +1,55 @@
+DOLLY 8
+PACKAGE draw-me-build
+REQUIRES HOST runtime@0
+REQUIRES HOST aretha@0
+REQUIRES HOST gpu@0
+REQUIRES HOST touch@0
+REQUIRES HOST threads@0
+
+# draw-me: the window, and what the programs in it are made with.
+FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
+USE /demos/tina/Dollyfile-tina de393839168d73e2cdae0726e5afa9ac41ce252b8db6ed790397b0466d1d1aa0
+USE /Dollyfile-libdolly-gpu 251ccf6777a13084f02e69f40b85d2a75a1b96d94e4751486615abf61305221b
+USE /Dollyfile-libdolly-touch 6f9f8422f5184057793279f406aecaa5b8f7e663ffcea0e5cd96317415e39653
+REQUIRES HEADER libc
+REQUIRES HEADER cpp
+REQUIRES HEADER tina
+REQUIRES HEADER gpu
+REQUIRES HEADER touch
+REQUIRES LIB tina
+REQUIRES LIB dolly-gpu
+REQUIRES LIB dolly-touch
+REQUIRES TOOL c++
+REQUIRES TOOL mkdir
+REQUIRES TOOL rm
+REQUIRES TOOL sed
+SOURCE /dist/static/bench/bench.hpp 65bff5663de27ff51a2591b19286e09639ff7d70805039ab48c54635b4c2abf2 /tmp/draw-me/bench.hpp
+SOURCE /dist/static/bench/compute.hpp b04bc7bc634b15cca6b1ebbb7145e2988b6b5904faa92c751fb6dc7006cec14d /tmp/draw-me/compute.hpp
+SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/draw-me/stb_truetype.h
+SOURCE /dist/static/draw-me/main.cpp 163276c830c1d8787dd5da47df585b78d46e1afcfa66714c23565061aa4385b5 /tmp/draw-me/main.cpp
+SOURCE /dist/static/draw-me/pictures.hpp e311453c8ebc8376b824fc2fda63213ad1557ba219cc26310137eed73a7b81c8 /tmp/draw-me/pictures.hpp
+SOURCE /dist/static/draw-me/processors.hpp 780a855e175521ef4f359790a26797546ccebbe81b4e96310576c0cf4e9a245a /tmp/draw-me/processors.hpp
+SOURCE /dist/static/draw-me/processors.sed fa4aba3d9db1bdae765f5b28518135be5fd5337e729fa55123d3895dd12228bd /tmp/draw-me/processors.sed
+SOURCE /dist/static/draw-me/things.wgsl cc66f7c8eaa584ec2d32b48500f0c5c6e03b43e1c0eff62aee80780ffcac4a5d /usr/share/draw-me/things.wgsl
+SOURCE /dist/static/draw-me/things.cpp 3bd05b870c08b93bb53b8b979c38a9dea2cad882a9b25cb27596bc0a17fdfd14 /usr/share/draw-me/things.cpp
+SOURCE /dist/static/draw-me/things.h d5bba9f3c2639a2af44f1898643edb726b31a4582a1f75b185e099220d7f50b1 /usr/share/draw-me/things.h
+SOURCE /dist/static/draw-me/ask.txt 15447867c2aa409fcceef480d174f8b956198c97e83b2c713f2856d65c70dfb0 /usr/share/draw-me/ask.txt
+SOURCE /dist/static/draw-me/looks.txt b6473ac270d2d90d881d45316a33632de681e9356aa47bbc5a8520b3851fa4b0 /usr/share/draw-me/looks.txt
+SLOP mkdir -p /usr/lib/draw-me
+# The graphics card runs things.wgsl as it is; for the processors its declarations are written as C++.
+SLOP CWD /tmp/draw-me sed -E -f processors.sed /usr/share/draw-me/things.wgsl > drawn.inc
+SLOP CWD /tmp/draw-me c++ -std=c++20 -O3 -msimd128 -pthread main.cpp -ltina -ldolly-gpu -ldolly-touch -o /usr/bin/draw-me
+SLOP CWD /usr/share/draw-me c++ -std=c++20 -O2 -msimd128 -I/tmp/draw-me -c things.cpp -o /usr/lib/draw-me/things.o
+SLOP rm -rf /tmp/draw-me
+EXPORTS TOOL draw-me
+FILE /usr/share/draw-me/things.h
+FILE /usr/share/draw-me/things.cpp
+FILE /usr/share/draw-me/things.wgsl
+FILE /usr/share/draw-me/ask.txt
+FILE /usr/share/draw-me/looks.txt
+FILE /usr/lib/draw-me/things.o
+FILE /usr/share/man/cat1/draw-me.1
+    draw-me MODELS RECORDING      six programs a language model writes at once, each drawing as its lines come; a touch
+                                    on one, or on a word, goes on from there in six ways. MODELS: a line
+                                    "NAME PACKAGE FILE MEGABYTES" each; RECORDING: /tmp/draw-me/session of an earlier
+                                    run, under a line that says what it is
