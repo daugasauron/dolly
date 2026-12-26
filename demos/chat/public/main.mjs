@@ -207,8 +207,8 @@ function written(text) {
     if (i % 2) { const pre = make("pre"); pre.append(make("code", part.replace(/^.*\n/, "").trimEnd())); return [pre]; }
     return part.replace(/^-{3,}\s*$/gm, "\n").trim().split(/\n{2,}/).filter(Boolean).map(block => {
       const p = make("p");
-      for (const piece of block.replace(/^#+ (.*)$/gm, (line, words) => `**${words.replaceAll("**", "")}**`).replace(/^(\s*)[*-] /gm, "$1\u2022 ").split(/(`[^`\n]+`|\*\*[^*\n]+\*\*)/)) {
-        p.append(/^`.+`$/.test(piece) ? make("code", piece.slice(1, -1)) : /^\*\*.+\*\*$/.test(piece) ? make("b", piece.slice(2, -2)) : piece);
+      for (const piece of block.replace(/^#+ (.*)$/gm, (line, words) => `**${words.replaceAll("**", "")}**`).replace(/^(\s*)[*-] /gm, "$1\u2022 ").split(/(`[^`\n]+`|\*\*[^*\n]+\*\*|\*[^*\s](?:[^*\n]*[^*\s])?\*)/)) {
+        p.append(/^`.+`$/.test(piece) ? make("code", piece.slice(1, -1)) : /^\*\*.+\*\*$/.test(piece) ? make("b", piece.slice(2, -2)) : /^\*.+\*$/.test(piece) ? make("i", piece.slice(1, -1)) : piece);
       }
       return p;
     });
