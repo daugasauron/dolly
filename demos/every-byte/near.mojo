@@ -107,6 +107,31 @@ struct Near(Movable):
                 value = Int(self.bytes[part.at + (row - part.row) * part.columns + column - part.column])
         return Told(which, at, min(wide, tall) / g[2], value)
 
+    def nearest(self, lots: Lots, x: Float64, z: Float64) -> Tuple[Float64, Float64, Float64]:
+        """The middle of the byte that lies nearest to a place of the ground, and how large that byte is, in lights."""
+        var best = (x, z, 1.0)
+        var far = 1e18
+        for ref lot in lots.lots:
+            if lot.size == 0 or lot.columns == 0 or lot.wide < 1 or lot.deep < 1:
+                continue
+            var left = Float64(lot.x + lot.rim)
+            var top = Float64(lot.z + lot.rim)
+            var off = (min(max(x, left), left + Float64(lot.across)) - x, min(max(z, top), top + Float64(lot.down)) - z)
+            if off[0] * off[0] + off[1] * off[1] >= far:
+                continue
+            far = off[0] * off[0] + off[1] * off[1]
+            var wide = Float64(lot.across) / Float64(lot.columns)
+            var tall = Float64(lot.down) / Float64(lot.rows)
+            var row = min(max(Int((z - top) / tall), 0), lot.rows - 1)
+            var column = min(max(Int((x - left) / wide), 0), lot.columns - 1)
+            if row * lot.columns + column >= lot.size:  # After its last.
+                column = lot.size - 1 - row * lot.columns
+                if column < 0:
+                    row -= 1
+                    column += lot.columns
+            best = (left + (Float64(column) + 0.5) * wide, top + (Float64(row) + 0.5) * tall, min(wide, tall))
+        return best
+
     def forget(mut self):
         """The lots lie elsewhere now."""
         self.held.clear()

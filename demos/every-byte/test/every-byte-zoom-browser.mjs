@@ -1,5 +1,5 @@
 // every-byte's ground in a session: the wheel leads to a single byte under the pointer, told with its file, its place and its value
-// as they are in the file, and marked in the picture; a drag there moves along the bytes and does not turn the plate; the wheel
+// as they are in the file, and marked in the picture; a drag there takes that byte along and does not turn the plate; the wheel
 // leads back to the first view.
 // Usage: [DOLLY_BROWSER=firefox] node demos/every-byte/test/every-byte-zoom-browser.mjs
 import assert from "node:assert/strict";
@@ -22,8 +22,8 @@ for (const browser of browsers) await demoTest("every-byte's ground", { image: "
   let state;
   const says = (what, check, timeout = 15_000) => until(what, async () => {
     const told = await said("cat /tmp/every-byte/state 2> /dev/null"), line = name => told.match(new RegExp(`^${name} (.*)$`, "m"))?.[1].split(" ");
-    const byte = line("byte"), [near, x, z] = (line("near") ?? []).map(Number);
-    state = { files: Number(line("files")?.[0]), read: Number(line("read")?.[0]), turn: line("eye")?.[0], near, x, z,
+    const byte = line("byte"), [near, x, z] = (line("near") ?? []).map(word => Number(word) + 0);
+    state = { files: Number(line("files")?.[0]), read: Number(line("read")?.[0]), turn: line("eye")?.[0], near, x, z, there: near === Number(line("eye")?.[1]),
       byte: byte && { at: Number(byte[0]), value: Number(byte[1]), pixels: Number(byte[2]), path: byte.slice(3).join(" ") } };
     return check(state) && state;
   }, timeout).catch(error => { throw new Error(`${error.message}; there is ${JSON.stringify(state)}`); });
@@ -52,7 +52,7 @@ for (const browser of browsers) await demoTest("every-byte's ground", { image: "
     const at = await framePoint(page, x, y);
     await mouse.move(...at);
     await wheel(28, -100);
-    const { byte, turn } = await says("a byte large enough to read", state => state.byte?.pixels > 60 && state.byte.value >= 0);
+    const near = await says("a byte large enough to read", state => state.there && state.byte?.pixels > 60 && state.byte.value >= 0), { byte } = near;
     assert.equal(byte.value, await inFile(byte), `byte ${byte.at} of ${byte.path}`);
     assert.ok(await marked(...at, Math.ceil(byte.pixels)) > byte.pixels, "the byte under the pointer is marked in the picture");
     seen.add(byte.path);
@@ -60,10 +60,9 @@ for (const browser of browsers) await demoTest("every-byte's ground", { image: "
     await mouse.down();
     await mouse.move(at[0] - 200, at[1] - 100, { steps: 8 });
     await mouse.up();
-    await mouse.move(...at);
-    const along = await says("other bytes, where the drag has led", state => state.byte && state.byte.at !== byte.at && state.byte.value >= 0);
-    assert.equal(along.byte.value, await inFile(along.byte), `byte ${along.byte.at} of ${along.byte.path}`);
-    assert.equal(along.turn, turn, "a drag from near does not turn the plate");
+    const along = await says("the plate moved along", state => Math.abs(state.x - near.x) > 1e-6 && state.byte?.value >= 0);
+    assert.deepEqual([along.byte.path, along.byte.at], [byte.path, byte.at], "the byte goes with the hand");
+    assert.equal(along.turn, near.turn, "a drag from near does not turn the plate");
 
     await wheel(34, 100);
     const back = await says("the first view again", state => state.near === 1);

@@ -114,6 +114,7 @@ struct App(Movable):
     var near_to: Float64
     var off: Tuple[Float64, Float64]  # The place looked at, from the first view's,
     var held_at: Optional[Tuple[Float64, Float64]]  # and the pixel whose place stays there on the way.
+    var aside: Tuple[Float64, Float64]  # What is left of the way from beside a file to its nearest byte.
     var bytes: Near
     var buttons: List[Button]
     var strip: Rect
@@ -174,6 +175,7 @@ struct App(Movable):
         self.near_to = 1
         self.off = (0.0, 0.0)
         self.held_at = None
+        self.aside = (0.0, 0.0)
         self.bytes = Near()
         self.bytes.shapes(self.window.compositor.device, self.lots, font(p.SHAPE_TALL))
         self.buttons = List[Button]()
@@ -431,6 +433,8 @@ struct App(Movable):
     def travel(mut self, k: Float64):
         """A picture's part of the way to where the wheel has sent the eye: what was under the pointer stays there."""
         self.turn += (self.turn_to - self.turn) * k
+        self.shift(self.aside[0] * k, self.aside[1] * k)
+        self.aside = (self.aside[0] * (1 - k), self.aside[1] * (1 - k))
         if self.near == self.near_to:
             return
         self.eye()
@@ -448,21 +452,23 @@ struct App(Movable):
     def zoom(mut self, by: Float64, x: Float64, y: Float64):
         """Nearer or farther, about what lies under the pixel; beside the plate, about its nearest place."""
         self.eye()
-        self.held_at = (x, y)
+        self.held_at = None
+        self.aside = (0.0, 0.0)
         var place = self.scene.ground(x, y)
-        if not place:
-            self.held_at = None
-        elif place.value()[0] < 0 or place.value()[1] < 0 or place.value()[0] > p.SIDE or place.value()[1] > p.SIDE:
-            var pixel = self.scene.seen((min(max(place.value()[0], 0.0), Float64(p.SIDE)), 0.0, min(max(place.value()[1], 0.0), Float64(p.SIDE))))
-            self.held_at = Optional((pixel[0], pixel[1])) if pixel[2] > 0 else None
-        if by > 1:
-            self.near_to = min(self.near_to * by, FARTHEST)
-            return
-        var least = 0.0005
-        var told = self.bytes.under(self.scene, self.lots, x, y)
-        if told:  # A byte of this file as large as it gets.
-            least = self.near * told.value().pixels * LARGE / Float64(min(self.window.width(), self.window.height()))
-        self.near_to = min(self.near_to, max(self.near_to * by, least))
+        var least = 0.01
+        if place:
+            var at = place.value()
+            var on = (min(max(at[0], 0.0), Float64(p.SIDE)), min(max(at[1], 0.0), Float64(p.SIDE)))
+            var pixel = self.scene.seen((on[0], 0.0, on[1]))
+            if pixel[2] > 0:
+                self.held_at = Optional((pixel[0], pixel[1]))
+            if by < 1:
+                var byte = self.bytes.nearest(self.lots, on[0], on[1])
+                if not self.bytes.under(self.scene, self.lots, pixel[0], pixel[1]):
+                    self.aside = (byte[0] - on[0], byte[1] - on[1])
+                # That byte as large as it gets.
+                least = self.near * byte[2] / at[2] * LARGE / Float64(min(self.window.width(), self.window.height()))
+        self.near_to = min(self.near_to * by, FARTHEST) if by > 1 else min(self.near_to, max(self.near_to * by, least))
 
     def looked_at(self) -> Tuple[Float64, Float64]:
         """The pixel whose byte is told: the pointer's, or where the plate is free."""
@@ -964,6 +970,7 @@ struct App(Movable):
             elif self.hold == 1:
                 self.moved += abs(x - self.x) + abs(y - self.y)
                 if self.near < TURNS:
+                    self.aside = (0.0, 0.0)
                     self.along(self.x, self.y, x, y)
                 elif self.moved > 6:
                     self.turn_to -= (x - self.x) / Float64(self.window.width()) * 2.6
