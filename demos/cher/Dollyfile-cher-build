@@ -27,7 +27,7 @@ REQUIRES TOOL mojo
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/cher/source.tar 5e4bd27e9548299f7946857f396d99aeabd0ecd40189cb2774a5d254e1cff6dc /tmp/cher.tar
+SOURCE /dist/static/cher/source.tar 47d0bf0fe6dfb6c4e50aa8d9bae1c7343036bc658f8d0a8a80dfb30aada5d3d2 /tmp/cher.tar
 SLOP tar -xf /tmp/cher.tar -C /
 SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/cher/stb_truetype.h
 SLOP CWD /tmp/cher cc -O2 -c text.c -o text.o
@@ -86,7 +86,7 @@ FILE /usr/share/man/cat1/nest.1
 FILE /usr/share/man/cat1/bar.1
     bar: a line across cher's screen on every workspace, the window titled bar: the leader key and
     "menu" (a sentence until the leader has been typed once), the workspaces with windows (the shown one
-    lit) and those a program waits on (the keys file's start), with its name, the title of the window in use, what
+    lit) and those a program waits on (the keys file's start), each with its first program's name, the title of the window in use, what
     was just copied, what amy fetches for enya, the clock (the keys file's bar-clock FORMAT, strftime), and a cross that
     closes the window in use where it has no title bar. A click sends cher the command its key sends.
 FILE /usr/share/man/cat1/drain-input.1
