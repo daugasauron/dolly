@@ -39,7 +39,7 @@ const guidance=readFileSync(`${folder}/SYSTEM.md`,'utf8');
 const commands=()=>[...new Set(process.env.PATH.split(':').flatMap(directory=>{try{return readdirSync(directory);}catch{return [];}}))].sort().join(', ');
 // What a newcomer can try; each worked with the recommended model.
 const examples=['What can I do with this computer?','Make a dinner plan for the week and show it to me as a page.',
-  'Write a C program that prints a multiplication table, and run it.','Write a short story into a file and count its words.'];
+  'Write a C program that prints the squares of 1 to 20, and run it.','Write a short story into a file and count its words.'];
 // What Linux calls by another name, for a model that tries that one.
 const instead={gcc:'cc',clang:'cc','g++':'c++','clang++':'c++',node:'janis',python3:'amy install python first',pip3:'amy install python first'};
 const ownWords='Write my own';
