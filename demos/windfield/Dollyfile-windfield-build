@@ -25,7 +25,7 @@ REQUIRES TOOL mojo
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/windfield/source.tar 5e9a0f1d3abc3f9cede1ca32adc330794319ce5dd193ac26330bae13706e9bb6 /tmp/windfield.tar
+SOURCE /dist/static/windfield/source.tar 61543cc20b7eff97ca29a10073f65e82ecf4501c826589242488cbb9927ae2ab /tmp/windfield.tar
 SLOP tar -xf /tmp/windfield.tar -C /
 SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/windfield/stb_truetype.h
 SLOP CWD /tmp/windfield cc -O2 -c text.c -o text.o
