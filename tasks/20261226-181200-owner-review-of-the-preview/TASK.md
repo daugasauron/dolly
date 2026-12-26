@@ -94,3 +94,5 @@ All images but Lean and Codex are built; cher, workspace, Pi GPUI, landing image
   what `pi-local` is: "Yes, I want exactly that, but more user friendly (someone who doesn't know anything about dolly should be able to try)." So `demos/chat`
   leaves the release and the card opens Pi with `/local`. With agent 03 on `swarm/local-pi`: a plain first choice of a model, short skills, a context derived
   from the card and changeable.
+- (about 21:35) "Pi coding agent from the landing page should be ONE bare bones terminal, not run inside the windo manager system"; then "Also, remove pi-desktop
+  from the landing page." On `swarm/landing-pi`: Pi's tile opens `/pi-agent/`, Pi Desktop's tile is gone (its image stays in the release).
