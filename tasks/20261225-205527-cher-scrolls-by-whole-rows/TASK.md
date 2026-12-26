@@ -19,3 +19,8 @@ them. Programs that take the wheel themselves keep getting whole rows. Agent 01 
 
 Done when: demos/cher/test/feel-measure.mjs, extended to scrolling, shows before and after in Chrome and Firefox with no frame later than one screen
 interval on a quiet PC, and native tests cover the offset, the fling and the edges.
+
+26 December, 16:28, agent 10, Pi GPUI on the image before the href mend, beside the big build (load 35 to 51), 240 wheel steps, two plays a
+browser: Chrome 224 to 252 pictures, GPUI's own frame 14 ms in the middle; Firefox 152 to 232 (about 80 % over all), 18 to 20 ms. The
+smallest window gives 239 or 240 in both, so the way to the screen keeps up and the loss lies in GPUI's own frame. Next: split that frame
+in both browsers and find what is made anew although only the scroll position changed; the final numbers on the quiet PC.
