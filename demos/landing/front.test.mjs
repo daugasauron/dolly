@@ -20,6 +20,11 @@ test("every window opens an image the site has, or a program that one starts", (
   }
 });
 
+test("no two of them open the same address", () => {
+  const addresses = windows.map(([, image, tile]) => tile ? `${image}#${tile}` : image);
+  assert.deepEqual(addresses.filter((address, index) => addresses.indexOf(address) !== index), []);
+});
+
 test("every picture is there, with a size that keeps its place", () => {
   for (const [image] of page.matchAll(/<img [^>]*>/g)) {
     assert.match(image, / width="\d+" height="\d+"/, image);
