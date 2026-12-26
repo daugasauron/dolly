@@ -13,7 +13,7 @@ REQUIRES HOST gpu@0
 INSTALL /Dollyfile-core 814a3d89110fb893dcc7680be615f0cd91628c02cd1896a8d49a93fa0004c907
 # Its machines and its desk run their lines by /bin/sh.
 INSTALL /Dollyfile-posix eda4c39e4a1729a2f8ac1b8e3c54318ee57e150a3f90368d35cb1a4ccb49bdcf
-INSTALL /demos/babel/Dollyfile-babel-build a340b970369e52d713e352e103f9e9d3483a8db1c09b2c528c96f99f62816755
+INSTALL /demos/babel/Dollyfile-babel-build 85fa0b8e70bc7befc91b6ede19712714e58591a0e011d194f5e5d19f0386cb76
 FILE /etc/dolly/init.slop
     printf 'The lift goes up ...\n'
     if furor; then printf '\nThe office is closed. furor opens it again; this is a shell.\n'

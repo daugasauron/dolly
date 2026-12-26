@@ -756,7 +756,7 @@ int main(int argc, char **argv) {
     mark_count = 0;
 
     /* Buttons, where there are no keys; the same words tell the keys where there are. */
-    const float tall = roundf(fmaxf(13 * unit_, 40 * in.point * in.phone)), apart = roundf(3 * unit_);
+    const float tall = roundf(fmaxf(13 * unit_, 46 * in.point * in.phone)), apart = roundf(3 * unit_);
     int on_button = 0;
     const int pressed = in.tapped && !in.captured;
     const float slot = roundf(phone ? fminf(14 * unit_, 52 * in.point) : fmaxf(15 * unit_, 46 * in.point * in.phone)), lowest = height - (phone ? fmaxf(6 * unit_, 40 * in.point) : 4 * unit_);
