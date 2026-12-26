@@ -36,7 +36,7 @@ await demoTest("chat", { image: "chat", webgpu: "window", browser, timeout: 285_
   assert.equal(stand.starts.length, 2, `the break is continued: ${stand.starts}`);
   assert.ok(stand.starts[1] > 0 && stand.starts[1] <= 200e6, `from where it stopped: ${stand.starts}`);
 
-  await last.getByRole("button", { name: "Ask another model" }).click();
+  await last.getByRole("button", { name: "Get another" }).click();
   await last.getByRole("button", { name: /^LFM3-1.7B/ }).click();
   ({ by, said } = await answers(2));
   assert.match(by[1], /^LFM3-1\.7B/);

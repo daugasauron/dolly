@@ -20,7 +20,7 @@ INSTALL /demos/local-llm/Dollyfile-llama 72a73e201597894a22ed0865979f4d3b76de6e8
 REQUIRES TOOL tar
 REQUIRES TOOL curl
 REQUIRES TOOL dolly-llama
-SOURCE /dist/static/chat/models.tar d78fd0a60eb0a167ce5d5061e470cfc48c9d5b7ae378e2295cbcdb7b1c2f1697 /tmp/models.tar
+SOURCE /dist/static/chat/models.tar e24f889bba74941bc001302a2ba06e9aece191abda00dc54916717ced7ac7198 /tmp/models.tar
 SLOP tar -xf /tmp/models.tar -C /
 SLOP rm /tmp/models.tar
 EXPORTS TOOL local-llm-fetch

@@ -104,15 +104,17 @@ async function fetchFile(model) {
     if (came) tell(Math.min(model.bytes, came * 1e6));
   }, stop);
   else {
-    let over = false;
-    const coming = run(["/bin/slop", "/usr/bin/local-llm-fetch", model.source.url, model.source.sha256, model.path], line => { if (line === "checking") over = true, says(`${model.name}: checking the file`); }, stop);
-    coming.finally(() => { over = true; });
-    while (!over) {
-      const { lines: [size] } = await run(["/bin/slop", "-c", `test -e ${model.path}.part && stat -c %s ${model.path}.part`]);
-      if (!over && size) tell(Number(size));
-      await Promise.race([coming, rest(500)]);
-    }
-    ended = await coming;
+    let watching;
+    const part = `${model.path}.part`;
+    const watch = run(["/bin/slop", "-c", `while sleep 1; do test ! -e ${part} || stat -c %s ${part}; done`], size => { if (watching) tell(Number(size)); }, program => { watching = program; });
+    ended = await run(["/bin/slop", "/usr/bin/local-llm-fetch", model.source.url, model.source.sha256, model.path], line => {
+      if (line !== "checking") return;
+      watching?.interrupt();
+      watching = undefined;
+      says(`${model.name}: checking the file`);
+    }, stop);
+    watching?.interrupt();
+    await watch;
   }
   if (fetching.stopped) throw new Error(`${model.name} was not fetched.`);
   if (ended.status !== 0) throw new Error(ended.lines.at(-1));
@@ -172,6 +174,7 @@ async function use(model) {
 
 // Every model with what it needs; what is here is marked.
 function show() {
+  others();
   const none = models.length === 0, held = fetching || loading;
   at("choose").hidden = none;
   at("choose").textContent = at("models").classList.contains("open") ? "Close" : "Models";
@@ -185,7 +188,7 @@ function show() {
     button.addEventListener("click", () => use(model));
     const name = make("p");
     name.append(make("b", model.name), ` ${model.maker}`);
-    row.append(name, make("p", model.good, "good"), make("p", `${model.here ? "Here" : gigabytes(model.bytes)}, ${model.needs} GB on the card`, "needs"), button);
+    row.append(name, make("p", model.good, "good"), make("p", `${model.here ? "Here, about" : "About"} ${model.needs} GB on the card`, "needs"), button);
     if (model.here && !(now && writing) && !held) {
       const away = make("button", "Remove", "small");
       away.type = "button";
@@ -214,15 +217,16 @@ function written(text) {
 
 // The question goes to the model on the card, with the talk before it.
 async function answer() {
-  const turn = asked, page = at("talk"), said = make("div", "", "answer"), measured = make("p", "", "measured"), { model } = engine;
+  const turn = asked, page = at("talk"), side = make("div"), said = make("div", "", "answer"), measured = make("p", "", "measured"), { model } = engine;
   asked = undefined;
   writing = true;
-  measured.append(make("b", model.name), " reads");
-  turn.node.querySelector(".others")?.remove();
-  turn.node.append(measured, said);
+  measured.append(make("b", model.name));
+  side.append(measured, said);
+  turn.node.querySelector(".answers").append(side);
+  says(`${model.name} reads the question.`);
   page.scrollTop = page.scrollHeight;
   show();
-  const before = turns.slice(0, turns.indexOf(turn)).flatMap(({ question, answers }) => [{ role: "user", content: question }, { role: "assistant", content: answers.at(-1) ?? "" }]);
+  const before = turns.slice(0, turns.indexOf(turn)).flatMap(({ question, answers }) => [{ role: "user", content: question }, { role: "assistant", content: answers.at(-1)?.text ?? "" }]);
   const system = { role: "system", content: `You are ${model.name}, a small language model from ${model.maker} that runs in a browser tab on the user's own graphics card. Answer briefly, in the user's language.` };
   let text = "", pieces = 0, first, timings, wrong, drawn = 0;
   const tell = words => measured.replaceChildren(make("b", model.name), ` ${words}`), draw = () => {
@@ -239,7 +243,7 @@ async function answer() {
         const piece = event.choices?.[0]?.delta?.content, now = performance.now();
         if (!piece) continue;
         text += piece;
-        first ??= now;
+        if (first === undefined) first = now, says(`${model.name} writes.`);
         pieces++;
         if (now - drawn < 40) continue;
         drawn = now;
@@ -250,29 +254,32 @@ async function answer() {
     if (!/exceeds the available context/.test(wrong)) break; // else the talk is too long for the model and loses its beginning
   }
   draw();
-  turn.answers.push(text);
+  turn.answers.push({ model, text });
   const stopped = /interrupted/.test(wrong);
   tell(timings ? `${timings.predicted_per_second.toFixed(0)} tokens a second` : stopped ? "stopped" : wrong);
   measured.classList.toggle("wrong", Boolean(wrong) && !stopped);
   writing = false;
   says(engine ? "" : wrong, { wrong: !engine });
-  others(turn, model);
-  if (turn === turns.at(-1)) page.scrollTop = page.scrollHeight;
   show();
+  if (turn === turns.at(-1)) page.scrollTop = page.scrollHeight;
   if (engine && asked) answer();
 }
 
-// Under an answer: the same question to another model, those that are here first.
-function others(turn, last) {
-  const row = make("p", "", "others"), more = make("button", "Ask another model", "small");
-  more.type = "button";
-  more.addEventListener("click", () => row.replaceChildren(...models.filter(model => model !== last).sort((a, b) => Boolean(b.here) - Boolean(a.here)).map(model => {
-    const button = make("button", model.here ? model.name : `${model.name}, ${gigabytes(model.bytes)}`, model.here ? "small here" : "small");
+// Under the last question: the same to another model, those that are here by name, the one on the card first of all.
+function others() {
+  document.querySelector(".others")?.remove();
+  const turn = turns.at(-1), last = turn?.answers.at(-1)?.model;
+  if (!last || asked || writing || fetching || loading) return;
+  const row = make("p", "", "others"), asks = (model, text, kind) => {
+    const button = make("button", text, kind);
     button.type = "button";
-    button.addEventListener("click", () => { if (writing || fetching || loading) return; asked = turn; row.remove(); use(model); });
+    button.addEventListener("click", () => { asked = turn; use(model); });
     return button;
-  })));
-  row.append(more);
+  };
+  const more = make("button", "Get another");
+  more.type = "button";
+  more.addEventListener("click", () => more.replaceWith(...models.filter(model => !model.here).map(model => asks(model, `${model.name}, ${gigabytes(model.bytes)}`, ""))));
+  row.append(...models.filter(model => model.here && model !== last).map(model => asks(model, `Ask ${model.name}`, model === engine?.model ? "first" : "")), more);
   turn.node.append(row);
 }
 
@@ -282,7 +289,7 @@ function ask(words) {
   open(false);
   asked = { question: words.trim(), answers: [], node: make("article") };
   turns.push(asked);
-  asked.node.append(make("p", asked.question, "asked"));
+  asked.node.append(make("p", asked.question, "asked"), make("div", "", "answers"));
   at("talk").append(asked.node);
   at("talk").scrollTop = at("talk").scrollHeight;
   if (engine && !loading) return answer();
@@ -320,7 +327,7 @@ else {
   const { lines: files } = await run(["/bin/slop", "-c", `cd ${directory} && for file in *.json; do echo "== $file"; cat $file; done`]);
   models = files.join("\n").split(/^== /m).slice(1).map(text => {
     const model = JSON.parse(text.slice(text.indexOf("\n"))), [[file, bytes]] = Object.entries(model.files);
-    return { ...model, ...about[file.replace(".gguf", "")], bytes, path: `${directory}/${file}`, needs: model.gpu[shaders], used: 0, here: false };
+    return { ...model, ...about[file.replace(".gguf", "")], bytes, path: `${directory}/${file}`, needs: model.gpu[shaders] ?? model.gpu.f32, used: 0, here: false };
   }).filter(({ good, needs }) => good && (!phone || needs <= 2.5)).sort((a, b) => a.bytes - b.bytes);
   chosen = phone ? models[0] : models.find(({ name }) => name === "Qwen3.5-2B");
   open(!asked || phone);
