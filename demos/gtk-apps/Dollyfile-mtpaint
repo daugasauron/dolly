@@ -36,6 +36,8 @@ REQUIRES TOOL tar
 
 SOURCE /dist/static/gtk-apps/mtpaint-8304376e.tar.gz 1062ec6c9fddb5a402b0c22e958f28814cc128428d03e8fa9d71c9982b985256 /tmp/mtpaint.tar.gz
 SLOP gzip -dc /tmp/mtpaint.tar.gz | tar -xf - -C /tmp
+# It allows GTK an X server alone; Dolly's page as well, where DISPLAY names none.
+SLOP CWD /tmp/mtPaint-8304376e8861a8a603371b0f188db30f9cafdc17/src sed -i 's/gdk_set_allowed_backends("x11")/gdk_set_allowed_backends("x11,dolly")/' main.c && grep -q '"x11,dolly"' main.c
 SLOP CWD /tmp/mtPaint-8304376e8861a8a603371b0f188db30f9cafdc17/src mkdir graphics && cp icons1/*.xpm icons1/*.xbm graphics/
 SLOP CWD /tmp/mtPaint-8304376e8861a8a603371b0f188db30f9cafdc17/src mkdir common && cp *.h common/ && \
   grep '^#include' mainwindow.c > common/common.c && \

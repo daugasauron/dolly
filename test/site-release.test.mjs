@@ -55,13 +55,13 @@ test("the front page has a card for each image of the release, and names those i
   const source = await readFile(new URL("../sites/slopshare.dev/index.html", import.meta.url), "utf8");
   const made = images => { const lines = [], page = frontPage(source, images, line => lines.push(line)); return { page, lines }; };
   const cards = page => [...page.matchAll(/<a [^>]*href="\.\/([^"]+)"[^>]* data-window/g)].map(([, address]) => address);
-  const named = address => address.replace("program/#", "").replace("cher/#", "").replace("/", "");
-  const every = cards(source), all = [...new Set([...every.map(named), "cher"])];
+  const named = address => address.replace("program/#", "").replace("/", "");
+  const every = cards(source), all = [...every.map(named), "program"];
   const whole = made(all);
-  assert.deepEqual([cards(whole.page), whole.lines], [every.map(address => address.replace("program/", "cher/")), []]);
+  assert.deepEqual([cards(whole.page), whole.lines], [every, []]);
 
-  const { page, lines } = made(["rise", "default", "cher", "python", "wine"]);
-  assert.deepEqual(cards(page), ["default/", "cher/", "rise/", "cher/#python", "wine/"]);
+  const { page, lines } = made(["rise", "default", "cher", "program", "python", "wine"]);
+  assert.deepEqual(cards(page), ["default/", "cher/", "rise/", "program/#python", "wine/"]);
   assert.deepEqual(lines, every.map(named).filter(image => !["rise", "default", "cher", "python", "wine"].includes(image))
     .map(image => `front page: no card for ${image}, its image is not in this release`));
   assert.deepEqual([...page.matchAll(/<h2[^>]*>([^<]*)/g)].map(([, heading]) => heading), ["Start", "Demos", "Programming", "Whole systems"]);
@@ -69,7 +69,7 @@ test("the front page has a card for each image of the release, and names those i
 
   const bare = made(["default", "python"]);
   assert.deepEqual(cards(bare.page), ["default/"]);
-  assert.ok(bare.lines.includes("front page: no card for python, the image cher is not in this release"));
+  assert.ok(bare.lines.includes("front page: no card for python, the image program is not in this release"));
   assert.deepEqual([...bare.page.matchAll(/href="#([a-z]+)"/g)].map(([, id]) => id), ["start"]);
   assert.ok(!/id="(?:demos|programs)"/.test(bare.page));
   assert.ok(bare.page.includes("<footer>"));
@@ -85,7 +85,7 @@ test("domain packaging adds the showcase, with public navigation and pinned medi
   // The front page leads to the site's other pages; every relative link of it is without a version of its own.
   const front = await readFile(resolve(root, "domain/index.html"), "utf8");
   for (const path of ["agents", "images", "licences", "changelog", "docs"]) assert.match(front, new RegExp(`href="\\./${path}/"`), path);
-  assert.ok(!/href="\/|https?:\/\/slopshare|"\.\/program\//.test(front));
+  assert.ok(!/href="\/|https?:\/\/slopshare/.test(front));
   const page = await readFile(resolve(root, "domain/agents/index.html"), "utf8");
   // Its look is the front page's own.
   assert.ok(page.includes(/<style>[\s\S]*?<\/style>/.exec(front)[0].replaceAll('"./', '"../')));

@@ -15,8 +15,8 @@ test("every window opens an image the site has, or a tile of the landing", () =>
   const images = new Set(read("../../config/domain-pages-images.txt").split(/\s+/));
   assert.ok(windows.length > 0);
   for (const [, image, tile] of windows) {
-    assert.ok(images.has(image === "program" ? PROGRAM_IMAGE : image), image);
-    if (tile !== undefined) assert.ok(["program", PROGRAM_IMAGE].includes(image) && tiles.has(tile), tile);
+    assert.ok(images.has(image), image);
+    if (tile !== undefined) assert.ok(image === PROGRAM_IMAGE && tiles.has(tile), tile);
   }
 });
 

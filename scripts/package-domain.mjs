@@ -33,7 +33,7 @@ export const inWindows = (page, images) => page.replace(/<a href="\.\.\/([a-z0-9
 export const recordingsPage = (page, front) => page.replace("<!-- front-style -->", () => /<style>.*?<\/style>/s.exec(front)[0].replaceAll('"./', '"../'));
 
 // The image that runs one program by its name in the address: the front page writes "./program/#python".
-export const PROGRAM_IMAGE = "cher";
+export const PROGRAM_IMAGE = "program";
 // Of its cards those stay whose image is among IMAGES, a program's only where the one that runs it is too; a
 // section without a card goes, with the link to it. REPORT gets a line for each card left out.
 export function frontPage(page, images, report = console.log) {

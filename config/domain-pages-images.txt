@@ -150,6 +150,7 @@ noto-sans-jp
 pi-pane
 sendmail
 cher-build
+solo
 tina
 mojo-terminal
 whitney-fonts
@@ -166,6 +167,7 @@ cher-session
 cher-phone
 libdolly-http
 cher
+program
 landing
 workspace
 pi-gpui
