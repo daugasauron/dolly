@@ -380,7 +380,7 @@ class App {
     const float clip[4][4] = {{right.x / w, up.x / h, 0, -b.x}, {right.y / w, up.y / h, 0, -b.y}, {right.z / w, up.z / h, 0, -b.z}, {-dot(right, at) / w, -dot(up, at) / h, n, dot(b, at)}};
     memcpy(world.clip, clip, sizeof clip);
     four_of(world.eye, at, float(std::fmod(clock, 1000.0))), four_of(world.right, right, w), four_of(world.up, up, h), four_of(world.back, b, ease.fewer_shadows());
-    world.focus[0] = sharp, world.focus[1] = small ? 0.011f : 0.013f, world.focus[2] = (small ? 14 : 28) / (ease.fewer_blurs() ? 2 : 1);
+    world.focus[0] = sharp, world.focus[1] = 0.007f, world.focus[2] = (small ? 14 : 28) / (ease.fewer_blurs() ? 2 : 1);
   }
   float reach = 0;                                         // of the shadows' map: what the eye is near, in few sizes, by whole texels
   V3 shadowed() {
@@ -481,15 +481,15 @@ class App {
     stale = false;
     const float one = tall() ? std::min(dense, width / 420.f) : std::max(0.75f, std::min({std::max(dense, 1.f), width / 700.f, height / 400.f}));
     const auto px = [&](float p) { return int(p * one + 0.5f); };
-    const int edge = px(14), size = px(17), high_ = px(44);
-    const std::vector<std::string> help = moved_once ? std::vector<std::string>{} : fingered ? std::vector<std::string>{"Tap the glowing stone. A finger sets", "stones, two fingers move you."} : std::vector<std::string>{"WASD to walk, right button to look, click to set stones. Click the glowing stone."};
+    const int edge = px(14), size = px(19), high_ = px(44);
+    const std::vector<std::string> help = moved_once ? std::vector<std::string>{} : fingered ? std::vector<std::string>{"One finger sets stones, two move you.", runs ? "" : "Tap the glowing stone."} : std::vector<std::string>{std::string("WASD to walk, right button to look, click to set stones.") + (runs ? "" : " Click the glowing stone.")};
     const std::string name = fingered ? "Begin again" : "R  Begin again";
     const bool offers = runs || !mine.empty();
     strip = std::min<uint32_t>(height, edge * 2 + high_ + int(help.size()) * (size + px(8)));
     canvas.width = width, canvas.height = strip, canvas.pixels.assign(size_t(width) * strip, 0);
     again = {};
     int y = edge / 2;
-    for (const std::string &line : help) {
+    for (const std::string &line : help) if (!line.empty()) {
       const int size_ = std::min(size, size * int(width - 2 * edge - px(16)) / std::max(1, letters.width(size, line)));
       canvas.box(edge, y, letters.width(size_, line) + px(16), size + px(8), 0xd80a0c0eu), letters.draw(canvas, edge + px(8), y + px(4), size_, line, 0xffd7e3e8u), y += size + px(8);
     }

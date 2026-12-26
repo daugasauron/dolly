@@ -3,7 +3,7 @@ OBJECTS := $(patsubst $(BOX3D)/src/%.c,o/%.o,$(wildcard $(BOX3D)/src/*.c))
 FLAGS := -O3 -msimd128 -pthread -I . -I $(BOX3D)/include
 # Box3D takes its threads from pthreads and its vectors from SSE2 where it believes itself under Emscripten.
 BOX3D_FLAGS := -std=gnu17 -DNDEBUG -D__EMSCRIPTEN__ $(FLAGS) -I $(BOX3D)/src
-LIBRARIES := -ldolly-gpu -ldolly-touch -ldolly-input -ldolly-display -ldolly-audio -ldolly-download -ldolly-upload -lm
+LIBRARIES := -ldolly-gpu -ldolly-touch -ldolly-input -ldolly-display -ldolly-audio -lm
 
 /usr/bin/dominoes: main.cpp $(wildcard *.h) o/struck.o o/speaker.o o/voice.o $(OBJECTS)
 	c++ -std=c++20 $(FLAGS) main.cpp o/struck.o o/speaker.o o/voice.o $(OBJECTS) $(LIBRARIES) -o $@

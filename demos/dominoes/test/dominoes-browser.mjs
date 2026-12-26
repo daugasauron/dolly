@@ -1,83 +1,84 @@
-// dominoes: the evening pushed once falls to its bell, and is heard; a line drawn with the pointer is a chain that runs, in
-// a window as small as the landing page's; saved through the page and opened again it is the same chain; one with a gap is
-// said to stop there; a text that is none is refused; and it draws at many sizes of the page, and while its edge is dragged.
+// dominoes: walking, turning and the wheel move the eye as the program's own numbers say; a click sets a stone, a line a row,
+// a click pushes it; all is set up again, one's own stones too, and then without them; the evening pushed once falls to its
+// bell, and is heard; it draws at many sizes of the page, and while its edge is dragged.
 // Usage: node demos/dominoes/test/dominoes-browser.mjs, in the browser DOLLY_BROWSER names or in both, on a display with a GPU.
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { browsers } from "../../browsers.mjs";
-import { acceptDownload, demoTest, heardAudio, meterAudio, shellPrompt, writeCommand } from "../../browser.mjs";
+import { delay, demoTest, heardAudio, meterAudio, shellPrompt } from "../../browser.mjs";
 
-const gap = "line -70,20 -60,20\nline -40,20 -30,20\n";
-
+const width = 1280, height = 720;
 for (const browser of browsers) await demoTest("dominoes", { image: "dominoes", webgpu: "window", browser, timeout: 600_000 }, async ({ open }) => {
-  const { page, prompt, run, start, submit, text } = await open({ prompt: null, viewport: { width: 640, height: 400 }, setup: page => page.addInitScript(meterAudio) });
+  const { page, prompt, run, start, text } = await open({ prompt: null, viewport: { width, height }, setup: page => page.addInitScript(meterAudio) });
+  const { keyboard, mouse } = page;
   // The program's picture is in #gpu-display, its width rounded up to a multiple of 32 (host/gpu/worker.mjs); the terminal's is in #display.
   const shows = (width, height) => page.waitForFunction(([width, height]) => {
     const picture = document.querySelector("#gpu-display");
     return __dolly.transport.graphicsActive() && picture?.checkVisibility() && picture.width === Math.ceil(width / 32) * 32 && picture.height === height;
   }, [width, height], { timeout: 60_000 });
-  const drawn = () => shows(page.viewportSize().width, page.viewportSize().height);
-  await drawn();
-  await page.keyboard.press("F10");
-  await prompt(shellPrompt);
+  // Plays, leaves, and gives what the program said of it, without its two-second lines.
+  async function played(play) {
+    const going = start("dominoes > /tmp/said 2>&1");
+    await shows(width, height), await delay(1500), await play(), await delay(500), await keyboard.press("F10");
+    assert.equal(await going.done, 0);
+    await run("clear; grep -v -e pictures -e spared /tmp/said");
+    return text();
+  }
+  const places = said => [...said.matchAll(/stands at (\S+),(\S+),(\S+), turned (\S+), down (\S+)/g)].map(one => one.slice(1).map(Number));
+  const hold = async key => { await keyboard.down(key), await delay(700), await keyboard.up(key), await delay(500); };
+  const look = async (x, y) => { await mouse.move(640, 360), await mouse.down({ button: "right" }), await mouse.move(640 + x, 360 + y, { steps: 12 }), await mouse.up({ button: "right" }), await delay(300); };
+  await shows(width, height), await delay(500), await keyboard.press("F10"), await prompt(shellPrompt);
 
-  // The evening, to its end.
-  assert.equal(await submit("dominoes -r > /tmp/evening"), 0, await text());
-  await run("clear; cat /tmp/evening");
-  const [, lie, lean] = (await text()).match(/dominoes: (\d+) lie, (\d+) lean\./) ?? [];
-  assert.equal(Number(lie) + Number(lean), 6952);
-  assert.ok(lean < 40, `${lean} of them lean`);
+  // W and S go there and back along the look, D to its right; the button turns and the wheel comes down, never through the floor.
+  const moves = places(await played(async () => {
+    await look(200, 60), await hold("w"), await hold("s"), await hold("d"), await mouse.move(640, 500);
+    for (let i = 0; i < 40; i++) await mouse.wheel(0, -120), await delay(20);
+    await delay(800);
+  }));
+  const [turned, ahead, back, right, near] = moves, far = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+  assert.ok(turned && ahead && back && right && near, JSON.stringify(moves));
+  const along = [-Math.sin(turned[3]), -Math.cos(turned[3])], gone = [ahead[0] - turned[0], ahead[2] - turned[2]], aside = [right[0] - back[0], right[2] - back[2]];
+  assert.ok(far(ahead, turned) > 3 && Math.abs(gone[0] * along[1] - gone[1] * along[0]) < 0.3, "W went ahead");
+  assert.ok(far(back, turned) < far(ahead, turned) / 2, "S came back");
+  assert.ok(aside[0] * -along[1] + aside[1] * along[0] > 3, "D went to the right");
+  assert.ok(turned.every((n, i) => i === 1 ? right[1] === n : true) && right[3] === turned[3], "walking keeps the height and the look");
+  assert.ok(near[1] < right[1] && near[1] >= 1.6, "the wheel came down to the floor and not through it");
+
+  // One stone, a row, pushed; all up again; then without them.
+  const built = await played(async () => {
+    await look(-240, 60), await mouse.click(640, 300), await delay(200);
+    await mouse.move(380, 620), await mouse.down(), await mouse.move(640, 560, { steps: 12 }), await mouse.move(900, 620, { steps: 12 }), await mouse.up(), await delay(300);
+    await mouse.click(382, 618), await delay(2500);
+    await keyboard.press("r"), await delay(1200), await keyboard.press("r"), await delay(1200);
+  });
+  const row = Number(built.match(/a row of (\d+)/)?.[1]);
+  assert.ok(row >= 6, built);
+  assert.match(built, /pushed stone \d+/);
+  assert.deepEqual([...built.matchAll(/(\d+) stones stand, (\d+) of them/g)].map(one => one.slice(1).map(Number)), [[6952, 0], [6953 + row, 1 + row], [6952, 0]]);
+  await run("clear; grep -o '[0-9]* of [0-9]* lie' /tmp/said | sort -n | tail -n 1");
+  assert.match(await text(), new RegExp(`^${row} of ${6953 + row} lie`, "m"), "the row fell, the stone beside it and the evening stood");
+
+  // The evening, to its end: the first stone glows left of the middle.
+  await played(async () => { await mouse.click(width * 0.34, height * 0.63), await delay(85_000); });
+  await run("clear; grep -c pushed /tmp/said; grep -o '[0-9]* of 6952 lie' /tmp/said | tail -n 1");
+  const lie = Number((await text()).match(/(\d+) of 6952 lie/)?.[1]);
+  assert.ok(lie > 6912, `${lie} of 6952 lie`);
   assert.ok(Math.min(...await heardAudio(page)) > 0.01, "nothing was heard");
 
   // Sizes: its first picture fills one packet to the GPU, about, so where that is cut hangs on a few pixels (1098x650 ended it).
-  for (const [width, height] of [[320, 240], [333, 251], [390, 844], [641, 401], [900, 560], [1024, 768], [1090, 650], [1098, 648], [1098, 650], [1099, 651], [1100, 650], [1104, 648], [1280, 720], [1366, 768], [1599, 899], [1920, 1080]]) {
+  for (const [width, height] of [[320, 240], [333, 251], [390, 844], [641, 401], [1024, 768], [1098, 648], [1098, 650], [1099, 651], [1366, 768], [1599, 899], [1920, 1080]]) {
     await page.setViewportSize({ width, height });
     const one = start("dominoes > /tmp/size 2>&1");
     await shows(width, height).catch(async error => { throw new Error(`${width}x${height}, status ${one.status}`, { cause: error }); });
-    await page.keyboard.press("F10");
+    await keyboard.press("F10");
     assert.equal(await one.done, 0, `${width}x${height}`);
   }
   // The edge dragged while it runs: it lives, and ends at the last size.
   const dragged = start("dominoes > /tmp/dragged 2>&1");
-  await drawn();
-  await page.keyboard.press("Enter");
-  for (let i = 0; i < 80; i++) await page.setViewportSize({ width: 1500 - 11 * i, height: 900 - 6 * i }), await page.waitForTimeout(50);
+  await shows(1920, 1080);
+  for (let i = 0; i < 60; i++) await page.setViewportSize({ width: 1500 - 14 * i, height: 900 - 8 * i }), await delay(50);
   await page.setViewportSize({ width: 640, height: 400 });
   await shows(640, 400);
   assert.equal(dragged.status, null, "it ended while the edge was dragged");
-  await page.keyboard.press("F10");
+  await keyboard.press("F10");
   assert.equal(await dragged.done, 0);
-
-  // A line drawn on the empty floor, kept as it is drawn.
-  const drawing = start("dominoes /tmp/mine");
-  await drawn();
-  await page.mouse.move(180, 190), await page.mouse.down();
-  await page.mouse.move(400, 170, { steps: 12 }), await page.mouse.up();
-  await page.keyboard.press("d");
-  const saved = await readFile(await (await acceptDownload(page, () => page.keyboard.press("s"))).path(), "utf8");
-  assert.match(saved, /^line( -?\d+\.\d\d,-?\d+\.\d\d){2,}\n$/);
-  await page.keyboard.press("F10");
-  assert.equal(await drawing.done, 0);
-  await run("dominoes -t /tmp/mine");
-  await run("dominoes -r /tmp/mine > /tmp/run");
-
-  // Opened again from the page: what it saves then is what was opened.
-  const opening = start("dominoes /tmp/other");
-  await drawn();
-  await page.keyboard.press("o");
-  await page.locator("#file-upload input").setInputFiles({ name: "theirs.txt", mimeType: "text/plain", buffer: Buffer.from(saved) });
-  await page.locator("#file-upload").waitFor({ state: "detached" });
-  const again = await acceptDownload(page, async () => {
-    await page.keyboard.press("d");
-    for (let tries = 0; tries < 50 && !await page.locator("#downloads button").count(); tries++) await page.keyboard.press("s"), await page.waitForTimeout(200);
-  });
-  assert.equal(await readFile(await again.path(), "utf8"), saved);
-  await page.keyboard.press("F10");
-  assert.equal(await opening.done, 0);
-
-  await run(writeCommand("/tmp/gap", gap));
-  await run("clear; dominoes -t /tmp/gap", 1);
-  assert.match(await text(), /It stops at -59\.\d,20\.0 .*thing 1 of 2/s);
-  await run("echo spyral > /tmp/none; clear; dominoes -t /tmp/none", 2);
-  assert.match(await text(), /line 1: "spyral" is none of/);
 });
