@@ -1,0 +1,10 @@
+DOLLY 8
+PACKAGE creature-church
+REQUIRES HOST runtime@0
+
+# The ruined church the creature walks in: a pack for Godot, which the creature image has.
+FROM /Dollyfile-system 5575a386365497c193278646cb3090df9d1fd9a3fab1c2d17e9bf3b5e9b2f5e7
+
+# Packed on Linux by Godot's editor from Poly Haven's stones and plants and the walls made of them (README.md).
+SOURCE /dist/static/creature/church.pck e953a54559793baeadc4f34f97f1f7d885e92e43a7a2fadfb6a76f393027d0d4 /usr/share/creature/church.pck
+EXPORTS FILE creature-church /usr/share/creature/church.pck

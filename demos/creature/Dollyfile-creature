@@ -1,0 +1,57 @@
+DOLLY 8
+APPLICATION creature
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST touch@0
+REQUIRES HOST gpu@0
+REQUIRES HOST threads@0
+REQUIRES HOST audio@0
+REQUIRES HOST clipboard@0
+REQUIRES HOST console@0
+REQUIRES HOST packages@0
+
+# A creature shaped in clay and let loose in a ruined church, both one Godot program (demos/creature/game). What the clay needs is in the
+# image; the church is the package creature-church, fetched while the clay is worked, for the first picture not to wait for it.
+INSTALL /Dollyfile-core 814a3d89110fb893dcc7680be615f0cd91628c02cd1896a8d49a93fa0004c907
+INSTALL /Dollyfile-posix eda4c39e4a1729a2f8ac1b8e3c54318ee57e150a3f90368d35cb1a4ccb49bdcf
+INSTALL /Dollyfile-cc ff5aec1c92b386eeb4f883872c6e859447f2ffaabb2d9649f71d6c258ac01b53
+INSTALL /Dollyfile-amy b93f7e8e877ad0339bffabceb28178c677fc9ace2f6c56157f81c192c034c18f
+INSTALL /demos/godot/Dollyfile-godot 846d4c67f40b07818e6f50f90b0a870ed7405453936835976703ad4e2f1e0165
+REQUIRES HEADER libc
+REQUIRES TOOL amy
+REQUIRES TOOL cat
+REQUIRES TOOL cc
+REQUIRES TOOL godot
+REQUIRES TOOL mkdir
+REQUIRES TOOL rm
+
+SOURCE /dist/static/creature/keep.c 15b6c45f6b48d17c2c6ddadb660607218f81dc5d9871112194836002ce378a32 /tmp/keep.c
+SOURCE /dist/static/creature/start.pck 0cb40a2c4bac0fd5b49f553e24d3c5e1741cfb2314e08187864119ea7f93c3bc /usr/share/creature/start.pck
+SLOP cc -O1 /tmp/keep.c -o /usr/bin/creature-keep
+SLOP rm /tmp/keep.c
+# What nothing here runs or reads: every file lies in the page's memory, and a phone has little.
+SLOP rm -rf /usr/libexec/dolly/process-bin/compiler /usr/include /usr/lib/clang /usr/lib/dolly/process
+
+FILE /usr/bin/creature-church
+    #!/bin/slop
+    # Says to the game how the church's fetching ended.
+    if amy install creature-church; then echo here > /tmp/church; else echo fails > /tmp/church; fi
+FILE /usr/bin/creature
+    #!/bin/slop
+    # The page's words for the game are in /tmp/creature-words: without the page it plays alone.
+    rm -f /tmp/clay-shown
+    mkdir -p /creatures
+    words=
+    test -e /tmp/creature-words && words=$(cat /tmp/creature-words)
+    exec godot --main-pack /usr/share/creature/start.pck -- shown=/tmp/clay-shown keep=/creatures/list $words
+FILE /etc/dolly/init.slop
+    creature-church > /tmp/church.log 2>&1 &
+    creature > /tmp/creature.log 2>&1
+    printf '\nThe creature has ended (what it said: /tmp/creature.log). This is a Slop shell; creature starts it again.\n'
+    /bin/foreground -i /bin/slop
+EXPORTS TOOL creature
+EXPORTS TOOL creature-church
+EXPORTS TOOL creature-keep
+FILE /usr/share/creature/start.pck
+ENTRY /bin/foreground -i /bin/slop /etc/dolly/init.slop

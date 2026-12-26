@@ -34,7 +34,7 @@ test("every command of a use comes with the package", () => {
 // A package with a command or a library of its own that people may want and no row: write one, or name it here with those only others need.
 const inner = new Set(`
   adwaita-icon-theme-legacy agents-repo amy amy-categories amy-gui amy-guide anykey babel-build bell-abbey boost-headers cbindgen cher-apps cher-build cher-session cimgui
-  contourpy core cppy cycler desktop-file-utils desktop-wallpaper display dmenu dolly-docs dolly-window dollyfile dominoes-build draw-me-build draw-me-model enet enya et-xmlfile every-byte-build every-byte-tape
+  contourpy core cppy creature-church cycler desktop-file-utils desktop-wallpaper display dmenu dolly-docs dolly-window dollyfile dominoes-build draw-me-build draw-me-model enet enya et-xmlfile every-byte-build every-byte-tape
   fullscreen-bar ghostty-gtk glib glslang gmqcc gn gnu-config godot gorge-build gpu-window gravity-build gtk-runtime gtk4-check
   gtksourceview4 hedger icewm icu imgui-sdl2 imgui-x11 janis-install jumping-jack-build kernel kiwisolver ladybird-js ladybird-whitney landing-home lantern-build
   lean lean-meta lean-std libadwaita libdolly-aretha libdolly-audio libdolly-clipboard libdolly-display libdolly-download libdolly-gpu libdolly-http
