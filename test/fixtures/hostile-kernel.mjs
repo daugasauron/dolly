@@ -189,8 +189,8 @@ globalThis.dollyHostileKernel = (exports, imports, memory) => {
       const operation = step % 6 === 1 ? 1 : pick([2, 2, 3, 4]);
       const body = new Uint8Array(operation === 2 ? 8 : 0);
       if (operation === 2) new DataView(body.buffer).setUint32(0, pick([0, 1, 4096, 4097, 0xffffffff]), true);
-      const scope = operation === 1 ? 0n : pick([1n, 2n, 3n, 2n ** 32n + 1n]);
-      const sequence = operation === 1 ? (microphoneSequence = 1) : pick([++microphoneSequence, 0, microphoneSequence]);
+      const scope = operation === 1 ? 1n : pick([1n, 2n, 3n, 2n ** 32n + 1n]);
+      const sequence = operation === 1 ? ++microphoneSequence : pick([++microphoneSequence, 0, microphoneSequence]);
       const bodyBytes = random() < 0.67 ? body.length : pick([0, body.length + 64, 0xffffffff]);
       return env.dolly_microphone_dispatch(...devicePacket(operation, scope, sequence, body, 301000, bodyBytes));
     },

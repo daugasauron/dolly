@@ -143,3 +143,11 @@ test("a missing producer times out, and explicit cancellation wakes a pending sa
     clearInterval(keepalive);
   }
 });
+
+test("a save that ends before its declared size, or skips a chunk, is refused", async () => {
+  for (const [field, value, reason] of [[Mailbox.totalSizeLow, 100, /incomplete/], [Mailbox.chunkSequence, 2, /skipped/]]) {
+    const f = fixture();
+    f.transport.wake = () => { f.publish(); Atomics.store(f.words, field, value); f.complete(); };
+    await assert.rejects(f.transport.capture({ timeoutMilliseconds: 500 }), reason);
+  }
+});

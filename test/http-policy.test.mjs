@@ -232,3 +232,9 @@ test("an image's HTTP rows narrow the page's policy and never widen it", () => {
   assert.equal(admitted(child, "GET", "https://other.example/"), false);
   assert.equal(admitted(child, "GET", "https://files.example/data/a.csv"), true);
 });
+
+test("an inherited policy that says nothing is refused, not taken for no restriction", () => {
+  for (const inherited of [undefined, null, [], {}, Array(17).fill({ rules: [] })]) {
+    assert.throws(() => restrictDollyHttpPolicy(new DollyHttpPolicy(), inherited), /Invalid inherited/);
+  }
+});

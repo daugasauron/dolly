@@ -433,9 +433,14 @@ export class DollyProcessSupervisor {
     this.serviceDue = due >= 0 ? setTimeout(() => this.#serviceEvents(), Math.ceil(due)) : undefined;
   }
 
-  // A spawned process to prepare: one the page spawned is known already.
+  // A spawned process to prepare: one the page spawned is known already. A spawn is admitted
+  // while there is a place, so only a kernel that breaks its word announces one past them.
   #announced(pid) {
-    if (!this.processes.has(pid)) this.#registerProcess(pid, this.kernel.dolly_process_parent(pid));
+    if (!this.processes.has(pid)) {
+      const full = this.processes.size >= processPlaces;
+      this.#registerProcess(pid, this.kernel.dolly_process_parent(pid));
+      if (full) { this.#fail(this.processes.get(pid), new Error("process limit reached")); return; }
+    }
     this.launches.push(pid);
     this.#scheduleLaunches();
   }

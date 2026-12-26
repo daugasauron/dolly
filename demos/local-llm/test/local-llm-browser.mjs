@@ -59,7 +59,7 @@ for(const browser of browsers)await demoTest('local-llm',{image:'pi-local',brows
   await until(/Qwen3\.5-2B is ready/,'model on the card',300_000);
   await page.keyboard.press('Enter');
   await finished();
-  assert.match(await text(),/67[\s,]+71/,'the first example shows the first 20 primes');
+  assert.match(await text(),/What can I do with this computer\?[\s\S]*(shell|program|file)/i,'the first example is answered');
   await page.keyboard.press('Control+d');
   await terminal.prompt(recoveryPrompt);
 

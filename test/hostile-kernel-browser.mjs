@@ -265,6 +265,8 @@ await browserTest("hostile kernel", { image: "default", timeout: 1_200_000, serv
         // Headless Chromium has a software adapter (SwiftShader): the provider answers some requests.
         if (surface === "records:gpu" && name === "chromium" && !over) assert.ok(taken > 0,
           `${name}: the GPU provider ${asked.gpu ? "refused every request it answered" : "answered no request, 30 s more than the attack among them"}`);
+        if (/^records:(?:html|download|microphone|clipboard|upload|session)$/.test(surface) && !over)
+          assert.ok(taken > 0, `${name}: the page took none of ${surface}, so its own checks were not attacked`);
         if (/^(?:mailbox|exports|imports)/.test(surface)) assert.ok(hits.includes(surface), `${name}: ${surface} was not attacked`);
         outcomes.push(`${surface}: ${status}${status === "failed" ? ` (${reason})` : ""}${through ? "" : ", the attack held the Worker"}` +
           (/^(?:records|process):/.test(surface) ? `, ${taken} taken` : "") + (kind ? `, ${judged(kind)} refused` : "") +

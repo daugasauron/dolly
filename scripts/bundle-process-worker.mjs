@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { build } from "esbuild";
+import { randomUUID } from "node:crypto";
 import { rename, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { hostManifests } from "../host/manifests.mjs";
@@ -8,6 +9,7 @@ import { hostManifests } from "../host/manifests.mjs";
 // each module whose manifest names a processWorker: code that only the Worker
 // of an executable recording the module imports.
 export async function bundleProcessWorker(projectDir = resolve(import.meta.dirname, "..")) {
+  const once = randomUUID(); // two boxes may give their servers one process number
   const modules = hostManifests.filter(manifest => manifest.processWorker);
   for (const [name, entry] of [["worker", "page/process-worker.mjs"],
     ...modules.map(manifest => [manifest.name, `host/${manifest.name}/${manifest.processWorker}`])]) {
@@ -23,8 +25,8 @@ export async function bundleProcessWorker(projectDir = resolve(import.meta.dirna
       .find(input => modules.some(manifest => input.startsWith(`host/${manifest.name}/`)));
     if (inherited) throw new Error(`every process Worker would load ${inherited}`);
     // Concurrent image builds serve this file while another server starts.
-    await writeFile(`${outfile}.${process.pid}.tmp`, result.outputFiles[0].contents);
-    await rename(`${outfile}.${process.pid}.tmp`, outfile);
+    await writeFile(`${outfile}.${once}.tmp`, result.outputFiles[0].contents);
+    await rename(`${outfile}.${once}.tmp`, outfile);
   }
   // dist/dolly-runtime-worker.mjs: the runtime Worker's code in one file, fetched at once, not an
   // import level a round trip. The providers it imports by their manifests stay files of their own,
@@ -36,8 +38,8 @@ export async function bundleProcessWorker(projectDir = resolve(import.meta.dirna
     // esnext keeps the JSON imports' attributes, which es2022 has not.
     bundle: true, platform: "browser", format: "esm", target: "esnext",
   });
-  await writeFile(`${runtime}.${process.pid}.tmp`, bundled.outputFiles[0].contents);
-  await rename(`${runtime}.${process.pid}.tmp`, runtime);
+  await writeFile(`${runtime}.${once}.tmp`, bundled.outputFiles[0].contents);
+  await rename(`${runtime}.${once}.tmp`, runtime);
 }
 
 if (process.argv[1] === import.meta.filename) await bundleProcessWorker();
