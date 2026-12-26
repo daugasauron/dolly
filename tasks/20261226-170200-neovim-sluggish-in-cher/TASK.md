@@ -27,3 +27,20 @@ Not known: which computer, browser and version (the public site has 0.1.11), and
 
 Done when: a key in Neovim shows its picture within two screen frames in the middle on a quiet PC in both browsers, the weak computer's numbers
 are written here, and the owner has been told.
+
+## Measured, 26 December, 17:18 (agent 01)
+
+The release's cher on this PC, 1280x800, load about 50, one play a browser, 2,998 lines of Lua with colours. From the key to the first new
+picture handed to the graphics card, middle / 95 %, ms:
+
+| | Chrome | Firefox |
+|---|---|---|
+| shell, typing | 8 / 12 | 8 / 16 |
+| Neovim, j | 11 / 15 | 12 / 20 |
+| Neovim, Ctrl-d | 10 / 16 | 11 / 19 |
+| Neovim, typing | 14 / 18 | 14 / 20 |
+| Neovim, one wheel step | 19 / 37 | 16 / 21 |
+
+One wheel step is drawn in about four pictures, the last after 72 / 138 ms in Chrome and 67 / 135 in Firefox. Held keys do not pile up. So on
+this PC Neovim is not sluggish, and nothing here explains what the owner felt. Not in these numbers: the time from the card to the screen.
+Next: two processors with a high-density screen in both browsers, then Chrome without a graphics card; the owner is asked which computer it was.
