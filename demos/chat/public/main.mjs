@@ -207,7 +207,7 @@ function written(text) {
     if (i % 2) { const pre = make("pre"); pre.append(make("code", part.replace(/^.*\n/, "").trimEnd())); return [pre]; }
     return part.trim().split(/\n{2,}/).filter(Boolean).map(block => {
       const p = make("p");
-      for (const piece of block.replace(/^#+ (.*)$/gm, "**$1**").replace(/^(\s*)[*-] /gm, "$1\u2022 ").split(/(`[^`\n]+`|\*\*[^*\n]+\*\*)/)) {
+      for (const piece of block.replace(/^#+ (.*)$/gm, (line, words) => `**${words.replaceAll("**", "")}**`).replace(/^(\s*)[*-] /gm, "$1\u2022 ").split(/(`[^`\n]+`|\*\*[^*\n]+\*\*)/)) {
         p.append(/^`.+`$/.test(piece) ? make("code", piece.slice(1, -1)) : /^\*\*.+\*\*$/.test(piece) ? make("b", piece.slice(2, -2)) : piece);
       }
       return p;
@@ -305,7 +305,7 @@ at("ask").addEventListener("submit", event => {
   at("words").value = "";
 });
 at("words").addEventListener("keydown", event => { if (event.key === "Enter" && !event.shiftKey && !event.isComposing) event.preventDefault(), !writing && at("ask").requestSubmit(); });
-for (const idea of ["A four-line poem about rain on a tin roof", "A mail to my landlord: the heating is broken", "A Python function that finds prime numbers"]) {
+for (const idea of ["A four-line poem about rain on a tin roof", "A mail to my landlord: the heating is broken", "Five names for a small bakery", "A Python function that finds prime numbers"]) {
   const button = make("button", idea);
   button.type = "button";
   button.addEventListener("click", () => ask(idea));
