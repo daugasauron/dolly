@@ -329,6 +329,16 @@ struct Front(Movable):
             if hall.past.count() == 0:
                 return ["this window has shown nothing else yet", "a press closes this"]
             return ["this window, " + ago(hall), "drag left or right: through its past", "a press closes it"]
+        # How one moves comes first, each until it has been done, and only then the cable.
+        var moves = List[String]()
+        if not hall.did_scroll:
+            moves.append("scroll over a window: what is in it" if not hall.fingers else "one finger in a window: what is in it")
+        if not hall.did_wheel:
+            moves.append("scroll beside a window: nearer, farther" if not hall.fingers else "two fingers: nearer, farther")
+        if not hall.did_look:
+            moves.append("drag beside a window: look round" if not hall.fingers else "one finger beside it: look round")
+        if len(moves) > 0:
+            return moves^
         if self.since == 0:
             self.since = hall.now
         if hall.now - self.since > 150_000:
@@ -337,28 +347,20 @@ struct Front(Movable):
             for rope in hall.cables.ropes:
                 if hall.cables.loose(rope):
                     return ["pull the cable out of a window, and let go beside it" if not hall.fingers else "pull at the cable, let go below"]
-        var lines = List[String]()
-        if not hall.did_look:
-            lines.append("drag beside a window: look round, all the way" if not hall.fingers else "drag beside a window: look round")
-        if not hall.did_wheel:
-            lines.append("scroll there: nearer, farther, out" if not hall.fingers else "two fingers: nearer, farther")
-        if not hall.fingers and len(lines) > 0:
-            lines.append("`  all keys")
-            lines.insert(0, "a room all round you")
-        return lines^
+        return [] if hall.fingers else ["`  all keys"]
 
     def word(mut self, hall: Hall) -> String:
         """What the wheel does where the pointer rests, or two fingers there: once over a window and once beside them, at the pointer itself."""
         var over = -1
         if not hall.out and hall.gone_out == 0 and hall.trip == 0 and not hall.doll.held and hall.past.open == 0 and len(self.menu) == 0 and not self.finder.open:
             if len(hall.hands) == 0 and self.hover[0] < 0 and not hall.awaited and not hall.missed and hall.capture == 0 and hall.pointer_y > 0:
-                over = 1 if hall.over[0] != 0 else 0
+                over = 1 if hall.over[0] != 0 and not hall.wheel_goes() else 0
         if over != self.over_window:
             self.over_window = over
             self.over_since = hall.now
         if over < 0:
             return String()
-        if self.told_at[over] == 0 and (hall.now - self.over_since > RESTS or hall.now - hall.wheeled < 100):
+        if self.told_at[over] == 0 and hall.now - self.over_since > RESTS and not (hall.did_scroll if over == 1 else hall.did_wheel):
             self.told_at[over] = hall.now
             self.told_where = (Int(hall.pointer_x), Int(hall.pointer_y))
         if self.told_at[over] == 0 or hall.now - self.told_at[over] > TELLS:

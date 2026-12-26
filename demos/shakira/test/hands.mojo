@@ -7,7 +7,7 @@ from std.sys import argv, is_defined
 
 from finder import PACKAGE, Entry
 from front import Front, told_by_amy
-from hall import HOLD, LIFT, ROOM, Hall, Wish
+from hall import HOLD, LIFT, ROOM, Hall, Wish, wrapped
 from look import add
 from shakira import act, label, room_menu, signs, window_menu
 from space import length, vec
@@ -395,6 +395,10 @@ def once(mut room: Room) raises:
     room.hall.wishes.clear()
     room.hall.windows[room.hall.find(91)].wish.posted = True
     room.hall.gone(91, room.stage)
+    if not room.hall.tall():
+        var last = room.hall.find(room.hall.focused())
+        var hole = abs(wrapped(room.hall.windows[last].angle - angle)) - room.hall.half_of(last)
+        expect(hole < 0.1, String("no hole stays where it hung, but ", hole))
     room.settle()
     middle = room.point(room.hall.focused(), 0, 0)
     expect(middle[0] > Float32(room.hall.width) * 0.3 and middle[0] < Float32(room.hall.width) * 0.7, "the next one is in view")
@@ -412,6 +416,11 @@ def once(mut room: Room) raises:
     room.hall.now += 1000
     room.wheel(there(Float32(room.hall.width) / 2, 4), -100000)
     expect(room.hall.to_near < near, "beside the windows it goes nearer")
+    room.settle()
+    room.hall.now += 3000
+    room.hall.outbox.clear()
+    room.wheel(there(Float32(room.hall.width) / 2, 4), 100000)
+    expect(abs(room.hall.to_near - near) < 0.01 and not room.sent(focused), "and back the same way, whatever came under the pointer meanwhile")
     for _ in range(12):
         room.hall.now += 50
         room.wheel(there(Float32(room.hall.width) / 2, 4), 100000)

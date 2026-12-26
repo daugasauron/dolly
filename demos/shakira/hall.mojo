@@ -394,6 +394,8 @@ struct Hall(Movable):
     var did_wheel: Bool
     var wheeled: Int  # ms, when the wheel last turned, and the window it was over then, 0 the room: it stays that one's until it rests.
     var wheel_of: UInt64
+    var wheel_at: Tuple[Float32, Float32]  # Where the pointer was when the eye last went nearer or farther: as long as it rests there, the wheel is the eye's.
+    var did_scroll: Bool
     var brings: List[Tuple[String, String]]  # What programs have asked of amy (told.mojo): `bring` or `shell`, and the package.
 
     def __init__(out self, width: Int, height: Int):
@@ -487,6 +489,8 @@ struct Hall(Movable):
         self.did_wheel = False
         self.wheeled = -WHEELS
         self.wheel_of = 0
+        self.wheel_at = (Float32(-1000), Float32(-1000))
+        self.did_scroll = False
         self.brings = List[Tuple[String, String]]()
 
     def css(self, pixels: Float32) -> Int:
@@ -1258,6 +1262,8 @@ struct Hall(Movable):
             if under[0] == i:
                 struck_x = under[1].x
                 struck_y = under[1].y
+        ref closed = self.windows[i]
+        var hole = (closed.angle, self.half_of(i) if closed.has_place and not (closed.walled or closed.shelved or closed.placed or closed.large) else Float32(0))
         _ = self.windows.pop(i)
         var last = self.sheets.pop(i)
         if broken:
@@ -1278,7 +1284,11 @@ struct Hall(Movable):
                 _ = self.hands.pop(n)
         self.front_here()
         if used and self.focused() != 0 and len(self.hands) == 0:  # The one it hung before, not half of it.
-            self.look_at(self.find(self.focused()), straight=True)
+            var next = self.find(self.focused())
+            if hole[1] > 0 and not self.tall():
+                self.close_up(next, hole[0], hole[1])
+                self.arrange()
+            self.look_at(next, straight=True)
 
     def focus(mut self, id: UInt64, see: Bool = True):
         """The window takes the keys and comes before those it hangs over; SEE: the eye turns until all of it is seen."""
@@ -1835,6 +1845,7 @@ struct Hall(Movable):
         window, on its edge its size, elsewhere the room."""
         self.pointer_x = x
         self.pointer_y = y
+        self.wheel_at = (Float32(-1000), Float32(-1000))
         var second = contact == 0 and (record.flags >> 8) == 2  # The mouse's right button.
         if contact > 0 and len(self.hands) == 1 and self.takes_back():
             self.hands.append(Hand(contact, ROOM, 0, x, y, 0, self.now))
@@ -2147,6 +2158,7 @@ struct Hall(Movable):
             self.past.pull(Int(self.hands[n].far - (x - self.hands[n].began_x) / Float32(self.css(26))))
         elif does == CONTENT and i >= 0:
             self.forward(stage, i, record^, x, y)
+            self.did_scroll = self.did_scroll or (self.fingers and off > Float32(self.css(40)))
         elif does == PLUG:
             self.lead_cable(stage, n)
         elif does == RESIZES and i >= 0:
@@ -2342,10 +2354,15 @@ struct Hall(Movable):
                 found = i
         return found
 
+    def wheel_goes(self) -> Bool:
+        """Whether the eye went nearer or farther here and the pointer has rested since: a window that came under it so does not take
+        the wheel, or one could not go back the way one came."""
+        return abs(self.pointer_x - self.wheel_at[0]) + abs(self.pointer_y - self.wheel_at[1]) < Float32(self.css(6))
+
     def scroll(mut self, stage: Stage, var record: Record, room: Bool):
         """Over a window the wheel is that window's, everywhere else it goes nearer and farther. ROOM: also over a window. One that turns on
         stays with what it began over, though something else comes under the pointer."""
-        var goes_on = self.now - self.wheeled < WHEELS
+        var goes_on = self.now - self.wheeled < WHEELS or self.wheel_goes()
         self.wheeled = self.now
         if self.out or self.gone_out > 0:
             if self.past.whole:
@@ -2365,12 +2382,15 @@ struct Hall(Movable):
         if self.wheel_of != 0 and self.find(self.wheel_of) >= 0 and not room and not self.doll.held:
             if self.wheel_of < STILLS:
                 self.send(self.wheel_of, record^)
+                self.did_scroll = True
             return
         if self.now - self.left_at < 900:
             return  # The wheel still turns that went in.
         if self.doll.held:
             var there = stage.modelled(self.eye, self.pointer_x, self.pointer_y)
             self.pointed = there.to.room if there.to.kind == TO_ROOM else self.room
+        elif not room:
+            self.wheel_at = (self.pointer_x, self.pointer_y)
         self.dolly(exp(Float32(record.y) / 1000 * (Float32(0.0012) if record.action == 0 else Float32(0.03))))
 
     def home(mut self):
@@ -2729,14 +2749,12 @@ struct Hall(Movable):
     def half_of(self, i: Int) -> Float32:
         return Float32(self.size_of(i)[0]) * self.windows[i].size / 2 / self.far() + 0.0125
 
-    def make_way(mut self, i: Int, side: Float32):
-        """What hangs before the window at one side of its middle moves aside, and what is in the way of that."""
-        var middle = self.windows[i].angle
-        var taken = self.half_of(i)  # So far from the middle.
-        var ids = List[Int]()  # The nearest first.
+    def beyond(self, room: Int, middle: Float32, side: Float32, but: Int = -1) -> List[Int]:
+        """What the room has hung at one side of an angle, the nearest first."""
+        var ids = List[Int]()
         for n in range(len(self.windows)):
             ref w = self.windows[n]
-            if n == i or w.room != self.windows[i].room or not w.has_place or w.walled or w.shelved or w.placed or w.large or not w.opened:
+            if n == but or w.room != room or not w.has_place or w.walled or w.shelved or w.placed or w.large or not w.opened:
                 continue
             var off = wrapped(w.angle - middle) * side
             if off < 0 or (off == 0 and side < 0):
@@ -2745,7 +2763,26 @@ struct Hall(Movable):
             while at < len(ids) and wrapped(self.windows[ids[at]].angle - middle) * side < off:
                 at += 1
             ids.insert(at, n)
-        for n in ids:
+        return ids^
+
+    def close_up(mut self, i: Int, middle: Float32, half: Float32):
+        """Where a window hung, HALF as wide to each side of MIDDLE, no hole stays: the next one, I, and what hangs beside it come back, as
+        they had made way."""
+        var side = Float32(1) if wrapped(self.windows[i].angle - middle) > 0 else Float32(-1)
+        var edge = half
+        for n in self.beyond(self.windows[i].room, middle, side):
+            var off = wrapped(self.windows[n].angle - middle) * side
+            var own = self.half_of(n)
+            if off - own > edge + 0.05:  # It hung by itself.
+                break
+            edge = off + own
+            self.windows[n].angle = wrapped(self.windows[n].angle - side * 2 * half)
+
+    def make_way(mut self, i: Int, side: Float32):
+        """What hangs before the window at one side of its middle moves aside, and what is in the way of that."""
+        var middle = self.windows[i].angle
+        var taken = self.half_of(i)  # So far from the middle.
+        for n in self.beyond(self.windows[i].room, middle, side, i):
             var half = self.half_of(n)
             if wrapped(self.windows[n].angle - middle) * side >= taken + half:
                 continue
