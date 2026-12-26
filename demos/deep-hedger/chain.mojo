@@ -141,11 +141,15 @@ struct Chain(Movable):
 
     def strikes(self, expiry: Int) -> Tuple[Float32, Float32]:
         """The lowest and the highest of the expiry's, with a little room."""
+        var ends = self.quoted_strikes(expiry)
+        var room = 0.04 * (ends[1] - ends[0])
+        return (ends[0] - room, ends[1] + room)
+
+    def quoted_strikes(self, expiry: Int) -> Tuple[Float32, Float32]:
         var low = Float32(1e9)
         var high = Float32(0)
         for c in self.contracts:
             if c.expiry == expiry:
                 low = min(low, c.strike)
                 high = max(high, c.strike)
-        var room = 0.04 * (high - low)
-        return (low - room, high + room)
+        return (low, high)
