@@ -95,7 +95,7 @@ static void follow(void) {
   const float far = city_middle(at);
   if (!first_far) first_far = far, first_up = at[1];
   to.at[0] = at[0], to.at[1] = at[1] + 0.5f - 0.2f * fmaxf(0, at[1] - first_up), to.at[2] = at[2];
-  to.away = (narrow() ? 54 : 50) * fmaxf(1, fminf(2.2f, far / first_far));
+  to.away = (narrow() ? 66 : 50) * fmaxf(1, fminf(2.2f, far / first_far));
 }
 
 /* From here on the eye is where it is, and goes where it looks. */

@@ -24,14 +24,16 @@ for (const browser of browsers) await demoTest("gravity", { image: "gravity", we
   const shot = async what => { if (shots) await page.screenshot({ path: `${shots}/gravity-${browser}-${phone ? "phone" : "pc"}-${++n}-${what}.png` }); console.log(`${what}: ${since()}`); };
   const finger = phone && await hand(browser, page), press = point => phone ? finger.tap(point) : page.mouse.click(...point);
   const box = async () => page.locator("#display").boundingBox();
+  const presents = () => page.evaluate(() => __dolly.gpu.stats.presents);
+  const pace = async what => { const from = await presents(), at = performance.now(); await delay(3000); console.log(`${what}: ${((await presents() - from) / (performance.now() - at) * 1000).toFixed(0)} pictures a second`); };
   const gravity = async () => { const { x, y, width, height } = await box(); await press([x + width / 2, y + height - (phone ? 50 : 56)]); };
   try {
     await page.waitForFunction(() => globalThis.__dolly?.gpu?.stats?.presents > 0, null, { timeout: 120_000, polling: 20 });
     console.log(`the first picture: ${since()}`);
     await delay(1000); await shot("first");
-    await delay(5000); await shot("city");
+    await delay(2000); await pace("standing"); await shot("city");
     const stands = await look();
-    await gravity(); await delay(1500); await shot("turned"); await delay(3000); await shot("rises"); await delay(6000); await shot("at-the-sky");
+    await gravity(); await delay(1500); await shot("turned"); await pace("rising"); await shot("rises"); await delay(6000); await shot("at-the-sky");
     const risen = await look();
     assert(apart(stands, risen) > 8, `the city did not rise: ${apart(stands, risen).toFixed(1)}`);
     await gravity(); await delay(4000); await shot("falls"); await delay(4000); await shot("lies");
@@ -64,7 +66,7 @@ for (const browser of browsers) await demoTest("gravity", { image: "gravity", we
       assert(apart(taken, await look()) > 2, "the taken cursor did not look");
     }
     // Turned once more, on a PC by a click with the taken cursor: a city that lies still draws nothing by itself.
-    const presents = () => page.evaluate(() => __dolly.gpu.stats.presents), counted = await presents();
+    const counted = await presents();
     if (phone) await gravity(); else await page.mouse.click(...middle);
     await delay(6000); await shot("turned-again");
     assert(await presents() > counted + 60, `only ${await presents() - counted} pictures came after another turn`);
