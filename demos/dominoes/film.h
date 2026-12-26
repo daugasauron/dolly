@@ -1,4 +1,4 @@
-// film.h: where the eye stands. It goes with whatever falls now, and stands back when much does.
+// film.h: until one takes a step oneself, the eye goes with whatever falls now, and stands back when much does.
 #pragma once
 #include "course.h"
 
@@ -57,7 +57,7 @@ class Front {
 class Film {
  public:
   Eye eye;
-  bool by_hand = false;
+  bool follows = false;
   // Where only a line falls, with no device or candle near, it steps back for some seconds and shows what still stands.
   float stepped_back(const Course &c, const Front &f, float dt) {
     bool calm = f.alive && f.spread < 5;
@@ -71,26 +71,13 @@ class Film {
   }
   void see(const Course &c, const Front &f, float dt, bool upright) {
     const float fast = std::hypot(f.way.x, f.way.z);
-    if (!by_hand) {
+    {
       // Beside and a little behind; the farther it spreads the higher.
       const float big = std::clamp((f.spread - 3) / 16, 0.f, 1.f);
       wander += dt;
-      if (over && reads > 0) {                             // The picture it has made, to be read.
-        const float k = 1 - std::exp(-dt * 1.1f);
-        eye.away += (far - eye.away) * k, eye.lift += (0.95f - eye.lift) * k, eye.yaw += std::remainder(looks - eye.yaw, 2 * Pi) * k, eye.aim = eye.aim + (middle + before() - eye.aim) * k;
-        return;
-      }
       if (over) {                                          // All of it once more, from above.
         const float k = 1 - std::exp(-dt * 0.35f);
         eye.away += (far - eye.away) * k, eye.lift += (0.62f - eye.lift) * k, eye.yaw += 0.03f * dt * side, eye.aim = eye.aim + (middle - eye.aim) * k;
-        return;
-      }
-      // A command being typed, and what it comes to: from before its screen, so that one can read.
-      for (const Typed &t : c.typed) if (length(c.pieces[t.keys[0]].at - f.at) < 14 + 0.8f * t.keys.size() && (!t.done || c.time < t.ended + 1.8)) {
-        const float k = 1 - std::exp(-dt * 2.4f);
-        const float along = upright ? 0.04f : 0.2f;
-        const V3 to{t.screen.x + (f.at.x - t.screen.x) * along, 1.6f, t.screen.z + (f.at.z - t.screen.z) * 0.4f};
-        eye.away += ((upright ? 29.f : 16.f) - eye.away) * k, eye.lift += (0.30f - eye.lift) * k, eye.yaw += std::remainder(t.looks - 0.14f - eye.yaw, 2 * Pi) * k, eye.aim = eye.aim + (to - eye.aim) * k;
         return;
       }
       if (fast > 2) {
@@ -108,24 +95,17 @@ class Film {
       eye.away += (away - eye.away) * slow, eye.lift += (lift - eye.lift) * slow;
     }
     V3 to = f.at + f.way * (0.10f * std::min(1.f, 8 / std::max(1.f, fast)) * 1.2f);
-    if (reads > 0 && !by_hand) to = to + (at - to) * 0.45f + before();
+    if (reads > 0) to = to + (at - to) * 0.45f;
     eye.aim = eye.aim + (V3{to.x, std::min(to.y * 0.85f, 7.f), to.z} - eye.aim) * (1 - std::exp(-dt * 2.6f));
   }
   float side = 1;
   bool over = false;
   V3 middle;                                               // of all that has fallen, and from how far one sees it
   float far = 78;
-  float covers = 0, half = 0.376f;                         // so much of its height lies under words and buttons; the tangent of half its angle
-  // How far to aim before a picture on the floor, so that it stands in the middle of what is free.
-  V3 before() const { return V3{std::sin(eye.yaw), 0, std::cos(eye.yaw)} * (covers * half * eye.away / std::sin(std::max(0.3f, eye.lift))); }
-  // It ends at this picture, seen upright: AWAY is how far off one reads all of it.
-  void read(const Course::Sign &s, float away) { middle = s.middle, looks = s.looks, far = away, reads = s.large; }
-  void survey() { reads = 0; }
 
  private:
   double wander = 0;
   float lasts = 0, since = 0, back_for = 0, back = 0;
   V3 at;
-  float looks = 0;
-  float reads = 0;                                         // a picture it is at, so large
+  float reads = 0;                                         // the picture it is at, so large
 };

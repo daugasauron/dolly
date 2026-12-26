@@ -223,7 +223,6 @@ fn room_seen(o: vec3f, d: vec3f, soft: f32) -> vec4f {
 @group(0) @binding(7) var heights3: texture_2d<f32>;
 @group(0) @binding(8) var mirror: texture_2d<f32>;
 @group(0) @binding(9) var smoothly: sampler;
-@group(0) @binding(10) var<storage, read> sheet: array<u32>;
 const MIRRORED: bool = false;
 //# mirrored
 @group(0) @binding(2) var shade: texture_2d<f32>;
@@ -234,7 +233,6 @@ const MIRRORED: bool = false;
 @group(0) @binding(7) var heights3: texture_2d<f32>;
 @group(0) @binding(8) var mirror: texture_2d<f32>;
 @group(0) @binding(9) var smoothly: sampler;
-@group(0) @binding(10) var<storage, read> sheet: array<u32>;
 const MIRRORED: bool = true;
 //# light
 fn grain_of(pixel: vec2f) -> f32 { return fract(52.9829189 * fract(dot(floor(pixel), vec2f(0.06711056, 0.00583715)))); }
@@ -345,28 +343,7 @@ fn placed(s: Spot, i: u32) -> Seen {
 @vertex fn box_eye(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> Seen { return placed(box_spot(v, i), i); }
 @vertex fn lathe_eye(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> Seen { return placed(lathe_spot(v, i), i); }
 fn colour_of(c: u32) -> vec3f { let v = unpack4x8unorm(c).xyz; return v * v; }
-// Letters: 96 of them, 32 by 64 bytes of how much is covered; then the screens, a letter a word.
-const LETTERS = 49152u;
-const ACROSS = 36.0;
-const DOWN = 10.0;
-fn covers(c: u32, x: i32, y: i32) -> f32 {
-  if (x < 0 || y < 0 || x > 31 || y > 63) { return 0.0; }
-  let at = c * 2048u + u32(y) * 32u + u32(x);
-  return f32((sheet[at / 4u] >> (8u * (at % 4u))) & 255u) / 255.0;
-}
-fn letter(c: u32, uv: vec2f, wide: f32) -> f32 { // UV of its cell, WIDE of the cell's width a pixel sees
-  let r = max(wide * 32.0, 1.0);
-  var sum = 0.0;
-  for (var k = 0; k < 9; k++) {
-    let q = uv * vec2f(32, 64) - 0.5 + (vec2f(f32(k % 3), f32(k / 3)) - 1.0) * r / 3.0;
-    let f = fract(q);
-    let i = vec2i(floor(q));
-    sum += mix(mix(covers(c, i.x, i.y), covers(c, i.x + 1, i.y), f.x), mix(covers(c, i.x, i.y + 1), covers(c, i.x + 1, i.y + 1), f.x), f.y);
-  }
-  return sum / 9.0;
-}
-fn stuff(p: Piece, own: vec3f, n: vec3f, far: f32) -> Stuff {
-  let pixel = far * world.up.w * 2.0 / world.view.y;
+fn stuff(p: Piece, own: vec3f, n: vec3f) -> Stuff {
   var c = colour_of(p.colour);
   switch p.made_of {
     case 0u: { // lacquer; the side that lies up when it has fallen has a colour of its own
@@ -387,20 +364,6 @@ fn stuff(p: Piece, own: vec3f, n: vec3f, far: f32) -> Stuff {
     }
     case 5u: { return Stuff(c, 0.30, 0.85, vec3f(0)); }
     case 6u: { return Stuff(c, 0.40, 0.0, vec3f(1.0, 0.40, 0.10) * p.glow * exp(-(p.half.y - own.y) * 1.5)); }
-    case 9u: { // a screen
-      if (n.z < 0.7) { return Stuff(vec3f(0.03), 0.4, 0.0, vec3f(0)); }
-      let q = vec2f(0.5 + 0.5 * own.x / p.half.x, 0.5 - 0.5 * own.y / p.half.y) * vec2f(ACROSS + 2.0, DOWN + 1.0) - vec2f(1.0, 0.5);
-      let cell = floor(q);
-      if (any(cell < vec2f(0)) || cell.x >= ACROSS || cell.y >= DOWN) { return Stuff(c, 0.12, 0.0, vec3f(0.004)); }
-      let v = sheet[LETTERS + p.seed * u32(ACROSS * DOWN) + u32(cell.y * ACROSS + cell.x)];
-      let shows = letter(v & 127u, q - cell, pixel * (ACROSS + 2.0) / (2.0 * p.half.x));
-      return Stuff(c, 0.12, 0.0, vec3f(0.004) + select(vec3f(0.62, 0.62, 0.58), vec3f(1.0, 0.62, 0.10), v > 127u) * shows * 1.5);
-    }
-    case 10u: { // a key: its letter reads along the row once it lies
-      if (n.x > -0.7 || p.seed == 0u) { return Stuff(c, 0.18, 0.0, vec3f(0)); }
-      let q = vec2f((own.y - (p.half.y - 0.40)) / 0.52, own.z / 0.98) + 0.5;
-      return Stuff(mix(c, vec3f(0.015, 0.02, 0.03), letter(p.seed - 1u, q, pixel / 0.52)), 0.18, 0.0, vec3f(0));
-    }
     case 8u: { // a match
       if (own.y > p.half.y - 0.24) { return Stuff(vec3f(0.06, 0.02, 0.015), 0.8, 0.0, vec3f(0)); }
       return Stuff(c, 0.6, 0.0, vec3f(0));
@@ -415,14 +378,14 @@ fn far_of(at: vec3f) -> f32 { return dot(world.eye.xyz - at, world.back.xyz); }
   let near = vec3f(1) - smoothstep(vec3f(0), vec3f(b), p.half - abs(s.own));
   let n = normalize(s.normal + (vec3f(1) - abs(s.normal)) * sign(s.own) * near * near * 0.85);
   let flat_n = turned(p.q, s.normal);
-  let light = seen(s.at, turned(p.q, n), flat_n, stuff(p, s.own, s.normal, far_of(s.at)), s.clip.xy);
+  let light = seen(s.at, turned(p.q, n), flat_n, stuff(p, s.own, s.normal), s.clip.xy);
   return vec4f(select(kept(light), light, MIRRORED), select(far_of(s.at), s.at.y, MIRRORED));
 }
 @fragment fn lathe_light(s: Seen) -> @location(0) vec4f {
   let p = pieces[s.piece];
   var n = normalize(turned(p.q, s.normal));
   if (dot(n, world.eye.xyz * vec3f(1, select(1.0, -1.0, MIRRORED), 1) - s.at) < 0.0 && p.form == 3u) { n = -n; }
-  let light = seen(s.at, n, n, stuff(p, s.own, s.normal, far_of(s.at)), s.clip.xy);
+  let light = seen(s.at, n, n, stuff(p, s.own, s.normal), s.clip.xy);
   return vec4f(select(kept(light), light, MIRRORED), select(far_of(s.at), s.at.y, MIRRORED));
 }
 //# ground

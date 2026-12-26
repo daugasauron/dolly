@@ -17,7 +17,7 @@
 - New demos, their programs built inside Dolly; each needs WebGPU:
   - `world`: a land that is twenty lines of C, to change and to fly over.
   - `gravity`: a city made of the source of the physics engine that holds it up: a change is compiled, and the city answers.
-  - `dominoes`: a hall of 6,952 dominoes and one push; or your own chain, or your name.
+  - `dominoes`: a hall of 6,952 dominoes and one push; walk about in it and set stones of your own.
   - `every-byte`: this computer from inside: a command's programs stand on the bytes of its files, and what they pass on is seen to travel.
   - `gorge`: six worlds to walk through, made by the graphics card from one function each; none of their shapes is downloaded.
   - `rise`: a city of its own code, and Lua or Git as a city whose houses rise while their files are compiled.

@@ -21,7 +21,7 @@ constexpr float Gravity = 110;                             // the room as a some
 constexpr float Step = 1 / 240.f;
 constexpr int Substeps = 2;
 
-enum Of : uint8_t { Lacquer, Wood, Brass, Paper, Glass, Iron, Wax, Dark, Stick, Screen, Key };   // as the shaders have them
+enum Of : uint8_t { Lacquer, Wood, Brass, Paper, Glass, Iron, Wax, Dark, Stick };   // as the shaders have them
 struct Look { float colour[3] = {1, 1, 1}, back[3] = {1, 1, 1}; Of of = Lacquer; };  // back: the face that lies up once it has fallen
 enum Form : uint8_t { Box, Ball, Candlestick, Bellshape };   // the last two are boxes to the physics
 struct Piece {
@@ -32,7 +32,6 @@ struct Piece {
   Form form = Box;
   bool stone = false, fixed = false, moves = false;        // stone: one of the chain's; moves: it isn't part of the room
   bool woke = false, fallen = false;
-  uint32_t mark = 0;                                       // a key's letter, or which screen
   float when = -1, still = 0, speed = 0;                              // when it was first touched; how long it has hardly moved
 };
 struct Knock { V3 at; float speed; int piece, other; float when; };   // for the ear; other: -1 the floor
@@ -92,11 +91,11 @@ class Chain {
   }
   static V3 way(float yaw) { return {std::cos(yaw), 0, -std::sin(yaw)}; }
 
-  void push(int i, float much = 1) {                       // a finger at its upper edge
+  void push(int i, float to = 1) {                         // a finger at its upper edge; TO -1: back against its way
     const Piece &p = pieces[i];
     const V3 w = way(p.yaw), at = p.at + V3{0, p.half.y * 0.8f, 0};
-    const float m = b3Body_GetMass(p.body);
-    b3Body_ApplyLinearImpulse(p.body, {w.x * m * 5 * much, 0, w.z * m * 5 * much}, {at.x, at.y, at.z}, true);
+    const float m = b3Body_GetMass(p.body) * 5 * to;
+    b3Body_ApplyLinearImpulse(p.body, {w.x * m, 0, w.z * m}, {at.x, at.y, at.z}, true);
   }
   void step() {
     b3World_Step(world, Step, Substeps), time += Step;
