@@ -6,7 +6,7 @@ events, and a window manager, an ordinary program, shows them. The managers are 
 manage windows:
 - [`cher.mojo`](cher.mojo), a desktop's, with title bars (minimize, maximize, fullscreen, close),
   drag, edges the pointer takes to change a window's size, and tiles that share the screen as
-  Neovim's splits do ([`tiles.mojo`](tiles.mojo), `windows tiled`), and on a phone's narrow screen a sideways swipe between workspaces ([`desk.mojo`](desk.mojo));
+  Neovim's splits do ([`tiles.mojo`](tiles.mojo), `windows tiled`), and on a phone's narrow screen a sideways swipe on the bar between workspaces ([`desk.mojo`](desk.mojo));
 - [`phone-shell.mojo`](phone-shell.mojo), a phone's, one app at a time with a switcher and edge
   gestures ([`shell.mojo`](shell.mojo));
 - [`solo.mojo`](solo.mojo), a screen's with one window, which the kernel scans out with no copy.

@@ -186,6 +186,7 @@ struct Finder(Movable):
     var found: List[Found]
     var selected: Int
     var shelf: Int  # Which of `SHELVES` is shown with nothing typed.
+    var counts: List[Int]  # How much is on each.
     var guide: List[Row]  # In its order,
     var guided: Dict[String, Int]  # and where a package is in it.
     var packages: Int  # How many amy lists.
@@ -201,6 +202,7 @@ struct Finder(Movable):
         self.found = List[Found]()
         self.selected = 0
         self.shelf = 0
+        self.counts = List[Int](length=len(materialize[SHELVES]()), fill=0)
         self.guide = List[Row]()
         self.guided = Dict[String, Int]()
         self.packages = 0
@@ -304,6 +306,15 @@ struct Finder(Movable):
                 entry.also = self.row(entry.package).also
                 if entry.kind == PACKAGE and entry.megabytes < 0:
                     entry.megabytes = self.row(entry.package).megabytes
+        for n in range(len(self.counts)):
+            self.counts[n] = 0
+        for ref entry in self.entries:
+            if entry.kind == HERE or entry.kind == APART:
+                self.counts[0] += 1
+            var kind = self.row(entry.package).kind
+            for n in range(1, len(self.counts)):
+                if entry.kind != WINDOW and entry.kind != ABSENT and kind == materialize[KINDS]()[n]:
+                    self.counts[n] += 1
         for ref file in self.files:
             self.entries.append(file.copy())
         for ref row in self.guide:
@@ -516,13 +527,15 @@ struct Finder(Movable):
         if entry.kind != WINDOW and entry.kind != FILE:
             # A description that begins with the word names the command: "rg, which searches files".
             named = named or (entry.kind == TOOL or entry.kind == PACKAGE) and entry.about.lower().startswith(word + ", ")
+            # So does the guide's example, "$ rg dolly", for that word alone: "rg cat" is a line to run, and echo is many examples' beginning.
+            named = named or self.query.strip().lower() == word and word not in ("echo", "printf") and entry.package in self.guided and self.guide[self.guided.get(entry.package, 0)].use.startswith(String("$ ", word, " "))
             if not places:
                 var package = matched(entry.package, wanted)
                 points = 0
                 if package and package[len(package) - 1] - package[0] < len(package):
                     points = score(entry.package, package) * 3 // 4
                 elif word.byte_length() > (2 if entry.kind == PACKAGE else 1) and (entry.kind != PACKAGE or entry.package in self.guided) and (has_word(entry.about, word) or has_word(entry.also, word)):
-                    points = 300
+                    points = 300 if entry.kind < TOOL or entry.package in self.guided else 100
         elif not places:
             points = 0
         if named:

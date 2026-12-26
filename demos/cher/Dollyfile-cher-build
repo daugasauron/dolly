@@ -27,7 +27,7 @@ REQUIRES TOOL mojo
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/cher/source.tar 58ad1f4b75b0d3c46ede7e4c8df2f2ec1da005ea2a508bb4e45c2ef1b161e9dc /tmp/cher.tar
+SOURCE /dist/static/cher/source.tar 18bbcd772a19075cac4f7bae8a3b6836b47fcdee183d88b90e8fe77dc997ca13 /tmp/cher.tar
 SLOP tar -xf /tmp/cher.tar -C /
 SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/cher/stb_truetype.h
 SLOP CWD /tmp/cher cc -O2 -c text.c -o text.o
@@ -65,8 +65,8 @@ FILE /usr/share/man/cat1/cher.1
     the bar's place) are in ~/.config/cher/keys (/home/dolly's at first), whose comments say how; its
     leader's w, then R, reads them again, and after its leader a panel shows the keys that may follow. On a
     phone the fingers reach the same keys: a swipe up from the bottom edge (or the page's keys button)
-    shows the panel as tiles, a tap types a tile's key, a swipe to the right goes back; elsewhere a
-    sideways swipe moves between the workspaces. Every command is a key's: a program sends one by
+    shows the panel as tiles, a tap types a tile's key, a swipe to the right goes back; a
+    sideways swipe along the bar moves between the workspaces. Every command is a key's: a program sends one by
     writing it (`fullscreen`, `workspace 3`, `window ID`, `go left`, `keys` for the leader's panel) to /tmp/cher/command and SIGUSR1
     to the process in /tmp/cher/pid. Its state is /tmp/cher/state (workspaces, shown, the size the
     next window is asked, windows framed or full, a line for each window, fps). It runs until SIGTERM ends it.

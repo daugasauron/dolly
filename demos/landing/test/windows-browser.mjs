@@ -6,7 +6,7 @@
 // maximizes it by a double press, an edge follows the pointer, a window dropped
 // at the screen's edge takes that half,
 // and on a page above the display's largest screen cher draws the largest that fits. On a phone's page
-// each window is a workspace: a finger dragged sideways from home shows half of each workspace at its
+// each window is a workspace: a finger dragged sideways along the bar shows half of each workspace at its
 // midpoint, a lift past half lands on the terminal's, and a short fast flick back lands on home's. Prints frames shown per display frame and the longest gap while a
 // title bar is dragged and while a finger swipes.
 // Usage: node demos/landing/test/windows-browser.mjs [chromium|firefox ...]
@@ -97,7 +97,7 @@ for (const device of ["desktop", "phone"]) {
       await until("the terminal in the accent", async () => await share(page, middle, accent) > 0.8);
       await home(page, homeTab);
       const fingers = await phone(browser, page);
-      const width = box.frame.width, y = Math.round(box.frame.height * 0.6);
+      const width = box.frame.width, y = px(22);  // The bar, 44 CSS pixels high.
       const finger = x => point(x, y);
       // Dragged sideways by half the screen and held: home's right half on the left, the terminal's
       // left half on the right.

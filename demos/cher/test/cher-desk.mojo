@@ -1,9 +1,9 @@
 """The desk of cher without its files: windows placed, focused and raised, a window that asks to fill
 (at once, and late), the pointer's shape over a window, a window gone, and the desk drawn with a
 title's glyphs; the decorations at the screen's scale; the title bar's controls (minimize, window,
-fullscreen, close) and a window shown again; windows framed and a desktop; a phone's swipe between
-workspaces by the clock the test sets: held until it has a way, followed one to one, settled by
-distance and by speed, a press during the settle, a vertical drag the window's."""
+fullscreen, close) and a window shown again; windows framed and a desktop; a phone's swipe along
+the bar between workspaces by the clock the test sets: held until it has a way, followed one to one,
+settled by distance and by speed, a press during the settle; a drag inside a window the window's."""
 
 from std.os import makedirs, remove, rmdir
 from std.tempfile import mkdtemp
@@ -557,13 +557,14 @@ def framed() raises:
 
 
 def phone() raises -> Desk:
-    """A phone's desk: home on workspace 1, an application on 2, the shown one 1, each painted."""
+    """A phone's desk: the bar, home on workspace 1, an application on 2, the shown one 1, each painted."""
     var desk = Desk(400, 800, files=False)
     desk.route(Record.of_resize(400, 800, 1000))
     desk.desktops.append("home")
     desk.places.append((String("app"), 2))
-    line(desk, "new 20 400 800 1 default 0 home")
-    line(desk, "new 31 400 800 1 default 0 app")
+    line(desk, "new 5 400 44 0 default 0 bar")
+    line(desk, "new 20 400 756 1 default 0 home")
+    line(desk, "new 31 400 756 1 default 0 app")
     painted(desk, 20, 0xFF0000AA)
     painted(desk, 31, 0xFF00BB00)
     assert_equal(desk.workspace, 1)
@@ -573,23 +574,23 @@ def phone() raises -> Desk:
 
 def swipes() raises:
     var desk = phone()
-    # A press is held until the pointer has a way: sideways, the swipe's; nothing reaches home.
+    # A press is held until the pointer has a way: sideways, the swipe's; nothing reaches the bar.
     desk.outbox.clear()
-    pointer(desk, PRESS, 300, 400, 1000)
-    pointer(desk, MOVE, 296, 402, 1008)  # Under SLOP: no way yet.
+    pointer(desk, PRESS, 300, 20, 1000)
+    pointer(desk, MOVE, 296, 22, 1008)  # Under SLOP: no way yet.
     assert_equal(desk.slide, 0)
-    pointer(desk, MOVE, 290, 402, 1016)
+    pointer(desk, MOVE, 290, 22, 1016)
     assert_true(desk.swipe.sliding)
     assert_equal(desk.slide, -10)
-    assert_equal(sent(desk, 20, POINTER), 0)
+    assert_equal(sent(desk, 5, POINTER), 0)
     # It follows one to one: at the middle, half of each workspace.
-    pointer(desk, MOVE, 100, 400, 1100)
+    pointer(desk, MOVE, 100, 20, 1100)
     assert_equal(desk.slide, -200)
     assert_equal(pixel(desk, 100, 400), 0xFF0000AA)
     assert_equal(pixel(desk, 300, 400), 0xFF00BB00)
     # Lifted past the middle and still: on to the neighbour, eased, shown at the settle's end.
-    pointer(desk, MOVE, 80, 400, 1200)
-    pointer(desk, RELEASE, 80, 400, 1400)
+    pointer(desk, MOVE, 80, 20, 1200)
+    pointer(desk, RELEASE, 80, 20, 1400)
     assert_true(desk.swipe.settling)
     assert_equal(desk.swipe.end_slide, -400)
     assert_equal(desk.swipe.length, 250)
@@ -604,10 +605,10 @@ def swipes() raises:
     assert_equal(pixel(desk, 200, 400), 0xFF00BB00)
     # Back, short but flung: home again. A press during the settle ends it at once; its tap is the
     # window's.
-    pointer(desk, PRESS, 100, 400, 2000)
-    pointer(desk, MOVE, 112, 400, 2016)
-    pointer(desk, MOVE, 160, 400, 2032)
-    pointer(desk, RELEASE, 170, 400, 2040)
+    pointer(desk, PRESS, 100, 20, 2000)
+    pointer(desk, MOVE, 112, 20, 2016)
+    pointer(desk, MOVE, 160, 20, 2032)
+    pointer(desk, RELEASE, 170, 20, 2040)
     assert_equal(desk.slide, 70)
     assert_true(desk.swipe.settling)
     assert_equal(desk.swipe.end_slide, 400)
@@ -618,57 +619,46 @@ def swipes() raises:
     pointer(desk, RELEASE, 200, 300, 2060)
     assert_equal(sent(desk, 20, POINTER), 2)
     assert_equal(last(desk, 20, POINTER).action, RELEASE)
-    # A vertical drag is the window's: its press, then its moves.
+    # Inside a window every press is the window's at once, and the drag after it, sideways too.
     desk.outbox.clear()
     pointer(desk, PRESS, 200, 400, 3000)
-    pointer(desk, MOVE, 202, 420, 3016)
-    assert_false(desk.swipe.sliding)
-    assert_equal(sent(desk, 20, POINTER), 2)
-    assert_equal(desk.outbox[0].record.action, PRESS)
-    pointer(desk, RELEASE, 202, 440, 3032)
-    # One that rests is the window's while it still rests, from where it went down; then a drag sideways is the window's too.
-    desk.outbox.clear()
-    pointer(desk, PRESS, 200, 400, 3100)
-    pointer(desk, MOVE, 203, 401, 3400)
-    desk.now = 3599
-    desk.rested()
-    assert_equal(sent(desk, 20, POINTER), 0)
-    assert_equal(desk.rests(), 1)
-    desk.now = 3600
-    desk.rested()
     assert_equal(sent(desk, 20, POINTER), 1)
     assert_equal(last(desk, 20, POINTER).action, PRESS)
-    assert_equal(Int(last(desk, 20, POINTER).x), 200)
-    assert_equal(desk.rests(), -1)
-    pointer(desk, MOVE, 100, 400, 3700)
+    pointer(desk, MOVE, 100, 402, 3016)
     assert_equal(sent(desk, 20, POINTER), 2)
     assert_equal(desk.slide, 0)
-    pointer(desk, RELEASE, 100, 400, 3800)
+    pointer(desk, RELEASE, 40, 402, 3032)
     assert_equal(sent(desk, 20, POINTER), 3)
+    assert_false(desk.swipe.settling)
+    assert_equal(desk.workspace, 1)
+    # A tap on the bar is the bar's.
+    pointer(desk, PRESS, 200, 20, 3100)
+    pointer(desk, RELEASE, 203, 21, 3150)
+    assert_equal(sent(desk, 5, POINTER), 2)
     assert_equal(desk.workspace, 1)
     # Toward no workspace: a third as far, and back.
-    pointer(desk, PRESS, 100, 400, 4000)
-    pointer(desk, MOVE, 190, 400, 4016)
+    pointer(desk, PRESS, 100, 20, 4000)
+    pointer(desk, MOVE, 190, 20, 4016)
     assert_equal(desk.slide, 30)
-    pointer(desk, RELEASE, 190, 400, 4100)
+    pointer(desk, RELEASE, 190, 20, 4100)
     desk.now = 5000
     _ = desk.animate()
     assert_equal(desk.workspace, 1)
     assert_equal(desk.slide, 0)
     # Lifted before the middle, slowly: back where it was.
-    pointer(desk, PRESS, 300, 400, 6000)
-    pointer(desk, MOVE, 250, 400, 6016)
-    pointer(desk, MOVE, 240, 400, 6200)
-    pointer(desk, RELEASE, 240, 400, 6400)
+    pointer(desk, PRESS, 300, 20, 6000)
+    pointer(desk, MOVE, 250, 20, 6016)
+    pointer(desk, MOVE, 240, 20, 6200)
+    pointer(desk, RELEASE, 240, 20, 6400)
     assert_equal(desk.swipe.end_slide, 0)
     desk.now = 7000
     _ = desk.animate()
     assert_equal(desk.workspace, 1)
     # Flung, and lifted where the last move was a moment later: its speed is the moves', still a fling.
-    pointer(desk, PRESS, 300, 400, 8000)
-    pointer(desk, MOVE, 283, 400, 8033)
-    pointer(desk, MOVE, 266, 400, 8066)
-    pointer(desk, RELEASE, 266, 400, 8100)
+    pointer(desk, PRESS, 300, 20, 8000)
+    pointer(desk, MOVE, 283, 20, 8033)
+    pointer(desk, MOVE, 266, 20, 8066)
+    pointer(desk, RELEASE, 266, 20, 8100)
     assert_equal(desk.swipe.end_slide, -400)
     desk.now = 9000
     _ = desk.animate()
@@ -719,6 +709,10 @@ def first() raises:
         file.write_bytes(List[UInt8](length=320 * 200 * 4, fill=0))
     desk = Desk(800, 600, space=space)
     line(desk, "new 2 320 200 0 default 0 page")
+    desk.damaged(2, 0, 200)
+    assert_true(desk.unseen(""))
+    with open(space + "/2/frame", "w") as file:
+        file.write_bytes([UInt8(i % 4 // 3 * 255) for i in range(320 * 200 * 4)])  # An X server's screen, which nobody has drawn on.
     desk.damaged(2, 0, 200)
     assert_true(desk.unseen(""))
     with open(space + "/2/frame", "w") as file:

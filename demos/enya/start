@@ -12,7 +12,7 @@
 #   start asked COMMAND...           opens the program that the page's address names, if the list has it;
 #                                    once that is over, or for another name, runs COMMAND
 #   start path PATH                  opens a folder in adele, a file as adele opens it
-#   start starting FILE WINDOW [READY]  takes FILE away once a window newer than WINDOW has drawn, or with the file READY:
+#   start starting FILE WINDOW          takes FILE away once a window newer than WINDOW has drawn:
 #                                    an X server's window comes seconds before its program's
 #   start remove PACKAGE             amy removes it
 #   start restored                   in a saved session opened again: what ran is gone, and an install that the
@@ -98,8 +98,7 @@ case "$1" in
   starting)
     tries=0
     while test -e "$2"; do
-      if test -n "$4"; then test -e "$4" && rm -f "$2"
-      elif test "$(newest_window drawn)" -gt "$3"; then rm -f "$2"; fi
+      if test "$(newest_window drawn)" -gt "$3"; then rm -f "$2"; fi
       tries=$((tries + 1))
       if test $tries -lt 100; then sleep 0.3; else sleep 3; fi
     done ;;
@@ -192,8 +191,13 @@ case "$1" in
       rm -f "$said"
       {
         printf '#!/bin/slop\nexport SHELL=/bin/slop\n'
-        printf 'amy-guide "%s" 2> /dev/null\necho "It is here. Its programs:"\n' "$name"
-        printf "amy files '%s' | sed -n 's|.* /usr/bin/|  |p;s|.* /bin/|  |p'\n" "$name"
+        printf 'use=$(amy-guide "%s" 2> /dev/null) && echo "$use"\n' "$name"
+        # The example waits in the history, away from the person's files: it may write some of its own.
+        printf 'try=$(printf "%%s\\n" "$use" | sed -n "s/^  [$] //p")\n'
+        printf 'test -z "$try" || printf "cd /tmp; %%s\\n" "$try" >> "${HISTFILE:-/home/dolly/.slop_history}"\n'
+        printf "programs=\$(amy files '%s' | sed -n 's|.* /usr/bin/|  |p;s|.* /bin/|  |p')\n" "$name"
+        printf 'echo "It is here.${programs:+ Its programs:}"\ntest -z "$programs" || echo "$programs"\n'
+        printf 'test -z "$try" || printf "To try it: the up arrow, then Enter.\\n"\n'
         printf 'exec /bin/slop\n'
       } > "$script"
       test -z "$fetched" || tell_cher "opens $name"
@@ -213,12 +217,11 @@ case "$1" in
     test "$name" != godot-editor || echo "note black for up to a minute" >> "$said"
     case "$command" in
       "/usr/share/cher/run x "*)
-        ready=/tmp/enya/.ready-$name; rm -f "$ready"; export CHER_READY=$ready CHER_NAME=$name
-        # The X server's window, of that name until the program has one, comes black: cher says there what it is.
+        # The X server's window, of the program's name until that has one, comes black: cher says there what it is.
+        export CHER_NAME=$name
         echo opening >> "$said" ;;
-      *) ready= ;;
     esac
-    /usr/share/enya/start starting "$said" "$(newest_window)" "$ready" &
+    /usr/share/enya/start starting "$said" "$(newest_window)" &
     test -z "$fetched" || tell_cher "opens $name"
     /bin/slop -c "$command" > "/tmp/enya/.out-$name" 2>&1
     status=$?
