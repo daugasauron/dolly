@@ -31,6 +31,12 @@ def check() raises:
     var cut = read_doing("x", True, "amy: http://x/amy-index.txt: I/O error\n")
     assert_equal(cut.says, "No answer from the network.")
     assert_equal(cut.raw, "http://x/amy-index.txt: I/O error")
+    # A second package that fails: amy says what it did install after that.
+    var first = String("dollyfile: /X installs /K first\ndollyfile: INSTALL /X (57 paths)\namy: fetching y from http://x/\n")
+    var done = String("amy: x installed: 8 files, 3380164 bytes, commands: x; amy files x lists them\namy: it sets environment variables, which new sessions have\n")
+    assert_equal(read_doing("x", True, first + "amy: y: Permission denied\namy: y: not installed\n" + done).says, "y: Permission denied")
+    assert_equal(read_doing("x", True, first + "amy: y: I/O error\namy: y: not installed\n" + done).says, "No answer from the network.")
+    assert_equal(read_doing("x", True, first + "amy: y: not installed\n" + done).says, "y: not installed")
     assert_equal(typing_errors("evnice", "evince"), 1)
     assert_equal(typing_errors("calculater", "calculator"), 1)
     assert_equal(typing_errors("mosepa", "mousepad"), 1)

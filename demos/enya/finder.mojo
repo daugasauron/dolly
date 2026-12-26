@@ -680,12 +680,20 @@ def doings(root: String = String()) -> List[Doing]:
     return found^
 
 
+def went_well(line: String) -> Bool:
+    """Whether the line tells of a step that was done. amy writes its own of these as it ends, after why it failed."""
+    if line.startswith("dollyfile: "):
+        return line.endswith(" paths)") or line.endswith(" first")
+    return " installed: " in line or line.startswith("amy: it sets environment variables")
+
+
 def read_doing(package: String, failed: Bool, text: String) -> Doing:
     var doing = Doing(package, failed, String(), 0, 0)
     var now = String()  # The package the last line fetches.
     var fetched: Float64 = 0
     var total: Float64 = 0
     var stopping = False
+    var why = String()
     # amy writes over a fetch's line with a carriage return: each says how much has come.
     for raw in text.replace("\r", "\n").splitlines():
         var line = String(raw.strip())
@@ -712,8 +720,10 @@ def read_doing(package: String, failed: Bool, text: String) -> Doing:
             stopping = True
         elif line.startswith("note "):
             doing.note = String(line.removeprefix("note "))
-        elif line and failed:
-            doing.says = String(line.removeprefix("amy: "))
+        elif line and failed and not went_well(line) and not (why and line.endswith(": not installed")):
+            why = String(line.removeprefix("amy: "))
+    if why:
+        doing.says = why
     if failed and doing.says.endswith("I/O error"):
         doing.raw = doing.says
         doing.says = String("No answer from the network.")
