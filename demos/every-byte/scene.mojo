@@ -1,6 +1,6 @@
 """One picture's eye, blocks and beams, and what of them each piece of the picture has to look at."""
 
-from std.math import exp, sqrt
+from std.math import exp, floor, sqrt
 from std.memory import bitcast
 
 from tina.device import Buffer, Device, read_words, words
@@ -46,6 +46,8 @@ struct Scene(Movable):
     var tile_room: Int
     var beams: Buffer
     var memory: Buffer
+    var stands: Float64  # How far what stands on the ground does, and its beams shine: from near there is the ground alone.
+    var closest: Float64  # Nearer than this is behind the eye.
 
     def __init__(out self, device: Device) raises:
         self.device = device.copy()
@@ -65,6 +67,8 @@ struct Scene(Movable):
         self.tiles = device.buffer(self.tile_room)
         self.beams = device.buffer(MOST_PIECES * p.PIECE_WORDS)
         self.memory = device.buffer(p.MOST_BLOCKS * p.CELLS)
+        self.stands = 1
+        self.closest = 1
 
     def put(mut self, at: Int, value: Float64):
         self.frame[at] = bitcast[DType.uint32](Float32(value))
@@ -88,14 +92,28 @@ struct Scene(Movable):
             self.put(p.UP + i, (self.up[0] if i == 0 else self.up[1] if i == 1 else self.up[2]) * self.half[1])
             self.put(p.AHEAD + i, self.ahead[0] if i == 0 else self.ahead[1] if i == 1 else self.ahead[2])
         self.put(p.STEP, 2 * tall / Float64(height))
+        self.frame[p.BASE] = bitcast[DType.uint32](Int32(floor(to[0])))
+        self.frame[p.BASE + 1] = bitcast[DType.uint32](Int32(floor(to[2])))
+        self.put(p.FROM, eye[0] - floor(to[0]))
+        self.put(p.FROM + 1, eye[2] - floor(to[2]))
 
     def seen(self, at: P) -> P:
         """The pixel of a place, and how far ahead it is; below 1: behind the eye."""
         var to = (at[0] - self.eye[0], at[1] - self.eye[1], at[2] - self.eye[2])
         var far = dot(to, self.ahead)
-        if far < 1:
+        if far < self.closest:
             return (0.0, 0.0, 0.0)
         return ((dot(to, self.right) / far / self.half[0] + 1) / 2 * Float64(self.width), (1 - dot(to, self.up) / far / self.half[1]) / 2 * Float64(self.height), far)
+
+    def ground(self, x: Float64, y: Float64) -> Optional[P]:
+        """The ground's place that is seen at a pixel (x, z), and how much of it a pixel there covers, in lights."""
+        var to = self.under(x, y, 1)
+        var way = (to[0] - self.eye[0], to[1] - self.eye[1], to[2] - self.eye[2])
+        if way[1] > -0.0001:
+            return None
+        var far = -self.eye[1] / way[1]
+        var slant = max(sqrt(-way[1] / sqrt(dot(way, way))), 0.2)
+        return Optional[P]((self.eye[0] + way[0] * far, self.eye[2] + way[2] * far, far * 2 * self.half[1] / Float64(self.height) / slant))
 
     def under(self, x: Float64, y: Float64, far: Float64) -> P:
         """The place that far ahead that is seen at a pixel."""
@@ -104,28 +122,28 @@ struct Scene(Movable):
         return (self.eye[0] + (self.ahead[0] + self.right[0] * a + self.up[0] * b) * far, self.eye[1] + (self.ahead[1] + self.right[1] * a + self.up[1] * b) * far, self.eye[2] + (self.ahead[2] + self.right[2] * a + self.up[2] * b) * far)
 
     def block(mut self, x: Float64, z: Float64, wide: Float64, deep: Float64, tall: Float64, bright: Float64, memory: Int, chosen: Float64):
-        if self.blocks >= p.MOST_BLOCKS or tall < 0.5:
+        if self.blocks >= p.MOST_BLOCKS or tall * self.stands < 0.5:
             return
         var at = p.FIRST_BLOCK + self.blocks * p.BLOCK_WORDS
         self.put(at, x)
         self.put(at + 1, z)
         self.put(at + 2, x + wide)
         self.put(at + 3, z + deep)
-        self.put(at + 4, tall)
+        self.put(at + 4, tall * self.stands)
         self.put(at + 5, bright)
         self.frame[at + 6] = UInt32(memory)
         self.put(at + 7, chosen)
         self.blocks += 1
 
     def lot(mut self, x: Int, z: Int, wide: Int, deep: Int, bright: Float64):
-        if self.lit >= p.MOST_LIT:
+        if self.lit >= p.MOST_LIT or self.stands <= 0:
             return
         var at = p.FIRST_LIT + self.lit * p.LIT_WORDS
         self.put(at, Float64(x))
         self.put(at + 1, Float64(z))
         self.put(at + 2, Float64(x + wide - 1))
         self.put(at + 3, Float64(z + deep - 1))
-        self.put(at + 4, bright)
+        self.put(at + 4, bright * self.stands)
         self.lit += 1
 
     def along(self, a: P, b: P, arch: Float64, t: Float64) -> P:
@@ -134,6 +152,8 @@ struct Scene(Movable):
 
     def beam(mut self, a: P, b: P, arch: Float64, ink: P, much: Float64, now: Float64, strands: Int):
         """From a to b in an arc. What goes along it is at `now`, 0 to 1 and on to 2, where its light has faded."""
+        if self.stands <= 0:
+            return
         var way = level(cross((b[0] - a[0], 0.0, b[2] - a[2]), (0.0, 1.0, 0.0)))
         for strand in range(strands):
             var o = Float64(strand) / Float64(max(strands - 1, 1)) - 0.5 if strands > 1 else 0.0
@@ -146,13 +166,14 @@ struct Scene(Movable):
                 if i and here[2] > 0 and last[2] > 0 and len(self.pieces) < MOST_PIECES * p.PIECE_WORDS:
                     var behind = now - t + 0.5 / PIECES
                     var light = (exp(-behind * 2.6) if behind > 0 else 0.0) * much + (1.4 * much if behind >= 0 and behind < 1.0 / PIECES else 0.0)
+                    light *= self.stands
                     if light > 0.01:
                         for value in [last[0], last[1], here[0], here[1], min(last[2], here[2]), light]:
                             self.pieces.append(bitcast[DType.uint32](Float32(value)))
                         self.pieces.append(packed(ink[0], ink[1], ink[2]))
                 last = here
 
-    def draw(mut self, map: Buffer, screen: Buffer, reach: Float64, samples: Int) raises:
+    def draw(mut self, map: Buffer, deep: Buffer, screen: Buffer, reach: Float64, samples: Int) raises:
         """The picture, once each of its pieces knows its beams."""
         var across = (self.width + p.TILE - 1) // p.TILE
         var down = (self.height + p.TILE - 1) // p.TILE
@@ -199,4 +220,4 @@ struct Scene(Movable):
         self.put(p.GLOW, reach)
         self.frame[p.SAMPLES] = UInt32(samples)
         self.device.write(self.on, 0, self.frame.unsafe_ptr().as_imm(), p.FRAME_WORDS)
-        self.device.submit[p.plate, 1](self.width, self.height, words(screen), read_words(self.on), read_words(map), read_words(self.memory), read_words(self.tiles), read_words(self.beams))
+        self.device.submit[p.plate, 1](self.width, self.height, words(screen), read_words(self.on), read_words(map), read_words(self.memory), read_words(self.tiles), read_words(self.beams), read_words(deep))

@@ -3,12 +3,13 @@ stood up; beams are what its calls of the kernel carry. A letter of the running 
 
 from std.collections import Dict
 from std.ffi import external_call
-from std.math import cos, exp, log2, sin, sqrt
+from std.math import cos, exp, floor, log2, sin, sqrt
 from std.os import getenv, makedirs
 from std.os.path import exists, getsize
 from std.time import perf_counter_ns
 
 from aretha import Draw, Rect
+from aretha.draws import FILL
 from tina import CLOSE, DROPPED, FRAME, KEY, MOVE, POINTER, POLL_IN, PRESS, RELEASE, RESIZE, SCROLL, SHOWN, TEXT, Ending, PollFd, Record, poll
 from tina.leases import BUTTON, CANCEL, DOWN, UP, Fingers, Touch
 from whitney.text import Atlas, Font, default_atlas, regular_font
@@ -18,6 +19,7 @@ import plate as p
 import story as s
 from banner import LETTERS, Banner
 from lots import Lots
+from near import Near, Told
 from scene import GOLD, ICE, P, Scene
 from slate import Slate
 
@@ -32,12 +34,18 @@ comptime AGAIN = 100  # What a button does; below it a command.
 comptime HOLD = 101
 comptime WIDE = 104.0  # A standing program's side, and how far from the next.
 comptime APART = 190.0
+comptime FARTHEST = 1.0  # The first view.
+comptime TURNS = 0.3  # Farther than this a drag goes round the plate, nearer along it.
+comptime LARGE = 7.0  # At its nearest so many bytes fit the picture's shorter side.
+comptime READABLE = 14.0  # Pixels a byte is large, from which on it is named.
 comptime BANNER = 1 << 30  # The banner's place among the programs'.
 comptime BANNER_TALL = 190.0
 comptime RISES = 0.5  # Shown seconds in which a program stands up, or lies down.
 comptime LONGEST = 9.0  # A command goes by in no more seconds.
 comptime FLIES = 1.1  # How long a beam is on its way, and how long its light stays.
 comptime FADES = 1.1
+comptime SOLID = 512  # Pixels, the side of a mask that covers everything.
+comptime TAU = 6.283185307179586
 
 
 def milliseconds() -> Int:
@@ -106,6 +114,12 @@ struct App(Movable):
     var turn_to: Float64
     var near: Float64
     var near_to: Float64
+    var off: Tuple[Float64, Float64]  # The place looked at, from the first view's,
+    var held_at: Optional[Tuple[Float64, Float64]]  # and the pixel whose place stays there on the way.
+    var aside: Tuple[Float64, Float64]  # What is left of the way from beside a file to its nearest byte.
+    var panels: Float64  # How far the letters' plate, the title and the commands are there: the bytes have the picture from near.
+    var solid: Int
+    var bytes: Near
     var buttons: List[Button]
     var strip: Rect
     var signs: List[Rect]  # Where words stand over the plate.
@@ -163,6 +177,15 @@ struct App(Movable):
         self.turn_to = -0.42
         self.near = 1
         self.near_to = 1
+        self.off = (0.0, 0.0)
+        self.held_at = None
+        self.aside = (0.0, 0.0)
+        self.panels = 1
+        self.solid = self.window.compositor.mask(SOLID, SOLID)
+        var solid = List[UInt8](length=SOLID * SOLID, fill=255)
+        self.window.compositor.write_mask(self.solid, solid.unsafe_ptr().as_imm())
+        self.bytes = Near()
+        self.bytes.shapes(self.window.compositor.device, self.lots, font(p.SHAPE_TALL))
         self.buttons = List[Button]()
         self.strip = Rect(0, 0, 0, 0)
         self.signs = List[Rect]()
@@ -322,7 +345,7 @@ struct App(Movable):
 
     def top(mut self, body: Int) -> P:
         var foot = self.foot(self.story.bodies[body].pid, self.story.bodies[body].parent != 0)
-        return (foot[0] + foot[2] / 2, self.height_of(body) * max(self.there(body), 0.02), foot[1] + foot[3] / 2)
+        return (foot[0] + foot[2] / 2, self.height_of(body) * self.scene.stands * max(self.there(body), 0.02), foot[1] + foot[3] / 2)
 
     def remember(mut self, memory: Int, body: Int) raises:
         """The program's memory as it was at the moment shown, what changed last brighter."""
@@ -384,16 +407,93 @@ struct App(Movable):
     def strip_high(self) -> Int:
         return max(len(self.in_time()), 1) * (self.line() * 3 // 4) + self.line() if self.commands else 0
 
+    def depth(self) -> Float64:
+        """0 where the plate is seen from the side, 1 where its bytes are read."""
+        return smooth(log2(0.5 / self.near) / log2(0.5 / 0.01))
+
     def eye(mut self):
         var wide = self.window.width()
         var high = self.window.height()
-        var middle: P = (Float64(p.SIDE) * (0.5 if not self.tall() else 0.62), 60.0, Float64(p.SIDE) * 0.60)
+        var deep = self.depth()
+        var middle: P = (Float64(p.SIDE) * (0.5 if not self.tall() else 0.62) + self.off[0], 60.0 * self.near, Float64(p.SIDE) * 0.60 + self.off[1])
         var away = (1060.0 if not self.tall() else 1400.0) * self.near
         var lean = 0.68 if not self.tall() else 0.82
+        lean += (1.3 - lean) * deep  # From near it looks down on them, and they stand upright.
+        var turn = self.turn - (self.turn - floor(self.turn / TAU + 0.5) * TAU) * deep
         var tall = 0.52 if not self.tall() else 0.80
-        var eye: P = (middle[0] + sin(self.turn) * cos(lean) * away, middle[1] + sin(lean) * away, middle[2] + cos(self.turn) * cos(lean) * away)
+        var eye: P = (middle[0] + sin(turn) * cos(lean) * away, middle[1] + sin(lean) * away, middle[2] + cos(turn) * cos(lean) * away)
         var lift = (150.0 if not self.commands else 100.0) if not self.tall() else (70.0 if not self.commands else 30.0)
-        self.scene.look(eye, (middle[0], middle[1] + lift, middle[2]), tall, wide, high)
+        self.scene.stands = smooth((self.near - 0.12) / 0.28)
+        self.panels = smooth((self.near - 0.2) / 0.35)
+        self.scene.closest = min(self.near, 1.0)
+        self.scene.look(eye, (middle[0], middle[1] + lift * self.near, middle[2]), tall, wide, high)
+        self.scene.put(p.OPEN, smooth((0.8 - self.near) / 0.3))
+        self.scene.put(p.LEAST, self.bytes.least)
+
+    def shift(mut self, x: Float64, z: Float64):
+        """The place looked at moves, never off the plate; the farther the eye, the less it may, and not at all in the first view."""
+        var most = 1100 * (FARTHEST - self.near)
+        var home = (Float64(p.SIDE) * (0.5 if not self.tall() else 0.62), Float64(p.SIDE) * 0.60)
+        self.off = (
+            min(max(self.off[0] + x, -min(most, home[0])), min(most, Float64(p.SIDE) - home[0])),
+            min(max(self.off[1] + z, -min(most, home[1])), min(most, Float64(p.SIDE) - home[1])),
+        )
+
+    def travel(mut self, k: Float64):
+        """A picture's part of the way to where the wheel has sent the eye: what was under the pointer stays there."""
+        self.turn += (self.turn_to - self.turn) * k
+        self.shift(self.aside[0] * k, self.aside[1] * k)
+        self.aside = (self.aside[0] * (1 - k), self.aside[1] * (1 - k))
+        if self.near == self.near_to:
+            return
+        self.eye()
+        var before = self.scene.ground(self.held_at.value()[0], self.held_at.value()[1]) if self.held_at else None
+        self.near *= (self.near_to / self.near) ** k
+        if abs(self.near / self.near_to - 1) < 0.001:
+            self.near = self.near_to
+        self.shift(0, 0)
+        if before:
+            self.eye()
+            var after = self.scene.ground(self.held_at.value()[0], self.held_at.value()[1])
+            if after:
+                self.shift(before.value()[0] - after.value()[0], before.value()[1] - after.value()[1])
+
+    def zoom(mut self, by: Float64, x: Float64, y: Float64):
+        """Nearer or farther, about what lies under the pixel; beside the plate, about its nearest place."""
+        self.eye()
+        self.held_at = None
+        self.aside = (0.0, 0.0)
+        var place = self.scene.ground(x, y)
+        var least = 0.01
+        if place:
+            var at = place.value()
+            var on = (min(max(at[0], 0.0), Float64(p.SIDE)), min(max(at[1], 0.0), Float64(p.SIDE)))
+            var pixel = self.scene.seen((on[0], 0.0, on[1]))
+            if pixel[2] > 0:
+                self.held_at = Optional((pixel[0], pixel[1]))
+            if by < 1:
+                var byte = self.bytes.nearest(self.lots, on[0], on[1])
+                if not self.bytes.under(self.scene, self.lots, pixel[0], pixel[1]):
+                    self.aside = (byte[0] - on[0], byte[1] - on[1])
+                # That byte as large as it gets.
+                least = self.near * byte[2] / at[2] * LARGE / Float64(min(self.window.width(), self.window.height()))
+        self.near_to = min(self.near_to * by, FARTHEST) if by > 1 else min(self.near_to, max(self.near_to * by, least))
+
+    def looked_at(self) -> Tuple[Float64, Float64]:
+        """The pixel whose byte is told: the pointer's, or where the plate is free."""
+        def on(place: Rect) {imm self} -> Bool:
+            return self.x >= Float64(place.x) and self.x < Float64(place.x + place.width) and self.y >= Float64(place.y) and self.y < Float64(place.y + place.height)
+        if self.x <= 0 or self.by_finger or on(self.screen) or (self.panels > 0.5 and on(self.cells)) or self.y >= Float64(self.strip.y):
+            return (Float64(self.window.width()) / 2, Float64(self.window.height()) * 0.62)
+        return (self.x, self.y)
+
+    def named(self) -> Optional[Told]:
+        """The byte that is told, once it can be read."""
+        if self.near > 0.5:
+            return None
+        var at = self.looked_at()
+        var told = self.bytes.under(self.scene, self.lots, at[0], at[1])
+        return told^ if told and told.value().pixels >= READABLE else None
 
     def port(self, x: Int, y: Int) -> P:
         """A place beside the plate that is seen where the terminal's edge is."""
@@ -420,7 +520,7 @@ struct App(Movable):
             var foot = self.foot(BANNER, False)
             var pulled = max(1 - Float64(now - self.taken) / 500, 0.0) if self.taken else 0.0
             self.scene.block(foot[0], foot[1], foot[2], foot[3], BANNER_TALL, 0.8 + pulled, p.MOST_BLOCKS - 1, pulled)
-            var top: P = (foot[0] + foot[2] / 2, BANNER_TALL, foot[1] + foot[3] / 2)
+            var top: P = (foot[0] + foot[2] / 2, BANNER_TALL * self.scene.stands, foot[1] + foot[3] / 2)
             var edge = self.port(self.screen.x + self.screen.width // 2, self.screen.y + self.screen.height) if self.tall() else self.port(self.screen.x + self.screen.width, self.screen.y + self.line() // 2)
             while self.pulses and now - self.pulses[0][0] > 1500:
                 _ = self.pulses.pop(0)
@@ -433,8 +533,11 @@ struct App(Movable):
             ref one = self.lots.lots[self.new]
             self.scene.lot(one.x, one.z, one.wide, one.deep, 5 * exp(-Float64(now - self.new_at) / 1800))
         self.flying.clear()
-        for i in range(len(self.story.carries)):
+        for i in range(len(self.story.carries) if self.scene.stands > 0 else 0):
             self.bring(i)
+        var told = self.named()
+        self.scene.frame[p.PICKED] = UInt32(told.value().lot + 1) if told else 0
+        self.scene.frame[p.PICKED + 1] = UInt32(told.value().at) if told else 0
 
     def written(mut self) raises:
         """The files it has written by the moment shown get their lots."""
@@ -446,6 +549,7 @@ struct App(Movable):
         for item in sizes.items():
             # As large as it is, where it still is: a call says only what it wrote.
             if self.lots.write(item.key, getsize(item.key) if exists(item.key) else item.value):
+                self.bytes.forget()
                 self.new = self.lots.find(item.key)
                 self.new_at = milliseconds()
 
@@ -544,7 +648,7 @@ struct App(Movable):
             if word:
                 var t = part * 1.35 - Float64(next) * 0.2
                 next += 1
-                if t > 0.04 and t < 0.96:
+                if t > 0.04 and t < 0.96 and self.scene.stands > 0.5:
                     self.flying.append((word^, self.scene.along(from_here, to, arch, t), one.kind == s.SCREEN))
                 word = String()
 
@@ -583,24 +687,28 @@ struct App(Movable):
         self.buttons.clear()
         self.signs.clear()
         var edge = self.screen.x
-        if self.new >= 0 and now - self.new_at < 5000:
+        var stands_there = self.scene.stands > 0.5
+        if stands_there and self.new >= 0 and now - self.new_at < 5000:
             ref lot = self.lots.lots[self.new]
             var at = self.scene.seen((Float64(lot.x) + Float64(lot.wide) / 2, 0.0, Float64(lot.z) + Float64(lot.deep) / 2))
             var text = String("a new file: ", lot.path, "  ", size_told(lot.size))
             self.sign(text, Int(at[0]), Int(at[1]), YELLOW, draws)
-        self.letters(draws, now)
+        if self.panels > 0:
+            var first = len(draws)
+            self.letters(draws, now)
+            self.fade(draws, first)
         # The programs that run, by name, and the lot one has touched.
         for i in range(len(self.story.bodies)):
-            if self.there(i) > 0.5:
+            if stands_there and self.there(i) > 0.5:
                 var top = self.scene.seen(self.top(i))
                 if top[2] > 0:
                     self.sign(self.story.bodies[i].name.copy(), Int(top[0]), Int(top[1]), PALE, draws)
         var stands = self.lot_of("/usr/bin/banner")
-        if stands >= 0:
+        if stands_there and stands >= 0:
             var foot = self.foot(BANNER, False)
-            var top = self.scene.seen((foot[0] + foot[2] / 2, BANNER_TALL, foot[1] + foot[3] / 2))
+            var top = self.scene.seen((foot[0] + foot[2] / 2, BANNER_TALL * self.scene.stands, foot[1] + foot[3] / 2))
             self.sign("banner", Int(top[0]), Int(top[1]), YELLOW, draws)
-        if self.chosen >= 0:
+        if stands_there and self.chosen >= 0:
             ref lot = self.lots.lots[self.chosen]
             var at = self.scene.seen((Float64(lot.x) + Float64(lot.wide) / 2, 0.0, Float64(lot.z) + Float64(lot.deep) / 2))
             var text = String(lot.path, "  ", size_told(lot.size))
@@ -628,16 +736,25 @@ struct App(Movable):
                     self.write(one[0], place.x + 4, place.y, ink, draws)
                 words.append(place^)
         self.terminal(draws)  # Over every word that passes.
+        self.strip = Rect(0, high, 0, 0)
+        if self.panels <= 0:
+            self.label(draws)
+            return
+        var first = len(draws)
         var begun = self.taken or self.commands
         var title = "Pull a letter." if not begun else "What runs, stands up."
         var told = "It is a byte of a program that runs." if not begun else "The ground is every byte of this computer. Type a command, or touch one."
         if self.tall() and begun:
             told = "The ground is this computer's bytes."
+        if self.near < 0.5:  # A ground to read it on, over what lies near.
+            var unused = List[Draw]()
+            var title_wide = self.large.line(self.window.compositor, title, 0, 0, YELLOW, unused)
+            var high_ = self.large.font.line_height() + (line if self.tall() else 0)
+            draws.append(Draw.fill(Rect(edge - line // 2, edge - line // 4, (max(title_wide, self.long(told)) if self.tall() else title_wide + line + self.long(told)) + line, high_ + line // 4), DARK))
         var after = self.large.line(self.window.compositor, title, edge, edge + self.large.font.ascent, YELLOW, draws)
         self.write(told, edge if self.tall() else after + line, edge + (self.large.font.line_height() if self.tall() else self.large.font.line_height() - line - 2), PALE, draws)
         # Commands, and the time once one has run.
         var y = high - line * 5 // 2
-        self.strip = Rect(0, high, 0, 0)
         if self.commands:
             y = self.time(draws) - line * 2
         var x = edge
@@ -649,6 +766,42 @@ struct App(Movable):
             x = self.button(text, i, x, y, draws)
         if self.commands and self.story.lasts() > 0:
             _ = self.button("Again" if self.shown >= self.story.lasts() else ("Hold" if self.playing else "Go on"), AGAIN if self.shown >= self.story.lasts() else HOLD, x, y, draws)
+        self.fade(draws, first)
+        if self.panels <= 0.5:  # Too faint to be meant.
+            self.buttons.clear()
+            self.strip = Rect(0, high, 0, 0)
+
+    def fade(self, mut draws: List[Draw], first: Int):
+        """What is drawn from there on is as faint as the panels are. A fill hides what is under it however faint, so it goes through a mask."""
+        if self.panels >= 1:
+            return
+        var drawn = List[Draw]()
+        while len(draws) > first:
+            var draw = draws.pop()
+            var alpha = UInt32(Int(Float64(Int(draw.colour >> 24)) * self.panels))
+            var colour = (draw.colour & 0xFFFFFF) | alpha << 24
+            if draw.kind != FILL:
+                draw.colour = colour
+                drawn.append(draw)
+                continue
+            var r = draw.rect()
+            for y in range(0, r.height, SOLID):
+                for x in range(0, r.width, SOLID):
+                    drawn.append(Draw.mask(Rect(r.x + x, r.y + y, min(SOLID, r.width - x), min(SOLID, r.height - y)), self.solid, colour))
+        while drawn:
+            draws.append(drawn.pop())
+
+    def label(mut self, mut draws: List[Draw]) raises:
+        """Whose byte it is that is marked."""
+        var byte = self.named()
+        if not byte:
+            return
+        var line = self.line()
+        ref lot = self.lots.lots[byte.value().lot]
+        var text = String(lot.path[byte = lot.path.rfind("/") + 1 if self.tall() else 0 :], "  byte ", byte.value().at, " of ", lot.size)
+        var place = Rect(self.screen.x, self.window.height() - line * 2, self.long(text) + line, line * 5 // 4)
+        draws.append(Draw.fill(place, DARK))
+        self.write(text, place.x + line // 2, place.y + line // 8, PALE, draws)
 
     def button(mut self, text: String, does: Int, x: Int, y: Int, mut draws: List[Draw]) raises -> Int:
         var line = self.line()
@@ -746,8 +899,7 @@ struct App(Movable):
                 seconds *= 0.12  # A new file: time to see it.
             self.shown = min(self.shown + seconds * self.pace(), self.story.lasts() + 5 * self.pace())
         var k = 1 - exp(-Float64(min(now - before, 100)) / 1000 * 9)
-        self.turn += (self.turn_to - self.turn) * k
-        self.near += (self.near_to - self.near) * k
+        self.travel(k)
         # The nearest files first; all are there after a second or two.
         var from_ = perf_counter_ns()
         var some = self.lots.pending()
@@ -760,7 +912,9 @@ struct App(Movable):
         self.slate.look()
         self.arrange()
         self.build()
-        self.scene.draw(self.lots.map, self.window.compositor.screen, Float64(self.window.height()) / (70.0 if not self.tall() else 110.0), self.samples)
+        if self.near < 0.8:
+            self.bytes.step(self.scene, self.lots, now)
+        self.scene.draw(self.lots.map, self.lots.deep, self.window.compositor.screen, Float64(self.window.height()) / (70.0 if not self.tall() else 110.0), self.samples)
         var draws = List[Draw]()
         self.words(draws)
         var damage: List[Rect] = [Rect(0, 0, self.window.width(), self.window.height())]
@@ -844,7 +998,7 @@ struct App(Movable):
                 if on(button.place):
                     self.act(button.does)
                     return
-            if on(self.cells):
+            if self.panels > 0.5 and on(self.cells):
                 self.hold = 3
                 self.held = min(max((Int(x) - self.cells.x) * LETTERS // self.cells.width, 0), LETTERS - 1)
                 self.held_as = Int(self.banner.letters[self.held])
@@ -860,15 +1014,27 @@ struct App(Movable):
                 self.scrub(x)
             elif self.hold == 1:
                 self.moved += abs(x - self.x) + abs(y - self.y)
-                if self.moved > 6:
+                if self.near < TURNS:
+                    self.aside = (0.0, 0.0)
+                    self.along(self.x, self.y, x, y)
+                elif self.moved > 6:
                     self.turn_to -= (x - self.x) / Float64(self.window.width()) * 2.6
-                    self.near_to = min(max(self.near_to * exp(-(y - self.y) / Float64(self.window.height()) * 1.6), 0.3), 1.15)
+                    self.held_at = None
+                    self.near_to = min(max(self.near_to * exp(-(y - self.y) / Float64(self.window.height()) * 1.6), TURNS), FARTHEST)
             self.x = x
             self.y = y
         elif action == RELEASE:
-            if self.hold == 1 and self.moved <= 6:
+            if self.hold == 1 and self.moved <= 6 and self.near >= TURNS:
                 self.touched(x, y)
             self.hold = 0
+
+    def along(mut self, from_x: Float64, from_y: Float64, x: Float64, y: Float64):
+        """The ground goes with the hand."""
+        self.eye()
+        var before = self.scene.ground(from_x, from_y)
+        var after = self.scene.ground(x, y)
+        if before and after:
+            self.shift(before.value()[0] - after.value()[0], before.value()[1] - after.value()[1])
 
     def touched(mut self, x: Float64, y: Float64):
         """The lot under it, or none."""
@@ -892,7 +1058,7 @@ struct App(Movable):
             self.fingers.value().buttons(["Ctrl+C"])
 
     def touch(mut self, touch: Touch) raises:
-        """The first finger is the pointer; two bring the plate nearer; the page's own button is Ctrl+C."""
+        """The first finger is the pointer; two bring what is between them nearer; the page's own button is Ctrl+C."""
         if touch.phase == BUTTON:
             self.slate.send("\x03".as_bytes())
             return
@@ -907,6 +1073,7 @@ struct App(Movable):
                 self.hold = 0
                 return
             var before = sqrt((self.x - self.other_x) ** 2 + (self.y - self.other_y) ** 2)
+            var from_ = ((self.x + self.other_x) / 2, (self.y + self.other_y) / 2)
             if Int(touch.id) == self.finger:
                 self.x = x
                 self.y = y
@@ -914,7 +1081,10 @@ struct App(Movable):
                 self.other_x = x
                 self.other_y = y
             var after = sqrt((self.x - self.other_x) ** 2 + (self.y - self.other_y) ** 2)
-            self.near_to = min(max(self.near_to * max(before, 20) / max(after, 20), 0.3), 1.15)
+            var to = ((self.x + self.other_x) / 2, (self.y + self.other_y) / 2)
+            if self.near < TURNS:
+                self.along(from_[0], from_[1], to[0], to[1])
+            self.zoom(max(before, 20) / max(after, 20), to[0], to[1])
             if ended:
                 self.other = -1
                 self.finger = -1  # The one that stays does nothing until it is lifted.
@@ -960,7 +1130,11 @@ struct App(Movable):
             out += String("button ", button.does, " ", button.place.x + button.place.width // 2, " ", button.place.y + button.place.height // 2, "\n")
         for ref carry in self.story.carries:
             out += String("carry ", carry.kind, " ", self.story.bodies[carry.body].name, " ", "in " if carry.inward else "out ", carry.size, " ", self.story.things[carry.thing].name if carry.thing >= 0 else "signal", " ", self.story.shown_at(carry.from_), "\n")
-        out += String("eye ", self.turn_to, " ", self.near_to, "\n", self.slate.told())
+        out += String("eye ", self.turn_to, " ", self.near_to, "\nnear ", self.near, " ", self.off[0], " ", self.off[1], "\n")
+        var told = self.named()
+        if told:
+            out += String("byte ", told.value().at, " ", told.value().value, " ", told.value().pixels, " ", self.lots.lots[told.value().lot].path, "\n")
+        out += self.slate.told()
         with open(String(STATE, "/state"), "w") as file:
             file.write(out)
 
@@ -1015,7 +1189,8 @@ def main() raises:
                 elif record.type == SCROLL and app.slate.over(app.x, app.y):
                     app.slate.wheel(record)
                 elif record.type == SCROLL:
-                    app.near_to = min(max(app.near_to * exp(Float64(Int(record.y)) / 30_000), 0.3), 1.15)
+                    var lines = Float64(Int(record.y)) / 1000 / (40.0 if record.action == 0 else 1.0)
+                    app.zoom(2.0 ** (lines * 0.3), app.x, app.y)
                 elif record.type == DROPPED:  # Releases may be among what was lost.
                     app.hold = 0
                     app.finger = -1
