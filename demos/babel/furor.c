@@ -560,7 +560,7 @@ static void read_hands(void) {
       continue;
     }
     if (e.type == DOLLY_INPUT_EVENT_KEY && e.key_length) {
-      if (press && ((e.key_length == 3 && !memcmp(e.data, "Tab", 3)) || (e.key_length == 5 && !memcmp(e.data, "Enter", 5)))) in.types = 1;
+      if (press && e.key_length == 5 && !memcmp(e.data, "Enter", 5)) in.types = 1; /* Tab only stands up: who presses it standing does not want to type. */
       const char c = e.key_length == 1 ? e.data[0] | (e.data[0] >= 'A' && e.data[0] <= 'Z' ? 32 : 0) : 0;
       const char *keys = "wsad"; const char *at = c ? strchr(keys, c) : NULL; int way = at ? (int)(at - keys) : -1;
       if (e.key_length > 5 && !memcmp(e.data, "Arrow", 5)) way = e.data[5] == 'U' ? 0 : e.data[5] == 'D' ? 1 : e.data[5] == 'L' ? 2 : 3;
@@ -875,7 +875,8 @@ int main(int argc, char **argv) {
     int loose, sink; const int reaches = mode == PLAYS && !busy && !away && carried_end.cable == NOBODY && loose_end(eye, in.phone && in.grab ? taps_end : scale(back, -1), &loose, &sink);
     if (in.grab && !away) { in.grab = 0; if (carried_end.cable != NOBODY) let_end_go(); else if (reaches) { take_end(loose, sink); if (talks) fprintf(stderr, "  machines: takes %s end of cable %d, %d links\n", sink ? "the writer's" : "a reader's", loose, cables[loose].count); } }
     static vec sat; static float sat_yaw, sat_pitch; const int whole = things[desk_screen].since < 0; /* At the desk's keys: he sits down before the screen. */
-    if ((in.types && !away) || (desk_.types && (!whole || busy || mode != PLAYS))) {
+    in.types &= !away; /* Enter in the middle of something is not kept for later. */
+    if (in.types || (desk_.types && (!whole || busy || mode != PLAYS))) {
       in.types = 0;
       if (desk_.types) desk_.types = 0, feet = sat, yaw = sat_yaw, pitch = sat_pitch;
       else if (whole && mode == PLAYS && !busy) desk_.types = 1, sat = feet, sat_yaw = yaw, sat_pitch = pitch, memset(in.walks, 0, sizeof in.walks), pace = at3(0, 0, 0);
