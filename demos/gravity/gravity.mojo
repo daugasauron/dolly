@@ -1,5 +1,5 @@
 """A city of bricks, each some lines of the engine that moves it. This is the loop and the hands' way in; gravity.c and
-Called as `gravity SOURCE BUILD`. ui.c keep everything, picture.mojo and stone.mojo draw it."""
+ui.c keep everything, picture.mojo and stone.mojo draw it. Called as `gravity SOURCE BUILD`."""
 
 from std.ffi import external_call
 from std.sys import argv
@@ -8,8 +8,8 @@ from std.time import perf_counter_ns
 from held import Leases
 from pace import Pace
 from picture import Picture
-from tina import CONTROL, KEY, POINTER, POLL_IN, PRESS, RELEASE, RESIZE, SCROLL, PollFd, Record, poll
-from tina.leases import BUTTON, CANCEL, DOWN, UP, Display, Fingers, Touch
+from tina import CAPTURE, CONTROL, FOCUS, KEY, MOTION, POINTER, POLL_IN, PRESS, RELEASE, RESIZE, SCROLL, PollFd, Record, poll
+from tina.leases import CANCEL, DOWN, UP, Display, Fingers, Touch
 from tina.pixels import Rect
 from tina.shown import OnDisplay
 
@@ -17,17 +17,14 @@ comptime SLOW: Float32 = 0.024  # A picture's time, in seconds, over which fewer
 comptime STILL = 90  # Pictures of a city at rest until nothing more is drawn.
 
 
-def pointer(id: Int, phase: Int, x: Float32, y: Float32, other: Bool = False):
-    external_call["ui_pointer", NoneType](Int32(id), Int32(phase), x, y, Int32(other))
+def pointer(id: Int, phase: Int, x: Float32, y: Float32) -> Bool:
+    """Whether that was a click on the city."""
+    return external_call["ui_pointer", Int32](Int32(id), Int32(phase), x, y) != 0
 
 
 def key(record: Record) raises:
-    var name = String(record.key())
-    var letters = name + "\0"
-    var control = record.modifiers & CONTROL != 0
-    if name.count_codepoints() == 1 and not control:
-        external_call["ui_text", NoneType](letters.unsafe_ptr())
-    _ = external_call["ui_key", Int32](letters.unsafe_ptr(), Int32(control))
+    var name = String(record.key()) + "\0"
+    external_call["ui_key", NoneType](name.unsafe_ptr(), Int32(record.action != RELEASE))
 
 
 def fitting(width: Int, height: Int, scale: Float32) -> Float32:
@@ -73,7 +70,6 @@ def main() raises:
     var start = Int(perf_counter_ns())
     var last = start
     var still = 0
-    var buttoned = False
     var slow: Float32 = 0
     var was: Float32 = 0  # A picture's time before the last step down.
     var part_was: Float32 = 1
@@ -83,22 +79,14 @@ def main() raises:
         var ready: List[PollFd] = [PollFd(leases.input.records.fd, POLL_IN, 0), PollFd(leases.ending.descriptor(), POLL_IN, 0)]
         if fingers:
             ready.append(PollFd(fingers.value().records.fd, POLL_IN, 0))
-        _ = poll(Span(ready), 1 if pace.owes() else (0 if still < STILL else 30))
+        _ = poll(Span(ready), 1 if pace.flying else (0 if still < STILL else 30))
         if ready[1].revents & POLL_IN:
             return
         if len(ready) > 2 and ready[2].revents & POLL_IN:
             touches.clear()
             _ = fingers.value().read(touches)
             for touch in touches:
-                if touch.phase == BUTTON:
-                    var save = String("s\0")
-                    _ = external_call["ui_key", Int32](save.unsafe_ptr(), Int32(1))
-                else:
-                    pointer(Int(touch.id) + 1, 0 if touch.phase == DOWN else (2 if touch.phase == UP or touch.phase == CANCEL else 1), Float32(touch.x), Float32(touch.y))
-            if not buttoned and len(touches) > 0 and touches[len(touches) - 1].phase == UP:
-                # The page gets shorter for them: never under a finger, whose end would then be told elsewhere.
-                fingers.value().buttons(["compile"])  # The page puts its Paste and Keyboard beside it.
-                buttoned = True
+                _ = pointer(Int(touch.id) + 1, 0 if touch.phase == DOWN else (2 if touch.phase == UP or touch.phase == CANCEL else 1), Float32(touch.x), Float32(touch.y))
             still = 0
         if ready[0].revents & POLL_IN:
             records.clear()
@@ -113,17 +101,26 @@ def main() raises:
                             scale = by
                             _ = external_call["ui_open", Int32](Int32(width), Int32(height), scale)
                             picture.resize(width, height, fitting(width, height, scale))
-                elif record.type == KEY and record.action != RELEASE:
+                elif record.type == KEY:
                     if record.modifiers & CONTROL != 0 and record.key() == "c":
                         return
                     key(record)
                 elif record.type == POINTER:
-                    pointer(0, 0 if record.action == PRESS else (2 if record.action == RELEASE else 1), Float32(Int(record.x)), Float32(Int(record.y)), record.a == 2)
+                    if pointer(0, 0 if record.action == PRESS else (2 if record.action == RELEASE else 1), Float32(Int(record.x)), Float32(Int(record.y))):
+                        leases.input.relative(True)
+                elif record.type == MOTION:
+                    external_call["ui_moved", NoneType](Float32(Int(record.x)) / 1000, Float32(Int(record.y)) / 1000)
+                elif record.type == CAPTURE:
+                    external_call["ui_taken", NoneType](Int32(record.action))
+                    if record.action == 0:
+                        leases.input.relative(False)
+                elif record.type == FOCUS and record.action == 0:
+                    external_call["ui_let_go", NoneType]()
                 elif record.type == SCROLL:
                     external_call["ui_scroll", NoneType](Float32(Float64(Int(record.y)) / (100_000.0 if record.action == 0 else 3_000.0)))
             still = 0
         _ = pace.ready(display)
-        if pace.owes():
+        if pace.flying:  # One picture for each frame of the page: a second before it would never be seen.
             continue
         var now = Int(perf_counter_ns())
         var dt = Float32(Float64(now - last) / 1e9)
@@ -167,6 +164,6 @@ def main() raises:
                     was = 0
                 slow = 0
                 counted = 0
-        picture.draw(eye, fresh, Int(external_call["ui_state", Int32]()), moving)
+        picture.draw(eye, fresh, moving)
         _ = shown.show(display, picture.device, picture.screen, width, height, [Rect(0, 0, width, height)])
         _ = pace.presented(display)

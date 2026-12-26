@@ -1,10 +1,10 @@
 /* sound.c: what the city sounds like, made here: a knock for each brick whose speed jumps, the rubble's rumble under it, the room
-   about it, and what the program says without words (an engine that takes over, one that ends, a test that passes or fails).
+   about it, and a low tone when a new engine takes over.
    A program of its own (PLAYER) mixes it, so that a late picture tears no sound; gravity writes to it what happens. */
 #include "gravity.h"
 
-enum { KNOCK, RUBBLE, SAID };
-struct happens { int what, said; float number[4]; };
+enum { KNOCK, RUBBLE, TAKES_OVER };
+struct happens { int what; float number[4]; };
 
 #ifndef PLAYER
 #include <fcntl.h>
@@ -31,14 +31,14 @@ static void tell(struct happens happens) {
   if (player >= 0 && write(player, &happens, sizeof happens) != sizeof happens) close(player), player = -1;
 }
 
-void sound_knock(float size, float jump, float pan, float far) { tell((struct happens){KNOCK, 0, {size, jump, pan, far}}); }
+void sound_knock(float size, float jump, float pan, float far) { tell((struct happens){KNOCK, {size, jump, pan, far}}); }
 /* How much of it falls at once. */
 void sound_rubble(float much) {
   static float before;
   if (much == before) return;
-  before = much, tell((struct happens){RUBBLE, 0, {much}});
+  before = much, tell((struct happens){RUBBLE, {much}});
 }
-void sound_said(int what) { tell((struct happens){SAID, what, {0}}); }
+void sound_takes_over(void) { tell((struct happens){.what = TAKES_OVER}); }
 
 #else
 #include <math.h>
@@ -87,26 +87,11 @@ static void knock(float size, float jump, float pan, float far) {
   v->wait = (int)((random_unit() + 1) * 380);
 }
 
-static void said(int what) {
-  static int passed;
-  if (what == SOUND_TAKES_OVER) {
-    struct voice *v = begin(0.30f, 0);
-    tone(v, 0, 55, 1, 0.50f), tone(v, 1, 82.5f, 0.6f, 0.42f), tone(v, 2, 165, 0.2f, 0.25f);
-    v->bend = 1.000012f, passed = 0;
-  } else if (what == SOUND_ENDS) {
-    struct voice *v = begin(0.50f, 0);
-    tone(v, 0, 196, 1, 0.75f), tone(v, 1, 207, 0.8f, 0.75f), tone(v, 2, 98, 0.8f, 0.9f);
-    v->bend = 0.99996f, v->hiss = 0.5f, v->hiss_fade = expf(-1 / (0.05f * RATE));
-  } else if (what == SOUND_PASSED) {
-    static const float steps[5] = {1, 9.0f / 8, 5.0f / 4, 3.0f / 2, 5.0f / 3};
-    struct voice *v = begin(0.055f, -0.6f);
-    const float hertz = 523.25f * steps[passed % 5] * (float)(1 << (passed / 5 % 3));
-    passed++;
-    tone(v, 0, hertz, 1, 0.16f), tone(v, 1, hertz * 2, 0.25f, 0.08f);
-  } else {
-    struct voice *v = begin(0.13f, -0.6f);
-    tone(v, 0, 116.5f, 1, 0.20f), tone(v, 1, 123.5f, 1, 0.20f), tone(v, 2, 233, 0.3f, 0.1f);
-  }
+/* An engine takes over. */
+static void taken_over(void) {
+  struct voice *v = begin(0.30f, 0);
+  tone(v, 0, 55, 1, 0.50f), tone(v, 1, 82.5f, 0.6f, 0.42f), tone(v, 2, 165, 0.2f, 0.25f);
+  v->bend = 1.000012f;
 }
 
 /* The room: four delays that feed themselves, longer to one side than to the other. */
@@ -161,7 +146,7 @@ static int hear(void) {
     if (read(0, &h, sizeof h) != sizeof h) return 0;
     if (h.what == KNOCK) knock(h.number[0], h.number[1], h.number[2], h.number[3]);
     else if (h.what == RUBBLE) rumble_to = fminf(0.5f, h.number[0]);
-    else said(h.said);
+    else taken_over();
   }
   return 1;
 }
