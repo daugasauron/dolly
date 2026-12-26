@@ -100,7 +100,7 @@ for (const browser of browsers) await demoTest(`shakira${phone ? " on a phone's 
 
     // Windows open while the pointer goes about: one asked for where it is before it was ever drawn ended the house (26 December).
     for (let window = 0; window < 6; window++) {
-      await leader("t");
+      await leader(window ? "a" : "t");  // A terminal, and others like it: one asked for again is the same one.
       for (let step = 0; step < 40; step++) { await page.mouse.move(size.width * (0.2 + 0.6 * (step % 20) / 20), size.height * (0.3 + 0.01 * step)); await delay(50); }
     }
     assert.deepEqual(faults, [], "no program ended by a fault");

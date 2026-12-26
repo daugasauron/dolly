@@ -39,7 +39,6 @@ comptime ROOMS = 6
 comptime SEEN = 30  # ms at least between two pictures of a window that is seen, but not used.
 comptime SETTLES = 15_000  # ms at most that the next program waits for one whose shaders take long (Hall.settles).
 comptime KEYS = 256  # So many records of keys are remembered for a window (Hall.behind).
-comptime RESTS_LONG = 5000  # ms without either, after which also what stops the picture may start (Wish.stops).
 comptime RESTS = 2000  # ms without a hand or a key, after which the house does what nobody asked for: it holds the picture up.
 comptime NONE = -1
 
@@ -1077,12 +1076,13 @@ struct Hall(Movable):
 
     def next_wish(mut self, quiet: Bool) -> Bool:
         """The next window to open comes first in the list: one just asked for, one of the eye's room, then, where nothing else is
-        at work (QUIET), of the others. On a phone only the programs of a room one enters start; none before it is here. False: none now."""
+        at work (QUIET), of the others, but none there that stops the picture (Wish.stops): its picture hangs until one comes.
+        On a phone only the programs of a room one enters start; none before it is here. False: none now."""
         for turn in range(3 if quiet and not self.held else 2):
             for n in range(len(self.wishes)):
                 if self.wishes[n].lacks or self.wishes[n].poster:
                     continue
-                var later = self.wishes[n].stops and (self.now - self.stirred < RESTS_LONG if turn == 2 else self.trip > 0 or self.gone_out != (Float32(1) if self.out else Float32(0)))
+                var later = self.wishes[n].stops and (turn == 2 or self.trip > 0 or self.gone_out != (Float32(1) if self.out else Float32(0)))
                 if not self.wishes[n].waits or (not later and (turn == 2 or (turn == 1 and self.wishes[n].room == self.room and not (self.held and self.out)))):
                     var wish = self.wishes.pop(n)
                     self.wishes.insert(0, wish^)
