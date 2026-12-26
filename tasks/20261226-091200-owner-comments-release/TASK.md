@@ -42,3 +42,5 @@ Every task above is closed, the landing page's packed site has passed, and the o
 Prebuilt files: every-byte's two Wasm files are built inside Dolly since 8d7b4f5bf (round/unlock); no .wasm file is left in git besides the seed. For after the release: Wine's TinyCC is listed as prebuilt; look whether Dolly can build it.
 
 Missing on round/unlock at fcedd7257, though asked for on 25 December: the text editor (mariah; an agent works on it since 10:58) and the demo of the local models (next-word, swarm/next-word 7cae7b872, unbuilt; the next free place).
+
+Also made elsewhere and taken as they are: demos/sleepers/shaders/*.webgpu.cache, Godot's own translations of the shaders, taken out of a session. After the release: let the recipe make them inside Dolly. Without them the first picture has a gap of about 5 s instead of 2 to 3.
