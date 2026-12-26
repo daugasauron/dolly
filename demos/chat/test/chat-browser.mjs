@@ -1,7 +1,10 @@
 // Models in this tab: nothing is fetched before a button is pressed, a question asked too early waits, a model whose download breaks off comes
-// all the same, another model answers the same question under it, and the first one comes back without being fetched again.
+// all the same, another model answers the same question under it, and the first one comes back without being fetched again. Opened from its card
+// on the front page, the page stands clear of the card's picture.
 // Usage: [DOLLY_BROWSER=firefox] node demos/chat/test/chat-browser.mjs; pictures go to build/chat-*.png
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { needsWebgpu } from "../../../scripts/package-domain.mjs";
 import { demoTest } from "../../browser.mjs";
 import { browsers } from "../../browsers.mjs";
 import { publisher } from "../../draw-me/test/publisher.mjs";
@@ -9,7 +12,16 @@ import { handle as serve } from "../play.mjs";
 
 // The small model's file must be on this machine: MODEL names it, else .cache has it. A server here stands in for Hugging Face.
 const stand = await publisher(process.env.MODEL ?? ".cache/Qwen3.5-0.8B-fb044e93939a70469c905781334f5de1e6c8b608ced6cbc8c9249bd4127d9526.gguf", 200e6);
-const handle = (request, response, path, headers) => serve(request, response, path, headers, text => text.replace("model.source.url,", `"${stand.origin}/model",`));
+// The page as packaging makes it, and as it is written for the card: the packaged one's own picture can lift the card's too.
+let packaged = true;
+const front = new URL("../../../sites/slopshare.dev/", import.meta.url);
+async function handle(request, response, path, headers) {
+  if (path === "" || /^\/front\/[a-z0-9-]+\.webp$/.test(path)) {
+    response.writeHead(200, { ...headers, "content-type": path ? "image/webp" : "text/html; charset=utf-8" }).end(await readFile(new URL(path ? path.slice(1) : "index.html", front)));
+    return true;
+  }
+  return serve(request, response, path, headers, text => (packaged && text.startsWith("<!doctype") ? needsWebgpu(text, "front/chat-page.webp") : text).replace("model.source.url,", `"${stand.origin}/model",`));
+}
 
 const [browser] = browsers;
 await demoTest("chat", { image: "chat", webgpu: "window", browser, timeout: 285_000, server: { handle } }, async ({ open }) => {
@@ -52,6 +64,15 @@ await demoTest("chat", { image: "chat", webgpu: "window", browser, timeout: 285_
   assert.match(said[0], /Paris/);
   await model("LFM3-1.7B").getByRole("button", { name: "Remove" }).click();
   await model("LFM3-1.7B").getByRole("button", { name: "Get 1.1 GB" }).waitFor();
+
+  packaged = false;
+  await page.goto(new URL("/", page.url()).href);
+  await page.locator('.card[href="./chat/"]').click();
+  const window = page.locator(".dolly-window");
+  await window.locator(".still").waitFor({ state: "attached", timeout: 10_000 });
+  await window.locator("iframe").contentFrame().locator(".model").first().waitFor({ timeout: 60_000 });
+  await window.locator(".still").waitFor({ state: "detached", timeout: 5_000 }).catch(() => assert.fail("the card's picture lies over the page"));
+  await shot("card");
 });
 stand.server.close();
 stand.server.closeAllConnections();
