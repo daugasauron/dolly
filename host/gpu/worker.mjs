@@ -444,15 +444,21 @@ function hideSurface(scope) {
 }
 // SHOW: an offscreen surface shown on the page while its program asks (its window covers the
 // screen with nothing over it), over the display as an open surface is, its frames no longer kept
-// for READ; it is shown from its next frame, and hidden at once. SHOW_NEWEST: shown, its presents
-// done together at each page frame.
+// for READ. The frame it drew last is shown at once, since it may draw no other for long, and it
+// is hidden at once. SHOW_NEWEST: shown, its presents done together at each page frame.
 function showOffscreen(request, scope) {
   const shown = u32(request.v, 32);
   ensure(scope.offscreen && shown <= A.DOLLY_GPU_SHOW_NEWEST && u32(request.v, 36) === 0, "SHOW needs an offscreen surface");
   scope.newest = shown === A.DOLLY_GPU_SHOW_NEWEST;
-  if (shown) configureCanvas();
-  if (!shown) hideSurface(scope);
-  else if (!surfaces.includes(scope)) surfaces.push(scope);
+  if (!shown) return hideSurface(scope);
+  configureCanvas();
+  if (surfaces.includes(scope)) return;
+  surfaces.push(scope);
+  if (scope.drawnShown === undefined) return;
+  const { width, height } = scope.own;
+  scope.size = { width, height, canvasWidth: canvasWidth(width) };
+  parent.postMessage({ type: "status", active: true, ...scope.size });
+  if (displayed) display(true);
 }
 function retire(scope) {
   if (scope.retiring) return scope.retiring;
