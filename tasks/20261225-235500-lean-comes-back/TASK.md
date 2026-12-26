@@ -23,3 +23,6 @@ Lean's images stand on the next version's kernel, `demos/lean/test` is green on 
 - Taken back on round/unlock: the site's list, the test (no package is left out), the changelog, cher's list of programs, the guide's row and its
   test. `lean-dolly.patch` applies to 4.36.0 without a conflict, to `stage0/src` and to `src`; the process-group change of it is on next/core only.
 - The four images build on top of the catalog since 16:52.
+- 26 December, 22:37: `lean-stage0` (1,537 s), `lean-std` (9,884 s), `lean-meta` (7,154 s) and `lean` (1,834 s) stand on this version's kernel, built
+  beside other work. `demos/lean/test/lean-browser.mjs` passed in Firefox (97 s) at 22:42: installed through amy, proofs checked, a false one refused, a
+  lake package built and run. Not yet run in Chrome, nor Lean's tile from cher's list or from the front page.
