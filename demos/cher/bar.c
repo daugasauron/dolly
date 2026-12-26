@@ -22,8 +22,9 @@
 #include "tina.h"
 
 enum { HEIGHT = 24, FINGER_HEIGHT = 44, SIZE = 15, PAD = 10, NARROW = 700, MAX_PLACES = 40, REACH = 24, CLOSE_REACH = 8 };
-/* RGBA words, red in the low byte: the terminal's palette. */
-enum { BACKGROUND = 0xff262626, FOREGROUND = 0xffd7e3e8, ACCENT = 0xff5cd4f2, QUIET = 0xff8e8982 };
+/* RGBA words, red in the low byte: the terminal's palette. The bar is a step darker than the windows (262626) and their title strips,
+ * with a line toward them. */
+enum { BACKGROUND = 0xff161616, EDGE = 0xff5a5a5a, FOREGROUND = 0xffd7e3e8, ACCENT = 0xff5cd4f2, QUIET = 0xffa6b1b7 };
 
 static uint32_t width = 640, height = HEIGHT, *pixels;
 /* The screen's scale in thousandths (RESIZE's). */
@@ -32,6 +33,7 @@ static tina_window window;
 static char clock_format[128] = "%a %d %b %H:%M", leader[32] = "`", shown[2048];
 /* cher's state: the workspaces with windows, the shown one, the window in use and whether it is bare. */
 static int spaces[32], space_count, current, bare;
+static int at_bottom; /* The keys file's `bar bottom`. */
 static char title[256];
 /* A window that opened beside the one in use, for its command and to be said. */
 static char beside[32], beside_said[80];
@@ -73,6 +75,7 @@ static int put(int x, const char *text, uint32_t colour, const char *command) {
 
 static void draw(void) {
   fill(0, 0, (int)width, (int)height, BACKGROUND);
+  fill(0, at_bottom ? 0 : (int)height - css(1), (int)width, css(1), EDGE);
   place_count = 0;
   const int gap = css(PAD), between = css((int)width < css(NARROW) ? 2 * PAD : PAD), narrow = (int)width < css(NARROW), size = css(SIZE);
   int x = gap;
@@ -154,7 +157,7 @@ static void resize(uint32_t new_width, uint32_t new_height) {
   draw();
 }
 
-/* The keys file's leader and bar-clock lines, where there are any. */
+/* The keys file's leader, bar and bar-clock lines, where there are any. */
 static void read_settings(void) {
   char path[512], line[256];
   snprintf(path, sizeof(path), "%s/.config/cher/keys", getenv("HOME") ? getenv("HOME") : "");
@@ -163,6 +166,7 @@ static void read_settings(void) {
   while (fgets(line, sizeof(line), file) != NULL) {
     line[strcspn(line, "\n")] = 0;
     if (strncmp(line, "bar-clock ", 10) == 0) snprintf(clock_format, sizeof(clock_format), "%s", line + 10);
+    if (strncmp(line, "bar ", 4) == 0) at_bottom = strcmp(line + 4, "bottom") == 0;
     if (strncmp(line, "leader ", 7) == 0) snprintf(leader, sizeof(leader), "%s%s", strncmp(line + 7, "C-", 2) == 0 ? "Ctrl+" : "", line + (strncmp(line + 7, "C-", 2) == 0 ? 9 : 7));
   }
   fclose(file);
