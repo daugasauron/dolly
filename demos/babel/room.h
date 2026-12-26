@@ -1,7 +1,9 @@
 /* The office: what stands in it, laid before anything is struck. Metres; x to the right, y up, the eye looks along -z. */
 #pragma once
 static const float WINDOW_X = -4, WALL_X = 4, GLASS_Z = -2, HALL_Z = -5.6f, BACK_Z = 3, CEILING = 2.7f;
-static const float posts[7][2] = {{-4.12f, -5.7f}, {-4.12f, 3.1f}, {5.9f, -5.7f}, {5.9f, 3.1f}, {4.1f, -5.7f}, {4.1f, 3.1f}, {4.1f, -1.94f}};
+typedef struct { int cell, gone, struck; float hurt; } post;
+static post frame_[7]; /* How each of these stands. */
+static const float posts[7][2] = {{-4.12f, -5.7f}, {-4.12f, 3.1f}, {5.9f, -5.7f}, {5.9f, 3.1f}, {4.1f, -5.7f}, {4.1f, 3.1f}, {4.04f, -1.94f}};
 static int plain_box(int pattern, int stuff, int axis, vec at, vec half, float r, float g_, float b, float shine) { /* Of the building; it stands for ever. */
   const int t = begin_thing(pattern, axis, r, g_, b, shine), s = begin_solid(1);
   hold(t, at, half);
@@ -211,10 +213,10 @@ static void build_room(void) {
   const float z0 = HALL_Z, z1 = BACK_Z, mid = (z0 + z1) / 2, deep = (z1 - z0) / 2;
   floor_cell = cell_count, walls[wall_count++] = plain_box(2, CONCRETE, 1, at3(0.85f, -0.106f, mid), at3(5.15f, 0.1f, deep + 0.2f), 0.105f, 0.115f, 0.135f, 0); /* First, for most lies on it. */
   walls[wall_count++] = plain_box(0, CONCRETE, 1, at3(5.0f, -0.003f, mid), at3(0.8f, 0.003f, deep), 0.20f, 0.19f, 0.17f, 0.3f);
-  slab_cell = cell_count, plain_box(0, CONCRETE, 1, at3(0.85f, 3.15f, mid), at3(5.15f, 0.1f, deep + 0.2f), 0.25f, 0.25f, 0.25f, 0);
+  slab_cell = cell_count, plain_box(34, CONCRETE, 1, at3(0.85f, 3.15f, mid), at3(5.15f, 0.1f, deep + 0.2f), 0.25f, 0.25f, 0.25f, 0);
   /* The building's steel, cased; between it all is brick. */
   const float high_ = 1.524f;
-  for (int i = 0; i < 7; i++) plain_box(0, CONCRETE, 1, at3(posts[i][0], high_, posts[i][1]), at3(i < 2 ? 0.12f : 0.1f, high_, i == 6 ? 0.06f : 0.1f), 0.52f, 0.51f, 0.48f, 0.2f);
+  for (int i = 0; i < 7; i++) frame_[i] = (post){cell_count, 0, -999, 0}, plain_box(34, CONCRETE, 1, at3(posts[i][0], high_, posts[i][1]), at3(i < 2 ? 0.12f : i == 6 ? 0.18f : 0.1f, high_, i == 6 ? 0.15f : 0.1f), 0.52f, 0.51f, 0.48f, 0.2f);
   brick_wall(2, -1, at3(0, high_, BACK_Z + 0.1f), at3(4, high_, 0.1f), 0.72f, 0.70f, 0.66f), brick_wall(2, 1, at3(0, high_, HALL_Z - 0.1f), at3(4, high_, 0.1f), 0.10f, 0.23f, 0.24f);
   const float sill = 0.82f, head = 2.42f, wa = -1.75f, wb = 2.45f, x = WINDOW_X;
   const int west = brick_wall(0, 1, at3(x - 0.12f, sill / 2, mid), at3(0.12f, sill / 2, deep), 0.74f, 0.72f, 0.67f), paint = cells[solids[west].cells[0]].thing;

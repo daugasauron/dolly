@@ -67,7 +67,7 @@ static void wall_stands(solid *s, vec p) {
   for (int i = 0; i < s->bond_count; i++) {
     bond *b = &s->bonds[i]; if (b->fuse || b->b < 0) continue;
     const int a = far[b->a] > SPANS, c = far[b->b] > SPANS; if (!a && !c) continue;
-    if (a != c || any() < 0.55f) b->fuse = 5 + 22 * any() + 16 * fmaxf(0, b->at.y - p.y); /* It comes as parts, not as one. */
+    if (a != c || any() < 0.55f) b->fuse = 5 + 22 * any() + 16 * fmaxf(0, b->at.y - p.y) + 9 * hypotf(b->at.x - p.x, b->at.z - p.z); /* It comes as parts, not as one, and from the blow outward. */
   }
 }
 /* What hung on it has nothing to hang on. */

@@ -9,7 +9,7 @@ all: /usr/bin/furor /usr/bin/flight /usr/bin/amber
 	cc -std=gnu23 -O3 flight.c -lm -o $@
 /usr/bin/amber: amber.c
 	cc -std=gnu23 -O3 amber.c -o $@
-/usr/bin/furor: furor.c machines.h desk.h cable.c cable.h cells.h walls.h room.h flesh.h device.h view.h marks.h struck.c struck.h speaker.c speaker.h tools.h noises.h belongings.h choice.h fall.h stb_truetype.h $(wildcard *.wgsl) $(OBJECTS)
+/usr/bin/furor: furor.c machines.h desk.h cable.c cable.h cells.h walls.h room.h flesh.h device.h view.h marks.h struck.c struck.h speaker.c speaker.h tools.h noises.h belongings.h choice.h fall.h frame.h stb_truetype.h $(wildcard *.wgsl) $(OBJECTS)
 	cc -std=gnu23 -O3 -msimd128 -pthread -I . -I $(BOX3D)/include furor.c struck.c speaker.c cable.c $(OBJECTS) -ldolly-gpu -ldolly-input -ldolly-touch -ldolly-audio -lm -o $@
 o/%.o: $(BOX3D)/src/%.c emmintrin.h
 	mkdir -p o

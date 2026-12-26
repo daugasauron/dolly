@@ -22,7 +22,7 @@ struct World {
   dent: array<Dent, 64>,
   wet: vec4f, // where on the floor, and since when
   fall: vec4f, // how far what fell along has fallen since; dust in the shaft; nothing; how late it is
-  hole: vec4f, // in the ceiling: x, z, how wide
+  hole: vec4f, // in the ceiling: x, z, how wide; w: 1 where the sky is over it
 }
 struct Corner { at: vec3f, cell: u32, normal: u32, kind: u32, u: f32, v: f32 } // KIND: 0 its own face, 1 a broken one.
 struct Cell { body: u32, thing: u32, alive: u32, seed: u32 }
