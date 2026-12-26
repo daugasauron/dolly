@@ -217,7 +217,7 @@ void ui_let_go(void) { memset(&keys, 0, sizeof keys); }
 
 static void paint(void) {
   memset(pixels, 0, (size_t)width * (size_t)height * 4);
-  const char *line = state == FAILED ? "The engine ended." : narrow() ? "Tap to shoot, drag to look" : "Click to shoot, right button to look";
+  const char *line = state == FAILED ? "The engine ended." : narrow() && scale >= 2 ? "Tap to shoot, drag to look" : "Click to shoot, right button to look";
   plate(height - px(64), 16, line, WHITE);
 }
 
