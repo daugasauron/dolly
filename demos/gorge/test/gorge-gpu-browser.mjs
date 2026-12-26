@@ -49,8 +49,6 @@ await demoTest(name, { image: "gorge", webgpu: "window", browser, timeout: 540_0
   await leave();
   await prompt(shellPrompt);
   // Runs WORLD while DO plays in it, and gives what it said: every picture's time, world, eye, look and how long it took.
-  // The terminal's selection once did not come in five seconds: that is said, and the same lines are read again.
-  const screen = () => text().catch(error => { console.log(`the screen was not read: ${error.message.split("\n")[0]}`); return text(); });
   const walked = async (world, settings, play, says = "/tmp/says") => {
     await run(`clear; rm -rf ${says}; mkdir -p ${says}`);
     const going = start(`GORGE_SAYS=${says} ${settings} /bin/foreground /usr/bin/gorge ${world} > ${says}/told`);
@@ -59,10 +57,11 @@ await demoTest(name, { image: "gorge", webgpu: "window", browser, timeout: 540_0
     await delay(1_500); // its last pictures are written
     await leave();
     await going.done;
+    await page.mouse.move(1, 1); // on the page, a late move of it would pull text()'s selection along
     let track = "";
     for (let from = 1; ; from += 24) {
       await run(`clear; sed -n '${from},${from + 23}p' ${says}/track`);
-      const lines = (await screen()).split("\n").filter(line => /^\d+\.\d+ [a-z]+ (-?[\d.]+ ){7}[\d.]+$/.test(line.trim()));
+      const lines = (await text()).split("\n").filter(line => /^\d+\.\d+ [a-z]+ (-?[\d.]+ ){7}[\d.]+$/.test(line.trim()));
       track += `${lines.join("\n")}\n`;
       if (lines.length < 20) break;
     }

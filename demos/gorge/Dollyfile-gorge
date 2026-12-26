@@ -13,7 +13,7 @@ REQUIRES HOST threads@0
 # Leaving them (Ctrl+C) leaves a shell.
 INSTALL /Dollyfile-core 814a3d89110fb893dcc7680be615f0cd91628c02cd1896a8d49a93fa0004c907
 INSTALL /Dollyfile-posix eda4c39e4a1729a2f8ac1b8e3c54318ee57e150a3f90368d35cb1a4ccb49bdcf
-INSTALL /demos/gorge/Dollyfile-gorge-build c1457d1c139aefbca587fb1ed52cbcc3cbbc17f64cda2a1a2eaee8293c8cb0b4
+INSTALL /demos/gorge/Dollyfile-gorge-build 70100fecd54cc179851bd02944649a6ae1b5db137494dd87f6e8ae502260a0d0
 
 FILE /etc/dolly/init.slop
     # Until its first picture the screen has that picture's mean colour, and no cursor.
