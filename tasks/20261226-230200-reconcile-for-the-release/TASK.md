@@ -162,3 +162,16 @@ Still to read: `host/snapshot`, `host/touch`, `programs/`, `config/`'s patches, 
 | `20261226-021031-pi-tools-test-trusts-300-ms` | f5978cfe2 |
 | `20261226-030435-a-sideways-pull-is-taken-for-a-swipe` | a6e5c8b9c |
 | `20261226-062136-drawing-waits-for-three-frames` | 34e41eb70 |
+
+## Night, to 00:17 on 27 December
+
+- Catalog against 0.1.11: 385 images then, 392 now. The 29 names that are gone are demos the owner dropped and their building parts; `gamedev-sdk` was
+  slopyard's. No program, toolchain or package is missing.
+- Read: host/snapshot, host/touch, programs/, the sbase patches, the core recipes. No fault.
+- Missed until now, in `round/unlock` c6b14ab4a: six test files that were ready since 24 December (supervisor, image start, program stamps and three more);
+  the hostile kernel's microphone, whose requests never reached the page; the bound of 56 processes held against a kernel that announces more. The hostile
+  test passes in Chrome and Firefox. Two servers in two boxes no longer write one temporary file.
+- 52c5ed3cd: the city's code opens at a click, Space shoots (test passes in Chrome, Firefox, an emulated phone); a local model's changed context reached
+  the file and not Pi's session. d68a83596: the cards' pictures, and sizes counted on the wire.
+- The house's own test passes in Chrome; pi-local's in Firefox. Its Chrome run stopped at the context; the run with the mend is under way.
+- 9600 shows the release's own front page.
