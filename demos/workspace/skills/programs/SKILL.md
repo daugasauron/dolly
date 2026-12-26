@@ -27,7 +27,7 @@ nothing of your shell: what they should see, open.
 | Slides, `.pptx` | `deckcraft` | `deckcraft-cli` |
 | A PDF | `evince` | |
 | A picture | `gpicview` | |
-| Code or text to edit | `mousepad`, plain; `geany`, with colours; `nvim` if they know it | your edit tool |
+| Code or text to edit | `mariah` with the file; `nvim` if they know it | your edit tool |
 | Files and folders | `adele` | `ls` |
 | A command line, when they ask for one | `terminal` | your shell tool |
 

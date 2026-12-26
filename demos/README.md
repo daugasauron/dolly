@@ -42,6 +42,7 @@ README. Demos may use each other; the core never uses a demo.
 - [sleepers](sleepers/README.md): The Sleepers, a game in Godot: a puffin gathers lights, wakes a giant and flies to a lighthouse.
 - [lantern](lantern/README.md): a lantern whose glass grows on the graphics card, beside its Mojo source, compiled in the tab.
 - [local-llm](local-llm/README.md): llama.cpp and model packages for Pi.
+- [mariah](mariah/README.md): a text editor on cher, with tabs, a file tree, search and colours, built inside Dolly by Cargo, as a package.
 - [mojo](mojo/README.md): the Mojo compiler built inside Dolly, as the package `mojo`; its programs run there, with kernels on WebGPU where `gpu@0` is enabled.
 - [neovim](neovim/README.md): Neovim with Lua and Tree-sitter parsers.
 - [ocaml](ocaml/README.md): OCaml 5.5, bytecode, built inside Dolly from upstream's bootstrap compiler, as a package.

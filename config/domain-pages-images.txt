@@ -167,6 +167,8 @@ cher
 landing
 workspace
 pi-gpui
+mariah
+editor
 padu
 godot-editor
 nvim

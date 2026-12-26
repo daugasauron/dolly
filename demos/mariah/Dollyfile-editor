@@ -1,0 +1,34 @@
+DOLLY 8
+APPLICATION editor
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST touch@0
+REQUIRES HOST clipboard@0
+REQUIRES HOST gpu@0
+REQUIRES HOST threads@0
+REQUIRES HOST aretha@0
+
+# mariah alone on its page (demos/mariah), its own source open in it, under cher, as in the workspace:
+# of the window managers it is the one that takes both a mouse and fingers.
+INSTALL /Dollyfile-core 814a3d89110fb893dcc7680be615f0cd91628c02cd1896a8d49a93fa0004c907
+INSTALL /Dollyfile-posix eda4c39e4a1729a2f8ac1b8e3c54318ee57e150a3f90368d35cb1a4ccb49bdcf
+INSTALL /demos/cher/Dollyfile-cher-build 1c6092c37c1ee281e08dc0e28498f422d2ad4bc7342e740034ad8e757abfb173
+INSTALL /demos/mariah/Dollyfile-mariah 376fb830f65f2412697af3ec64949142c9a95b7524cee505d5d24d49f7406f9b
+SOURCE /dist/static/mariah/source.tar 2d56cff072f53d60f482a5782d3a18efef9f8b0ddaa5e65cd4ba19ddadbfcbd4 /tmp/mariah.tar
+SLOP tar -xf /tmp/mariah.tar -C / && rm /tmp/mariah.tar
+FOLDER /workspace
+# The window is the whole page; cher's leader isn't a key one writes with.
+FILE /home/dolly/.config/cher/keys
+    leader C-`
+    windows full
+FILE /etc/dolly/init.slop
+    export DOLLY_WINDOWS=/dev/win
+    cher &
+    manager=$!
+    mariah /workspace /workspace/README.md /workspace/src/workspace.rs
+    kill $manager
+    printf '\nThe editor has ended; slop /etc/dolly/init.slop opens it again.\n'
+    /bin/foreground -i /bin/slop
+
+ENTRY /bin/foreground -i /bin/slop /etc/dolly/init.slop

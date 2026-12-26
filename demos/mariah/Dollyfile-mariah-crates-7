@@ -1,0 +1,29 @@
+DOLLY 8
+TOOLCHAIN mariah-crates-7
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST dso@0
+REQUIRES HOST threads@0
+REQUIRES HOST http@0
+
+# A build stage of mariah after mariah-crates-6: the next part of its crates.
+FROM /demos/mariah/Dollyfile-mariah-crates-6 0e0fd394039facf6b1ea7a099ceba9f38c7e2eb54075602cc14f28ab5556fb9b
+REQUIRES TOOL cargo
+REQUIRES TOOL cc
+REQUIRES TOOL find
+REQUIRES TOOL mkdir
+REQUIRES TOOL printf
+REQUIRES TOOL rm
+REQUIRES TOOL touch
+
+# As in mariah: one time for all, or Cargo builds again what stands.
+SLOP find /opt/mariah -exec touch -t 198001020000 {} +
+# tree-sitter's endian.h names the platforms it knows; HAVE_ENDIAN_H is its switch for the others. Not in CFLAGS: Cargo would build
+# every C crate of the stages before again.
+SLOP mkdir -p /tmp/mariah-cc && printf '#!/bin/slop\nexec /bin/cc -DHAVE_ENDIAN_H "$@"\n' > /tmp/mariah-cc/cc
+SLOP CWD /opt/mariah/mariah PATH=/tmp/mariah-cc:$PATH cargo build -j 4 --offline --keep-going -p gpui-component@0.5.1 -p tree-sitter-bash@0.23.3 -p tree-sitter-c@0.24.1 --target-dir /opt/mariah/target
+SLOP rm -r /tmp/mariah-cc
+EXPORTS FOLDER mariah-build /opt/mariah
+
+ENTRY /bin/foreground -i /bin/slop

@@ -22,9 +22,10 @@ REQUIRES HOST upload@0
 INSTALL /Dollyfile-core 814a3d89110fb893dcc7680be615f0cd91628c02cd1896a8d49a93fa0004c907
 INSTALL /Dollyfile-posix eda4c39e4a1729a2f8ac1b8e3c54318ee57e150a3f90368d35cb1a4ccb49bdcf
 INSTALL /demos/cher/Dollyfile-cher-build 1c6092c37c1ee281e08dc0e28498f422d2ad4bc7342e740034ad8e757abfb173
-INSTALL /demos/cher/Dollyfile-cher-apps 85e26b2f03461d01288a9ded870ce12263b6fd25586bdb845e5b3d648618b845
+INSTALL /demos/cher/Dollyfile-cher-apps ea60ec672c6c3ed428056b6345c92a23edb24f237e815bcc0d564e8c313f3d5b
 INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal f17619b02b590d3c291e6a07d0e91396320fbff019bd5863a3342026dfdfc94c
 INSTALL /demos/desktop/Dollyfile-amy-categories 4bb779c342ac490f201d8ce2026fc82c8179ccf97664b91e1b49269ed8ac7e69
+INSTALL /demos/mariah/Dollyfile-mariah 376fb830f65f2412697af3ec64949142c9a95b7524cee505d5d24d49f7406f9b
 INSTALL /Dollyfile-amy b93f7e8e877ad0339bffabceb28178c677fc9ace2f6c56157f81c192c034c18f
 INSTALL /Dollyfile-transfer 1a1154bcb7e6d00671fbf7b67e24b0b343769539baf1fbc33af970a0d720cc46
 INSTALL /Dollyfile-git 933d03731661f550d64a5e094814dc9ce0e66b98f1ee9a63daae2f0311a2fff7
@@ -35,7 +36,7 @@ INSTALL /demos/pi/Dollyfile-pi-dolly 6caade2341ef462fd0459eb3b6d7306cf9f5574459f
 INSTALL /demos/pi-gpui/Dollyfile-pi-gpui e98cab3624d132c4fde74c4e6727aac585c286d106793cc3bd6bf1553b7847db
 
 SOURCE /dist/static/workspace/programs.js e19ea1f063f9e784c8071268e7773e3728e89c54f1757c9872fc6ee0799147f7 /home/dolly/.pi/agent/extensions/programs.js
-SOURCE /dist/static/workspace/programs-skill.md 6b4da2fe386480eb7a66e7ca284f22c0a2cd7153bbaf9ff3511085200f7fd719 /home/dolly/.pi/agent/skills/programs/SKILL.md
+SOURCE /dist/static/workspace/programs-skill.md b624d92597ef62563b0cc491ca72d4b68f32242bcb3bf72db9d8bbe01d93382d /home/dolly/.pi/agent/skills/programs/SKILL.md
 FILE /home/dolly/.pi/agent/extensions/programs.js
 FILE /home/dolly/.pi/agent/skills/programs/SKILL.md
 SOURCE /dist/static/workspace/keys 2322e0254b0c7d6492de4d0c80a4a59a7da37243db9e2e306f882fb4c7778e28 /home/dolly/.config/cher/keys
@@ -58,10 +59,12 @@ FILE /usr/bin/workspace
     printf '0 1 0 Pi Agent\n' > /tmp/cher/tabs/agent
     tabs &
     while true; do
-      pi-gpui /workspace
+      env -u EDITOR pi-gpui /workspace
       sleep 1
     done
 EXPORTS TOOL workspace
+# What a person's own terminal edits with; the agent has its edit tool and nobody at its windows.
+EXPORTS ENV EDITOR mariah
 FILE /usr/share/man/cat1/workspace.1
     workspace: the workspace's session under cher (cher workspace): the bar with tabs and the
     agent's window, Pi GPUI in /workspace, opened again in the same conversation whenever it ends.
