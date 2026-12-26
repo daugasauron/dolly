@@ -307,7 +307,7 @@ static int round_body(vec at, vec speed, float r, float density, int paint) {
 }
 enum { LINKS = 60 };
 #define CRANE_HIGH 13.f
-static struct { int ball, links[LINKS]; vec goal, rest, over, cable; float pull, slow, since, winds, stuck; vec wound; int steered; } crane = {.ball = -1}; /* GOAL: where the hand draws it for PULL seconds more; REST: where it hangs then; OVER: the crane's own place. SLOW: seconds in which all goes slowly, SINCE the last such. WINDS: seconds it still draws back, to WOUND, for a blow. */
+static struct { int ball, links[LINKS]; vec goal, rest, over, cable; float pull, slow, since, winds, stuck; vec wound; int steered, aims; } crane = {.ball = -1, .aims = -1}; /* GOAL: where the hand draws it for PULL seconds more; REST: where it hangs then; OVER: the crane's own place. SLOW: seconds in which all goes slowly, SINCE the last such. WINDS: seconds it still draws back, to WOUND, for a blow. AIMS: the post it is to strike. */
 static int crane_steel;
 static vec cable_at(float y) { const vec at = solids[crane.ball].at; const float k = (y - at.y) / (CRANE_HIGH - at.y); return at3(at.x + (crane.over.x - at.x) * k, y, at.z + (crane.over.z - at.z) * k); }
 /* A weight on a long cable: the hand draws it, and it has a will of its own. Its cable goes through what is in its way. */
@@ -317,9 +317,13 @@ static void crane_on(void) {
   const int drawn = crane.pull > 0; const int winds_ = drawn && crane.winds > 0; const vec to = winds_ ? crane.wound : drawn ? crane.goal : crane.rest; const float stiff = winds_ ? 9 : drawn ? 7.5f : 1.2f, slows = crane.pull > 0.95f ? 3.8f : drawn ? 1.5f : 0.22f; /* As it comes it is held back. */
   crane.pull -= dt, crane.since += dt, crane.winds = drawn ? crane.winds - dt : 0;
   vec a = at3(stiff * (to.x - at.x) - slows * v.x, 0, stiff * (to.z - at.z) - slows * v.z); const float much = length_of(a); if (much > 17) a = scale(a, 17 / much);
+  if (drawn && crane.aims >= 0 && !frame_[crane.aims].gone) { /* Straight at the middle of a post, and after a blow back as far as it needs for the next. */
+    const vec p = at3(posts[crane.aims][0], 0, posts[crane.aims][1]), o = at3(p.x - at.x, 0, p.z - at.z); const int since = step_now - frame_[crane.aims].struck; const float far = length_of(o);
+    a = since < 34 && far < 2.2f ? scale(sub(scale(unit(o), -4.5f), at3(v.x, 0, v.z)), 7) : scale(sub(scale(unit(o), 7.5f), at3(v.x, 0, v.z)), 6); const float k = length_of(a); if (k > 26) a = scale(a, 26 / k);
+  }
   const vec aside = at3(at.x - feet.x, 0, at.z - feet.z); const float near_ = length_of(aside); if (near_ < 1.05f) a = add(a, scale(unit(add(aside, at3(0.001f, 0, 0))), 60 * (1.05f - near_))); /* It passes beside him. */
-  /* And round a post: what carries the building is not in its power. */
-  for (int i = 0; i < 7; i++) { const vec o = at3(at.x - posts[i][0], 0, at.z - posts[i][1]); const float d = length_of(o); if (d < 0.85f) a = add(a, add(scale(unit(o), 90 * (0.85f - d)), scale(unit(at3(-o.z, 0, o.x)), (dot(at3(-o.z, 0, o.x), sub(to, at)) > 0 ? 40 : -40) * (0.85f - d)))); }
+  /* Left to itself it hangs clear of the posts. */
+  for (int i = 0; i < 7; i++) { const vec o = at3(at.x - posts[i][0], 0, at.z - posts[i][1]); const float d = length_of(o); if (d < 0.85f && !drawn && !frame_[i].gone) a = add(a, add(scale(unit(o), 90 * (0.85f - d)), scale(unit(at3(-o.z, 0, o.x)), (dot(at3(-o.z, 0, o.x), sub(to, at)) > 0 ? 40 : -40) * (0.85f - d)))); }
   if (drawn && !winds_ && length_of(v) < 0.6f) crane.stuck += dt; else if (length_of(v) > 1.2f) crane.stuck = 0;
   a.y = 9.81f + 26 * (to.y + 0.02f * (near_ > 3) - at.y) - 8 * v.y;
   b3Body_ApplyForceToCenter(s->id, b3(scale(a, heavy)), true);
@@ -357,10 +361,15 @@ static void steer(vec at) {
   if (crane.ball < 0) return;
   vec way = unit(sub(at, eye)); int c = cast(eye, scale(way, 12)); vec hit = c >= 0 ? sees.at : add(eye, scale(way, 6));
   if (c >= 0 && cells[c].body == crane.ball) hit = cast(add(hit, scale(way, 0.86f)), scale(way, 12)) >= 0 ? sees.at : add(eye, scale(way, 6));
-  const vec flat = unit(at3(way.x, 0, way.z)); crane.goal = crane_level(add(hit, scale(flat, 1.5f))), crane.goal.y = crane_level(hit).y; crane.goal.x = fminf(7.2f, fmaxf(-5.4f, crane.goal.x)), crane.goal.z = fminf(4.5f, fmaxf(-7, crane.goal.z)); /* Not off into the town. */
+  const vec flat = unit(at3(way.x, 0, way.z)); int aims = -1; /* At a post: straight at its middle. */
+  float least = hypotf(hit.x - eye.x, hit.z - eye.z) + 0.6f; /* Not farther than what he sees; between its parts he may look through it. */
+  for (int i = 0; i < 7; i++) if (!frame_[i].gone) { const vec o = at3(posts[i][0] - eye.x, 0, posts[i][1] - eye.z); const float along = dot(o, flat); if (along > 0.5f && along < least && length_of(sub(o, scale(flat, along))) < 0.30f) aims = i, least = along; }
+  if (aims >= 0) hit.x = posts[aims][0], hit.z = posts[aims][1];
+  crane.goal = crane_level(add(hit, scale(flat, 1.5f))), crane.goal.y = crane_level(hit).y; crane.goal.x = fminf(7.2f, fmaxf(-5.4f, crane.goal.x)), crane.goal.z = fminf(4.5f, fmaxf(-7, crane.goal.z)); /* Not off into the town. */
   /* Too near or too slow to break what is before it: it draws back first, as one would. */
   const vec ball = solids[crane.ball].at, v = from3(b3Body_GetLinearVelocity(solids[crane.ball].id)), goes = at3(crane.goal.x - ball.x, 0, crane.goal.z - ball.z), on = unit(goes); int stops;
-  if (crane.winds < -0.9f || !crane.winds) if (length_of(goes) > 0.8f && dot(v, on) < 1.5f && (stops = cast(add(ball, scale(on, 0.42f)), scale(on, 0.7f))) >= 0 && solids[cells[stops].body].held) {
+  crane.aims = aims;
+  if (aims < 0) if (crane.winds < -0.9f || !crane.winds) if (length_of(goes) > 0.8f && dot(v, on) < 1.5f && (stops = cast(add(ball, scale(on, 0.42f)), scale(on, 0.7f))) >= 0 && solids[cells[stops].body].held) {
     const vec to = sub(ball, scale(on, 2)); crane.winds = 0.7f, crane.wound = at3(fminf(3.4f, fmaxf(-3.4f, to.x)), crane.goal.y, fminf(2.5f, fmaxf(-5, to.z)));
   }
   crane.rest = at3(fminf(2.6f, fmaxf(-2.6f, hit.x - 1.2f * flat.x)), 1.35f, fminf(1.7f, fmaxf(-4.3f, hit.z - 1.2f * flat.z)));

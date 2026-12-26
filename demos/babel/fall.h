@@ -4,31 +4,33 @@ enum { MOST_PARTS = 400, CRACKS = 50, GIVES = 88 }; /* Sixtieths after the bell'
 static const vec HOLE = {0.50f, 0, 0.95f}, LANDS = {-0.30f, 0, 2.25f}; /* Where one arrives: the ceiling breaks between him and the desk. */
 static struct {
   float speed, before, was, high; /* Of the feet above the floor they belong to: two steps ago, one, and now. */
-  int storey, cracked, steps, count, hits, parts[MOST_PARTS]; vec seed[MOST_PARTS]; unsigned char gone[MOST_PARTS];
+  int storey, cracked, steps, hits;
   float drop, dark, lit, lid; /* How far has been fallen since the card stands still, for how long, and how much of the picture is seen. */
   double took; int between, warm; /* BETWEEN: two storeys, from go_dark() until the lower one is lit. */ atomic_int built; pthread_t builds; struct { int corners, glass, bits; } drawn; int landed; float dip, dip_speed;
 } fall = {.lid = 1};
+typedef struct { int count, parts[MOST_PARTS]; vec seed[MOST_PARTS]; unsigned char gone[MOST_PARTS]; } in_parts;
+static in_parts floor_, slab_; /* What is under his feet, and what is over his head. */
 static const float grey_[] = {0.33f, 0.32f, 0.30f};
 static float beside_line(vec p, vec a, vec b) { const vec d = {b.x - a.x, 0, b.z - a.z}; const float l = d.x * d.x + d.z * d.z, t = l > 1e-6f ? fmaxf(0, fminf(1, ((p.x - a.x) * d.x + (p.z - a.z) * d.z) / l)) : 0; return hypotf(p.x - a.x - d.x * t, p.z - a.z - d.z * t); }
 /* The slab in pieces that still lie where they lay; near MIDDLE the cracks gape. */
-static void crack_slab(int slab, vec middle, float gape) {
+static void crack_slab(in_parts *in, int slab, vec middle, float gape) {
   static hull made[MOST_PARTS]; const hull whole = *cells[slab].h; const vec low = cells[slab].low, top = cells[slab].top; const float each = 0.70f; int count = 0;
   for (float x = low.x + each / 2; x < top.x; x += each) for (float z = low.z + each / 2; z < top.z; z += each)
-    if (count < MOST_PARTS && any() > 0.24f) fall.seed[count++] = at3(x + (any() - 0.5f) * 0.62f, 0, z + (any() - 0.5f) * 0.62f);
+    if (count < MOST_PARTS && any() > 0.24f) in->seed[count++] = at3(x + (any() - 0.5f) * 0.62f, 0, z + (any() - 0.5f) * 0.62f);
   for (int i = 0; i < count; i++) {
     made[i] = whole;
     for (int j = 0; j < count; j++) if (j != i) {
-      const vec d = sub(fall.seed[j], fall.seed[i]), m = scale(add(fall.seed[i], fall.seed[j]), 0.5f); const float far = length_of(d); if (far > 2.4f) continue;
+      const vec d = sub(in->seed[j], in->seed[i]), m = scale(add(in->seed[i], in->seed[j]), 0.5f); const float far = length_of(d); if (far > 2.4f) continue;
       const vec n = scale(d, 1 / far); const float off = hypotf(m.x - middle.x, m.z - middle.z); cut(&made[i], n, dot(n, m) - gape * expf(-off * off / 4), &made[i]);
     }
   }
   const int first = cell_count; replace_cell(slab, made, count);
-  for (int i = 0; i < count; i++) fall.parts[i] = first + i;
-  fall.count = cell_count - first == count ? count : 0, memset(fall.gone, 0, sizeof fall.gone);
+  for (int i = 0; i < count; i++) in->parts[i] = first + i;
+  in->count = cell_count - first == count ? count : 0, memset(in->gone, 0, sizeof in->gone);
 }
 /* One piece lets go. */
-static void let_go(int i, float speed, int much) {
-  const int c = fall.parts[i], body = cells[c].body; solid *s = &solids[body]; int kept = 0; fall.gone[i] = 1, wall_struck = step_now;
+static void let_go(in_parts *in, int i, float speed, int much) {
+  const int c = in->parts[i], body = cells[c].body; solid *s = &solids[body]; int kept = 0; in->gone[i] = 1, wall_struck = step_now;
   for (int k = 0; k < s->bond_count; k++) if (s->bonds[k].a != c && s->bonds[k].b != c) s->bonds[kept++] = s->bonds[k]; else s->held -= s->bonds[k].b < 0;
   s->bond_count = kept, blown = 0, part(body, onto(s, cells[c].middle), at3(0, -1, 0), 1);
   if (cells[c].body == body) return;
@@ -63,16 +65,16 @@ static void fall_on(float seconds) {
   if (pianos < 3 || fall.high > 0 || cell_count > MOST_CELLS - 1000) return;
   if (++fall.steps < CRACKS) return; /* Until then the pieces are those of the ceiling he came through. */
   if (talks && fall.steps == CRACKS) fprintf(stderr, "  falls: the floor cracks at step %d, under %d pianos\n", step_now, pianos);
-  if (fall.steps == CRACKS) crack_slab(floor_cell, fell_at, 0.006f), groans = 1, shake_speed[1] += 0.9f, shake_speed[2] -= 0.7f;
+  if (fall.steps == CRACKS) crack_slab(&floor_, floor_cell, fell_at, 0.006f), groans = 1, shake_speed[1] += 0.9f, shake_speed[2] -= 0.7f;
   if (!falls()) {
     shake_speed[0] += (any() - 0.5f) * 0.22f, shake_speed[1] += (any() - 0.5f) * 0.30f;
     if (fall.steps % 4 == 0) puff(at3(fell_at.x + 2.4f * (any() - 0.5f), 0.03f, fell_at.z + 2.4f * (any() - 0.5f)), 0.22f);
   }
   const float reach = (fall.steps - GIVES) / 60.f * 3.6f; int under = -1; float nearest = 99;
-  for (int i = 0, went = 0; i < fall.count && went < 6; i++) if (!fall.gone[i] && hypotf(fall.seed[i].x - fell_at.x, fall.seed[i].z - fell_at.z) < reach && beside_line(fall.seed[i], fell_at, feet) < 1.40f)
-    went++, let_go(i, 0.2f, 8), wake_above(fall.seed[i], 1.1f);
-  for (int i = 0; i < fall.count; i++) { const float d = hypotf(fall.seed[i].x - feet.x, fall.seed[i].z - feet.z); if (d < nearest) nearest = d, under = i; }
-  if (under >= 0 && fall.gone[under]) {
+  for (int i = 0, went = 0; i < floor_.count && went < 6; i++) if (!floor_.gone[i] && hypotf(floor_.seed[i].x - fell_at.x, floor_.seed[i].z - fell_at.z) < reach && beside_line(floor_.seed[i], fell_at, feet) < 1.40f)
+    went++, let_go(&floor_, i, 0.2f, 8), wake_above(floor_.seed[i], 1.1f);
+  for (int i = 0; i < floor_.count; i++) { const float d = hypotf(floor_.seed[i].x - feet.x, floor_.seed[i].z - feet.z); if (d < nearest) nearest = d, under = i; }
+  if (under >= 0 && floor_.gone[under]) {
     if (!falls()) fall.speed = 0.4f, winds = 1;
     fall.speed += 9.81f * seconds, fall.high -= fall.speed * seconds;
   }
@@ -111,9 +113,9 @@ static void arrive(void) {
   pthread_join(fall.builds, NULL);
   fall.storey++, feet = LANDS, pace = at3(0, 0, 0), yaw = atan2f(HOLE.x - feet.x, feet.z - HOLE.z) - 0.12f, pitch = -0.62f;
   crumbs = 0.08f; /* A whole ceiling breaks at once: all its crumbs would fill the room evenly and push the rubble's out of their list. */
-  one_step(), crack_slab(slab_cell, HOLE, 0);
+  one_step(), crack_slab(&slab_, slab_cell, HOLE, 0);
   open_ceiling(HOLE, 1.15f), open_ceiling(feet, 0.75f);
-  for (int i = 0; i < fall.count; i++) if (beside_line(fall.seed[i], HOLE, feet) < 0.80f) let_go(i, 5.2f + 1.5f * any(), 20);
+  for (int i = 0; i < slab_.count; i++) if (beside_line(slab_.seed[i], HOLE, feet) < 0.80f) let_go(&slab_, i, 5.2f + 1.5f * any(), 20);
   for (int i = 0; i < 40; i++) fling(at3(HOLE.x + 1.8f * (any() - 0.5f), 3.1f + 2.2f * any(), HOLE.z + 1.8f * (any() - 0.5f)), at3(0, -3, 0), 9, 0.016f, grey_, 0, 0.16f); /* A stream below the hole, not a cloud through the room. */
   choose(held_tool), fall.speed = 4.2f, fall.landed = 0, groans = 0;
 }
