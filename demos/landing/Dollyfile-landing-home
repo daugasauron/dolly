@@ -10,7 +10,7 @@ REQUIRES HOST http@0
 FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
 USE /demos/tina/Dollyfile-tina de393839168d73e2cdae0726e5afa9ac41ce252b8db6ed790397b0466d1d1aa0
 INSTALL /Dollyfile-href 3d86346562e2101e875181c30af6b5c3b76b21a2016be76bd23e0c73c87c744a
-INSTALL /demos/cher/Dollyfile-cher-apps 7ab4d18dc3ac4fc9358998815742e67dd981697b1f6c5a4c9319687c958a8778
+INSTALL /demos/cher/Dollyfile-cher-apps 404b38ef8cef13bc90320e3582b4c30a18cf8842ffa5b18fcb6efdec678720f5
 REQUIRES HEADER libc
 REQUIRES HEADER tina
 REQUIRES LIB tina
@@ -29,8 +29,7 @@ SOURCE /dist/static/desktop/amy-gui/nanosvgrast.h 79a9c5f4db19debf9f3a648a1589e9
 SLOP CWD /tmp/landing cc -O2 -c ui.c -o ui.o
 SLOP CWD /tmp/landing cc -O2 -c cherctl.c -o cherctl.o
 SLOP CWD /tmp/landing cc -O2 home.c scroll.c ui.o cherctl.o -ltina -o /usr/bin/home
-SLOP mkdir -p /usr/share/landing/tour && cp /tmp/landing/tour.html /usr/share/landing/tour/index.html
-SLOP cp /tmp/landing/keys /usr/share/landing/keys
+SLOP mkdir -p /usr/share/landing && cp /tmp/landing/keys /usr/share/landing/keys
 SLOP mkdir -p /usr/share/landing/icons && cp /tmp/landing/icons/* /usr/share/landing/icons/
 SLOP rm -rf /tmp/landing /tmp/landing.tar
 EXPORTS TOOL home
@@ -99,8 +98,6 @@ FILE /usr/share/licenses/landing-home/NOTICE
     netsurf.png   NetSurf, frontends/gtk/res/netsurf.xpm as a PNG; GPL-2.0-only
     pi-gpui.svg   Pi's logo in a window, drawn by Dolly; MIT
     terminal.svg, adele.svg, home-planner.svg, workspace.svg  Drawn by Dolly; MIT
-# What Ladybird opens at: the system described from inside it, its links the page's (href).
-FILE /usr/share/landing/tour/index.html
 FILE /usr/share/man/cat1/home.1
     home: the landing's screen of tiles: /usr/share/landing/first and amy's categories
     (/usr/share/amy-categories), each run as /usr/share/cher/apps says (the recipe's comment

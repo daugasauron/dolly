@@ -20,7 +20,7 @@ import { mkdir } from "node:fs/promises";
 import { browsers } from "../../browsers.mjs";
 import { delay, demoTest, framePoint, shellPrompt, snapshotDisplay } from "../../browser.mjs";
 import { copyBesideDolly, pasteBesideDolly } from "../../../test/browser.mjs";
-import { amyButton, amyTop, closeStartBrowser, demosColour, demosPage, framed, serveDemosPage, startBrowser } from "./gpu-desktop.mjs";
+import { amyButton, amyTop, closeStartBrowser, homeColour, homePage, framed, serveHomePage, startBrowser } from "./gpu-desktop.mjs";
 
 const evidence = new URL("../../../build/desktop-evidence/", import.meta.url).pathname;
 const width = 1600, height = 900;
@@ -148,7 +148,7 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   const served = new Promise(resolve => { serve = resolve; });
   const { page, run, prompt } = await open({ prompt: null, setup: async page => {
     page.on("response", response => responses.push([response.url(), response.status()]));
-    await serveDemosPage(page, served);
+    await serveHomePage(page, served);
   } });
   shown = page;
   await page.waitForFunction(([width, height]) => __dolly.transport.graphicsActive() &&
@@ -176,9 +176,9 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   await delay(800);
   const letThrough = performance.now();
   serve();
-  await until(async () => await near(page, [0, 0, width, height], demosColour) > 500_000, 240, () => "Ladybird did not show its home page");
+  await until(async () => await near(page, [0, 0, width, height], homeColour) > 500_000, 240, () => "Ladybird did not show its home page");
   const opened = performance.now();
-  assert.ok(responses.some(([url]) => url === demosPage), `Ladybird did not ask for ${demosPage}`);
+  assert.ok(responses.some(([url]) => url === homePage), `Ladybird did not ask for ${homePage}`);
   await page.screenshot({ path: `${evidence}${browser}-start.png` });
   const withLadybird = await programsMeter(page);
   await closeStartBrowser(page, browser);
@@ -262,7 +262,7 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
 
   // Ladybird. Ctrl+Alt+B: its X window at its home page, its colour over the page, where the wallpaper's
   // ridges were, under a header bar in the desktop's colours.
-  const homePage = async () => await pageShare(page, demosColour) > 0.8;
+  const atHome = async () => await pageShare(page, homeColour) > 0.8;
   // A start opens a window: its taskbar button comes.
   const opens = async (what, start) => {
     const before = await taskbarInk(page);
@@ -273,7 +273,7 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   const browsing = performance.now();
   await opens("Ctrl+Alt+B", () => page.keyboard.press("Control+Alt+b"));
   await page.keyboard.press("Control+Alt+f");
-  await until(homePage, 240, async () => `no home page in Ladybird's window: its colour ${await pageShare(page, demosColour)}`);
+  await until(atHome, 240, async () => `no home page in Ladybird's window: its colour ${await pageShare(page, homeColour)}`);
   const browsed = performance.now();
   await page.screenshot({ path: `${evidence}${browser}-ladybird.png` });
   // An address typed into its bar, and a click on the page's link.

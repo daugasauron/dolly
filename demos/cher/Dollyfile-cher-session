@@ -22,7 +22,7 @@ INSTALL /demos/cher/Dollyfile-cher-build 941e1fd1568b1d1edc8a5e340e94258f4548ddc
 INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal f17619b02b590d3c291e6a07d0e91396320fbff019bd5863a3342026dfdfc94c
 INSTALL /demos/whitney/Dollyfile-whitney-fonts 637a0d27a9434602ed335ecbc2eb48a374d648f3066b7bf9160d8bcb07fcf0d1
 INSTALL /demos/adele/Dollyfile-adele ce8f42c4ca39691f8d7deb7d4c7fb8abc1297ecd1db2c012c4a9dabd1e9cc77f
-INSTALL /demos/cher/Dollyfile-cher-apps 7ab4d18dc3ac4fc9358998815742e67dd981697b1f6c5a4c9319687c958a8778
+INSTALL /demos/cher/Dollyfile-cher-apps 404b38ef8cef13bc90320e3582b4c30a18cf8842ffa5b18fcb6efdec678720f5
 INSTALL /demos/enya/Dollyfile-enya aa5b72f99dff2fc0946b744dea5680556cbf7fe63495cd9bbb82d5bf60d96b36
 INSTALL /demos/desktop/Dollyfile-amy-categories 4bb779c342ac490f201d8ce2026fc82c8179ccf97664b91e1b49269ed8ac7e69
 # The first terminal says how to go on, in its first picture: nothing opens that was not asked for.
