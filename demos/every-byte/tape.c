@@ -3,7 +3,7 @@
 // of the program's memory. All of this lies in a second memory; the program's own is only read, but for the packet a tape is
 // written out with, which passes through the deep end of its 8 MiB stack.
 // Before a program from elsewhere than /usr and /bin is started, the tape asks for it to be taped too (ASK), and waits
-// until /tape/NAME.N is there, NAME being its own and N how often it asked, or 300 ms.
+// until /tape/NAME.N is there, NAME being its own and N how often it asked, or 3 s: a slow computer takes longer than one.
 //
 // A tape is a file in /tape for each program and thread, where that folder is; without it nothing is written down.
 #include <stdint.h>
@@ -174,7 +174,7 @@ static void ask(uint64_t path, uint32_t path_size) {
   copy(door, name, size);
   door[size++] = '.';
   for (uint32_t ten = 1000; ten; ten /= 10) door[size++] = (char)('0' + asked_for / ten % 10);
-  while (now() - began < 300000000) {
+  while (now() - began < 3000000000) {
     to(64, 0xFFFFFFFFu), to(68, 1 | 256), to(72, 0), to(76, size);
     give(about.deep + 80, door, size);
     if (call(OPEN, about.deep + 64, 16 + size, about.deep + 32, 8) == 8) {

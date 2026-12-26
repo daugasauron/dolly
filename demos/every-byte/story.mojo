@@ -59,6 +59,11 @@ struct Call(Copyable, Movable):
     var answer: Int
     var asked: Int  # The request's whole size.
 
+    def later(mut self, much: Int):
+        self.from_ += much
+        if self.to:
+            self.to += much
+
 
 @fieldwise_init
 struct Picture(Copyable, Movable):
@@ -213,6 +218,7 @@ def long_word(bytes: List[UInt8], at: Int) -> Int:
 struct Story(Movable):
     var held: List[List[UInt8]]  # What of each tape is not yet a whole record.
     var pids: List[Int]
+    var behind: List[Int]  # How far each tape's clock is, in nanoseconds: every program reads one of its own.
     var bytes: List[UInt8]
     var calls: List[Call]
     var asked: List[Tuple[Int, Int, String]]  # Programs to be taped before they start: the tape, its count, the path.
@@ -238,6 +244,7 @@ struct Story(Movable):
     def __init__(out self):
         self.held = List[List[UInt8]]()
         self.pids = List[Int]()
+        self.behind = List[Int]()
         self.bytes = List[UInt8]()
         self.calls = List[Call]()
         self.asked = List[Tuple[Int, Int, String]]()
@@ -266,6 +273,7 @@ struct Story(Movable):
         while len(self.held) <= tape:
             self.held.append(List[UInt8]())
             self.pids.append(0)
+            self.behind.append(0)
         self.pids[tape] = pid
         var bytes = self.held[tape].copy()
         for byte in piece:
@@ -286,6 +294,7 @@ struct Story(Movable):
             if call.operation == ASK:
                 self.asked.append((tape, call.result, String(from_utf8_lossy=Span(self.bytes)[call.at : call.at + call.request])))
             if call.from_ > 0:
+                call.later(self.behind[tape])
                 self.calls.append(call^)
             at += size
         self.held[tape] = List[UInt8](Span(bytes)[at:])
@@ -363,6 +372,29 @@ struct Story(Movable):
             self.bodies.append(body^)
         return i
 
+    def one_time(mut self) -> Bool:
+        """Puts the clock right of a program that seems to have called before it was started; whether there was one."""
+        var first = List[Int](length=len(self.pids), fill=0)
+        for ref call in self.calls:
+            if first[call.body] == 0 or call.from_ < first[call.body]:
+                first[call.body] = call.from_
+        var changed = False
+        for n in range(len(self.calls)):
+            if self.calls[n].operation & ~UNSEEN != SPAWN or self.calls[n].result < 8:
+                continue
+            var pid = word(self.bytes, self.calls[n].at + self.calls[n].request)
+            var started = self.calls[n].from_
+            for tape in range(len(self.pids)):
+                if self.pids[tape] == pid and first[tape] and first[tape] <= started:
+                    var much = started + 1_000 - first[tape]
+                    self.behind[tape] += much
+                    first[tape] += much
+                    for ref call in self.calls:
+                        if call.body == tape:
+                            call.later(much)
+                    changed = True
+        return changed
+
     def tell(mut self) raises:
         """All of it anew from the calls: who lived, held what, brought what where and waited for what."""
         self.changed = False
@@ -380,6 +412,8 @@ struct Story(Movable):
             if thing.kind == READS or thing.kind == WRITES:
                 while len(self.pipes) <= thing.number:
                     self.pipes.append(Pipe(self.from_))
+        while self.one_time():
+            pass
         def earlier(a: Call, b: Call) {} -> Bool:
             return a.from_ < b.from_
         sort[stable=True](self.calls, earlier)  # A browser's clock gives several calls one time: a program's stay in their order.
