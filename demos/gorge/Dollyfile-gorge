@@ -17,8 +17,8 @@ INSTALL /demos/gorge/Dollyfile-gorge-build 44a9eb359a7a37dbb3e98f25d6ed68760a139
 
 FILE /etc/dolly/init.slop
     # Until its first picture the screen has that picture's mean colour, and no cursor.
-    printf '\033]11;#ab6343\007\033[?25l'
-    GORGE_FROM=104 /bin/foreground /usr/bin/gorge canyon
+    printf '\033]11;#48372d\007\033[?25l'
+    /bin/foreground /usr/bin/gorge city
     printf '\033]111\007\033[?25h\ngorge [city|reef|canyon|snow|cave|minster] walks there again.\n'
     /bin/foreground -i /bin/slop
 
