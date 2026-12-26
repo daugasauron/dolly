@@ -13,6 +13,7 @@ as a name is typed ([`finder.mojo`](finder.mojo)):
 
 With nothing typed, Left and Right, or a tap, show the programs, the tools, the languages or the libraries instead, by the
 guide's groups; the line under the list says how the one chosen is used.
+The terminal that opens for a package without a window says it too, and has the example in its history: the up arrow, then Enter.
 
 Several words find what all of them describe (`image editor`), also by words that are not shown
 (`/usr/share/amy/guide`, the package `amy-guide`), unless the line begins with a command that is here, which then runs.

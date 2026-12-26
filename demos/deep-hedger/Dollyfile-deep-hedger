@@ -13,7 +13,7 @@ REQUIRES HOST dso@0
 # made up (README.md).
 INSTALL /Dollyfile-core 814a3d89110fb893dcc7680be615f0cd91628c02cd1896a8d49a93fa0004c907
 INSTALL /Dollyfile-posix eda4c39e4a1729a2f8ac1b8e3c54318ee57e150a3f90368d35cb1a4ccb49bdcf
-INSTALL /demos/cher/Dollyfile-cher-build 99aa25af7813a9469586d99cc5cb685383b2d5d1bfdc893e6d88db5dfd62d3af
+INSTALL /demos/cher/Dollyfile-cher-build 1c6092c37c1ee281e08dc0e28498f422d2ad4bc7342e740034ad8e757abfb173
 COPY /Dollyfile-ghostty-build 8e33428d9e8d2b9fec2e7027daacafc1345e9880522b178272fed7f18adad775 /usr/share/fonts/IosevkaTerm-SemiBold.ttf /usr/share/fonts/IosevkaTerm-SemiBold.ttf
 COPY /Dollyfile-ghostty-build 8e33428d9e8d2b9fec2e7027daacafc1345e9880522b178272fed7f18adad775 /usr/share/licenses/ghostty /usr/share/licenses/ghostty
 INSTALL /demos/deep-hedger/Dollyfile-hedger 07aa3a813e5f50707d87156f46eabf0b237905f1c35e2d3590eacecf68920fb6

@@ -119,3 +119,76 @@ On a phone (390x844, Chrome on the card, one play): the first picture has the ba
 then; the terminal's first line is "Tap menu, above: there are the programs."; Mousepad's window says "mousepad starts" on the ground's
 colour until it has drawn. cher-touch, cher, early-keys and sdl-cher are green in both browsers, one or two runs each; sdl-cher with the
 change of 1afdb98b0 to the test, which this branch does not have.
+
+## The guide and the finder (26 December, `next/cher-amy`)
+
+The version of 26 December has cher and enya without five later fixes (7d50ea355), because one of them made the finder
+name a package when a line began with its example's first word ("echo typed" no longer ran). This branch has the five,
+the mend of that one, and the guide's mended examples (`fix/amy-guide-list` a4d50fd96, read for the version).
+
+- **Merging:** 7d50ea355 takes the five back and is an ancestor of the version. The merge here restored `bar.c`,
+  `enya.mojo`, `finder.mojo` and `start` by hand. Merge this branch, not a commit of it, or the five are lost again.
+  The pins of cher's and enya's `source.tar` are to be renewed by staging before a build.
+- **Seen on the version's cher** (Chrome, PC and phone's shape): the finder, its four lists, a fetch, a stop. `amy-guide`
+  without a word ended in awk's syntax error, which no test ran; mended for the version, and `guide-browser` runs it.
+- **Examples:** each of the 104 rows that had one was tried once in Chrome, partly on images of 22 December; lz4, mojo and zig have a new line,
+  git-http none (github.com sends no CORS headers), whitney's runs only where aretha@0 is. Not run in Firefox.
+  Only looked up, never run: less, curl, secretenv, nvim, dte, vi, tmux, npm, pi-llm.
+- **Open:** the mend of the finder in a browser, on a build of this branch; a window that was narrowed and is not
+  in front shows its title's buttons twice; "jq . a.json" in the finder finds jq and does not run the line.
+
+## The list as somebody new reads it (26 December, 04:24)
+
+The finder's four lists were drawn natively at 780x560 and 390x700 and read as if for the first time. Clear at once: names, what each is
+for, its size, what Enter does. Not clear, and changed:
+
+- That there is more than programs: the first terminal's words name tools, languages and libraries now, and in a wide window each list
+  has its number (of the packages this site offers, counted from the same guide). A narrow one has no room for the numbers.
+- What the line under the list is: it begins with `try`.
+- How to try it: once fetched, the example had to be remembered or copied. It is in the terminal's history now (the up arrow, then
+  Enter) and runs in `/tmp`, because some examples write files called `a.c`.
+
+Left: a library's example is only a header and a compiler's line; seven tools have no example (speech-to-text, for one).
+
+## A sideways pull belongs to the program (26 December, `next/cher-amy`)
+
+Task on main: `tasks/20261226-030435-a-sideways-pull-is-taken-for-a-swipe`. The change is commit a6e5c8b9c.
+
+On a phone's narrow screen with two workspaces cher took a program's quick sideways pull (a slider, a marked text)
+for the swipe between workspaces, and held every press in a window back until it had moved 8 CSS pixels, lifted or
+rested half a second. Found by agents R2 (in rise) and 01 (in the source).
+
+A swipe now begins only on the bar, or where there is no window. A press in a window reaches its program at once.
+A finger on the bar: sideways it is the swipe, half a second at rest the keys, a tap a tap; low on a bar at the
+bottom, up is the keys. That also mends taps in the lowest 40 pixels of a bar at the bottom, which did nothing.
+A finger pulled along the bar with no workspace to go to, or off it, presses nothing and opens no keys.
+Price: nobody changes workspace any more by swiping across a program.
+
+State: written, its types checked with the PC's mojo (Dolly's two device calls stubbed). The native desk test
+(`cher-desk.mojo`) passed once, run by 01 on a6e5c8b9c with its changes to that test; it does not cover `cher.mojo`,
+where the fingers on the bar are. Not built as an image, no browser run; the landing's window test swipes on the bar now. `demos/cher/test/cher-touch-browser.mjs` has the new cases: the pull in a window, the swipe along the bar
+at the top and at the bottom, the tap and the swipe up low on it.
+
+## The menu's word and a black X window, the second mend (26 December, 06:10, `next/cher-amy`)
+
+The first mend (4c3d3fe5d) kept the place of the menu as wide as before, but the word itself still moved once the leader had been
+used: by finger to the middle of its place, by mouse far to the left with every workspace number after it. And cher took an X
+server's opaque black for a picture, so the words "mousepad starts" ended when the program had opened its window, not when it had drawn.
+
+- The bar: "menu" and the numbers stand still. By finger only "tap" goes; by mouse the sentence stands after the numbers and goes there.
+  While a finger is down on the bar it draws nothing new, and a tap counts for what lay where it began.
+- A window whose picture is black all over has not drawn: cher shows its ground there, for an X program that enya opens with "NAME starts",
+  until the first pixel that is not black. The bar's "opening NAME, 3 s" ends then too, and says "NAME is open" not before.
+- Price: a program whose first picture is meant to be black shows cher's dark ground until something else is on it.
+- Tests: `cher-touch-browser.mjs` measures where the word ends before and after, `x-dialog-browser.mjs` counts black pixels while Mousepad
+  starts, `cher-desk.mojo` and `cher-tiles.mojo` have the native cases.
+
+State (26 December, 08:00): built once (72f8eedb0). `cher-touch`, `x-dialog`, `enya`, `cher` and `early-keys` passed once each in Chrome and
+Firefox. Played on it in Chrome: the word and the numbers stand still, by mouse and by finger. But Mousepad opened from enya had a window named "X" that said
+nothing until it drew, by mouse and on the phone's shape: the change had taken `CHER_NAME` out of `start open`, and the X test opened
+Mousepad past enya. b3a71a299 puts it back and has the test open it as enya does; its build and runs are to come.
+
+Played before the change (26 December, 06:07, Chrome, the copy with the first mend only): the word moves, by mouse from x 95 to 23 with the
+numbers 87 pixels to the left, by finger 13 pixels to the left. Mousepad's window was not black in any picture, one each 0.2 to 0.3 s: by mouse,
+two starts, "mousepad starts" stood until its text field was there; by finger the pictures ended before it had drawn. So the first
+mend was enough for Mousepad started by enya; the second is for programs that draw long after their window opens, which nobody has played yet.

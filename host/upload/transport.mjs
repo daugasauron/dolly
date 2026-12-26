@@ -1,4 +1,3 @@
-import { answersOnlyWhenStill } from "../../page/look.mjs";
 import { DOLLY_ERRNO as errno } from "./abi.mjs";
 import { DOLLY_UPLOAD_CHUNK_CAPACITY as chunkCapacity, DOLLY_UPLOAD_HEADER_SIZE as headerSize,
   DOLLY_UPLOAD_WORD_REQUEST as REQUEST, DOLLY_UPLOAD_WORD_CANCELLED as CANCELLED, DOLLY_UPLOAD_WORD_COMPLETED as COMPLETED,
@@ -153,8 +152,9 @@ export function waitingPicker(mount) {
 
 // One modal dialog per request: the picker, then progress until the transfer ends. A file chosen in the browser's own
 // dialog goes to the program at once, so no key or tap meant for the program may open that one: this dialog takes the
-// focus itself, none of its controls does.
-export function chooseUploadFile(mount, controller) {
+// focus itself, none of its controls does, and GUARD, the page's answersOnlyWhenStill, holds back what is pressed too early.
+// On a page that gives none this throws before there is a dialog, and the upload fails.
+export function chooseUploadFile(mount, controller, guard) {
   return new Promise(resolve => {
     const { signal } = controller;
     if (signal.aborted) { resolve(null); return; }
@@ -187,11 +187,11 @@ export function chooseUploadFile(mount, controller) {
       dialog.remove();
       resolve(null);
     }, { once: true });
+    guard(dialog);
     mount.append(dialog);
     if (document.pointerLockElement) document.exitPointerLock();
     dialog.showModal();
     dialog.focus();
-    answersOnlyWhenStill(dialog);
   });
 }
 

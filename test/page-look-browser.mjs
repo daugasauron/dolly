@@ -85,8 +85,11 @@ await browserTest("page look", { image: "system", timeout: 300_000, server: { ha
     // The file picker, and a program's question for a device.
     await tab.evaluate(async () => {
       const mount = document.querySelector(".dolly-terminal"), { chooseUploadFile } = await import("/host/upload/transport.mjs");
+      const { answersOnlyWhenStill } = await import("/page/look.mjs");
       window.picking = new AbortController();
-      void chooseUploadFile(mount, picking);
+      // Without the page's guard there is no dialog, not an unguarded one.
+      if (await chooseUploadFile(mount, picking).then(() => true, () => false) || document.querySelector("#file-upload")) throw new Error("a dialog without a guard");
+      void chooseUploadFile(mount, picking, answersOnlyWhenStill);
     });
     await readable("upload", "#file-upload");
     await tab.evaluate(async () => {

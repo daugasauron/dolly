@@ -1,8 +1,8 @@
 /* bar: a line across the screen, the window titled bar that cher keeps on every workspace (at the top,
  * or the bottom with the keys file's `bar bottom`). At its left the leader key and "menu" (for a finger the word alone), which
- * opens the keys panel (a whole sentence until the leader has been typed once), and the workspaces that have windows,
- * the shown one lit, and those a program waits on, with its name; then the title of the window in
- * use; at its right what was just copied, what amy is fetching (enya's /tmp/enya, a file a package), the clock, and a cross
+ * opens the keys panel, and the workspaces that have windows, the shown one lit, and those a program waits on, with its
+ * name; then a sentence on the leader until that has been typed once, and the title of the window in
+ * use; nothing to press moves as the sentence goes, nor under a finger that is down on the bar; at its right what was just copied, what amy is fetching (enya's /tmp/enya, a file a package), the clock, and a cross
  * that closes the window in use where that has no title bar of its own. cher's state is /tmp/cher/state,
  * read four times a second; a click (a finger's, the nearest within REACH CSS pixels: a fingertip is
  * wider than a number) sends cher the command its key sends (written to /tmp/cher/command, then SIGUSR1
@@ -22,8 +22,9 @@
 #include "tina.h"
 
 enum { HEIGHT = 24, FINGER_HEIGHT = 44, SIZE = 15, PAD = 10, NARROW = 700, MAX_PLACES = 40, REACH = 24, CLOSE_REACH = 8 };
-/* RGBA words, red in the low byte: the terminal's palette. */
-enum { BACKGROUND = 0xff262626, FOREGROUND = 0xffd7e3e8, ACCENT = 0xff5cd4f2, QUIET = 0xff8e8982 };
+/* RGBA words, red in the low byte: the terminal's palette. The bar is a step darker than the windows (262626) and their title strips,
+ * with a line toward them. */
+enum { BACKGROUND = 0xff161616, EDGE = 0xff5a5a5a, FOREGROUND = 0xffd7e3e8, ACCENT = 0xff5cd4f2, QUIET = 0xffa6b1b7 };
 
 static uint32_t width = 640, height = HEIGHT, *pixels;
 /* The screen's scale in thousandths (RESIZE's). */
@@ -32,6 +33,7 @@ static tina_window window;
 static char clock_format[128] = "%a %d %b %H:%M", leader[32] = "`", shown[2048];
 /* cher's state: the workspaces with windows, the shown one, the window in use and whether it is bare. */
 static int spaces[32], space_count, current, bare;
+static int at_bottom; /* The keys file's `bar bottom`. */
 static char title[256];
 /* A window that opened beside the one in use, for its command and to be said. */
 static char beside[32], beside_said[80];
@@ -73,20 +75,18 @@ static int put(int x, const char *text, uint32_t colour, const char *command) {
 
 static void draw(void) {
   fill(0, 0, (int)width, (int)height, BACKGROUND);
+  fill(0, at_bottom ? 0 : (int)height - css(1), (int)width, css(1), EDGE);
   place_count = 0;
   const int gap = css(PAD), between = css((int)width < css(NARROW) ? 2 * PAD : PAD), narrow = (int)width < css(NARROW), size = css(SIZE);
   int x = gap;
   if (fingers) {
-    /* Its place ends in the middle before the workspaces, and stays as wide once "tap" is gone: a finger comes back to where it was. */
-    const int wide = text_width((float)size, "tap") + size / 2 + text_width((float)size, "menu");
-    put(gap + (unused ? 0 : (wide - text_width((float)size, "menu")) / 2), unused ? "tap" : "menu", FOREGROUND, "keys");
-    places[0].left = 0, places[0].right = gap + wide + gap;
-    if (unused) put(gap + wide - text_width((float)size, "menu"), "menu", ACCENT, NULL);
-    x = gap + wide + 2 * gap;
+    /* Its place ends in the middle before the workspaces, and "menu" stays where it is once "tap" is gone: a finger comes back to it. */
+    const int word = gap + text_width((float)size, "tap") + size / 2;
+    if (unused) put(gap, "tap", FOREGROUND, NULL);
+    x = put(word, "menu", unused ? ACCENT : FOREGROUND, "keys") + 2 * gap;
+    places[0].left = 0, places[0].right = x - gap;
   } else {
-    if (unused) x = put(x, "press", FOREGROUND, "keys") + size / 2;
     x = put(x, leader, ACCENT, "keys") + size / 2;
-    if (unused) x = put(x, "for the", FOREGROUND, "keys") + size / 2;
     x = put(x, "menu", FOREGROUND, "keys") + 2 * gap;
   }
   int right = (int)width - gap;
@@ -128,6 +128,11 @@ static void draw(void) {
     right -= text_width((float)size, copied) + 2 * gap;
     if (right > x) put(right, copied, ACCENT, NULL);
   }
+  if (unused && !fingers && x + text_width((float)size, "press") + text_width((float)size, leader) + text_width((float)size, "for the menu") + size < right - gap) {
+    x = put(x, "press", FOREGROUND, "keys") + size / 2;
+    x = put(x, leader, ACCENT, "keys") + size / 2;
+    x = put(x, "for the menu", FOREGROUND, "keys") + 2 * gap;
+  }
   /* The title as far as there is room, whole characters. */
   char cut[sizeof(title)];
   snprintf(cut, sizeof(cut), "%s", title);
@@ -152,7 +157,7 @@ static void resize(uint32_t new_width, uint32_t new_height) {
   draw();
 }
 
-/* The keys file's leader and bar-clock lines, where there are any. */
+/* The keys file's leader, bar and bar-clock lines, where there are any. */
 static void read_settings(void) {
   char path[512], line[256];
   snprintf(path, sizeof(path), "%s/.config/cher/keys", getenv("HOME") ? getenv("HOME") : "");
@@ -161,6 +166,7 @@ static void read_settings(void) {
   while (fgets(line, sizeof(line), file) != NULL) {
     line[strcspn(line, "\n")] = 0;
     if (strncmp(line, "bar-clock ", 10) == 0) snprintf(clock_format, sizeof(clock_format), "%s", line + 10);
+    if (strncmp(line, "bar ", 4) == 0) at_bottom = strcmp(line + 4, "bottom") == 0;
     if (strncmp(line, "leader ", 7) == 0) snprintf(leader, sizeof(leader), "%s%s", strncmp(line + 7, "C-", 2) == 0 ? "Ctrl+" : "", line + (strncmp(line + 7, "C-", 2) == 0 ? 9 : 7));
   }
   fclose(file);
@@ -269,7 +275,7 @@ static void read_copied(void) {
 static void refresh(void) {
   char text[sizeof(shown)] = "", line[512];
   FILE *state = fopen("/tmp/cher/state", "r");
-  int phone = 0;
+  int phone = 0, held = 0;
   space_count = 0, wait_count = 0, unused = 0, fingers = 0, current = 0, bare = 0, title[0] = 0, beside[0] = beside_said[0] = 0;
   if (state != NULL) {
     while (fgets(line, sizeof(line), state) != NULL) {
@@ -285,10 +291,12 @@ static void refresh(void) {
         fingers = 1;
       } else if (strcmp(line, "handheld") == 0) {
         phone = 1;
+      } else if (strcmp(line, "held") == 0) {
+        held = 1;
       } else if (wait_count < (int)(sizeof(waits) / sizeof(*waits)) && sscanf(line, "waits %d %39s", &waits[wait_count].space, waits[wait_count].name) == 2) {
         ++wait_count;
       } else if (sscanf(line, "window %23s %*s %63s %*s %*s %*s %*s %n", id, flags, &named) == 2 && named > 0) {
-        if (strstr(flags, "beside") != NULL) {
+        if (strstr(flags, "beside") != NULL && strstr(flags, "blank") == NULL) {
           snprintf(beside, sizeof(beside), "window %s", id);
           snprintf(beside_said, sizeof(beside_said), "%.60s is open", line + named);
         }
@@ -299,6 +307,7 @@ static void refresh(void) {
     }
     fclose(state);
   }
+  if (held) return;
   if (phone != handheld) handheld = phone, resize(width, own_height());
   read_fetching();
   pass_on();
