@@ -11,7 +11,7 @@ REQUIRES HOST aretha@0
 # shakira (demos/shakira), a window manager over aretha@0's /dev/win whose windows hang in a room, in
 # Mojo on tina: one kernel a pixel, on the GPU where there is one.
 FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
-USE /demos/mojo/Dollyfile-max 84197af42989512031c0dddecb4c8523e99e5dbc77268b66e0f5b8204c58ea35
+USE /demos/mojo/Dollyfile-max c8d674c85a22d46cd2857efa47ff745b5b36d1d86c0254685b22cf4e00a25055
 USE /demos/tina/Dollyfile-tina de393839168d73e2cdae0726e5afa9ac41ce252b8db6ed790397b0466d1d1aa0
 USE /Dollyfile-libdolly-display 4c437df85e1b05422c62130ad06dbb3c751692783874c4d49d1ea1d6587fe449
 USE /Dollyfile-libdolly-input f23f89e80b1d63075ca9f12628a945ee7e1dda2140446d38a0a3588a43519ac8

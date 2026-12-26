@@ -88,6 +88,8 @@ FILE /usr/share/amy/guide
     vi|tool: Write|A very small vi|vim edit text|1|$ vi notes.txt
     emacs|tool: Write|GNU Emacs in the terminal|edit text org|64|$ emacs --batch --eval '(print (* 6 7))'
     tmux|tool: Write|Several shells in one terminal|terminal split session screen|1|$ tmux
+    pi-roam|tool: Agents|Pi goes on in tmux: /roam hands its session over|pi agent tmux background terminal session|26|$ pi
+    pi-durable|tool: Agents|An agent whose work goes on after a crash or a closed tab|pi agent durable resume background|29|
     pi-llm|tool: Models on your graphics card|Pi with models that run here: /local fetches one|ai llm chat local model gpu|26|$ pi
     qwen3.5-2b|tool: Models on your graphics card|Qwen3.5-2B, a language model|ai llm chat local weights|1367|
     lfm3|tool: Models on your graphics card|LFM3-1.7B, a small, quick language model|ai llm chat local weights|1072|

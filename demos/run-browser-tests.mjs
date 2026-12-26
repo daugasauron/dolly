@@ -44,6 +44,7 @@ const display = new Map([
   ["padu/test/padu-browser.mjs", both],
   ["photocraft/test/photocraft-gpu-browser.mjs", chrome],
   ["pi-gpui/test/pi-gpui-browser.mjs", both],
+  ["pi/test/packages-browser.mjs", both],
   ["cher/test/cher-gpu-browser.mjs", both],
   ["cher/test/cher-again-browser.mjs", chrome],
   ["cher/test/solo-resize-browser.mjs", both],

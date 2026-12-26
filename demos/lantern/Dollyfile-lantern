@@ -18,10 +18,10 @@ REQUIRES HOST http@0
 INSTALL /Dollyfile-core 814a3d89110fb893dcc7680be615f0cd91628c02cd1896a8d49a93fa0004c907
 INSTALL /Dollyfile-posix eda4c39e4a1729a2f8ac1b8e3c54318ee57e150a3f90368d35cb1a4ccb49bdcf
 INSTALL /Dollyfile-amy b93f7e8e877ad0339bffabceb28178c677fc9ace2f6c56157f81c192c034c18f
-COPY /demos/lantern/Dollyfile-lantern-build 988da1b0bed984a5df06e5990fd6f4d7cd77a8a30aec7664eade82f7a088928e /usr/share/tina/built/lantern /workspace/lantern
-COPY /demos/lantern/Dollyfile-lantern-build 988da1b0bed984a5df06e5990fd6f4d7cd77a8a30aec7664eade82f7a088928e /usr/share/tina/built/knot /workspace/knot
-COPY /demos/tina/Dollyfile-tina-mojo 37e72e8cef7fabf34397ceed5da42127a04e39776d4b217661827545e4bb32e1 /usr/share/tina/lantern.mojo /workspace/lantern.mojo
-COPY /demos/tina/Dollyfile-tina-mojo 37e72e8cef7fabf34397ceed5da42127a04e39776d4b217661827545e4bb32e1 /usr/share/tina/knot.mojo /workspace/knot.mojo
+COPY /demos/lantern/Dollyfile-lantern-build 5c06e99f591180390206c407ced5745818c10130565dcc4282d4808e26adaa73 /usr/share/tina/built/lantern /workspace/lantern
+COPY /demos/lantern/Dollyfile-lantern-build 5c06e99f591180390206c407ced5745818c10130565dcc4282d4808e26adaa73 /usr/share/tina/built/knot /workspace/knot
+COPY /demos/tina/Dollyfile-tina-mojo 2df00c50e0d71477d8c07a4c5254c7e6b2e40cdb12ba5acd963f7c8c538a746b /usr/share/tina/lantern.mojo /workspace/lantern.mojo
+COPY /demos/tina/Dollyfile-tina-mojo 2df00c50e0d71477d8c07a4c5254c7e6b2e40cdb12ba5acd963f7c8c538a746b /usr/share/tina/knot.mojo /workspace/knot.mojo
 FILE /workspace/shown
     lantern
 # Shows the program that the file shown names, again whenever it ends: who wants another writes the

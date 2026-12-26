@@ -5,14 +5,14 @@ REQUIRES HOST gpu@0
 
 # tina for Mojo programs (demos/tina/tina): kernels and triangles on the graphics card, windows and
 # files, precompiled for the mojo package, which it installs with max; its sources; and two examples.
-FROM /demos/mojo/Dollyfile-mojo-compiler 29f87755d4c85ac747685dc7b9f3527c6ca7e4a5be8f2ce33cb7b2df3342dcf9
-INSTALL /demos/mojo/Dollyfile-max 550e866db00ae9d21f76f083394ebc0f423f3f2942471a9ec907a29aa5d81930
+FROM /demos/mojo/Dollyfile-mojo-compiler c673a970a13ffe41573c8508ef5b104d3d66bd89692f4314f49d166ad18d2024
+INSTALL /demos/mojo/Dollyfile-max c8d674c85a22d46cd2857efa47ff745b5b36d1d86c0254685b22cf4e00a25055
 INSTALL /demos/tina/Dollyfile-tina de393839168d73e2cdae0726e5afa9ac41ce252b8db6ed790397b0466d1d1aa0
 REQUIRES TOOL mojo
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/tina/mojo.tar 357e44652e7a3d78d30739c0a4c788ae3840f6c54e6423cf5897371d8218b7a3 /tmp/tina-mojo.tar
+SOURCE /dist/static/tina/mojo.tar 47a5c6a5adf1b693f256c8cdf4ceed4c50886832b137fdb629fd54a4c771e448 /tmp/tina-mojo.tar
 SLOP tar -xf /tmp/tina-mojo.tar -C /
 SLOP mojo precompile -o /usr/lib/mojo/tina.mojoc /usr/share/tina/tina
 SLOP rm /tmp/tina-mojo.tar

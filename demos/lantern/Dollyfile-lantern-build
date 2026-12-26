@@ -5,7 +5,7 @@ REQUIRES HOST gpu@0
 
 # tina's knot and lantern, compiled, for the page that shows them beside their source (demos/lantern/public).
 FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
-USE /demos/tina/Dollyfile-tina-mojo 37e72e8cef7fabf34397ceed5da42127a04e39776d4b217661827545e4bb32e1
+USE /demos/tina/Dollyfile-tina-mojo 2df00c50e0d71477d8c07a4c5254c7e6b2e40cdb12ba5acd963f7c8c538a746b
 REQUIRES TOOL mkdir
 REQUIRES TOOL mojo
 

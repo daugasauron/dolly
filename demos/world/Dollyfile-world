@@ -13,7 +13,7 @@ REQUIRES HOST aretha@0
 INSTALL /Dollyfile-core 814a3d89110fb893dcc7680be615f0cd91628c02cd1896a8d49a93fa0004c907
 INSTALL /Dollyfile-posix eda4c39e4a1729a2f8ac1b8e3c54318ee57e150a3f90368d35cb1a4ccb49bdcf
 INSTALL /Dollyfile-cc ff5aec1c92b386eeb4f883872c6e859447f2ffaabb2d9649f71d6c258ac01b53
-INSTALL /demos/world/Dollyfile-world-build 5b5cbf725f7f4a62342679e830c17cf1f453230f0134c7dc0eed8cf1edd4dfe4
+INSTALL /demos/world/Dollyfile-world-build 130f01e6ef666221dafedd81db2ae63b2acb797fc0e51167d7d021e47c8a8843
 FILE /etc/dolly/init.slop
     world /usr/src/world
     printf 'world /usr/src/world plays it again; land.c there is the land.\n'

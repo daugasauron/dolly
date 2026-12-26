@@ -21,6 +21,10 @@
   - `lantern`: a lantern whose coloured glass grows on the graphics card, beside its Mojo source to change and compile.
   - `rise`: a city of its own code, and Lua or Git as a city whose houses rise while their files are compiled.
   - `shakira`: a house whose rooms hold your windows, with programs in them.
+- `tina-mojo`: draw triangles on the graphics card from a Mojo program, in a window or on the page; `man tina-mojo` begins
+  with an example.
+- `pi-durable` gives an agent work that goes on after a crash or a closed tab, and `pi-roam` hands a running Pi session to
+  tmux. `amy install` either.
 - `deep-hedger` is made anew: a day's option quotes turned back into the futures of the stock under which hedging costs what
   they say.
 - The page's own dialogs (save, upload, a program's question for a device, the list of saves) share one look in Dolly's

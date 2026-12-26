@@ -6,9 +6,9 @@ REQUIRES HOST runtime@0
 # Modular release as the compiler, precompiled for the mojo package; and libmojo-gpu.a, what
 # DeviceContext calls (upstream's AsyncRT_* functions) over gpu@0, which a program that
 # launches a kernel or presents needs enabled (nena enable gpu).
-FROM /demos/mojo/Dollyfile-mojo-compiler 73a5f908a2e77dff0db4407889f1e067ccba581ec1266339ec4bf8eebd4303b2
-INSTALL /demos/mojo/Dollyfile-mojo 97df87d5775ffcd9869ac6223f5d325a919537bbdf77d337626d5a44239a739c
-INSTALL /Dollyfile-libdolly-gpu 417529d50599dd9c963f6bbf5005d6c38cccf2ff858666dffa24da604b10681e
+FROM /demos/mojo/Dollyfile-mojo-compiler c673a970a13ffe41573c8508ef5b104d3d66bd89692f4314f49d166ad18d2024
+INSTALL /demos/mojo/Dollyfile-mojo 25137001417ef4784fc7835552da764bddd27ded7dd009b9808b752790e0680c
+INSTALL /Dollyfile-libdolly-gpu 251ccf6777a13084f02e69f40b85d2a75a1b96d94e4751486615abf61305221b
 REQUIRES HEADER gpu
 REQUIRES LIB    dolly-gpu
 REQUIRES TOOL mojo
