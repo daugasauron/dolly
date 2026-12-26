@@ -739,6 +739,7 @@ int main(int argc, char **argv) {
   set(14, grid_low[0], grid_low[1], grid_low[2], grid_cell), set(16, -3.8f, 0.2f, -5.4f, 0.4f);
   look_from(width, height, 0), choose(REMOTE);
   enum { PLAYS, FILMS, GOES_BACK } mode = PLAYS;
+  int offers = 0; /* What the hand can do with a cable's end; that hint goes before the tool's. */
   int at_first = 0; /* All is put back: 1 shown so, 2 being built again. */
   double chosen_at = -9; float saws = 0; /* On a phone a tap runs the saw for a while. */
   float clock_at = 0, between = 0, film_from = 0, film_to = 0, back_speed = 0; int last_blow = -9999, first_step = 0, blows_ = 0, walks_to = 0, pressed_far = 0, fell = -1; vec tapped_at = {0}, stood = {0}; float stood_yaw = 0, stood_pitch = 0; unsigned room_since = 0; /* STOOD: where he was before the film of his fall, seen from the room's other side. FELL: the step he landed in. */
@@ -773,11 +774,11 @@ int main(int argc, char **argv) {
       if (pressed && inside(&b, in.x, in.y)) on_button = 1, *offered[i].does = 1;
     }
     if (refused) { char told[160]; snprintf(told, sizeof told, "%.40s did not start   /bin/sh: %s", machines[refused - 1].line, strerror(refusal)), say(told, width / 2.f, 6, unit_, phone ? 27 : 84); }
-    else if (mode == PLAYS && held_tool == REMOTE && crane.steered < 40 && !busy && !desk_.types && (crane.ball < 0 || time - ball_since > 2.2)) say(crane.ball < 0 ? in.phone ? "Tap a wall" : "Click" : in.phone ? "Press and hold where it should go" : "Hold the button: the ball goes where you look", width / 2.f, 6, unit_, phone ? 27 : 84);
+    else if (mode == PLAYS && !offers && held_tool == REMOTE && crane.steered < 40 && !busy && !desk_.types && (crane.ball < 0 || time - ball_since > 2.2)) say(crane.ball < 0 ? in.phone ? "Tap a wall" : "Click" : in.phone ? "Press and hold where it should go" : "Hold the button: the ball goes where you look", width / 2.f, 6, unit_, phone ? 27 : 84);
     else if (mode == PLAYS && blows_ < 1 && held_tool == SAW && !in.phone && !desk_.types) say(in.captured ? "Hold the button on a cable" : "Click, then saw through a cable", width / 2.f, 6, unit_, 84);
     else if (mode == PLAYS && blows_ < 1 && !desk_.types && time - chosen_at >= 2.6) say(in.phone ? held_tool == SAW ? "Tap a cable to saw it through   Drag to look   Two fingers walk" : "Tap to strike   Drag to look   Two fingers walk" : "Click to strike   hold for more   W A S D walks   1 to 7 or the wheel changes the tool", width / 2.f, 6, unit_, phone ? 27 : 84);
     if (crane.ball < 0) ball_since = time;
-    static float burnt; static int offers; /* One thing is said at a time. */
+    static float burnt; /* One thing is said at a time. */
     if (mode == PLAYS && burnt <= 0 && !offers && !desk_.types && time > 1.4 && time - chosen_at < 2.6 && (blows_ || held_tool != SAW) && (held_tool != REMOTE || crane.steered >= 40)) { const char *does = tools[held_tool].does; const int clicks = in.phone && !strncmp(does, "click", 5); char both[90]; snprintf(both, sizeof both, "%s   %s%s", tools[held_tool].name, clicks ? "tap" : "", does + 5 * clicks); say(both, width / 2.f, 6, unit_, phone ? 27 : 60); }
     if (mode == PLAYS && !in.phone && !in_dark() && !desk_.types) { int link; vec there; const int meets = held_tool == SAW && !cable_cut && cable_near(add(eye, scale(back, -0.35f)), add(eye, scale(back, -2.1f)), 0.28f, &link, &there) != NOBODY;
       const float r = roundf((meets ? 3.2f : 1.1f) * unit_ / 2); slab(roundf(width / 2.f) - r, roundf(height / 2.f) - r, 2 * r, 2 * r, PALE, 0); }
