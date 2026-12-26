@@ -72,3 +72,8 @@ made; a second process does it now, being built (9454). The disk fell to 16.1 GB
 20:49: the models page stands on the landing page of 9600 as the third demo, with the release's images and the models from this PC's disk (nothing goes to
 Hugging Face from the preview). Its test is green in Chrome and Firefox; Qwen3.5-2B answered from the card, its window and a fresh store in Chrome,
 14 tokens a second on the loaded PC. lean-meta 310 of 1,252 modules at 20:42: Lean between about 22:45 and 23:20.
+
+21:02: Every byte's mended terminal is with the owner at 9552 (nine checks green in Chrome and Firefox; an older test of the demo fails now and then, being
+explained). Six worlds at 9454 with the owner: one click takes the mouse, W walks through the gates. Longest wait at a gate in Chrome, one run each, old
+against new: before it 485/350/383 -> 37/34/134 ms (street, snow, canyon), on the way through 70/32/39 -> 347/200/30: a new stop, being mended.
+All images but Lean and Codex are built; cher, workspace, Pi GPUI, landing image, house, gravity and chat are green in both browsers.
