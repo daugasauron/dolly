@@ -51,7 +51,9 @@ for (const name of names) {
     await page.waitForFunction(() => ["ready", "failed"].includes(document.documentElement.dataset.dollyStatus), null, { timeout: 60_000 });
     while (!came && Date.now() - started < longest) {
       const onPage = await page.evaluate(() => __dolly.transport.graphicsActive());
-      came = says[name] ? !onPage && says[name].test(await page.evaluate(() => __dolly.visibleTerminalText()))
+      const text = await page.evaluate(() => __dolly.visibleTerminalText());
+      if (/could not be fetched/.test(text)) break;
+      came = says[name] ? !onPage && says[name].test(text)
         : onPage && await drawn(page) > 8000; // More than the line that says it starts, which stands until its first picture.
       if (!came) await delay(100);
     }
