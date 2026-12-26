@@ -44,7 +44,7 @@ for (const browser of browsers) await demoTest("gravity", { image: "gravity", we
       for (let i = 1; i <= 8; i++) { await finger.fingers("touchMove", [[middle[0] + i * 15, middle[1]]]); await delay(20); }
       await finger.fingers("touchEnd", [[middle[0] + 120, middle[1]]]);
     } else {
-      await page.mouse.move(...middle); await page.mouse.down({ button: "right" }); await page.mouse.move(middle[0] + 300, middle[1], { steps: 12 }); await page.mouse.up({ button: "right" });
+      await page.mouse.move(...middle); await page.mouse.down({ button: "right" }); await page.mouse.move(middle[0] + 80, middle[1], { steps: 12 }); await page.mouse.up({ button: "right" });
     }
     await delay(800); await shot("looked");
     const looked = await look();
@@ -63,8 +63,10 @@ for (const browser of browsers) await demoTest("gravity", { image: "gravity", we
       await page.mouse.move(middle[0] - 200, middle[1], { steps: 10 }); await delay(700); await shot("taken");
       assert(apart(taken, await look()) > 2, "the taken cursor did not look");
     }
+    // Turned once more, on a PC by a click with the taken cursor: a city that lies still draws nothing by itself.
     const presents = () => page.evaluate(() => __dolly.gpu.stats.presents), counted = await presents();
-    await delay(1500);
-    assert(await presents() > counted, "no picture came after all that");
+    if (phone) await gravity(); else await page.mouse.click(...middle);
+    await delay(6000); await shot("turned-again");
+    assert(await presents() > counted + 60, `only ${await presents() - counted} pictures came after another turn`);
   } catch (error) { await shot("failed"); console.log((await text().catch(() => "")).slice(0, 1500)); throw error; }
 });
