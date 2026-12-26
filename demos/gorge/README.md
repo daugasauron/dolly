@@ -15,7 +15,7 @@ world is downloaded.
 - `cave`: a cavern under the mountain, lit by crystals, by what lives in it and by one hole in its roof.
 - `minster`: a church of stone in the morning; the sun's light takes the colours of the glass it comes through.
 
-- `gorge`: a canyon of 62 million triangles, made and drawn on the graphics card.
+- `gorge`: the six worlds; the page begins in the street.
 - `gorge-build`: the renderer, compiled inside Dolly by Cargo.
 
 It walks by itself, through every gate, until somebody takes over: a key, a click or a finger, from where one stands. Twenty seconds after the last key, or at
