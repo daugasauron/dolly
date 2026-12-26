@@ -89,3 +89,8 @@ All images but Lean and Codex are built; cher, workspace, Pi GPUI, landing image
   another project. git/lua are awesome, I want to add some more examples. Basically short story is, remove buttons, polish the core, add more example
   projects." With agent 02 on `swarm/rise-plain`: Git rises on load, the projects and one Rebuild are the only buttons, a click opens a house's source, three
   to five more programs from the sources already on this PC.
+- (about 21:33) "The local AI demo is completely off point. I want to run them in pi in a terminal that has skills to know about the environment they run in, and
+  also the context size should be tuned enough to be useful (and changeable). Basically, do not add a new custom agent.. reuse what already exists." Then, to
+  what `pi-local` is: "Yes, I want exactly that, but more user friendly (someone who doesn't know anything about dolly should be able to try)." So `demos/chat`
+  leaves the release and the card opens Pi with `/local`. With agent 03 on `swarm/local-pi`: a plain first choice of a model, short skills, a context derived
+  from the card and changeable.
