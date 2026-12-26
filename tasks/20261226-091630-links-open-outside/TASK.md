@@ -44,4 +44,4 @@ Mend on `fix/links-outside`: the package pi-gpui installs href. It rebuilds pi-g
 `demos/workspace/test/links-browser.mjs` clicks both kinds of link, on a PC and by finger at phone size; the earlier tests never clicked one.
 A bare address without Markdown (https://...) is not a link in Pi GPUI; the agent's instructions ask for Markdown links.
 
-15:55: be16ff015 on fix/links-outside handed to the release: source tests 574 of 574; the new link test passed once each in Chrome and Firefox, by mouse and by finger, on the workspace image that already had href. Still to do on the new images: the same test three times, pi-gpui-browser.mjs, and cher by hand.
+15:49: be16ff015 on fix/links-outside handed to the release: source tests 574 of 574; the new link test passed once each in Chrome and Firefox, by mouse and by finger, on the workspace image that already had href. Still to do on the new images: the same test three times, pi-gpui-browser.mjs, and cher by hand.
