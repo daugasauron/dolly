@@ -21,3 +21,5 @@ Replaces the decision to leave `furor` out of this version.
 A list of everything in the room and that it breaks; the ball breaks each wall; no picture above 50 ms on a quiet PC; Chrome, Firefox, phone size; a card on the landing page.
 
 The owner's whole message and the plan: 20261226-091200-owner-comments-release.
+
+11:35: walls, posts and the ceiling above them break; the corner opens to the city. Post test 10 of 10 in Chrome and in Firefox, the other four parts once each, on the agent's own build; to try: http://127.0.0.1:9525/furor/. In round/unlock as 83072ab50, not built there yet. Next, until 20:00: the things in the room that still do not break.
