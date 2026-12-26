@@ -155,8 +155,9 @@ export async function packStoreSize() {
   try {
     const store = await (await navigator.storage.getDirectory()).getDirectoryHandle(STORE);
     for await (const handle of (await store.getDirectoryHandle("packs")).values()) {
-      count += 1;
-      bytes += (await handle.getFile()).size;
+      const { size } = await handle.getFile();
+      if (size) count += 1; // A pack that went unkept leaves an empty file.
+      bytes += size;
     }
   } catch (error) {
     if (error.name !== "NotFoundError") throw error;
