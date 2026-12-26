@@ -72,7 +72,7 @@ await demoTest("adele", { image: "system", browser: process.env.DOLLY_BROWSER ??
   assert.equal(await ended, 0, await text());
   // The third row's file, b.txt, opened while browsing: which program ran, and with what.
   assert.equal(await submit("mkdir -p /usr/share/adele/open ~/.config/adele; for who in package person; do printf '#!/bin/sh\\necho %s $1 > /tmp/opened\\n' $who > /usr/bin/by-$who; done; " +
-    "echo '.txt by-package' > /usr/share/adele/open/mariah"), 0, await text());
+    "echo '.txt by-package' > /usr/share/adele/open/editor"), 0, await text());
   const opened = async () => {
     const before = await frames(page);
     const ended = submit("rm -f /tmp/opened; export DOLLY_WINDOWS=/dev/win; solo > /tmp/solo.out 2>&1 & s=$!; adele /tmp/files; " +
