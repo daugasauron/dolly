@@ -72,6 +72,12 @@ for (const browser of browsers) for (const small of hands.map(hand => hand === "
       await taken("height.c");
       assert.deepEqual(await place(), before, "the pull moved the window");
       assert.doesNotMatch((await shell(page, "cat /home/dolly/city/height.c")).output, /7 \+ 13 /);
+      if (!small) {
+        const away = async () => Number((await state()).match(/eye (\d+) away/)?.[1]), far = await away();
+        await page.mouse.move(...await point(...(await state()).match(/^number (\d+) (\d+) /m).map(Number)));
+        await page.mouse.wheel(0, -400);
+        await built("the eye to come nearer, the wheel turned over the code", async () => await away() < far * 0.9);
+      }
       await shot("0-height");
       await shell(page, "echo 'void ring(void) { for (int i = 0; i < 900; ++i) spark(at(i % 90, 150, i / 9), 2, light(2, 1, 0, 1), 0); }' >> /home/dolly/city/yours.c");
       await built("the new function's house and its lights", async () => Number((await state()).match(/lights (\d+)/)[1]) > 900);
@@ -81,12 +87,6 @@ for (const browser of browsers) for (const small of hands.map(hand => hand === "
       await built("no fire", async () => !(await state()).includes("burns"));
       await shell(page, "echo 'void falls(void) { __builtin_trap(); }' >> /home/dolly/city/birds.c");
       await built("the city again after its fall", async () => { const now = await state(); return now.includes("burns birds/") && /highest [1-9]/.test(now); });
-      if (!small) {
-        const away = async () => Number((await state()).match(/eye (\d+) away/)?.[1]), far = await away();
-        await page.mouse.move(...await point(...(await state()).match(/^number (\d+) (\d+) /m).slice(1).map(Number)));
-        await page.mouse.wheel(0, -400);
-        await built("the eye to come nearer, the wheel turned over the code", async () => await away() < far * 0.9);
-      }
       const lua = await button("Lua");
       await press(lua);
       await built("Lua to stand", async () => /project Lua[^]*stands/.test(await state()));
