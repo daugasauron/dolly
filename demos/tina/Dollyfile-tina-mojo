@@ -1,0 +1,40 @@
+DOLLY 8
+PACKAGE tina-mojo
+REQUIRES HOST runtime@0
+REQUIRES HOST gpu@0
+
+# tina for Mojo programs (demos/tina/tina): kernels and triangles on the graphics card, windows and
+# files, precompiled for the mojo package, which it installs with max; its sources; and two examples.
+FROM /demos/mojo/Dollyfile-mojo-compiler 29f87755d4c85ac747685dc7b9f3527c6ca7e4a5be8f2ce33cb7b2df3342dcf9
+INSTALL /demos/mojo/Dollyfile-max 550e866db00ae9d21f76f083394ebc0f423f3f2942471a9ec907a29aa5d81930
+INSTALL /demos/tina/Dollyfile-tina de393839168d73e2cdae0726e5afa9ac41ce252b8db6ed790397b0466d1d1aa0
+REQUIRES TOOL mojo
+REQUIRES TOOL rm
+REQUIRES TOOL tar
+
+SOURCE /dist/static/tina/mojo.tar 357e44652e7a3d78d30739c0a4c788ae3840f6c54e6423cf5897371d8218b7a3 /tmp/tina-mojo.tar
+SLOP tar -xf /tmp/tina-mojo.tar -C /
+SLOP mojo precompile -o /usr/lib/mojo/tina.mojoc /usr/share/tina/tina
+SLOP rm /tmp/tina-mojo.tar
+EXPORTS FILE tina-package /usr/lib/mojo/tina.mojoc
+EXPORTS FOLDER tina-sources /usr/share/tina
+FILE /usr/share/man/cat1/tina-mojo.1
+    tina-mojo: tina, Dolly's library for Mojo programs, and a first program with it.
+    
+      cp /usr/share/tina/triangle.mojo .
+      mojo build triangle.mojo && ./triangle
+    
+    draws a lit triangle, turning, in a window where a window manager runs and else on the whole
+    page. Ctrl+C ends it. Its functions `corner` and `colour` are Mojo that runs on the graphics card.
+    To change it, install an editor: amy install vi.
+    
+    Beside it, knot.mojo is a knot of gold that a mouse or a finger turns, and lantern.mojo a
+    lantern whose glass a kernel grows: 1 to 4 choose how, and any key starts it anew.
+    In a window, a file `tune` where it was started, written from another terminal, changes its light
+    without a compile:
+    
+      echo amber 1 0.1 0.1 > tune
+    
+    The library's sources, each with its description at its head, are in /usr/share/tina/tina:
+    stage (where a program is seen), draw and passes (triangles), vectors, device (kernels), windows,
+    files.

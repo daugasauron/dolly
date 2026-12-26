@@ -6,9 +6,9 @@ REQUIRES HOST runtime@0
 # Modular release as the compiler, precompiled for the mojo package; and libmojo-gpu.a, what
 # DeviceContext calls (upstream's AsyncRT_* functions) over gpu@0, which a program that
 # launches a kernel or presents needs enabled (nena enable gpu).
-FROM /demos/mojo/Dollyfile-mojo-compiler 2f01f409a840808fbec60d9b891a0b6005b556d0c7e3020ec860c2cf0db44e7b
-INSTALL /demos/mojo/Dollyfile-mojo cf0693f1f1dc440f0927d271517f3ca23958242c0a74ec09f04761731e1bdff6
-INSTALL /Dollyfile-libdolly-gpu 251ccf6777a13084f02e69f40b85d2a75a1b96d94e4751486615abf61305221b
+FROM /demos/mojo/Dollyfile-mojo-compiler 73a5f908a2e77dff0db4407889f1e067ccba581ec1266339ec4bf8eebd4303b2
+INSTALL /demos/mojo/Dollyfile-mojo 97df87d5775ffcd9869ac6223f5d325a919537bbdf77d337626d5a44239a739c
+INSTALL /Dollyfile-libdolly-gpu 417529d50599dd9c963f6bbf5005d6c38cccf2ff858666dffa24da604b10681e
 REQUIRES HEADER gpu
 REQUIRES LIB    dolly-gpu
 REQUIRES TOOL mojo
@@ -24,7 +24,7 @@ REQUIRES TOOL rm
 
 # MAX's packages as upstream has them at the compiler's commit, which is checked, and
 # Dolly's patch of max: DeviceContext's launch on WebGPU and enqueue_present.
-SOURCE /dist/static/mojo/mojo-max.tar.gz 089b242c841fa2227f42f81f0aa763404ca0424d7378238790e78645aa1ec254 /tmp/mojo-max.tar.gz
+SOURCE /dist/static/mojo/mojo-max.tar.gz 0ae4cbfc0fcb213348bd4ee906aa0dd9649529e51978429c8b207f320534ac9c /tmp/mojo-max.tar.gz
 SLOP slop -c 'gzip -dc /tmp/mojo-max.tar.gz | tar -xf - -C /'
 SLOP slop -c 'mojo --version | grep -F "($(cat /tmp/mojo-max/REVISION)+" || { echo "max: these packages are of Modular $(cat /tmp/mojo-max/REVISION), the compiler is $(mojo --version)"; false; }'
 SLOP patch -p1 -d /tmp/mojo-max -i /tmp/mojo-max/max.patch
@@ -44,7 +44,9 @@ FILE /tmp/mojo-gpu/gpu.c
      * A device pointer is its buffer's id above bit 40 and an offset below. A kernel is WGSL as the
      * compiler's webgpu target prints it: each pointer among its arguments is a storage buffer bound
      * in order, then `args`, the arguments' bytes, each from the next word, then `log`, what it
-     * prints. The launch's arguments come laid out so by max.gpu.host (_device_context_webgpu.mojo). */
+     * prints. The launch's arguments come laid out so by max.gpu.host (_device_context_webgpu.mojo).
+     * A kernel that draws is two shaders in one text: launched between mojo_gpu_pass and
+     * mojo_gpu_pass_end, its grid is the vertices and the instances (see "drawing"). */
     #define _GNU_SOURCE
     #include <dolly/gpu.h>
     #include <dolly/runtime.h>
@@ -56,8 +58,9 @@ FILE /tmp/mojo-gpu/gpu.c
     #include <stdlib.h>
     #include <string.h>
     
-    enum { STORAGE = 128 | 4 | 8, READBACK = 1 | 8, CHUNK = 512 * 1024, MAPPED = 16 * 1024 * 1024 };
-    enum { OFFSET_BITS = 40, LOG_WORDS = 16 * 1024, GROUPS = 256, PIPELINES = 8, RING = 16, KERNELS = 64 };
+    /* A kernel may write what is drawn: indices (16) and an indirect draw's numbers (256). */
+    enum { STORAGE = 256 | 128 | 16 | 4 | 8, UNIFORM = 64 | 8, READBACK = 1 | 8, CHUNK = 512 * 1024, MAPPED = 16 * 1024 * 1024 };
+    enum { OFFSET_BITS = 40, LOG_WORDS = 16 * 1024, GROUPS = 256, PIPELINES = 8, RING = 16, KERNELS = 64, DRAWS = 256, COLOURS = 8 };
     static const uint64_t OFFSET_MASK = ((uint64_t)1 << OFFSET_BITS) - 1;
     
     struct DeviceContext { int refs; };
@@ -69,6 +72,17 @@ FILE /tmp/mojo-gpu/gpu.c
       char *host;
       const struct DeviceContext *owner;  /* The CPU's context, for its buffers; else the accelerator's. */
     };
+    /* How a draw treats its triangles; tina/draw.mojo's Drawing has the same fields. The numbers are gpu@0's. */
+    struct drawing {
+      uint32_t cull, compare, write_depth, blend;
+      int32_t bias;
+      float slope;
+      uint64_t indices, indirect;  /* Device pointers, or 0: 32-bit indices, and the draw's own numbers. */
+    };
+    /* A binding of a kernel that draws, as CREATE_BIND_GROUP_LAYOUT takes it. */
+    struct binding { uint32_t number, stages, type, a, b, c; uint64_t least; };
+    /* What a pipeline is made for beside the text. */
+    struct drawn { struct drawing how; uint32_t formats[COLOURS], count, depth, samples; };
     /* A kernel, kept by its WGSL text while the program runs (upstream's runtime caches modules so):
      * enqueue_function loads it again at each launch, and its shader and pipelines are made once. */
     struct DeviceFunction {
@@ -81,8 +95,13 @@ FILE /tmp/mojo-gpu/gpu.c
       uint64_t shader, args_bytes;
       /* Its arguments' buffers, one a launch in turn: a launch writes one no recorded kernel reads. */
       uint64_t arguments[RING];
-      unsigned next_arguments;
       struct { uint32_t block[3]; uint64_t id; } pipelines[PIPELINES];
+      /* A kernel that draws: its text's second shader, its bindings, and its pipelines. */
+      bool draws;
+      uint64_t fragment, group_layout, layout;
+      unsigned binding_count;
+      struct binding bindings[DOLLY_GPU_MAX_BINDINGS];
+      struct { struct drawn made; uint64_t id; } renders[PIPELINES];
     };
     
     static struct DeviceContext context;
@@ -106,6 +125,8 @@ FILE /tmp/mojo-gpu/gpu.c
     static uint32_t *uses;
     static uint64_t size_count;
     static uint32_t submission = 1;
+    /* An open pass's draws, recorded at its end: until then what they use stays in use, whatever is submitted. */
+    static unsigned held;
     static uint64_t empty_buffer, log_buffer;
     
     static const char *failure(const char *format, ...) {
@@ -134,21 +155,23 @@ FILE /tmp/mojo-gpu/gpu.c
     static int send(void) {
       if (!batching) return 0;
       if (encoded) dolly_gpu_submit(&g);
-      if (encoded) submission++;
+      if (encoded && !held) submission++;
       batching = encoded = false;
       if (dolly_gpu_batch(&g) >= 0) return 0;
       if (!deferred) deferred = gpu_failure("a batch of GPU work");
       return -1;
     }
     
-    /* Makes room in the batch for a record of `bytes` and one SUBMIT, sending it first when full. */
-    static void room(size_t bytes) {
-      if (batching && (g.length + ((bytes + 7) & ~(size_t)7) + 8 > sizeof g.packet || g.count + 2 > commands)) send();
+    /* Makes room in the batch for `records` of `bytes` together and one SUBMIT, sending it first when full. */
+    static void room_for(unsigned records, size_t bytes) {
+      if (batching && (g.length + ((bytes + 7) & ~(size_t)7) + 8 > sizeof g.packet || g.count + records + 1 > commands)) send();
       if (!batching) {
         dolly_gpu_begin(&g);
         batching = true;
       }
     }
+    
+    static void room(size_t bytes) { room_for(1, bytes); }
     
     /* Submits the kernels recorded so far: a write or a release must come after them in WebGPU's queue. */
     static void submit(void) {
@@ -156,13 +179,21 @@ FILE /tmp/mojo-gpu/gpu.c
       room(8);
       dolly_gpu_submit(&g);
       encoded = false;
-      submission++;
+      if (!held) submission++;
     }
     
     /* Recorded work uses the buffer. */
     static void use(uint64_t id) {
       uses[id] = submission;
       encoded = true;
+    }
+    
+    /* The page shows the scope's frames from the first one on, the newest at each: a program that presents (a window
+     * manager) paces itself on what the page has shown. */
+    static const char *show_frame(void) {
+      if (send() || shown) return outcome();
+      shown = dolly_gpu_show(&g, DOLLY_GPU_SHOW_NEWEST) >= 0;
+      return shown ? NULL : gpu_failure("showing frames on the page");
     }
     
     static void release_object(uint64_t id) {
@@ -221,34 +252,44 @@ FILE /tmp/mojo-gpu/gpu.c
       return NULL;
     }
     
-    static const char *new_buffer(uint64_t *id, uint64_t bytes) {
+    static const char *new_buffer_for(uint64_t *id, uint64_t bytes, uint32_t usage) {
       const char *error = buffer_id(id, bytes);
       if (error) return error;
       room(32);
-      dolly_gpu_buffer(&g, *id, sizes[*id], STORAGE);
+      dolly_gpu_buffer(&g, *id, sizes[*id], usage);
       return NULL;
     }
+    
+    static const char *new_buffer(uint64_t *id, uint64_t bytes) { return new_buffer_for(id, bytes, STORAGE); }
     
     /* Bind groups made, by their pipeline and buffers: a frame's kernels find theirs again. */
     static struct { uint64_t pipeline, group; unsigned count; uint64_t buffers[DOLLY_GPU_MAX_BINDINGS]; } groups[GROUPS];
     static unsigned next_group;
     
-    static uint64_t group_for(uint64_t pipeline, unsigned count, const uint64_t *buffers) {
+    /* The group of these objects for a pipeline (or a layout), `made` unset where it is new: the caller records it. */
+    static uint64_t find_group(uint64_t pipeline, unsigned count, const uint64_t *buffers, bool *made) {
+      *made = true;
       for (unsigned i = 0; i < GROUPS; i++)
         if (groups[i].group && groups[i].pipeline == pipeline && groups[i].count == count &&
             !memcmp(groups[i].buffers, buffers, count * sizeof *buffers))
           return groups[i].group;
       unsigned slot = next_group++ % GROUPS;
       if (groups[slot].group) release_object(groups[slot].group);
-      uint64_t bound_sizes[DOLLY_GPU_MAX_BINDINGS];
-      for (unsigned i = 0; i < count; i++) bound_sizes[i] = sizes[buffers[i]];
-      uint64_t group = next_id++;
-      room(32 + 24 * count);
-      dolly_gpu_group(&g, group, pipeline, count, buffers, bound_sizes);
+      *made = false;
       groups[slot].pipeline = pipeline;
-      groups[slot].group = group;
+      groups[slot].group = next_id++;
       groups[slot].count = count;
       memcpy(groups[slot].buffers, buffers, count * sizeof *buffers);
+      return groups[slot].group;
+    }
+    
+    static uint64_t group_for(uint64_t pipeline, unsigned count, const uint64_t *buffers) {
+      bool made;
+      uint64_t group = find_group(pipeline, count, buffers, &made), bound_sizes[DOLLY_GPU_MAX_BINDINGS];
+      if (made) return group;
+      for (unsigned i = 0; i < count; i++) bound_sizes[i] = sizes[buffers[i]];
+      room(32 + 24 * count);
+      dolly_gpu_group(&g, group, pipeline, count, buffers, bound_sizes);
       return group;
     }
     
@@ -643,6 +684,37 @@ FILE /tmp/mojo-gpu/gpu.c
     
     static struct DeviceFunction *loaded[KERNELS];
     
+    static const char second[] = "\n// fragment\n";
+    
+    /* The bindings a drawing kernel's text declares, a line each, in both its shaders. */
+    static const char *read_bindings(struct DeviceFunction *function) {
+      static const struct { const char *text; uint32_t type, a, b; } kinds[] = {
+        {"var<uniform>", 1, 0, 0}, {"var<storage, read_write>", 2, 0, 0}, {"var<storage, read>", 3, 0, 0},
+        {": sampler_comparison", 6, 0, 0}, {": sampler;", 4, 0, 0}, {"texture_depth_2d;", 7, 3, 2},
+        {"texture_2d_array<f32>", 7, 1, 3}, {"texture_2d<f32>", 7, 1, 2}};
+      const char *half = strstr(function->code, second);
+      static const char start[] = "@group(0) @binding(";
+      for (char *at = function->code; (at = strstr(at, start)); at++) {
+        uint32_t number = (uint32_t)strtoul(at + sizeof start - 1, NULL, 10), stage = at < half ? 1 : 2;
+        size_t line = strcspn(at, "\n");
+        unsigned kind = 0, i = 0;
+        while (kind < sizeof kinds / sizeof *kinds && !memmem(at, line, kinds[kind].text, strlen(kinds[kind].text))) kind++;
+        if (kind == sizeof kinds / sizeof *kinds) return failure("a drawing kernel's binding %u is of no known kind", number);
+        while (i < function->binding_count && function->bindings[i].number != number) i++;
+        if (i == DOLLY_GPU_MAX_BINDINGS) return failure("a drawing kernel has more than %u bindings", i);
+        if (i == function->binding_count) {
+          struct binding new = {number, 0, kinds[kind].type, kinds[kind].a, kinds[kind].b, 0, 0};
+          function->bindings[function->binding_count++] = new;
+        }
+        function->bindings[i].stages |= stage;
+        if (kinds[kind].type == 1) function->args = true, function->buffers = number;
+        else if (number < 32 && !function->args && number >= function->buffers) function->buffers = number + 1;
+      }
+      return NULL;
+    }
+    
+    void AsyncRT_DeviceFunction_release(const struct DeviceFunction *constant);
+    
     const char *AsyncRT_DeviceContext_loadFunction(const struct DeviceFunction **result, const struct DeviceContext *ctx,
                                                    const char *module_name, const char *function_name, const char *data,
                                                    size_t length, int32_t shared_bytes, const char *debug_level,
@@ -681,6 +753,20 @@ FILE /tmp/mojo-gpu/gpu.c
         loaded[free_slot] = function;
         function->refs++;
       }
+      function->draws = strstr(code, "@vertex fn vertex(") && strstr(code, second);
+      if (function->draws) {
+        const char *error = read_bindings(function);
+        if (error) {
+          AsyncRT_DeviceFunction_release(function);
+          if (free_slot < KERNELS) {
+            loaded[free_slot] = NULL;
+            AsyncRT_DeviceFunction_release(function);
+          }
+          return error;
+        }
+        *result = function;
+        return NULL;
+      }
       function->buffers = occurrences(function, ") var<storage, read_write> b");
       function->args = occurrences(function, ") var<storage, read> args:") > 0;
       function->logs = occurrences(function, ") var<storage, read_write> log:") > 0;
@@ -702,12 +788,22 @@ FILE /tmp/mojo-gpu/gpu.c
             }
           release_object(function->pipelines[i].id);
         }
+      for (unsigned i = 0; i < PIPELINES; i++)
+        if (function->renders[i].id) release_object(function->renders[i].id);
+      for (unsigned k = 0; function->group_layout && k < GROUPS; k++)
+        if (groups[k].group && groups[k].pipeline == function->group_layout) {
+          release_object(groups[k].group);
+          groups[k].group = 0;
+        }
       for (unsigned i = 0; i < RING; i++)
         if (function->arguments[i]) {
           forget_groups(function->arguments[i]);
           release_object(function->arguments[i]);
           sizes[function->arguments[i]] = 0;
         }
+      if (function->layout) release_object(function->layout);
+      if (function->group_layout) release_object(function->group_layout);
+      if (function->fragment) release_object(function->fragment);
       if (function->shader) release_object(function->shader);
       free(function->code);
       free(function);
@@ -718,6 +814,17 @@ FILE /tmp/mojo-gpu/gpu.c
       return failure("WebGPU does not tell kernel attribute %d", code);
     }
     
+    static uint64_t new_shader(const char *code, size_t bytes) {
+      uint64_t id = next_id++;
+      uint32_t length = (uint32_t)bytes;
+      room(24 + bytes);
+      char *record = dolly_gpu_record(&g, DOLLY_GPU_CREATE_SHADER, 24 + bytes);
+      memcpy(record + 8, &id, 8);
+      memcpy(record + 16, &length, 4);
+      memcpy(record + 24, code, bytes);
+      return id;
+    }
+    
     /* The kernel's pipeline for a block of this size: `block_dim` is an override constant. */
     static uint64_t pipeline_for(struct DeviceFunction *function, const uint32_t block[3]) {
       unsigned slot = 0;
@@ -726,15 +833,7 @@ FILE /tmp/mojo-gpu/gpu.c
         if (!function->pipelines[i].id) slot = i;
       }
       if (function->pipelines[slot].id) release_object(function->pipelines[slot].id);
-      if (!function->shader) {
-        function->shader = next_id++;
-        room(24 + function->length);
-        char *record = dolly_gpu_record(&g, DOLLY_GPU_CREATE_SHADER, 24 + function->length);
-        uint32_t length = (uint32_t)function->length;
-        memcpy(record + 8, &function->shader, 8);
-        memcpy(record + 16, &length, 4);
-        memcpy(record + 24, function->code, function->length);
-      }
+      if (!function->shader) function->shader = new_shader(function->code, function->length);
       /* COMPUTE_CONSTANTS: the entry "kernel", then block_x, block_y, block_z. */
       uint64_t id = next_id++;
       room(40 + 3 * 24);
@@ -790,6 +889,380 @@ FILE /tmp/mojo-gpu/gpu.c
       int32_t buffer_count;
     };
     
+    /* Writes a launch's arguments into the kernel's first buffer that no recorded work reads: a frame finds the last
+     * one's, and their bind groups. */
+    static const char *give_arguments(struct DeviceFunction *function, const struct webgpu_arguments *launch,
+                                      uint32_t arg_count, uint32_t usage, uint64_t *given) {
+      /* Their bytes, each from the next word, as the compiler's backend reads them. */
+      static char bytes[4096];
+      uint64_t at = 0;
+      for (uint32_t i = 0; i < arg_count; i++) {
+        uint64_t size = launch->sizes[i];
+        if (at + size + 15 > sizeof bytes) return failure("a kernel's arguments take more than %zu bytes", sizeof bytes - 15);
+        memcpy(bytes + at, launch->addresses[i], size);
+        memset(bytes + at + size, 0, ((size + 3) & ~(uint64_t)3) - size);
+        at = (at + size + 3) & ~(uint64_t)3;
+      }
+      /* A uniform is read in fours of words. */
+      while (at % 16) bytes[at++] = 0;
+      if (!at) return failure("the kernel's arguments are not what it was compiled for");
+      if (function->args_bytes < at) {
+        for (unsigned i = 0; i < RING; i++)
+          if (function->arguments[i]) {
+            forget_groups(function->arguments[i]);
+            release_object(function->arguments[i]);
+            sizes[function->arguments[i]] = 0;
+            function->arguments[i] = 0;
+          }
+        function->args_bytes = at;
+      }
+      unsigned slot = 0;
+      while (slot < RING && function->arguments[slot] && uses[function->arguments[slot]] == submission) slot++;
+      if (slot == RING) {
+        if (held) return failure("a kernel of more than %d launches up to a pass's end", RING);
+        submit();
+        slot = 0;
+      }
+      if (!function->arguments[slot]) {
+        const char *error = new_buffer_for(&function->arguments[slot], at, usage);
+        if (error) return error;
+      }
+      write_words(function->arguments[slot], 0, bytes, (uint32_t)at);
+      *given = function->arguments[slot];
+      return NULL;
+    }
+    
+    /* --- drawing ---------------------------------------------------------------------------------------- */
+    
+    /* The textures made, by id: their view has the next id, which is how kernels and passes name them. */
+    struct texture { uint64_t id; uint32_t format, samples, width, height; };
+    static struct texture *textures;
+    static unsigned texture_count;
+    
+    static struct texture *texture_of(uint64_t view) {
+      for (unsigned i = 0; i < texture_count; i++)
+        if (textures[i].id + 1 == view) return &textures[i];
+      return NULL;
+    }
+    
+    /* A pass is recorded whole at its end: gpu@0 takes no writes inside one, and a draw writes its arguments. */
+    static struct {
+      bool open;
+      uint64_t colours[COLOURS], shown[COLOURS], depth;
+      uint32_t width, height, keep, keep_depth;
+      float clear[4], clear_depth;
+      struct drawn target;
+      unsigned count;
+      struct { uint64_t pipeline, group; struct drawing how; uint32_t vertices, instances; } draws[DRAWS];
+    } pass;
+    /* How a launch draws. */
+    static struct drawing next_drawing;
+    
+    const char *mojo_gpu_texture(const struct DeviceContext *ctx, uint64_t *view, uint32_t width, uint32_t height,
+                                 uint32_t mips, uint32_t format, uint32_t samples, bool drawn_on) {
+      (void)ctx;
+      struct texture *grown = realloc(textures, (texture_count + 1) * sizeof *textures);
+      if (!grown) return failure("mojo-gpu: out of memory");
+      textures = grown;
+      uint64_t id, unused;
+      /* Ids a device pointer can name, as buffers have; they are no buffers' and have no bytes there. */
+      const char *error = buffer_id(&id, 4);
+      if (!error) error = buffer_id(&unused, 4);
+      if (error) return error;
+      struct texture made = {id, format, samples, width, height};
+      textures[texture_count++] = made;
+      const uint32_t shape[7] = {width, height, 1, mips, format, samples > 1 ? 16 : 1 | 2 | 4 | (drawn_on ? 16 : 0), 2};
+      sizes[id] = sizes[unused] = 0;
+      uint16_t many = (uint16_t)samples;
+      room(48);
+      char *record = dolly_gpu_record(&g, DOLLY_GPU_CREATE_TEXTURE, 48);
+      memcpy(record + 8, &id, 8);
+      memcpy(record + 16, shape, 28);
+      memcpy(record + 44, &many, 2);
+      room(56);
+      *view = id + 1;
+      record = dolly_gpu_record(&g, DOLLY_GPU_CREATE_VIEW, 56);
+      const uint32_t swizzle = 0x03020100;
+      memcpy(record + 8, view, 8);
+      memcpy(record + 16, &id, 8);
+      memcpy(record + 52, &swizzle, 4);
+      return outcome();
+    }
+    
+    const char *mojo_gpu_texture_write(const struct DeviceContext *ctx, uint64_t view, uint32_t mip, uint32_t width,
+                                       uint32_t height, const void *pixels, uint32_t bytes) {
+      (void)ctx;
+      /* Rows of whole pixels, as many as a record holds. */
+      const uint32_t row = bytes / height, rows = CHUNK / row;
+      const uint64_t id = view - 1;
+      if (!rows || row * height != bytes) return failure("a picture of %u bytes for %u rows", bytes, height);
+      submit();
+      for (uint32_t y = 0; y < height; y += rows) {
+        const uint32_t high = height - y < rows ? height - y : rows, part[7] = {mip, 0, 0, y, width, high, high * row};
+        room(48 + part[6]);
+        char *record = dolly_gpu_record(&g, DOLLY_GPU_WRITE_TEXTURE, 48 + part[6]);
+        memcpy(record + 8, &id, 8);
+        memcpy(record + 16, part, 28);
+        memcpy(record + 48, (const char *)pixels + (size_t)y * row, part[6]);
+      }
+      return outcome();
+    }
+    
+    /* A picture's pixels of four bytes into a buffer from its start, `stride` pixels a row: a multiple of 64, as WebGPU
+     * copies them. */
+    const char *mojo_gpu_texture_read(const struct DeviceContext *ctx, uint64_t view, const struct DeviceBuffer *buffer,
+                                      uint32_t stride) {
+      (void)ctx;
+      const struct texture *texture = texture_of(view);
+      if (!texture || texture->samples > 1) return failure("a copy from a picture of one sample a pixel");
+      if (stride % 64 || stride < texture->width || (uint64_t)stride * texture->height * 4 > buffer->bytes)
+        return failure("a copy of %u x %u pixels, %u a row, into %llu bytes", texture->width, texture->height, stride,
+                       (unsigned long long)buffer->bytes);
+      const uint32_t rows[2] = {stride * 4, texture->height}, part[8] = {0, 0, 0, 0, 0, texture->width, texture->height, 1};
+      room(72);
+      char *record = dolly_gpu_record(&g, DOLLY_GPU_COPY_TEXTURE_TO_BUFFER, 72);
+      memcpy(record + 8, &buffer->id, 8);
+      memcpy(record + 16, &buffer->offset, 8);
+      memcpy(record + 24, rows, 8);
+      memcpy(record + 32, &texture->id, 8);
+      memcpy(record + 40, part, 32);
+      use(buffer->id);
+      return outcome();
+    }
+    
+    void mojo_gpu_texture_release(uint64_t view) {
+      struct texture *texture = texture_of(view);
+      if (!texture) return;
+      uint64_t id = texture->id;
+      *texture = textures[--texture_count];
+      forget_groups(view);
+      release_object(view);
+      release_object(id);
+    }
+    
+    /* Begins a pass over up to COLOURS views, each shown or kept in `shown` (0: itself), and a depth. No colour and no
+     * depth: the page's own frame, width by height. `keep`'s bit 0 keeps what the colours have, bit 1 the depth. */
+    const char *mojo_gpu_pass(const struct DeviceContext *ctx, const uint64_t *colours, const uint64_t *shown_in,
+                              uint32_t count, uint64_t depth, uint32_t width, uint32_t height, uint32_t keep,
+                              const float *clear) {
+      (void)ctx;
+      if (pass.open) return failure("a pass begins inside another");
+      if (count > COLOURS) return failure("a pass of %u colours: at most %u", count, COLOURS);
+      memset(&pass, 0, sizeof pass);
+      pass.target.samples = 1;
+      for (unsigned i = 0; i < count; i++) {
+        struct texture *texture = texture_of(colours[i]);
+        if (!texture) return failure("a pass draws on a texture that is none");
+        pass.colours[i] = colours[i];
+        pass.shown[i] = shown_in[i];
+        pass.target.formats[i] = texture->format;
+        pass.target.samples = texture->samples;
+      }
+      if (depth) {
+        struct texture *texture = texture_of(depth);
+        if (!texture) return failure("a pass's depth is no texture");
+        pass.target.depth = texture->format;
+        pass.target.samples = texture->samples;
+      }
+      pass.depth = depth;
+      if (!count && !depth) count = 1, pass.width = width, pass.height = height;
+      pass.target.count = count;
+      pass.keep = keep & 1;
+      pass.keep_depth = keep >> 1 & 1;
+      memcpy(pass.clear, clear, sizeof pass.clear);
+      pass.open = true;
+      return NULL;
+    }
+    
+    /* How the launches after this one draw. */
+    void mojo_gpu_drawing(const struct drawing *how) { next_drawing = *how; }
+    
+    /* The samplers by their number in the compiler's backend (tina/draw.mojo's Sampling). */
+    static uint64_t sampler(unsigned number) {
+      static uint64_t made[6];
+      static const uint32_t kinds[6][8] = {
+        /* min, mag, mip, across, down, deep, compare, anisotropy */
+        {1, 1, 1, 0, 0, 0, 0, 1}, {1, 1, 1, 1, 1, 1, 0, 1}, {0, 0, 0, 0, 0, 0, 0, 1},
+        {0, 0, 0, 1, 1, 1, 0, 1}, {1, 1, 0, 0, 0, 0, 7, 1}, {1, 1, 1, 1, 1, 1, 0, 16}};
+      if (!made[number]) {
+        made[number] = next_id++;
+        room(48);
+        char *record = dolly_gpu_record(&g, DOLLY_GPU_CREATE_SAMPLER, 48);
+        memcpy(record + 8, &made[number], 8);
+        memcpy(record + 16, kinds[number], 32);
+      }
+      return made[number];
+    }
+    
+    static void drawing_layout(struct DeviceFunction *function) {
+      if (function->layout) return;
+      const char *half = strstr(function->code, second);
+      function->shader = new_shader(function->code, (size_t)(half - function->code) + 1);
+      function->fragment = new_shader(half + 1, function->length - (size_t)(half - function->code) - 1);
+      function->group_layout = next_id++;
+      size_t bytes = 24 + function->binding_count * sizeof *function->bindings;
+      room(bytes);
+      char *record = dolly_gpu_record(&g, DOLLY_GPU_CREATE_BIND_GROUP_LAYOUT, bytes);
+      memcpy(record + 8, &function->group_layout, 8);
+      memcpy(record + 16, &function->binding_count, 4);
+      memcpy(record + 24, function->bindings, bytes - 24);
+      function->layout = next_id++;
+      const uint32_t one = 1;
+      room(32);
+      record = dolly_gpu_record(&g, DOLLY_GPU_CREATE_PIPELINE_LAYOUT, 32);
+      memcpy(record + 8, &function->layout, 8);
+      memcpy(record + 16, &one, 4);
+      memcpy(record + 24, &function->group_layout, 8);
+    }
+    
+    /* The pipeline of a drawing kernel for a pass's formats and the draw's ways. */
+    static uint64_t render_pipeline(struct DeviceFunction *function, const struct drawing *how) {
+      struct drawn made = pass.target;
+      made.how = *how;
+      made.how.indices = made.how.indirect = 0;
+      unsigned slot = 0;
+      for (unsigned i = 0; i < PIPELINES; i++) {
+        if (function->renders[i].id && !memcmp(&function->renders[i].made, &made, sizeof made)) return function->renders[i].id;
+        if (!function->renders[i].id) slot = i;
+      }
+      if (function->renders[slot].id) release_object(function->renders[slot].id);
+      /* CREATE_RENDER_PIPELINE's words, one after another. */
+      uint64_t ids[4] = {next_id++, function->layout, function->shader, made.count ? function->fragment : 0};
+      const uint32_t has_fragment = made.count ? 8 : 0, entries[2] = {6, has_fragment};
+      uint32_t words[30] = {0}, *at = words;
+      *at++ = 0; *at++ = 0; *at++ = 0; *at++ = how->cull; *at++ = 0;
+      *at++ = made.depth; *at++ = made.depth && how->write_depth; *at++ = made.depth ? how->compare : 0;
+      for (unsigned face = 0; face < 2; face++) *at++ = 8, *at++ = 0, *at++ = 0, *at++ = 0;
+      *at++ = 0xffffffff; *at++ = 0xffffffff;
+      memcpy(at++, &how->bias, 4);
+      memcpy(at++, &how->slope, 4);
+      *at++ = 0;                          /* the bias's clamp */
+      *at++ = made.samples; *at++ = 0xffffffff; *at++ = 0; *at++ = made.count;
+      *at++ = 0; *at++ = 0; *at++ = 0;    /* vertex buffers, attributes, constants */
+      *at++ = entries[0]; *at++ = entries[1];
+      size_t head = 8 + sizeof ids + (size_t)((char *)at - (char *)words), bytes = head + 40 * made.count + 8 + has_fragment;
+      room(bytes);
+      char *record = dolly_gpu_record(&g, DOLLY_GPU_CREATE_RENDER_PIPELINE, bytes);
+      memcpy(record + 8, ids, sizeof ids);
+      memcpy(record + 8 + sizeof ids, words, head - 8 - sizeof ids);
+      for (unsigned i = 0; i < made.count; i++) {
+        /* Blend 1: over what is there, by alpha; 2: added to it. */
+        const uint32_t target[10] = {made.formats[i], 15, how->blend != 0, 0, how->blend == 2 ? 1 : 6, how->blend == 2 ? 1 : 7,
+                                     0, 1, how->blend == 2 ? 1 : 7, 0};
+        const uint32_t opaque[10] = {made.formats[i], 15};
+        memcpy(record + head + 40 * i, how->blend ? target : opaque, 40);
+      }
+      memcpy(record + head + 40 * made.count, "vertex", 6);
+      if (has_fragment) memcpy(record + head + 40 * made.count + 6, "fragment", 8);
+      function->renders[slot].id = ids[0];
+      function->renders[slot].made = made;
+      return ids[0];
+    }
+    
+    /* A launch of a kernel that draws: kept for the pass's end. */
+    static const char *draw(struct DeviceFunction *function, const struct webgpu_arguments *launch, uint32_t arg_count,
+                            uint32_t vertices, uint32_t instances) {
+      const struct drawing how = next_drawing;
+      if (!pass.open) return failure("a draw outside a pass");
+      if (pass.count == DRAWS) return failure("a pass of more than %u draws", DRAWS);
+      if ((unsigned)launch->buffer_count < function->buffers)
+        return failure("the kernel binds %u objects, its arguments have %d pointers", function->buffers, launch->buffer_count);
+      drawing_layout(function);
+      uint64_t bound[DOLLY_GPU_MAX_BINDINGS], arguments = 0;
+      if (function->args) {
+        const char *error = give_arguments(function, launch, arg_count, UNIFORM, &arguments);
+        if (error) return error;
+      }
+      for (unsigned i = 0; i < function->binding_count; i++) {
+        const struct binding *binding = &function->bindings[i];
+        bound[i] = binding->number >= 32 ? sampler(binding->number - 32)
+                   : binding->type == 1  ? arguments
+                                         : launch->buffers[binding->number];
+        if (binding->number >= 32) continue;
+        if (binding->type == 7 ? !texture_of(bound[i]) : bound[i] >= size_count || !sizes[bound[i]])
+          return failure("a draw's argument %u is no live %s", binding->number, binding->type == 7 ? "texture" : "buffer");
+        uses[bound[i]] = submission;
+      }
+      held++;
+      bool made;
+      uint64_t group = find_group(function->group_layout, function->binding_count, bound, &made);
+      if (!made) {
+        size_t bytes = 32 + 32 * function->binding_count;
+        room(bytes);
+        char *record = dolly_gpu_record(&g, DOLLY_GPU_CREATE_BIND_GROUP, bytes);
+        memcpy(record + 8, &group, 8);
+        memcpy(record + 16, &function->group_layout, 8);
+        memcpy(record + 24, &function->binding_count, 4);
+        for (unsigned i = 0; i < function->binding_count; i++) {
+          const struct binding *binding = &function->bindings[i];
+          const uint32_t entry[2] = {binding->number, binding->type == 7 ? 2 : binding->type >= 4 ? 1 : 0};
+          const uint64_t range[3] = {bound[i], 0, entry[1] ? 0 : sizes[bound[i]]};
+          memcpy(record + 32 + 32 * i, entry, 8);
+          memcpy(record + 40 + 32 * i, range, 24);
+        }
+      }
+      const uint64_t also[2] = {how.indices >> OFFSET_BITS, how.indirect >> OFFSET_BITS};
+      for (unsigned i = 0; i < 2; i++) {
+        if (also[i] && (also[i] >= size_count || !sizes[also[i]])) return failure("a draw's indices or numbers are in no live buffer");
+        if (also[i]) uses[also[i]] = submission;
+      }
+      pass.draws[pass.count].pipeline = render_pipeline(function, &how);
+      pass.draws[pass.count].group = group;
+      pass.draws[pass.count].how = how;
+      pass.draws[pass.count].vertices = vertices;
+      pass.draws[pass.count++].instances = instances;
+      return outcome();
+    }
+    
+    const char *mojo_gpu_pass_end(const struct DeviceContext *ctx) {
+      (void)ctx;
+      if (!pass.open) return failure("a pass ends that did not begin");
+      pass.open = false;
+      const unsigned colours = pass.target.count;
+      room_for(2 + 4 * pass.count, 64 + 40 * colours + 8 + pass.count * (16 + 24 + 40 + 32));
+      char *record = dolly_gpu_record(&g, DOLLY_GPU_BEGIN_VIEW_PASS, 64 + 40 * colours);
+      const uint32_t words[6] = {colours, pass.width, pass.height, !pass.keep_depth, 0, 0};
+      memcpy(record + 8, &pass.depth, 8);
+      memcpy(record + 16, words, sizeof words);
+      memcpy(record + 40, &pass.clear_depth, 4);
+      for (unsigned i = 0; i < colours; i++) {
+        char *colour = record + 64 + 40 * i;
+        const uint32_t ways[2] = {!pass.keep, pass.shown[i] != 0};
+        memcpy(colour, &pass.colours[i], 8);
+        memcpy(colour + 8, &pass.shown[i], 8);
+        memcpy(colour + 16, ways, 8);
+        memcpy(colour + 24, pass.clear, 16);
+      }
+      for (unsigned i = 0; i < pass.count; i++) {
+        const struct drawing *how = &pass.draws[i].how;
+        record = dolly_gpu_record(&g, DOLLY_GPU_SET_PIPELINE, 16);
+        memcpy(record + 8, &pass.draws[i].pipeline, 8);
+        record = dolly_gpu_record(&g, DOLLY_GPU_SET_BIND_GROUP, 24);
+        memcpy(record + 8, &pass.draws[i].group, 8);
+        if (how->indices) {
+          const uint64_t id = how->indices >> OFFSET_BITS, range[2] = {how->indices & OFFSET_MASK, sizes[id] - (how->indices & OFFSET_MASK)};
+          const uint32_t whole = 2;
+          record = dolly_gpu_record(&g, DOLLY_GPU_SET_INDEX_BUFFER, 40);
+          memcpy(record + 8, &id, 8);
+          memcpy(record + 16, &whole, 4);
+          memcpy(record + 24, range, 16);
+        }
+        const uint32_t numbers[2] = {pass.draws[i].vertices, pass.draws[i].instances};
+        if (how->indirect) {
+          const uint64_t at[2] = {how->indirect >> OFFSET_BITS, how->indirect & OFFSET_MASK};
+          record = dolly_gpu_record(&g, how->indices ? DOLLY_GPU_DRAW_INDEXED_INDIRECT : DOLLY_GPU_DRAW_INDIRECT, 24);
+          memcpy(record + 8, at, 16);
+        } else {
+          record = dolly_gpu_record(&g, how->indices ? DOLLY_GPU_DRAW_INDEXED : DOLLY_GPU_DRAW, how->indices ? 32 : 24);
+          memcpy(record + 8, numbers, 8);
+        }
+      }
+      dolly_gpu_record(&g, DOLLY_GPU_END_RENDER_PASS, 8);
+      encoded = true;
+      held = 0;
+      return pass.width ? show_frame() : outcome();
+    }
+    
     const char *AsyncRT_DeviceContext_enqueueFunctionDirect(const struct DeviceContext *ctx,
                                                             const struct DeviceFunction *constant, uint32_t grid_x,
                                                             uint32_t grid_y, uint32_t grid_z, uint32_t block_x,
@@ -800,6 +1273,7 @@ FILE /tmp/mojo-gpu/gpu.c
       struct DeviceFunction *function = (struct DeviceFunction *)constant;
       const struct webgpu_arguments *launch = args[0];
       const uint32_t grid[3] = {grid_x, grid_y, grid_z}, block[3] = {block_x, block_y, block_z};
+      if (function->draws) return draw(function, launch, arg_count, grid_x, grid_y);
       if (shared_bytes) return failure("a WebGPU kernel has no dynamic shared memory");
       if (attribute_count) return failure("WebGPU launches take no attributes");
       if (block_x > limits[1] || block_y > limits[2] || block_z > limits[3] ||
@@ -814,18 +1288,6 @@ FILE /tmp/mojo-gpu/gpu.c
       unsigned count = function->buffers + function->args + function->logs;
       if (count > limits[5] || count > DOLLY_GPU_MAX_BINDINGS)
         return failure("a kernel of %u buffers: WebGPU binds %u", count, limits[5]);
-    
-      /* The arguments' bytes, each from the next word, as the compiler's backend reads them. */
-      static char bytes[4096];
-      uint64_t at = 0;
-      for (uint32_t i = 0; i < arg_count; i++) {
-        uint64_t size = launch->sizes[i];
-        if (at + size > sizeof bytes) return failure("a kernel's arguments take more than %zu bytes", sizeof bytes);
-        memcpy(bytes + at, launch->addresses[i], size);
-        memset(bytes + at + size, 0, ((size + 3) & ~(uint64_t)3) - size);
-        at = (at + size + 3) & ~(uint64_t)3;
-      }
-      if (function->args != (at > 0)) return failure("the kernel's arguments are not what it was compiled for");
     
       uint64_t bound[DOLLY_GPU_MAX_BINDINGS];
       for (unsigned i = 0; i < function->buffers; i++) {
@@ -845,29 +1307,9 @@ FILE /tmp/mojo-gpu/gpu.c
       }
       unsigned n = function->buffers;
       if (function->args) {
-        if (function->args_bytes < at) {
-          for (unsigned i = 0; i < RING; i++)
-            if (function->arguments[i]) {
-              forget_groups(function->arguments[i]);
-              release_object(function->arguments[i]);
-              sizes[function->arguments[i]] = 0;
-              function->arguments[i] = 0;
-            }
-          function->args_bytes = at;
-        }
-        /* The next buffer of the ring that no recorded kernel reads; with none, the kernels go. */
-        unsigned slot = function->next_arguments;
-        for (unsigned tried = 0; tried < RING && function->arguments[slot] && uses[function->arguments[slot]] == submission; tried++)
-          slot = (slot + 1) % RING;
-        if (function->arguments[slot] && uses[function->arguments[slot]] == submission) submit();
-        if (!function->arguments[slot]) {
-          const char *error = new_buffer(&function->arguments[slot], at);
-          if (error) return error;
-        }
-        function->next_arguments = (slot + 1) % RING;
-        write_words(function->arguments[slot], 0, bytes, (uint32_t)at);
-        bound[n++] = function->arguments[slot];
-      }
+        const char *error = give_arguments(function, launch, arg_count, STORAGE, &bound[n++]);
+        if (error) return error;
+      } else if (arg_count) return failure("the kernel's arguments are not what it was compiled for");
       if (function->logs) {
         uint32_t empty = 0;
         if (!log_buffer) {
@@ -935,11 +1377,7 @@ FILE /tmp/mojo-gpu/gpu.c
       dolly_gpu_draw(&g, presenter, group, 3, 1, width, height, 0);
       use(buffer->id);
       use(frame);
-      if (send() || shown) return outcome();
-      /* The page shows the scope's frames from the next one on, the newest at each: a program that
-       * presents (a window manager) paces itself on what the page has shown. */
-      shown = dolly_gpu_show(&g, DOLLY_GPU_SHOW_NEWEST) >= 0;
-      return shown ? NULL : gpu_failure("showing frames on the page");
+      return show_frame();
     }
     
     /* --- surfaces: a buffer another process of the session imports ------------------------------ */
