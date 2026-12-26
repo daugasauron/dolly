@@ -96,3 +96,9 @@ All images but Lean and Codex are built; cher, workspace, Pi GPUI, landing image
   from the card and changeable.
 - (about 21:35) "Pi coding agent from the landing page should be ONE bare bones terminal, not run inside the windo manager system"; then "Also, remove pi-desktop
   from the landing page." On `swarm/landing-pi`: Pi's tile opens `/pi-agent/`, Pi Desktop's tile is gone (its image stays in the release).
+- (about 21:40) "Also... why did you create mariah?....... I wanted to PORT a nice visual text editor absolutely not create a new one. There are ENOUGH text
+  editors in the world. I just want one to be available that is a good fit for dolly and that has a GUI. I was thinking Zed?" My misreading of 25 December's
+  "one modern text editor". mariah leaves the release (`swarm/no-mariah`, code stays in git); Geany, ported earlier, takes its places. Zed: own task below.
+- (about 21:45) "Also, "a city of it's own code".. it should not TAKE over the mouse, now I can't click on anything. I jsut want to be able to control the camera
+  by holding right click. Also, gravity is not interesting, the cannon that shot a ball was better. Do something like that but a bit more inventive, it should
+  still be extremely simple." With agent 10 on `swarm/city-cannon`.
