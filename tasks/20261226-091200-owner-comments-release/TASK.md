@@ -40,3 +40,5 @@ Five agents work at first: R4 (the release), 09 (the office), 01 (the house, che
 Every task above is closed, the landing page's packed site has passed, and the owner has its address.
 
 Prebuilt files a recipe takes as they are (looked for on round/unlock, 26 December): only every-byte's tape.wasm and glass.wasm, built by Zig on Linux; an agent tries to build them inside Dolly. For after the release: Wine's TinyCC is listed as prebuilt; look whether Dolly can build it.
+
+Missing on round/unlock at fcedd7257, though asked for on 25 December: the text editor (mariah; an agent works on it since 10:58) and the demo of the local models (next-word, swarm/next-word 7cae7b872, unbuilt; the next free place).
