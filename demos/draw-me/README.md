@@ -8,11 +8,18 @@ that word's six likeliest go on from there. Earlier choices go on running below,
 - `draw-me`: Six programs a language model writes at once, compiled and drawn.
 - `draw-me-model`: A language model writing several answers at once on `gpu@0`.
 - `draw-me-build`: The window's program and the things the model puts pictures together from.
-- `qwen3.5-800m`: Model package: Qwen3.5-0.8B weights and license, 580 MB.
 
-`npm run image -- draw-me` and `npm run image -- qwen3.5-800m` build it; `node demos/draw-me/serve.mjs` serves it at
-`/draw-me/`. The model is fetched when its button is pressed, which says how large it is, never before. Until then, and in a browser without WebGPU, the words of
+`npm run image -- draw-me` builds it; `node demos/draw-me/serve.mjs` serves it at
+`/draw-me/`. The model is fetched when its button is pressed, which says how large it is and where from, never before. Until then, and in a browser without WebGPU, the words of
 an earlier run (`recorded`, which its first line says) go through the same compiler, and the same pictures move.
+
+The model, Qwen3.5-0.8B (Apache-2.0, 580 MB), is no package of the site. `draw-me-fetch` ([`fetch.slop`](fetch.slop)) has the
+browser fetch it from a pinned revision on Hugging Face, as `/local` does (../local-llm): through `http@0` under the page's
+policy, with `curl`, kept only if its SHA-256 is right. Address, sum and size are the line `models` in `Dollyfile-draw-me`. A
+break is continued from where it stopped. As with `/local`, the file belongs to the session: a new visit fetches it anew. If
+Hugging Face cannot be reached, one sentence says so and the recording goes on. The test has a server on this machine give the
+file ([`test/publisher.mjs`](test/publisher.mjs)); the real address was never fetched here, only asked for its size, sum and
+CORS headers (a HEAD request, 26 December 2026).
 
 The model's program says what is in the picture; how it is drawn was written by hand. It writes one C++ function that calls
 the 26 things of `things.h`, such as `sea(0.8, "blue")` and `moon(0.2, 0.6, 0.3)`. Compiled and run, it answers with the

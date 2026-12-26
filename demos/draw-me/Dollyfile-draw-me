@@ -8,25 +8,31 @@ REQUIRES HOST clipboard@0
 REQUIRES HOST gpu@0
 REQUIRES HOST aretha@0
 REQUIRES HOST threads@0
-REQUIRES HOST packages@0
+REQUIRES HOST http@0
 REQUIRES HOST console@0
 
 # A language model on the visitor's graphics card writes six programs at once, and the compiler here builds them. The model
-# itself (qwen3.5-800m) comes when it is asked for; until then an earlier run's words go through the same compiler.
+# itself is fetched from Hugging Face when it is asked for (draw-me-fetch, which checks its SHA-256); until then an earlier
+# run's words go through the same compiler.
 INSTALL /Dollyfile-core 814a3d89110fb893dcc7680be615f0cd91628c02cd1896a8d49a93fa0004c907
 INSTALL /Dollyfile-posix eda4c39e4a1729a2f8ac1b8e3c54318ee57e150a3f90368d35cb1a4ccb49bdcf
-INSTALL /Dollyfile-amy b93f7e8e877ad0339bffabceb28178c677fc9ace2f6c56157f81c192c034c18f
+INSTALL /Dollyfile-curl 50ea4de78f2973c0b695f3cd8b6c28226b701776cee1f2b9dfe84193c330b7d8
 INSTALL /Dollyfile-cc ff5aec1c92b386eeb4f883872c6e859447f2ffaabb2d9649f71d6c258ac01b53
 INSTALL /demos/cher/Dollyfile-cher-build 1c6092c37c1ee281e08dc0e28498f422d2ad4bc7342e740034ad8e757abfb173
 INSTALL /demos/draw-me/Dollyfile-draw-me-model ed0d80bbd71cbaedc0d18747ff51331f878315e018a52f73260cf5f767edaeec
-INSTALL /demos/draw-me/Dollyfile-draw-me-build 3bf51ce7ccae581426ced58042e361c4f196ffdd2398be29f41bdd25c7b214e6
+INSTALL /demos/draw-me/Dollyfile-draw-me-build ab4391e0bc88aaf8ace9604a914a590dada32b7fc34c933d0cdcd0e25fbe2a6e
 REQUIRES TOOL foreground
 REQUIRES TOOL solo
 REQUIRES TOOL c++
+REQUIRES TOOL curl
+SOURCE /dist/static/draw-me/fetch.slop 53a6b85564138ae2338b3920c405e8f2b41c1bda91462fcc00eacb90aa2c8a86 /usr/bin/draw-me-fetch
+EXPORTS TOOL draw-me-fetch
+SOURCE /dist/static/draw-me/Qwen-LICENSE bbedc3fda3305820b977265f01b8619d87570a6739de3a5582c3464840f1e57a /usr/share/licenses/qwen3.5-0.8b/LICENSE
+FOLDER /usr/share/licenses/qwen3.5-0.8b
 SOURCE /dist/static/draw-me/recorded 2557039f328c00e607be82dbbcc2de540b8a98153d28bcdddb04238d794189e6 /usr/share/draw-me/recorded
 FILE /usr/share/draw-me/recorded
 FILE /usr/share/draw-me/models
-    Qwen3.5-0.8B qwen3.5-800m /usr/share/dolly/llm/qwen3.5-800m.gguf 580
+    Qwen3.5-0.8B https://huggingface.co/bartowski/Qwen_Qwen3.5-0.8B-GGUF/resolve/f36b1ea49a332ede8fe5f389bbf5b3575ef71f48/Qwen_Qwen3.5-0.8B-Q4_K_M.gguf fb044e93939a70469c905781334f5de1e6c8b608ced6cbc8c9249bd4127d9526 /usr/share/dolly/llm/qwen3.5-0.8b.gguf 579615840
 
 # The one window over the whole page, shown by solo.
 FILE /etc/dolly/init.slop

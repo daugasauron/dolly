@@ -4,6 +4,11 @@
 import assert from "node:assert/strict";
 import { delay, demoTest } from "../../browser.mjs";
 import { handle } from "../play.mjs";
+import { publisher } from "./publisher.mjs";
+
+// The model's file must be on this machine: MODEL names it, else .cache has it. Nothing here asks Hugging Face for it.
+const sum = "fb044e93939a70469c905781334f5de1e6c8b608ced6cbc8c9249bd4127d9526";
+const stand = process.argv[3] === "recording" ? undefined : await publisher(process.env.MODEL ?? `.cache/Qwen3.5-0.8B-${sum}.gguf`, 200e6);
 
 const browser = process.argv[2] ?? "chromium", recordingAlone = process.argv[3] === "recording";
 await demoTest("draw-me", { image: "draw-me", webgpu: "window", browser, timeout: 285_000, server: { handle } }, async ({ open }) => {
@@ -11,6 +16,7 @@ await demoTest("draw-me", { image: "draw-me", webgpu: "window", browser, timeout
   const shot = name => page.screenshot({ path: `build/draw-me-${browser}-${name}.png` });
   const ask = argv => page.evaluate(async argv => new Response((await window.__dolly.openConsole({ pipes: true, argv })).output).text(), argv);
   const session = async () => (await ask(["/bin/cat", "/tmp/draw-me/session"])).split("\n").map(line => line.split(" ").slice(1));
+  const models = address => ask(["/bin/slop", "-c", `echo "Qwen3.5-0.8B ${address} ${sum} /usr/share/dolly/llm/qwen3.5-0.8b.gguf ${stand.size}" > /usr/share/draw-me/models`]);
   const programs = async () => (await ask(["/bin/ls", "/tmp/draw-me"])).split(/\s+/).filter(name => /^w\d+-\d+$/.test(name));
   const until = async (what, seconds, holds) => { for (const end = Date.now() + seconds * 1000; ; await delay(500)) { const got = await holds(); if (got) return got; assert.ok(Date.now() < end, what); } };
   // The middle of tile I, the large one first: how much of it differs between two pictures.
@@ -24,14 +30,23 @@ await demoTest("draw-me", { image: "draw-me", webgpu: "window", browser, timeout
   await page.locator("#until").waitFor({ state: "detached", timeout: 60_000 });
   if (!recordingAlone) await page.keyboard.type("a red sea"), await page.keyboard.press("Enter");
   // The model is fetched by the button alone, which says how large it is.
-  if (!recordingAlone) await until("a card is found", 60, async () => (await session()).some(([what]) => what === "able")), await delay(1000), assert.ok(!(await session()).some(([what]) => what === "choose"), "nothing is fetched before the button"), await page.mouse.click(700, 29);
+  if (!recordingAlone) await until("a card is found", 60, async () => (await session()).some(([what]) => what === "able")), await models("http://127.0.0.1:1/model"), await delay(1000), assert.ok(!(await session()).some(([what]) => what === "choose"), "nothing is fetched before the button"), await page.mouse.click(700, 29);
+  if (!recordingAlone) {
+    const failed = many => until("why the model did not come", 60, async () => { const all = (await session()).filter(([what]) => what === "failed"); return all.length === many && decodeURIComponent(all.at(-1)[1]); });
+    assert.match(await failed(1), /^127\.0\.0\.1:1 cannot be reached/);
+    await shot("unreachable"); await models(`${stand.origin}/other`); await page.mouse.click(700, 29);
+    assert.match(await failed(2), /is not the model asked for/);
+    await models(`${stand.origin}/model`); await page.mouse.click(700, 29);
+    await delay(2000); await shot("fetching");
+  }
   await until("the recording's programs are compiled here", 60, async () => (await programs()).length >= 6);
   await until("pictures of the recording move", 40, async () => await moving("recording") >= 3);
   if (recordingAlone) return;
   const marked = () => page.evaluate(() => localStorage.getItem("draw-me-loading") !== null);
   await until("while the model is loaded there is a mark, by which the next start knows if the browser ended the page", 100, marked);
   await until("the model writes", 150, async () => (await session()).some(([what]) => what === "word"));
-  assert.match(await ask(["/bin/ls", "/usr/share/dolly/llm"]), /qwen3\.5-800m\.gguf/, "amy installed the package qwen3.5-800m, asked for by the wish");
+  assert.equal((await ask(["/bin/ls", "/usr/share/dolly/llm"])).trim(), "qwen3.5-0.8b.gguf", "the model alone: no part is left");
+  assert.equal(stand.starts.length, 2, `the break is continued: ${stand.starts}`); assert.ok(stand.starts[1] > 0 && stand.starts[1] <= 200e6, `from where it stopped: ${stand.starts}`);
   const written = await until("six answers are written", 90, async () => { const lines = await session(); return lines.some(([what]) => what === "idle") && lines; });
   assert.equal(await marked(), false, "the mark goes when the model stands");
   assert.equal(written.findLast(([what]) => what === "begin")[1], "a%20red%20sea", "the wish typed over the recording");
@@ -45,3 +60,4 @@ await demoTest("draw-me", { image: "draw-me", webgpu: "window", browser, timeout
   const first = [0, 1, 2, 3, 4, 5].map(b => forked.find(([what, of]) => what === "word" && of === String(b))); assert.equal(new Set(first.map(word => word[3])).size, 6, "each begins with a word of its own");
   await delay(4000); await shot("forked");
 });
+stand?.server.close();

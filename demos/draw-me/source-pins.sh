@@ -1,2 +1,0 @@
-DOLLY_QWEN_SMALL_URL=https://huggingface.co/bartowski/Qwen_Qwen3.5-0.8B-GGUF/resolve/f36b1ea49a332ede8fe5f389bbf5b3575ef71f48/Qwen_Qwen3.5-0.8B-Q4_K_M.gguf
-DOLLY_QWEN_SMALL_SHA256=fb044e93939a70469c905781334f5de1e6c8b608ced6cbc8c9249bd4127d9526

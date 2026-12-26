@@ -1,9 +1,9 @@
-// The own page of Draw me: the program over all of it, with the host modules it asks for and no way to the network but the
-// site's own packages, from which the model comes.
+// The own page of Draw me: the program over all of it, with the host modules it asks for and the network, which only
+// draw-me-fetch uses, for the model's file at its publisher's, once the button is pressed.
 import { hostManifests } from "../host/manifests.mjs";
 import { boot } from "../page/browser.mjs";
 
-const declared = ["runtime", "display", "input", "touch", "clipboard", "gpu", "aretha", "threads", "packages", "console"];
+const declared = ["runtime", "display", "input", "touch", "clipboard", "gpu", "aretha", "threads", "http", "console"];
 const modules = hostManifests.filter(({ name }) => declared.includes(name)).map(({ url }) => url);
 // Words in the program's own place until its first picture is shown, whose fineness it notes in its session.
 const until = document.getElementById("until"), since = document.getElementById("since");

@@ -1,0 +1,26 @@
+#!/bin/slop
+# draw-me-fetch URL SHA256 FILE: FILE from URL through http@0, written as it arrives to FILE.part and kept only if its SHA-256
+# is right. A break is continued from where it stopped, here three times, then whenever this runs again. The last line says why it failed.
+url=$1 sha=$2 to=$3 part=$3.part
+host=${url#*//}
+host=${host%%/*}
+mkdir -p "${to%/*}"
+for try in 1 2 3 4; do
+  at=0
+  test -s "$part" && at=$(stat -c %s "$part")
+  if test $at = 0; then curl -fsL "$url" > "$part"; else curl -fsL -r "$at-" "$url" >> "$part"; fi
+  code=$?
+  test $code = 0 && break
+  if test ! -s "$part"; then
+    if test $code = 22; then echo "$host does not have the model any more."
+    else echo "$host cannot be reached: a proxy or firewall may block it, or there is no network."; fi
+    exit 1
+  fi
+  test $code = 22 && break
+  if test $try = 4; then echo "The download from $host broke off. Try again, and it goes on from there."; exit 1; fi
+  sleep $((try * 2))
+done
+echo checking
+set -- $(sha256sum "$part")
+if test "$1" != $sha; then rm "$part"; echo "What $host sent is not the model asked for, so it was removed."; exit 1; fi
+mv "$part" "$to"

@@ -190,7 +190,6 @@ bell-abbey
 furor
 sleepers
 draw-me
-qwen3.5-800m
 lantern
 tina-mojo
 world

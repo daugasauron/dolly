@@ -26,7 +26,7 @@ REQUIRES TOOL sed
 SOURCE /dist/static/bench/bench.hpp 65bff5663de27ff51a2591b19286e09639ff7d70805039ab48c54635b4c2abf2 /tmp/draw-me/bench.hpp
 SOURCE /dist/static/bench/compute.hpp b04bc7bc634b15cca6b1ebbb7145e2988b6b5904faa92c751fb6dc7006cec14d /tmp/draw-me/compute.hpp
 SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/draw-me/stb_truetype.h
-SOURCE /dist/static/draw-me/main.cpp 163276c830c1d8787dd5da47df585b78d46e1afcfa66714c23565061aa4385b5 /tmp/draw-me/main.cpp
+SOURCE /dist/static/draw-me/main.cpp 57a18b662c19270769cdae2679f8614c6803f8230b8f858568eeeea11f907c74 /tmp/draw-me/main.cpp
 SOURCE /dist/static/draw-me/pictures.hpp e311453c8ebc8376b824fc2fda63213ad1557ba219cc26310137eed73a7b81c8 /tmp/draw-me/pictures.hpp
 SOURCE /dist/static/draw-me/processors.hpp 780a855e175521ef4f359790a26797546ccebbe81b4e96310576c0cf4e9a245a /tmp/draw-me/processors.hpp
 SOURCE /dist/static/draw-me/processors.sed fa4aba3d9db1bdae765f5b28518135be5fd5337e729fa55123d3895dd12228bd /tmp/draw-me/processors.sed

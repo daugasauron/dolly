@@ -42,7 +42,7 @@ static std::string number(double v, int after = 0) { char text[32]; snprintf(tex
 
 struct Likely { int id; float p; std::string text; };
 struct Word { float ms, p; int id; std::string text; std::vector<Likely> could; };
-struct Model { std::string name, package, file; int megabytes; };
+struct Model { std::string name, url, sha256, file; double bytes; std::string size() const { return std::to_string((int)lround(bytes / 1e6)) + " MB"; } };
 struct Box { float x = 0, y = 0, w = 0, h = 0; bool has(V2 p) const { return p.x >= x && p.y >= y && p.x < x + w && p.y < y + h; } };
 
 constexpr int WIDTH = 6, COMPILERS = 3, KEPT = 5; // answers at once; compilers at once; earlier choices whose programs go on
@@ -187,7 +187,7 @@ struct NextWord : App {
   struct Line { double at; std::string text; }; std::vector<Line> tape; std::string tapeFrom; size_t tapeAt = 0; double tapeClock = 0;
   std::vector<Model> models; int chosen = -1; Child fetch, model, check; bool able = false, checked = false; float woken = 0; std::string trouble, card, wish = WISHES[0], mine = WISHES[0], typed; bool own = false, editing = false; double come = 0, whole = 0; unsigned seed = 1; int made = 0; // wish: what the six shown are of, a recording's too; mine: the visitor's, own: once it was entered, editing: the field was touched; come, whole: megabytes
   struct Step { Worlds worlds; int taken = -1; }; std::vector<Step> path; // the tree: six at a time, and which of them was gone on from
-  int shown = 0, held = -1; double drew = 0; Watch ended{std::string(ROOM) + "/ended", "none"}; bool lost = false; std::string things, opened; double clock = 0; bool writing = false; int owed = 0; std::string asking, answer[2]; float sure0 = 0; bool cut = false; FILE *session = nullptr; double begun = 0; // lost: the page says that the browser ended it last time, while the model was loaded; shown: whose words are read; held: the word looked at
+  int shown = 0, held = -1; double drew = 0; Watch ended{std::string(ROOM) + "/ended", "none"}; bool lost = false, checking = false; std::string list; std::string things, opened; double clock = 0; bool writing = false; int owed = 0; std::string asking, answer[2]; float sure0 = 0; bool cut = false; FILE *session = nullptr; double begun = 0; // lost: the page says that the browser ended it last time, while the model was loaded; shown: whose words are read; held: the word looked at
   bool told = false; Box code{}, likely{}, numbers{}, trail{}, field{}, act{}; std::vector<Box> tiles; std::vector<std::pair<Box, std::function<void()>>> buttons; std::vector<std::pair<Box, int>> places;
   V2 down{}; float trailed = 100, scroll = 0, scrolled = 0; bool dragged = false, wide = true;
 
@@ -271,13 +271,22 @@ struct NextWord : App {
     else if (what == "begin") in >> t, wish = plain(t), begin();
     else if (what == "fork") { int at; in >> b >> at, fork((int)b, at); }
   }
-  void fail(const std::string &why) { if (live()) tapeAt = 0; model.stop(), state = FAILED, trouble = why, note("failed"), // the recording goes on in its place
+  void fail(const std::string &why) { if (live()) tapeAt = 0; model.stop(), state = FAILED, trouble = why, note("failed " + escaped(why)), // the recording goes on in its place
      changed(); }
 
   // ---- A model of the visitor's ----
   void choose(int i) {
+    readModels();
     chosen = i, lost = false, trouble.clear(), woken = 0, come = whole = 0, own = true, editing = false, note("choose " + escaped(models[(size_t)i].name)); if (access(models[(size_t)i].file.c_str(), R_OK) == 0) return wake();
-    state = FETCHING, changed(); if (!fetch.start({"amy", "install", "--progress", models[(size_t)i].package})) fail("amy, which fetches the model, did not start");
+    const Model &m = models[(size_t)i]; state = FETCHING, checking = false, changed(); if (!fetch.start({"draw-me-fetch", m.url, m.sha256, m.file})) fail("The program that fetches the model did not start.");
+  }
+  // models: a line for each, its name, address, SHA-256, file and bytes.
+  void readModels() { models.clear(); std::istringstream in(readFile(list)); for (Model m; in >> m.name >> m.url >> m.sha256 >> m.file >> m.bytes;) models.push_back(m); }
+  // How much of the file is there; the last line draw-me-fetch wrote says how it ended.
+  void watchFetch() {
+    const Model &m = models[(size_t)chosen]; struct stat part; const double was = come; whole = m.bytes / 1e6; if (!checking && stat((m.file + ".part").c_str(), &part) == 0) come = (double)part.st_size / 1e6; if ((long)come != (long)was) changed();
+    for (std::string l; fetch.line(l);) { if (l == "checking") checking = true, changed(); else if (!l.empty()) trouble = l; }
+    if (fetch.ended()) { if (fetch.code == 0) trouble.clear(), wake(); else fail(trouble.empty() ? "The model did not come." : trouble); }
   }
   void wake() { note("load"), state = WAKING, changed(); if (!model.start({"draw-me-model", models[(size_t)chosen].file})) fail("The model did not start"); }
 
@@ -285,11 +294,8 @@ struct NextWord : App {
   bool tick(double seconds) override {
     clock += std::min(seconds, 0.1); std::string said;
     if (!live()) play(seconds);
-    if (state == FETCHING) {
-      fetch.take(); if (const size_t at = fetch.got.rfind(": "), was = (size_t)(come * 10); at != std::string::npos && sscanf(fetch.got.c_str() + at, ": %lf/%lf MB", &come, &whole) == 2 && (size_t)(come * 10) != was) changed();
-      if (fetch.ended()) { if (fetch.code == 0) wake(); else { const size_t last = fetch.got.rfind("amy: "); fail("The model did not come. " + (last == std::string::npos ? fetch.got : fetch.got.substr(last))); } }
-    }
-    if (model.pid > 0) { while (model.line(said)) note(said), hear(said); if (model.ended() && state != FAILED) fail("This device could not hold the model of " + std::to_string(models[(size_t)chosen].megabytes) + " MB."); }
+    if (state == FETCHING) watchFetch();
+    if (model.pid > 0) { while (model.line(said)) note(said), hear(said); if (model.ended() && state != FAILED) fail("This device could not hold the model of " + models[(size_t)chosen].size() + "."); }
     if (state == RECORDED && !lost && ended.changed()) lost = true, changed();
     if (!checked && check.ended()) checked = true, changed(), able = check.got.rfind("card ", 0) == 0 || check.got.find("\ncard ") != std::string::npos; if (able && !told) told = true, note("able");
     askLooks(); int busy = 0; for (auto &w : worlds()) busy += w->cc.pid > 0;
@@ -423,18 +429,18 @@ struct NextWord : App {
     for (size_t i = from; i < times.size(); i++) { const float t = std::min(1.0f, times[i] / most) * high; canvas.fill(numbers.x + (float)(i - from) * bar, top + high - t, bar - css(1), t, YELLOW); }
   }
   std::string heading() {
-    const std::string size = std::to_string(models[(size_t)std::max(chosen, 0)].megabytes) + " MB", mean = "\"" + mine + "\"", meanwhile = " Until then, a recording.";
+    const std::string size = models[(size_t)std::max(chosen, 0)].size(), mean = "\"" + mine + "\"", meanwhile = " Until then, a recording.";
     switch (state) {
-      case RECORDED: return checked && !able ? "No graphics card for the model here (WebGPU). " + tapeFrom : lost ? "This device could not hold the model last time. " + tapeFrom : own ? "To draw " + mean + ", press the yellow button: it fetches the model, " + size + "." + meanwhile : tapeFrom;
+      case RECORDED: return checked && !able ? "No graphics card for the model here (WebGPU). " + tapeFrom : lost ? "This device could not hold the model last time. " + tapeFrom : own ? "To draw " + mean + ", press the yellow button: it fetches the model, " + size + " from Hugging Face." + meanwhile : tapeFrom;
       case FETCHING: return "Fetching the model. Then it draws " + mean + "." + meanwhile;
       case WAKING: return "The model goes onto your graphics card. Then it draws " + mean + "." + meanwhile;
       case LIVE: return !worlds().empty() && worlds()[0]->words.empty() ? "The model reads " + mean + "." : "A language model in this tab writes six programs that draw it, word by word. Nothing leaves this computer.";
-      case FAILED: return trouble + " " + tapeFrom;
+      case FAILED: return trouble + " This is a recording.";
     }
     return "";
   }
   std::string loaded() const {
-    if (state == FETCHING) return number(come) + " of " + (whole > 0 ? number(whole) : std::to_string(models[(size_t)chosen].megabytes)) + " MB fetched";
+    if (state == FETCHING) return checking ? "Checking the file" : number(come) + " of " + number(whole) + " MB fetched";
     return state == WAKING ? number(woken * 100) + " % on your graphics card" : "Looking for your graphics card";
   }
   // The session tells when the pictures become coarser or finer, and for what: how long a frame usually took, in ms, and
@@ -452,7 +458,7 @@ struct NextWord : App {
       canvas.text(field.x + css(none ? 0 : 10), field.y + (field.h - css(14)) / 2, end, css(14), INK); if (editing && typed.empty()) canvas.text(field.x + css(26), field.y + (field.h - css(14)) / 2, "type anything, then Enter", css(14), QUIET); }
     if (state == FETCHING || state == WAKING || !checked) {
       const float part = state == FETCHING ? (float)(come / std::max(whole, 1.0)) : woken; canvas.fill(act.x, act.y, act.w, act.h, PANEL), canvas.fill(act.x, act.y + act.h - css(4), act.w * std::clamp(part, 0.0f, 1.0f), css(4), YELLOW), canvas.frame(act.x, act.y, act.w, act.h, LINE, css(1)), canvas.text(act.x + css(10), act.y + (act.h - size) / 2, loaded(), size, INK);
-    } else if (able && !live()) button(act, lost || chosen >= 0 ? "Try again (" + std::to_string(model.megabytes) + " MB)" : std::string(own ? "Draw it" : "Draw your own") + " (fetches a model, " + std::to_string(model.megabytes) + " MB)", [this] { take(); choose(std::max(chosen, 0)); }, true);
+    } else if (able && !live()) button(act, std::string(chosen >= 0 || lost ? "Try again" : own ? "Draw it" : "Draw your own") + " (" + model.size() + " from Hugging Face)", [this] { take(); choose(std::max(chosen, 0)); }, true);
     if (live() && wide) { float x = act.x; for (auto &w : WISHES) { const float bw = Canvas::textWidth(w, size) + css(20); if (x + bw > (float)canvas.width - m) break; x += button({x, act.y, bw, act.h}, w, [this, w] { wish = mine = w, typed.clear(), begin(); }, w == mine) + css(6); } }
     if (pictures.onCard(canvas) && !pictures.show(canvas, clock, true, busy())) changed(); // the card is gone: once more, on the processors
     noteLevel();
@@ -478,8 +484,8 @@ struct NextWord : App {
   }
   void wheel(V2 at, float by) override { if (code.has(at)) scroll -= by, changed(); }
 
-  bool load(const char *list, const char *recording) {
-    std::istringstream in(readFile(list)); for (Model m; in >> m.name >> m.package >> m.file >> m.megabytes;) m.name = plain(m.name), models.push_back(m);
+  bool load(const char *from, const char *recording) {
+    list = from, readModels();
     std::istringstream run(readFile(recording)); std::getline(run, tapeFrom); for (std::string l; std::getline(run, l);) if (const size_t gap = l.find(' '); gap != std::string::npos) tape.push_back({atof(l.c_str()), l.substr(gap + 1)});
     for (auto &l : tape) if (l.text.rfind("word ", 0) == 0) { const double early = std::max(0.0, l.at - 400); for (auto &o : tape) o.at = std::max(0.0, o.at - early); break; } // it begins with its first word
     mkdir(ROOM, 0755), session = fopen((std::string(ROOM) + "/session").c_str(), "we"), begun = now(), pictures.shader = readFile("/usr/share/draw-me/things.wgsl"), things = readFile("/usr/share/draw-me/things.cpp") + "\n" + pictures.shader; if (!check.start({"draw-me-model", "check"})) checked = true; return !models.empty();
