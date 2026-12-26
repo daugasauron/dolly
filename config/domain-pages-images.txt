@@ -6,6 +6,7 @@ typescript
 pi-agent
 pi-local
 lfm3
+qwen3.5-2b
 python
 numpy
 pandas
@@ -176,14 +177,9 @@ nvim
 dominoes
 shakira
 shakira-film
-sweep-build
-agents-repo
-snow-globe-build
-jumping-jack-build
 play
 rise
 every-byte
-chat
 gravity
 gorge
 tina-mojo

@@ -22,7 +22,7 @@ comptime SCENE = ITEMS_AT + MOST * ITEM
 comptime ASIDE = 3
 comptime ABOVE = 7
 comptime FOCAL = 11
-comptime WAVE = 15  # Seconds since a new engine took over, below 0 long ago.
+comptime SAID = 15  # How much is seen of the words over the picture.
 comptime BEFORE = 16
 comptime W = 32
 comptime H = 33
@@ -31,7 +31,6 @@ comptime FRAME = 35
 comptime SCREEN_W = 36
 comptime SCREEN_H = 37
 comptime JITTER = 38  # And the one before.
-comptime FOCUS_ROW = 42  # The open line's row on its brick.
 comptime KEEPS = 43  # Of how many pictures the light is the mean.
 comptime DEAD = 44  # 1 while no engine moves the city.
 comptime BOUNCE = 45  # Integer: 1 with light off other things, 0 a device that is slow.
@@ -47,7 +46,7 @@ comptime GLYPH_W = 24
 comptime GLYPH_H = 56
 comptime NOWHERE: Float32 = 1e9
 comptime GROUND: UInt32 = 0xFFFF
-comptime STONE_H: Float32 = 0.564
+comptime SIGN: Float32 = 0.09  # A letter's width on a broken brick's line, as gravity.c has it.
 
 
 @always_inline
@@ -236,8 +235,8 @@ def letter(small: ReadWords, c: Int, u: Float32, v: Float32) -> Float32:
 
 
 @always_inline
-def writing(text: ReadWords, away: ReadWords, small: ReadWords, item: Int, face: Int, q: Vec, half: Vec, pixel: Float32, dice: Float32) -> Vec:
-    """The light of what is written on a brick at Q of its own, seen by a pixel so wide."""
+def writing(text: ReadWords, away: ReadWords, small: ReadWords, item: Int, face: Int, q: Vec, half: Vec, pixel: Float32, dice: Float32, typed: Int) -> Vec:
+    """The light of what is written on a brick at Q of its own, seen by a pixel so wide. TYPED: its first letters alone, and a cursor; 0 all."""
     var none = vec(0, 0, 0)
     if face >= 4:
         var u = ((q.x if face == 4 else -q.x) / half.x * 0.5 + 0.5 - 0.025) / 0.95
@@ -247,13 +246,17 @@ def writing(text: ReadWords, away: ReadWords, small: ReadWords, item: Int, face:
         var row = Int(v * 24) + (24 if face == 5 else 0)
         var column = Int(u * 100)
         var wide = pixel * 52 * (0.7 + 0.6 * dice)  # Letters a pixel.
+        if typed > 0:
+            var so_far = Int(v * 24) * 100 + column
+            if so_far >= typed:
+                return vec(2.2, 1.5, 0.35) if so_far < typed + 3 else none
         if wide < 5:
             var word = text.unsafe_offset(item * TEXT_WORDS + (row * 100 + column) // 2)[]
             word = (word >> 16) if column & 1 == 1 else word & 0xFFFF
             var c = Int(word & 127)
             if c <= 32:
                 return none
-            var ink = vector(small, INKS + (Int((word >> 7) & 7) if word & 1024 == 0 else 8) * 3)
+            var ink = vector(small, INKS + Int((word >> 7) & 7) * 3)
             if wide < 0.9:
                 return ink * (letter(small, c, u * 100 - Float32(column), v * 24 - floor(v * 24)) * 2.1)
             return ink * (number(small, MEANS + c - 32) * 2.1)
@@ -287,6 +290,26 @@ def writing(text: ReadWords, away: ReadWords, small: ReadWords, item: Int, face:
     return vec(0.95, 0.70, 0.24) * (cover * Float32(0.42 if second else 0.85))
 
 
+@always_inline
+def rod(text: ReadWords, small: ReadWords, line: Int, face: Int, q: Vec, half: Vec, pixel: Float32) -> Vec:
+    """The light of a line of a broken brick, on each of its rod's four sides: LINE has the brick, the row there, the first letter."""
+    if face < 2:
+        return vec(0, 0, 0)
+    var along = (-q.x if face == 5 else q.x) + half.x
+    var down = (q.z if face == 2 else (-q.z if face == 3 else -q.y)) / half.y * 0.5 + 0.5
+    var letters = along / SIGN
+    var column = (line & 255) + Int(letters)
+    if column > 99:
+        return vec(0, 0, 0)
+    var word = text.unsafe_offset(((line >> 16) & 0x7FFF) * TEXT_WORDS + (((line >> 8) & 255) * 100 + column) // 2)[]
+    word = (word >> 16) if column & 1 == 1 else word & 0xFFFF
+    var c = Int(word & 127)
+    if c <= 32:
+        return vec(0, 0, 0)
+    var ink = vector(small, INKS + Int((word >> 7) & 7) * 3)
+    return ink * ((letter(small, c, letters - floor(letters), down) if pixel < SIGN else number(small, MEANS + c - 32)) * 2.1)
+
+
 @fieldwise_init
 struct Place(Copyable, ImplicitlyCopyable, Movable, TrivialRegisterPassable):
     """What a ray met: which way it looks, what it is made of, what it shines with."""
@@ -299,7 +322,7 @@ struct Place(Copyable, ImplicitlyCopyable, Movable, TrivialRegisterPassable):
 @always_inline
 def met(scene: ReadWords, text: ReadWords, away: ReadWords, small: ReadWords, head: ReadWords, hit: Hit, p: Vec, d: Vec, pixel: Float32, dice: Float32) -> Place:
     if hit.item < 0:
-        # The square: dark slabs, their joints; a ring runs over it as a new engine takes over.
+        # The square: dark slabs, their joints.
         var gx = abs(p.x * 0.25 - floor(p.x * 0.25) - 0.5)
         var gz = abs(p.z * 0.25 - floor(p.z * 0.25) - 0.5)
         var joint = max(gx, gz) > 0.5 - 0.006 - pixel * 0.12
@@ -308,10 +331,6 @@ def met(scene: ReadWords, text: ReadWords, away: ReadWords, small: ReadWords, he
         if joint:
             own = own * (0.45 + min(pixel * 3, Float32(0.5)))
         var shine = vec(0, 0, 0)
-        var wave = number(head, WAVE)
-        if wave >= 0:
-            var r = sqrt(p.x * p.x + p.z * p.z) - wave * 42
-            shine = vec(1.0, 0.62, 0.12) * (exp(-r * r * 0.35) * 2.2 * exp(-wave * 1.1))
         return Place(vec(0, 1, 0), own, shine)
     var at = ITEMS_AT + Int(hit.item) * ITEM
     var q = vector(scene, at + 3)
@@ -346,8 +365,9 @@ def met(scene: ReadWords, text: ReadWords, away: ReadWords, small: ReadWords, he
     # Slate: each its own shade, its layers seen from near.
     var layers = Float32(Int(mixed(UInt32(Int((own_p[1 if a != 1 else 2] + 2) * 90)) + UInt32(Int(hit.item)) * 131) & 255)) * Float32(1.0 / 255.0)
     var own = vec(0.046, 0.054, 0.070) * (0.60 + 0.65 * grain) * (1 + (layers - 0.5) * 0.16 * (1 - pixel * 60).clamp(0, 1))
-    var shine = writing(text, away, small, Int(hit.item), Int(hit.face), own_p, half, pixel, dice)
-    if hit.face >= 4:
+    var line = whole(scene, at + 23)
+    var shine = writing(text, away, small, Int(hit.item), Int(hit.face), own_p, half, pixel, dice, whole(scene, at + 19)) if line == 0 else rod(text, small, line, Int(hit.face), own_p, half, pixel)
+    if hit.face >= 4 and line == 0:
         # The lines of a function that has just run: windows with the light on.
         var u = own_p.x / half.x * 0.5 + 0.5
         var v = (0.5 - own_p.y / half.y * 0.5 - 0.03) / 0.94
@@ -355,26 +375,13 @@ def met(scene: ReadWords, text: ReadWords, away: ReadWords, small: ReadWords, he
             shine = (shine * 1.6 + vec(1.0, 0.50, 0.13) * 0.40) * number(scene, at + 22) + shine * (1 - number(scene, at + 22))
     var heat = number(scene, at + 17)
     if heat > 0.01:
-        # The compiler is at this file.
+        # It has just been put together.
         shine = shine * (1 + heat * 2.5) + vec(1.0, 0.50, 0.08) * (heat * (0.10 + 1.6 * exp(-edge * 26)))
-    var tone = whole(scene, at + 18) & 255
-    var file = whole(scene, at + 18) >> 8
+    var file = whole(scene, at + 18)
     if file > 0:
         # Each file its own colour, as stone from one quarry.
         var hue = Float32(file) * 0.618034
         own = scaled(own, vec(1.1 + 0.52 * cos(6.2832 * hue), 1.1 + 0.42 * cos(6.2832 * (hue - 0.333)), 1.1 + 0.60 * cos(6.2832 * (hue - 0.667))))
-    if tone >= 2:
-        # Its test: green where it passed, red where not.
-        var said = vec(0.16, 0.62, 0.10) if tone == 2 else vec(1.0, 0.09, 0.04)
-        shine = shine * Float32(0.6 if tone == 2 else 0.35) + said * ((0.10 if tone == 2 else Float32(0.32)) + (0.5 if tone == 2 else Float32(1.6)) * exp(-edge * 22))
-    if whole(scene, at + 19) == 1:
-        shine += vec(1.0, 0.66, 0.10) * (1.3 * exp(-edge * 60) if pixel < 0.02 else Float32(0.12))
-        var row = number(head, FOCUS_ROW)
-        var front = row < 24
-        if (hit.face == 4) == front and hit.face >= 4:
-            var v = (0.5 - own_p.y / half.y * 0.5 - 0.03) / 0.94 * 24 - (row if front else row - 24)
-            if v >= 0 and v < 1:
-                shine += vec(0.20, 0.13, 0.02)
     return Place(normal, own, shine)
 
 
@@ -731,13 +738,14 @@ def show[width: Int](x: Int, y: Int, screen: Words, colours: ReadWords, glow: Re
     c = c * 0.88 + between(glow, (w + GLOW - 1) // GLOW, (h + GLOW - 1) // GLOW) * 0.16
     var shade = 1 - 0.55 * ((u - 0.5) * (u - 0.5) + (v - 0.5) * (v - 0.5))
     var ink = letters.unsafe_offset(y * sw + x)[]
-    var clear = 255 - Int(ink >> 24)
+    var said = number(head, SAID)
+    var clear = 255 - Int(Float32(Int(ink >> 24)) * said)
     var out: UInt32 = 0xFF000000
     var grain = chance(UInt32(y * sw + x))
     comptime for i in range(3):
         var a = c[i] * shade * 1.6
         a = a * (2.51 * a + 0.03) / (a * (2.43 * a + 0.59) + 0.14)
         var byte = Int((sqrt(a.clamp(0, 1)) * 254.0 + grain).clamp(0, 255))
-        byte = min(byte * clear // 255 + Int((ink >> UInt32(8 * i)) & 255), 255)
+        byte = min(byte * clear // 255 + Int(Float32(Int((ink >> UInt32(8 * i)) & 255)) * said), 255)
         out |= UInt32(byte) << UInt32(8 * i)
     screen.unsafe_offset(y * sw + x)[] = out

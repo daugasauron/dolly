@@ -93,6 +93,8 @@ struct Picture(Movable):
         self.opened = 0
 
     def resize(mut self, width: Int, height: Int, part: Float32) raises:
+        if width != self.width or height != self.height or self.frame == 0:
+            self.screen = self.device.buffer(width * height)  # Another buffer: by it a window's manager learns the size.
         self.width = width
         self.height = height
         self.part = part
@@ -104,7 +106,6 @@ struct Picture(Movable):
         self.head[stone.SCREEN_H] = UInt32(height)
         self.frame = 0
         self.opened = FADES
-        grow(self.device, self.screen, width * height)
         grow(self.device, self.letters, width * height)
         grow(self.device, self.cover, ceildiv(width, 8) * ceildiv(height, 8))
         grow(self.device, self.halo, ceildiv(width, 8) * ceildiv(height, 8))

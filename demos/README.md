@@ -4,8 +4,6 @@ Applications built on the core runtime and userspace. Each directory keeps its
 `Dollyfile-*` recipes, sources, `prepare-sources.sh` hook, tests and
 README. Demos may use each other; the core never uses a demo.
 
-- [bench](bench/README.md): the header the drawn demos in C++ share.
-- [bell](bell/README.md): a bell shaped in Blender, its tones reckoned from its whole body as it is struck.
 - [chromium](chromium/README.md): an attempt at Chromium, a component at a time: GN so far.
 - [classicube](classicube/README.md): ClassiCube, a block world.
 - [closed-source-agent](closed-source-agent/README.md): Claude Code, downloaded from npm into the session after a notice.
@@ -14,7 +12,6 @@ README. Demos may use each other; the core never uses a demo.
 - [codex](codex/README.md): the Codex CLI built from Rust source inside Dolly.
 - [craft](craft/README.md): what ArtCraft's apps, PhotoCraft and GridCraft, share: Dolly's platforms in winit and wgpu, zenity, and the staging of their sources.
 - [deckcraft](deckcraft/README.md): DeckCraft, a presentation app in Rust built inside Dolly by Cargo, drawn on `gpu@0` or in a window on the desktop, as a package.
-- [deep-hedger](deep-hedger/README.md): a day's option quotes turned back into the stock's futures: those under which hedging each option costs its bid and its ask, learnt in Mojo on `gpu@0`.
 - [desktop](desktop/README.md): a desktop on the X server that looks like Dolly's terminal: IceWM, Ghostty, dmenu and amy-gui, a window over `amy` in Zig and Dear ImGui.
 - [dominoes](dominoes/README.md): a hall of 6,952 dominoes to walk about in, to push and to add to, in C++ with Box3D on `gpu@0`.
 - [donna](donna/README.md): Donna, the host of Dolly's interface on wasmtime, built inside Dolly by Cargo: a nested Dolly session in a GTK window on the desktop, as a package.
@@ -22,7 +19,6 @@ README. Demos may use each other; the core never uses a demo.
 - [emacs](emacs/README.md): GNU Emacs for the terminal, as a package.
 - [ffmpeg](ffmpeg/README.md): FFmpeg, `ffmpeg` and `ffprobe` with its libraries, built inside Dolly by its own configure, as a package.
 - [gamedev](gamedev/README.md): raylib, Box3D and Lua 5.5, as packages.
-- [chat](chat/README.md): language models on the visitor's graphics card, to try and to compare.
 - [every-byte](every-byte/README.md): the computer seen from inside: its files are the ground, running programs stand on it, and beams show what passes between them.
 - [ghostty-gtk](ghostty-gtk/README.md): Ghostty's GTK application on Dolly's X server: its window, its OpenGL renderer on Mesa and a shell.
 - [go](go/README.md): Go's toolchain, ported as `GOOS=dolly GOARCH=wasm64`, rebuilt inside Dolly from its seed; gofmt and esbuild.
@@ -35,15 +31,9 @@ README. Demos may use each other; the core never uses a demo.
 - [gtk](gtk/README.md): the libraries GTK is built on, GLib and PCRE2, as packages; GObject programs pass through Binaryen's cast emulation.
 - [imagemagick](imagemagick/README.md): ImageMagick, `magick` and its ImageMagick 6 commands, built inside Dolly by its own configure, as a package.
 - [javascript](javascript/README.md): QuickJS-ng, Janis and TypeScript, each a package.
-- [jumping-jack](jumping-jack/README.md): a drawing cut out and hung on strings, in a window, as a package.
 - [landing](landing/README.md): a start page drawn by Dolly, at `/landing/`: cher, a screen of tiles that fetch what they open, and the page's links through `href@0`.
 - [lean](lean/README.md): Lean 4.36, bootstrapped inside Dolly from upstream's stage0, with Lake building programs through `cc`, as a package.
 - [llvm](llvm/README.md): LLVM, Clang and LLD built inside Dolly by its own `cc`, and the resulting compiler.
-- [babel](babel/README.md): `furor`, an office where everything breaks, the walls and the running programs too.
-- [draw-me](draw-me/README.md): say what to draw, and a language model on the graphics card writes six programs that draw it.
-- [sleepers](sleepers/README.md): The Sleepers, a game in Godot: a puffin gathers lights, wakes a giant and flies to a lighthouse.
-- [creature](creature/README.md): a beast of clay to pull into shape, which then walks through a ruined church, in Godot.
-- [lantern](lantern/README.md): a lantern whose glass grows on the graphics card, beside its Mojo source, compiled in the tab.
 - [local-llm](local-llm/README.md): llama.cpp and model packages for Pi.
 - [mojo](mojo/README.md): the Mojo compiler built inside Dolly, as the package `mojo`; its programs run there, with kernels on WebGPU where `gpu@0` is enabled.
 - [neovim](neovim/README.md): Neovim with Lua and Tree-sitter parsers.
@@ -61,14 +51,11 @@ README. Demos may use each other; the core never uses a demo.
 - [rust](rust/README.md): rustc and Cargo built inside Dolly, ripgrep and fd.
 - [sdl2](sdl2/README.md): SDL2 over the Dolly framebuffer.
 - [shakira](shakira/README.md): a window manager whose windows hang in a room, of paper or glass, their programs running in them, in Mojo on `gpu@0`.
-- [snow-globe](snow-globe/README.md): a village behind glass to shake, in a window, as a package.
 - [speech](speech/README.md): speech to text from the microphone, and `voice`: a terminal program worked by speech and buttons a finger taps.
-- [sweep](sweep/README.md): a folder as a city of its files, in which each search and each agent's work is seen, in Mojo, as a package.
 - [tesseract](tesseract/README.md): Tesseract, OCR with English and Japanese models, and Leptonica, built inside Dolly by their CMake projects, as packages.
 - [tmux](tmux/README.md): tmux on pseudo-terminals, as a package; libevent and NetBSD's terminfo library as packages.
 - [tools](tools/README.md): SQLite, jq, the xz, zstd, bzip2, lz4 and pigz compressors, zip and unzip, tree, bc, xxd, base64, Meson, yacc, flex and gperf, wabt and Binaryen, toybox's grep and sed, a tar that writes archives, a small vi and the dte editor, and the libraries other demos build with (pkgconf, libpng, FreeType, Brotli, libjpeg-turbo, libtiff, expat, {fmt}), as packages built from their release archives.
 - [typst](typst/README.md): Typst, documents and PDFs from markup, with Noto Sans JP, built inside Dolly by Cargo, as packages.
-- [windfield](windfield/README.md): a field of cut paper that a drawn line fills with wind, all of it Mojo's kernels and shaders on tina.
 - [wine](wine/README.md): Wine 4.0.4 as one wasm64 process: a desktop that is a folder, with Notepad, WineMine, ReactOS Paint, GIMP 2.2, the NetSurf browser (fetching through libcurl), a Command Prompt, and an interpreter for small x86-64 Windows programs with TinyCC to compile them.
 - [wordcraft](wordcraft/README.md): WordCraft, a word processor in Rust built inside Dolly by Cargo, drawn on `gpu@0` or in a window on the desktop, as a package.
 - [workspace](workspace/README.md): a coding agent in a window on cher, which finds, installs and opens the programs a job needs beside it, for a company to make its own.

@@ -32,6 +32,11 @@ def unpack(pin, destination):
     temporary.rmdir()
 
 
+def says_what_is_lost(app):
+    """The app asks before it saves over a file that would lose something (kept.rs; the rest is in its patch)."""
+    shutil.copyfile(craft / "kept.rs", app / "crates/engine/src/kept.rs")
+
+
 def stage(name, adapt, *inputs, files=()):
     """Stage demos/NAME's app, pinned by its config/sources.json, as build/NAME-source-parts:
     its archive in 40 MiB parts, unpacked by the recipe at /tmp/NAME-sources, and beside them

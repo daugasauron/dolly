@@ -22,7 +22,7 @@ REQUIRES TOOL tar
 REQUIRES TOOL mkdir
 REQUIRES TOOL cp
 REQUIRES TOOL rm
-SOURCE /dist/static/gorge/sources.tar.gz dd4e7d518006f45945b48e8a70c90f32ee195d803064437227134848c12f4ac4 /tmp/gorge.tar.gz
+SOURCE /dist/static/gorge/sources.tar.gz 2a19ffc78d9d98260e54d353891cc4ce134a64ad2f68a56f3f8171ea761c756a /tmp/gorge.tar.gz
 SLOP gzip -dc /tmp/gorge.tar.gz | tar -xf - -C /
 SLOP rm /tmp/gorge.tar.gz
 SLOP CWD /tmp/gorge-sources/gorge CARGO_PROFILE_RELEASE_PANIC=abort CARGO_PROFILE_RELEASE_DEBUG=0 cargo build -j 4 --offline --release --target-dir /tmp/gorge-build

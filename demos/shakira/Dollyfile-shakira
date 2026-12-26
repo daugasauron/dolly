@@ -123,8 +123,8 @@ FILE /etc/dolly/shell
     exec /bin/slop
 FILE /etc/dolly/editor
     #!/bin/slop
-    cd /usr/src/dolly
-    NVIM_NOTTYFAST=1 nvim kernel/pty.c
+    cd /usr/src/gravity
+    NVIM_NOTTYFAST=1 nvim city.c
     exec /bin/slop
 FILE /etc/dolly/notes
     #!/bin/slop
@@ -138,8 +138,8 @@ FILE /etc/shakira/programs
     web ladybird file:///usr/share/shakira/page.html
     notes SHELL=/etc/dolly/notes terminal
     film /etc/shakira/film
-    city /etc/shakira/city
-    globe snow-globe
+    city gravity /usr/src/gravity /usr/src/gravity/build
+    land /etc/shakira/land
     amy store
     picture view /workspace/pictures/great-wave.jpg
     command box
@@ -155,10 +155,10 @@ FILE /etc/shakira/same
     system-monitor system-monitor
 # What the image does not hold: a command's word, the name of its picture, and the packages it needs; the smallest first, as they are fetched.
 FILE /etc/shakira/needs
-    /etc/shakira/city city sweep-build agents-repo
-    SHELL=/etc/dolly/editor editor nvim agents-repo
+    gravity city gravity-build
+    SHELL=/etc/dolly/editor editor nvim gravity-build
     SHELL=/etc/dolly/notes notes nvim
-    snow-globe snow-globe snow-globe-build
+    /etc/shakira/land land world-build cc
     /etc/shakira/film film play shakira-film
     ladybird ladybird ladybird-whitney
     system-monitor system-monitor system-monitor
@@ -217,13 +217,13 @@ FILE /etc/shakira/icons
     notes 5 2 15 2 19 6 19 22 5 22 5 2 / 8 10 16 10 / 8 14 16 14 / 8 18 13 18
     film 2 5 22 5 22 19 2 19 2 5 / 10 9 15 12 10 15 10 9
     city 3 21 3 11 8 11 / 8 21 8 4 14 4 14 21 / 14 9 20 9 20 21 / 2 21 22 21
-    globe 6.5 16.5 4.8 14.6 3.8 12.2 3.5 9.6 4.0 7.1 5.3 4.8 7.1 3.0 9.4 1.9 12.0 1.5 14.6 1.9 16.9 3.0 18.7 4.8 20.0 7.1 20.5 9.6 20.2 12.2 19.2 14.6 17.5 16.5 / 5 22 7 17 17 17 19 22 5 22 / 12 6 8.5 13 15.5 13 12 6
+    land 2 20 8 9 11 14 16 4 22 20 2 20 / 13.5 8.5 16 10 18 8
     amy 3 8 12 3 21 8 21 17 12 22 3 17 3 8 / 3 8 12 13 21 8 / 12 13 12 22
     picture 2 4 22 4 22 20 2 20 2 4 / 2 17 8 10 13 16 16 13 22 19
     command 2 6 14 6 14 18 2 18 2 6 / 14 12 22 12 / 19 9 22 12 19 15
 # Megabytes that a package fetches, itself without what it needs.
 FILE /etc/shakira/sizes
-    adele 0.3 adwaita-icon-theme-legacy 2.2 agents-repo 4.9 airtime-godot 0.2 amy 0.1 amy-categories 0.2
+    adele 0.3 adwaita-icon-theme-legacy 2.2 airtime-godot 0.2 amy 0.1 amy-categories 0.2
     amy-gui 1.3 anykey 0.0 base64 0.1 bc 0.2 binaryen 3.7 blender 82.2
     boost-headers 15.4 box3d 0.6 brotli 0.4 bzip2 0.2 cargo 8.2 cbindgen 1.2
     cc 30.5 cher-apps 0.2 cher-build 0.7 cher-session 0.3 cimgui 0.7 classicube-agent 1.1
@@ -239,7 +239,7 @@ FILE /etc/shakira/sizes
     gperf 0.1 gpicview 7.2 gpu-window 0.9 gridcraft 23.1 gtk-runtime 0.2 gtk3 5.4
     gtk4-check 8.1 gtksourceview4 0.9 gzip 0.1 html 0.0 icewm 5.1 icu 15.1
     imagemagick 2.5 imath 0.3 imgui 1.0 imgui-sdl2 0.7 imgui-whitney 0.6 imgui-x11 1.4
-    janis 0.9 janis-install 0.6 jinja2 0.2 jq 0.5 jumping-jack-build 0.4 kernel 0.1
+    janis 0.9 janis-install 0.6 jinja2 0.2 jq 0.5 kernel 0.1
     kiwisolver 0.6 ladybird 56.3 ladybird-js 16.8 ladybird-whitney 49.3 landing-home 0.2 lantern-drift 0.2
     lean 132.3 lean-meta 410.3 lean-std 232.2 leptonica 1.6 less 0.2 lfm3 1071.6
     libadwaita 1.1 libdeflate 0.1 libdolly-aretha 0.0 libdolly-audio 0.0 libdolly-clipboard 0.0 libdolly-display 0.0
@@ -264,8 +264,8 @@ FILE /etc/shakira/sizes
     rust 63.3 sbase 0.3 scipy 16.5 scons 3.3 sdl2 0.8 sdl2-image 0.1
     sdl2-mixer 0.2 sdl2-ttf 0.1 sdl2-x11 1.0 seaborn 0.4 secretenv 0.0 sendmail 0.0
     session-recover 0.0 setuptools 0.8 setuptools-scm 0.1 seven-kingdoms 46.0 shakira-build 1.1 shared-mime-info 0.8
-    slopyard-box3d 0.5 slopyard-game 1.5 shakira-film 2.8 snow-globe-build 0.5 speech-to-text 2.4 spidermonkey 9.2 spirv-wgsl 6.3
-    sqlite 2.0 stack-wrap 0.0 sweep-build 0.4 system-monitor 1.3 tabulate 0.1 tar 0.1
+    slopyard-box3d 0.5 slopyard-game 1.5 shakira-film 2.8 speech-to-text 2.4 spidermonkey 9.2 spirv-wgsl 6.3
+    sqlite 2.0 stack-wrap 0.0 system-monitor 1.3 tabulate 0.1 tar 0.1
     tesseract 11.6 tina 0.0 tmux 0.6 toybox 0.1 transcribe 2.4 transfer 0.1
     tree 0.1 tree-sitter 0.1 truck-town 8.3 twm 0.9 typescript 5.2 typst 18.7
     tzdata 0.1 unzip 0.2 urw-base35-fonts 2.6 utf8proc 0.1 vendor-crates 0.6 versioneer 0.1
@@ -357,10 +357,10 @@ FILE /etc/shakira/bring
     how=$1
     package=$2
     mkdir -p /tmp/shakira/doing /tmp/shakira/failed
-    list() { amy list 2> /dev/null | grep -v '^classicube\|^jumping-jack' > /tmp/shakira/amy.$$ && mv /tmp/shakira/amy.$$ /tmp/shakira/amy; }
+    list() { amy list 2> /dev/null | grep -v '^classicube' > /tmp/shakira/amy.$$ && mv /tmp/shakira/amy.$$ /tmp/shakira/amy; }
     if [ "$how" = list ]; then
         # The guide's names at once, amy's own list as soon as it has come.
-        [ -e /tmp/shakira/amy ] || sed -n 's/^\([^#|]*\)|.*/\1/p' /usr/share/amy/guide | grep -v '^classicube$\|^jumping-jack$' | while read -r one; do
+        [ -e /tmp/shakira/amy ] || sed -n 's/^\([^#|]*\)|.*/\1/p' /usr/share/amy/guide | grep -v '^classicube$' | while read -r one; do
             here=-
             [ -e /etc/dolly/files/$one ] && here=installed
             printf '%s %s\n' "$one" $here
@@ -426,8 +426,8 @@ FILE /etc/shakira/bring
     sorry "$package ended: $(tail -n 1 $log)"
 # Programs whose first picture takes the browser seconds of shaders, new to a visitor's machine; nothing else is drawn meanwhile.
 FILE /etc/shakira/stops
-    /etc/shakira/city
-    snow-globe
+    gravity
+    /etc/shakira/land
 FILE /etc/shakira/package-shell
     #!/bin/slop
     # What a package without a window brought: its commands, and a shell.
@@ -449,21 +449,15 @@ FILE /etc/shakira/house
     poster 3 /etc/shakira/x slides
     window 4 /etc/shakira/film
     poster 4 /etc/shakira/x images
-    window 5 /etc/shakira/city
-    window 5 snow-globe
+    window 5 gravity /usr/src/gravity /usr/src/gravity/build
+    window 5 /etc/shakira/land
     poster 5 ladybird file:///usr/share/shakira/page.html
     poster 6 SHELL=/etc/dolly/editor terminal
     poster 6 system-monitor
     poster 6 SHELL=/etc/shakira/python terminal
-FILE /etc/shakira/city
+FILE /etc/shakira/land
     #!/bin/slop
-    # Ten agents at work in Dolly's repository, two hours of it in two minutes. The city hangs as a window here, not as a thing on its own.
-    sweep -f /usr/share/sweep/agents.acts -x 60 /usr/src/dolly &
-    city=$!
-    tries=0
-    until grep -l object /tmp/shakira/window/*/kind 2>/dev/null || test $tries -ge 100; do sleep 0.1; tries=$((tries + 1)); done
-    for kind in $(grep -l object /tmp/shakira/window/*/kind 2>/dev/null); do echo paper > $kind; done
-    wait $city
+    exec world /usr/src/world
 FILE /etc/shakira/film
     #!/bin/slop
     # Over and over: it plays the files it is given one after the other.

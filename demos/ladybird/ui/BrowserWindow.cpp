@@ -76,7 +76,8 @@ static void write_clip(ImGuiContext*, char const* text)
 
 static String string_of(char const* text)
 {
-    return MUST(String::from_utf8(StringView { text, strlen(text) }));
+    // A page's own words, cut to a field's length, may end inside a character.
+    return String::from_utf8_with_replacement_character({ text, strlen(text) }, String::WithBOMHandling::No);
 }
 
 ErrorOr<NonnullOwnPtr<BrowserWindow>> BrowserWindow::create(Vector<URL::URL> const& urls)
@@ -231,24 +232,15 @@ void BrowserWindow::hook(WebContentView& page)
         m_find_total = total;
         changed();
     };
-    auto dialog = [this, view](Dialog kind, String const& text) {
-        m_dialog_view = view;
-        m_dialog = kind;
-        m_dialog_text = text.to_byte_string();
-        m_open_dialog = true;
-        if (auto index = index_of(*view); index.has_value())
-            activate(*index);
+    auto ask = [this, view](Dialog kind, String const& text, StringView default_ = {}) {
+        m_questions.append({ view, kind, text.to_byte_string() });
+        auto& prompt = m_questions.last().prompt;
+        memcpy(prompt, default_.characters_without_null_termination(), min(default_.length(), sizeof prompt - 1));
         changed();
     };
-    page.on_request_alert = [dialog](String const& message) { dialog(Dialog::Alert, message); };
-    page.on_request_confirm = [dialog](String const& message) { dialog(Dialog::Confirm, message); };
-    page.on_request_prompt = [this, dialog](String const& message, String const& default_) {
-        auto text = default_.bytes_as_string_view();
-        auto length = min(text.length(), sizeof m_prompt - 1);
-        memcpy(m_prompt, text.characters_without_null_termination(), length);
-        m_prompt[length] = 0;
-        dialog(Dialog::Prompt, message);
-    };
+    page.on_request_alert = [ask](String const& message) { ask(Dialog::Alert, message); };
+    page.on_request_confirm = [ask](String const& message) { ask(Dialog::Confirm, message); };
+    page.on_request_prompt = [ask](String const& message, String const& default_) { ask(Dialog::Prompt, message, default_); };
     page.on_request_select_dropdown = [this, view](Gfx::IntPoint position, i32, Vector<Web::HTML::SelectItem> items) {
         m_select_view = view;
         m_select_items = move(items);
@@ -367,8 +359,7 @@ void BrowserWindow::close_tab(size_t index)
         m_context_view = nullptr, m_context_menu = nullptr;
     if (m_select_view == view)
         m_select_view = nullptr;
-    if (m_dialog_view == view)
-        m_dialog_view = nullptr, m_dialog = Dialog::None;
+    m_questions.remove_all_matching([&](auto const& question) { return question.view == view; });
     m_tabs.remove(index);
     if (m_tabs.is_empty()) {
         m_notifier->set_enabled(false);
@@ -456,7 +447,7 @@ bool BrowserWindow::chrome_has_input() const
     // frame later: keys typed in between belong to the field just focused, or to the page just left.
     return m_editing_address || m_editing_find || m_focus_address || m_focus_find
         || m_open_menu || m_open_context || m_open_select
-        || m_open_dialog || m_dialog != Dialog::None || ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel);
+        || !m_questions.is_empty() || ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel);
 }
 
 void BrowserWindow::read_records()
@@ -571,7 +562,7 @@ void BrowserWindow::pointer(whitney_record const& record)
     m_pointer_y = record.y;
     bool was_on_chrome = m_pointer_on_chrome;
     m_pointer_on_chrome = record.y < m_top || record.y >= m_height - m_bottom;
-    bool popup = ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel) || m_dialog != Dialog::None;
+    bool popup = ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel) || !m_questions.is_empty();
     ImGui_ImplWhitney_ProcessRecord(&record);
     bool page = !popup && (m_page_pressed || (!m_pointer_on_chrome && !(press && ImGui::GetIO().WantCaptureMouse)));
     if (page)
@@ -642,7 +633,7 @@ bool BrowserWindow::shortcut(whitney_record const& record)
 
 bool BrowserWindow::hold(whitney_record const& record)
 {
-    if (!m_focus_address && !m_focus_find)
+    if (!m_focus_address && !m_focus_find && !m_focus_prompt)
         return false;
     m_held.append(record);
     changed();
@@ -698,7 +689,7 @@ void BrowserWindow::draw_frame()
     ImGui::Render();
     m_drawing = false;
     // ImGui spreads a key's press and release over frames: more frames until it has taken them all.
-    if (m_imgui->InputEventsQueue.Size > 0 || m_focus_address || m_focus_find)
+    if (m_imgui->InputEventsQueue.Size > 0 || m_focus_address || m_focus_find || m_focus_prompt)
         m_dirty = true;
     view().draw();
     ImGui_ImplWhitney_DrawData(ImGui::GetDrawData());
@@ -1007,50 +998,69 @@ void BrowserWindow::draw_page_popups()
         m_select_view = nullptr;
     }
 
-    // The page's alert, confirm and prompt.
-    if (m_open_dialog) {
+    // The pages' alerts, confirms and prompts, one at a time as they came, each over its own tab.
+    if (!m_questions.is_empty() && m_asked != m_questions.first().view) {
         ImGui::OpenPopup("dialog");
-        m_open_dialog = false;
+        m_asked = m_questions.first().view;
+        activate(*index_of(*m_asked));
+        // What was typed for a field below is not the page's answer; ImGui still hears its keys released.
+        m_held.remove_all_matching([](auto const& record) { return record.type != KEY || record.action != KEY_RELEASE; });
+        m_focus_address = m_focus_find = false;
+        m_focus_prompt = m_questions.first().kind == Dialog::Prompt;
+        m_focus_frames = 0;
     }
     ImGui::SetNextWindowPos({ m_width / 2.0f, m_height / 3.0f }, ImGuiCond_Appearing, { 0.5f, 0.5f });
     if (!ImGui::BeginPopupModal("dialog", nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoTitleBar))
         return;
+    bool gone = m_questions.is_empty() || m_questions.first().view != m_asked;  // Its tab closed.
     Optional<bool> answer;
-    ImGui::PushTextWrapPos(480 * m_scale);
-    ImGui::TextUnformatted(m_dialog_text.characters());
-    ImGui::PopTextWrapPos();
-    if (m_dialog == Dialog::Prompt) {
-        if (ImGui::IsWindowAppearing())
-            ImGui::SetKeyboardFocusHere();
-        ImGui::SetNextItemWidth(480 * m_scale);
-        if (ImGui::InputText("##prompt", m_prompt, sizeof m_prompt, ImGuiInputTextFlags_EnterReturnsTrue))
+    if (!gone) {
+        auto& question = m_questions.first();
+        ImGui::PushTextWrapPos(480 * m_scale);
+        ImGui::TextUnformatted(question.text.characters());
+        ImGui::PopTextWrapPos();
+        if (question.kind == Dialog::Prompt) {
+            if (m_focus_prompt && m_focus_frames == 0)
+                ImGui::SetKeyboardFocusHere();
+            ImGui::SetNextItemWidth(480 * m_scale);
+            if (ImGui::InputText("##prompt", question.prompt, sizeof question.prompt, ImGuiInputTextFlags_EnterReturnsTrue))
+                answer = true;
+            if (m_focus_prompt && (ImGui::IsItemActive() || ++m_focus_frames > FOCUS_FRAMES)) {
+                m_focus_prompt = false;
+                release_held();
+            }
+        } else if (ImGui::IsKeyPressed(ImGuiKey_Enter) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter)) {
             answer = true;
-    } else if (ImGui::IsKeyPressed(ImGuiKey_Enter) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter)) {
-        answer = true;
-    }
-    if (ImGui::Button("OK"))
-        answer = true;
-    if (m_dialog != Dialog::Alert) {
-        ImGui::SameLine();
-        if (ImGui::Button("Cancel") || ImGui::IsKeyPressed(ImGuiKey_Escape))
-            answer = false;
-    } else if (ImGui::IsKeyPressed(ImGuiKey_Escape)) {
-        answer = true;
-    }
-    if (answer.has_value() || !alive(m_dialog_view)) {
-        if (alive(m_dialog_view) && answer.has_value()) {
-            if (m_dialog == Dialog::Alert)
-                m_dialog_view->alert_closed();
-            else if (m_dialog == Dialog::Confirm)
-                m_dialog_view->confirm_closed(*answer);
-            else
-                m_dialog_view->prompt_closed(*answer ? Optional<String> { string_of(m_prompt) } : Optional<String> {});
         }
-        m_dialog = Dialog::None;
-        m_dialog_view = nullptr;
+        if (ImGui::Button("OK"))
+            answer = true;
+        if (question.kind != Dialog::Alert) {
+            ImGui::SameLine();
+            if (ImGui::Button("Cancel") || ImGui::IsKeyPressed(ImGuiKey_Escape))
+                answer = false;
+        } else if (ImGui::IsKeyPressed(ImGuiKey_Escape)) {
+            answer = true;
+        }
+    }
+    if (gone || answer.has_value()) {
+        m_asked = nullptr;
+        if (m_focus_prompt) {
+            m_focus_prompt = false;
+            release_held();
+        }
         ImGui::CloseCurrentPopup();
+        m_dirty = true;  // The next question's frame.
     }
     ImGui::EndPopup();
+    if (answer.has_value()) {
+        auto question = m_questions.take_first();
+        if (question.kind == Dialog::Alert)
+            question.view->alert_closed();
+        else if (question.kind == Dialog::Confirm)
+            question.view->confirm_closed(*answer);
+        else
+            question.view->prompt_closed(*answer ? Optional<String> { string_of(question.prompt) } : Optional<String> {});
+    }
 }
 
 void BrowserWindow::draw_hover()

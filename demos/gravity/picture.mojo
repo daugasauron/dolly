@@ -92,9 +92,9 @@ struct Picture(Movable):
                 all[stone.GLYPHS + sign * stone.GLYPH_W * stone.GLYPH_H + i] = UInt32(Int(picture[i]))
                 sum += Int(picture[i])
             all[stone.MEANS + sign] = bitcast[DType.uint32](Float32(sum) / Float32(255 * stone.GLYPH_W * stone.GLYPH_H))
-        var inks = List[Float32](length=27, fill=0)
+        var inks = List[Float32](length=24, fill=0)
         external_call["ui_inks", NoneType](inks.unsafe_ptr())
-        for i in range(27):
+        for i in range(24):
             all[stone.INKS + i] = bitcast[DType.uint32](inks[i])
         self.device.write(self.small, 0, all.unsafe_ptr(), len(all))
 

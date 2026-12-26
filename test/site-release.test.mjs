@@ -124,7 +124,7 @@ test("every page of the release before is reached from the front page, and witho
   await writeFile(resolve(root, "llms.txt"), await readFile(new URL("../llms.txt", import.meta.url)));
   for (const page of [...images, "custom", "sessions", "changelog", "licences"]) {
     await mkdir(resolve(root, page));
-    await writeFile(resolve(root, page, "index.html"), "<body></body>");
+    await writeFile(resolve(root, page, "index.html"), "<title>A page</title><body></body>");
   }
   await packageDomain(root);
   const linked = async page => [...(await readFile(resolve(root, page, "index.html"), "utf8")).matchAll(/ href="([^"#]*)/g)]

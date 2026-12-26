@@ -27,3 +27,16 @@ test("every model description is installed by the packages it names, or download
     assert.ok(model.pi.contextWindow >= 16384, `${id}: Pi's prompt and compaction settings need 16,384 tokens of context`);
   }
 });
+
+test("/local's choices name models there are, and the default context was measured for each it offers first", () => {
+  const choices = JSON.parse(read("choices.json"));
+  const ids = readdirSync(new URL("models/", demo)).map(name => name.slice(0, -5));
+  assert.deepEqual(Object.keys(choices.words).sort(), ids.sort(), "a word on each model, and on no other");
+  assert.ok(choices.first.includes(choices.recommended));
+  for (const id of choices.first) {
+    for (const shaders of ["f16", "f32"]) assert.ok(choices.memory[id]?.[shaders]?.[choices.context] > 0, `${id}: no memory measured at ${choices.context} tokens with ${shaders}`);
+  }
+  for (const [id, kinds] of Object.entries(choices.memory)) for (const sizes of Object.values(kinds)) {
+    assert.ok(ids.includes(id) && Object.keys(sizes).every(size => choices.contexts.includes(Number(size))), `${id}: a size /local does not offer`);
+  }
+});

@@ -114,5 +114,5 @@ house fetches one after the other with amy, first what was pressed, then for the
 (`supply.mojo`; `/etc/shakira/needs` says which command needs what). A picture's title says how far its program is.
 
 In its rooms: home (a photograph, a shell, the files), amy, the office (GridCraft, WordCraft, DeckCraft), pictures (a film and
-PhotoCraft; `film.mp4`: from the street into the reef, filmed in the demo of six worlds), demos (a city of files, snow globes, a
+PhotoCraft; `film.mp4`: from the street into the reef, filmed in the demo of six worlds), demos (the city of its own code, the land of twenty lines of C, a
 page in Ladybird) and the workshop (Neovim, System Monitor, Python). What takes long to fetch is a poster.

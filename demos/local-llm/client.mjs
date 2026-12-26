@@ -1,7 +1,7 @@
 import {spawn} from 'node:child_process';
-import {appendFileSync,mkdirSync} from 'node:fs';
+import {appendFileSync,mkdirSync,readFileSync} from 'node:fs';
 
-const command='/usr/bin/dolly-llama';
+const command='/usr/bin/dolly-llama',version=readFileSync('/usr/lib/dolly-llm/llama.cpp-version','utf8').trim();
 // The shader kind this page's GPU adapter gives: what `dolly-llama --check` prints.
 export function checkGpu() {
   return new Promise((resolve,reject)=>{
@@ -50,7 +50,7 @@ export class LocalLlama {
     });
     child.on('error',error=>{failure=error;changed();});
     child.on('close',(code,signal)=>{
-      ended=true;failure??=Error(reason?`${reason}; ${model.name} needs ${model.gpu[gpu.shaders]} GB of GPU memory with ${model.pi.contextWindow} tokens of context${context>model.pi.contextWindow?`, and more with the ${context} asked for`:''}`
+      ended=true;failure??=Error(reason?`${reason}; ${model.name} needs ${model.gpu[gpu.shaders]} GB of graphics memory with 16k tokens of context${context>16384?`, and more with the ${Math.round(context/1024)}k chosen in /local`:''}`
         :`Local model exited (${signal??code}); see ~/.cache/dolly-llm/engine.log`);
       if(this.process===child){this.process=null;this.loaded=null;}changed();
     });
@@ -62,7 +62,7 @@ export class LocalLlama {
     };
     const ready=JSON.parse(await this.next());
     if(!ready.ready)throw Error(ready.error);
-    this.progress(`${model.id} ready · ${ready.context} tokens · GPU, ${ready.shaders} shaders`);
+    this.progress(`${model.name} is on the graphics card · llama.cpp ${version}, ${ready.shaders}`);
   }
   respond(model,context,{body,signal}) {
     const encoder=new TextEncoder();
