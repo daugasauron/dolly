@@ -227,3 +227,21 @@ Still to read: `host/snapshot`, `host/touch`, `programs/`, `config/`'s patches, 
 - **npm:** 137 packages in `scratch-R4/npm-4`; the install test passes in Chrome (416 s) and Firefox (417 s).
 - Source tests 601 of 601. Running since 03:25: the quiet list, one at a time.
 - Since the site was packed only tests and one changelog entry changed on round/unlock.
+
+## 27 December, 04:26: the candidate stands
+
+round/unlock faf5c93e9. To try: http://127.0.0.1:9600 (preview) and http://127.0.0.1:9743 (the packed site, from 807edf2fd; since then one release script changed).
+
+- **Quiet list:** all green, one at a time. Two were red first and were the tests' or the box's: the process fixture lacked `processors`; Chrome's own capture is wrong
+  beside the box's sound server, without Dolly too, so the microphone runs in Chrome without it and in Firefox with it. Speech alone: green, nothing lost.
+- Artifacts: `href` was missing from the test's list of core programs; the seed check was red only in the test tree (old folder), green in `round`.
+- `/local` from a source: Chrome only, by the test's design; not proven in Firefox. Landing: all its tests green in both. Dominoes: three more openings, green.
+- **Checklist, by hand, step by step:** the seeds' bytes are there; the compilers' fixed point (f287097df) still holds, nothing a seed is made from changed since;
+  no credential in the 1,722 unpushed commits or 421 images; the site verified; npm packed from the final site's commit and installed in both browsers (`scratch-R4/npm-5`);
+  the deployment put together: 14,920 files of at most 20,000, 0.6 GB new, and 0.1.11 and 0.1.12 both start from it in both browsers.
+  Found there: `published-version.mjs boot` still wanted a 404 for an address without a version, which now leads to the newest. It would have stopped step 7 after the deploy. Mended.
+- **Not met:** step 1's `round.sh verdict`. It wants all seven stages of one round on one commit; this version was built image by image with its tests on several commits.
+  `scripts/release-checklist.sh` therefore stops there; the release is the owner's decision on the evidence above.
+- **After the owner's yes:** merge round/unlock into main; pack the site and npm from that commit (the seal names the commit; about 10 and 2 minutes); npm tests (7 minutes);
+  deployment and boot (2 minutes); then the owner's commands: tag and push, GitHub release with the seeds, npm, Pages.
+- Deleted, replaced by newer ones: scratch-R4/site-1 (9455), npm-2, npm-4, the trial deployment, tree-record/build/padu-sources, one leftover file of pi-roam.
