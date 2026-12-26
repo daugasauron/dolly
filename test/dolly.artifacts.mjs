@@ -352,6 +352,7 @@ test("system snapshots are sealed to their visible recipe chain", async () => {
     ["git-http", "/usr/libexec/dolly/git-remote-http"],
     ["gnu-config", "/usr/share/misc/config.guess"],
     ["gzip", "/bin/gzip"],
+    ["href", "/usr/bin/href"],
     ["html", "/usr/bin/html"],
     ["kernel", "/usr/lib/dolly/kernel.wasm"],
     ["less", "/usr/bin/less"],
