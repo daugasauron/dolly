@@ -52,7 +52,7 @@ for (const name of names) {
     while (!came && Date.now() - started < longest) {
       const onPage = await page.evaluate(() => __dolly.transport.graphicsActive());
       came = says[name] ? !onPage && says[name].test(await page.evaluate(() => __dolly.visibleTerminalText()))
-        : onPage && await drawn(page) > 3000;
+        : onPage && await drawn(page) > 8000; // More than the line that says it starts, which stands until its first picture.
       if (!came) await delay(100);
     }
   } catch (error) { why = String(error); }
