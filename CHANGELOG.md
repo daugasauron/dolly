@@ -18,8 +18,6 @@
   - `world`: a land that is twenty lines of C, to change and to fly over.
   - `gravity`: a city made of the source of the physics engine that holds it up: a change is compiled, and the city answers.
   - `dominoes`: a hall of 6,952 dominoes and one push; or your own chain, or your name.
-  - `forest`: every line Dolly's own source ever had. A file is a trunk, a line a ray in its wood; tap one to read it.
-  - `machine`: a command typed there is shown from inside: its calls of the kernel, its files and its memory.
   - `rise`: a city of its own code, and Lua or Git as a city whose houses rise while their files are compiled.
   - `shakira`: a house whose rooms hold your windows, with programs in them.
 - `deep-hedger` is made anew: a day's option quotes turned back into the futures of the stock under which hedging costs what

@@ -168,8 +168,6 @@ padu
 godot-editor
 nvim
 dominoes
-machine
-forest
 shakira
 shakira-film
 sweep-build
