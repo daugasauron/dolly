@@ -114,3 +114,12 @@ Written down in work/swarm/needs/01-a-write-goes-in-small-pieces.md. Neovim itse
 
 State: Neovim is not at fault. With a graphics card nothing to mend; with a software card or none, cher is slow at scrolling, and 0.1.12 does
 not change that. Open: which computer and browser the owner had; Pi GPUI on both pages with a software card.
+
+## Correction, 26 December, 17:59: a mend for the software card is possible
+
+Played (agent 01): in /cher-cpu/ with the software card Pi GPUI's window opens and draws; it uses the same Mojo libraries as cher and moves to
+the processor with it. So its window does not go blank, as was read from the code above. It was only opened, not used.
+The mend would be: with a software card the whole session draws on the processor. Decided against it for this release: it needs a small new
+program that asks the card's name, a saved session must not carry the choice to a computer with a real card, and programs that draw with the
+card's own triangles would lose their pictures (not looked up which). It rebuilds cher, cher-cpu, the house and probably the landing.
+For the next version: work/swarm/needs/01-cher-on-a-software-card.md.
