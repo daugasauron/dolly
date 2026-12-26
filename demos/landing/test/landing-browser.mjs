@@ -69,7 +69,7 @@ for (const device of ["desktop", "phone"]) {
     assert.equal(listed.status, 0, listed.errors);
     assert.match(listed.output, /^licences\tLicences and sources$/m);
     for (const name of ["elsewhere", "http://localhost:8000/", "javascript://example.com/%0aalert(1)"]) {
-      assert.equal((await shell(page, `href ${name}`)).status, 1, name);
+      assert.equal((await shell(page, `href '${name}'`)).status, 1, name);
       assert.equal(await page.evaluate(() => __dolly.hrefOffer), null, `${name} offers nothing`);
     }
     const tabs = page.context().pages().length;

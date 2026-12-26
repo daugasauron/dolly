@@ -38,14 +38,15 @@ for(const browser of browsers)await demoTest('local-llm',{image:'pi-local',brows
     }
     await page.keyboard.press('Enter');
   };
+  const working=/Working\.\.\./; // Pi's own line: an answer may have the word
   // A turn is over when Pi worked and then shows no work for a while.
   const finished=async()=>{
-    await until(/Working/,'working model',60_000);
+    await until(working,'working model',60_000);
     for(let quiet=0,end=Date.now()+300_000;quiet<4;await delay(500)) {
       // The model may show the file with show_html, which waits until the user closes its
       // popup (round 11f: the turn waited ten minutes): the user closes it.
       await page.locator('#html-popup').getByRole('button',{name:'Close'}).click({timeout:100}).catch(()=>{});
-      quiet=/Working/.test(await text().catch(()=>'Working'))?0:quiet+1;
+      quiet=working.test(await text().catch(()=>'Working...'))?0:quiet+1;
       assert.ok(Date.now()<end,`the turn did not end:\n${await text().catch(()=>'')}`);
     }
   };
