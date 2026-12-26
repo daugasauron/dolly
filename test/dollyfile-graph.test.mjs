@@ -187,12 +187,13 @@ test("images separate reusable toolchains and packages from applications", async
   assert.deepEqual((await selectImageDefinitions(definitions, "all")).map(item => item.image),
     definitions.map(item => item.image));
   // The site publishes every package: amy is the installer, whether or not an image of the site
-  // carries one.
+  // carries one. Left out are the stages of demos that are kept in git and not in the release.
+  const leftOut = ["babel-build", "bell-abbey", "creature-church", "draw-me-build", "draw-me-model", "hedger", "lantern-build", "sleepers-models"];
   const published = new Set((await selectImageDefinitions(definitions,
     (await readFile(resolve(project, "config/domain-pages-images.txt"), "utf8")).trim().split("\n").join(",")))
     .map(item => item.image));
   assert.deepEqual(definitions.filter(item => item.parsed.role === "package" && !published.has(item.image))
-    .map(item => item.image), []);
+    .map(item => item.image), leftOut);
 });
 
 test("demo recipes are published at their checkout paths and names stay unique", async () => {
