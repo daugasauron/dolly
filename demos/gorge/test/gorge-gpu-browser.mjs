@@ -18,6 +18,19 @@ const [mode = "walk"] = process.argv.slice(2), [browser] = browsers, lying = mod
 const name = `gorge-${browser}-${mode}`, all = ["city", "reef", "canyon", "snow", "cave", "minster"];
 const device = fingers ? { viewport: lying ? { width: 844, height: 390 } : { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, ...browser === "chromium" && { isMobile: true } }
   : { viewport: mode === "memory" ? { width: 1600, height: 900 } : { width: 1280, height: 720 }, deviceScaleFactor: 1 };
+// Escape by XTest, in the largest window there is: without a window manager nobody has given it the keyboard.
+const pressEscape = `
+import ctypes, time
+x = ctypes.CDLL("libX11.so.6"); t = ctypes.CDLL("libXtst.so.6"); x.XOpenDisplay.restype = ctypes.c_void_p; d = ctypes.c_void_p(x.XOpenDisplay(None)); L = ctypes.c_ulong
+x.XDefaultRootWindow.restype = L; root = L(x.XDefaultRootWindow(d)); a, b, kids, n = L(), L(), ctypes.POINTER(L)(), ctypes.c_uint()
+x.XQueryTree(d, root, ctypes.byref(a), ctypes.byref(b), ctypes.byref(kids), ctypes.byref(n)); best = (0, 0)
+for i in range(n.value):
+    r, v = L(), [ctypes.c_int() for _ in range(2)] + [ctypes.c_uint() for _ in range(4)]
+    x.XGetGeometry(d, L(kids[i]), ctypes.byref(r), *map(ctypes.byref, v)); best = max(best, (v[2].value * v[3].value, kids[i]))
+x.XSetInputFocus(d, L(best[1]), 1, 0); x.XSync(d, 0); time.sleep(0.3); key = x.XKeysymToKeycode(d, L(0xff1b))
+for down in (1, 0): t.XTestFakeKeyEvent(d, key, down, 0); x.XSync(d, 0); time.sleep(0.06)
+`;
+
 await demoTest(name, { image: "gorge", webgpu: "window", browser, timeout: 540_000 }, async ({ open }) => {
   const errors = [];
   let card;
@@ -218,19 +231,6 @@ await demoTest(name, { image: "gorge", webgpu: "window", browser, timeout: 540_0
     assert.ok(waited.length > 60, "it waits for room and goes on");
   }
 });
-
-// Escape by XTest, in the largest window there is: without a window manager nobody has given it the keyboard.
-const pressEscape = `
-import ctypes, time
-x = ctypes.CDLL("libX11.so.6"); t = ctypes.CDLL("libXtst.so.6"); x.XOpenDisplay.restype = ctypes.c_void_p; d = ctypes.c_void_p(x.XOpenDisplay(None)); L = ctypes.c_ulong
-x.XDefaultRootWindow.restype = L; root = L(x.XDefaultRootWindow(d)); a, b, kids, n = L(), L(), ctypes.POINTER(L)(), ctypes.c_uint()
-x.XQueryTree(d, root, ctypes.byref(a), ctypes.byref(b), ctypes.byref(kids), ctypes.byref(n)); best = (0, 0)
-for i in range(n.value):
-    r, v = L(), [ctypes.c_int() for _ in range(2)] + [ctypes.c_uint() for _ in range(4)]
-    x.XGetGeometry(d, L(kids[i]), ctypes.byref(r), *map(ctypes.byref, v)); best = max(best, (v[2].value * v[3].value, kids[i]))
-x.XSetInputFocus(d, L(best[1]), 1, 0); x.XSync(d, 0); time.sleep(0.3); key = x.XKeysymToKeycode(d, L(0xff1b))
-for down in (1, 0): t.XTestFakeKeyEvent(d, key, down, 0); x.XSync(d, 0); time.sleep(0.06)
-`;
 
 // In the GPU's Worker: a card with card.room bytes for this page. What finds none is refused as WebGPU does it: the
 // object is an invalid one, and the scope round it tells that there was no memory.
