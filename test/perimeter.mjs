@@ -113,8 +113,9 @@ export function startLedger(devtools) {
 // Checks the ledger of PAGE since startLedger: requests reach the listeners only under the paths
 // ALLOWED (any path where ALLOWED is true), never with the page's cookie or a referer; every other
 // request is a file the page's own server serves; no sink takes a value with the marker, markup
-// or a listener's origin, and every URL a sink or an added element takes is the page's.
-export async function checkLedger(label, page, origin, { requests, statuses }, { allowed = [], devtools } = {}) {
+// or a listener's origin, and every URL a sink or an added element takes is the page's, or in a link
+// one of OFFERED, the addresses a guest gave href@0.
+export async function checkLedger(label, page, origin, { requests, statuses }, { allowed = [], offered = [], devtools } = {}) {
   const ledger = await page.evaluate(() => globalThis.__perimeter);
   // The listeners are the ground truth; the context's record, and in Chromium its DevTools
   // record, must agree with them, by URL: a browser records a request it preflights, the
@@ -148,6 +149,7 @@ export async function checkLedger(label, page, origin, { requests, statuses }, {
   const pageUrl = value => /^(?:blob|data):|^about:blank$/.test(value) || new URL(value, origin).origin === origin;
   const urlSinks = ["HTMLIFrameElement.src", "HTMLAnchorElement.href", "HTMLScriptElement.src", "HTMLImageElement.src",
     "HTMLLinkElement.href", "HTMLFormElement.action", "Worker"];
-  assert.deepEqual(ledger.sinks.filter(([sink, value]) => urlSinks.includes(sink) && !pageUrl(value)), [], label);
-  assert.deepEqual(ledger.elements.filter(element => guestValue(element) || !pageUrl(element.split(" ")[1] || "about:blank")), [], label);
+  assert.deepEqual(ledger.sinks.filter(([sink, value]) => urlSinks.includes(sink) && !pageUrl(value) &&
+    !(sink === "HTMLAnchorElement.href" && offered.includes(value))), [], label);
+  assert.deepEqual(ledger.elements.filter(element => !offered.some(address => element === `a ${address}`)).filter(element => guestValue(element) || !pageUrl(element.split(" ")[1] || "about:blank")), [], label);
 }
