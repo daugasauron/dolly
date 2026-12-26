@@ -78,3 +78,23 @@ Commits are of `round/unlock`. "Shown" means that it has been seen working on a 
    and leaves `round/unlock`, once nothing else uses its files. The deep hedger stays local: on its branch, not in the release.
 2. `jumping-jack-build`, `snow-globe-build` and `sweep-build` are still published packages of dropped demos. They go when the house no longer needs them; `agents-repo` stays, Neovim in the house shows it.
 
+## 2. The branches (23:08)
+
+3,622 commits of 489 branches since 22 December are not in `round/unlock`. By patch or subject 489 of them are in all the same. The others' added lines were looked up in the
+release's files (`work/swarm/scratch-00/content-in.py`, `left-content.txt`): most belong to demos the owner left out or dropped, are trials, or came in rewritten. What
+belongs to shared programs and the core, and is not in:
+
+| Branch | What | Decision |
+|---|---|---|
+| `fix/ladybird-dialogs` | two tabs' questions no longer take each other's place, a prompt keeps its first key, no crash on a cut default; the change log lists the first as known | **missed; in this release.** Merged on `release/missed`; rebuilds ladybird-whitney (5 min) and what installs it |
+| `swarm/company-craft-question-size` | GridCraft, WordCraft and DeckCraft ask before a save that would lose something; GridCraft keeps more | **missed; in this release.** Merged on `release/missed`; about 2 hours of building, four programs side by side |
+| `swarm/company-licences` | the licence texts of linked libraries, in 35 images | planned for the core round of 24 December (package-round.md, n) and **forgotten in it**; 30 recipes conflict, GTK's and Ladybird's among them. Next version, first in its package round, unless the owner wants it now |
+| `swarm/company-retry-line`, `next/pi-gpui-panel` | Pi GPUI: a lost connection as one line, a side panel over the chat in a narrow window | next version: both conflict in the patch that was reworked on 26 December |
+| `swarm/company-janis-web`, `company-clients` | Janis: http, FormData, Request, Node's streams | next version. The release's texts do not promise it |
+| `swarm/company-mcp`, `workspace-next-mcp` | MCP in a company's workspace | not wanted: "I don't care about MCP" (the owner, 24 December) |
+| `swarm/agent-toolbelt`, `tool-*` | more commands for agents, one package of them | next version; the owner asked for tools that compile well (24 December), about 20 are ready |
+| `swarm/sdl-scale`, `cher-keys-scale`, `imgui-scale`, `without-x` | programs at a dense screen's scale; programs without X | next version |
+| `next/stalled-file-on-unlock` | a download that stops says so and is asked for again, on every page | next version; conflicts in the page's start |
+| `round/next-core`, `next/records-stand`, `round/process-groups` and the other `next/*` | the next core round | next version, as planned |
+| `swarm/web-ladybird-next-safe`, `web-reader` | Ladybird's reading view and an assistant | next version |
+
