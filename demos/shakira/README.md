@@ -29,6 +29,7 @@ phone when one enters their room. Until then a picture of each hangs in its plac
 - `stage.mojo`: the device's buffers. `hang.mojo`: springs and the bend's waves. `hall.mojo`: layouts, hands, the eye.
 - `supply.mojo`: what is fetched after the first picture, and in which order.
 - `shakira.mojo`: the loop. A window's surface is copied on the device; a frame file's damaged rows go up from the CPU.
+- `test/words.mojo` holds the finder to the words of cher's, [`enya/test/words.txt`](../enya/test/words.txt).
 - `test/look.mojo` draws the room to a file on this machine's own device, without Dolly.
 
 ## Cables

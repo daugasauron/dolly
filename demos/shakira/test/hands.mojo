@@ -510,7 +510,7 @@ def boards(mut room: Room) raises:
     room.shoot()
     # A package that was installed goes when it is asked twice, by the keys and by its line's end; the line itself still opens it.
     for name in ["blue-tree", "blue-own"]:
-        room.front.finder.entries.append(Entry(PACKAGE, String(name), String("shell ", name), String(), String(), String("here"), False))
+        room.front.finder.entries.append(Entry(PACKAGE, String(name), String("shell ", name), String(), String(), String("here"), False, String()))
     room.front.finder.removable.append("blue-tree")
     _ = room.front.finder.key("u", True)
     for c in "blue-":
