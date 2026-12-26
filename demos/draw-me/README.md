@@ -8,9 +8,8 @@ that word's six likeliest go on from there. Earlier choices go on running below,
 - `draw-me`: Six programs a language model writes at once, compiled and drawn.
 - `draw-me-model`: A language model writing several answers at once on `gpu@0`.
 - `draw-me-build`: The window's program and the things the model puts pictures together from.
-- `qwen3.5-800m`: Model package: Qwen3.5-0.8B weights and license, 580 MB.
 
-`npm run image -- draw-me` and `npm run image -- qwen3.5-800m` build it; `node demos/draw-me/serve.mjs` serves it at
+`npm run image -- draw-me` builds it; `node demos/draw-me/serve.mjs` serves it at
 `/draw-me/`. The model is fetched when its button is pressed, which says how large it is, never before. Until then, and in a browser without WebGPU, the words of
 an earlier run (`recorded`, which its first line says) go through the same compiler, and the same pictures move.
 
