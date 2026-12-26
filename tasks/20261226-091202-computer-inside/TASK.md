@@ -17,7 +17,9 @@ In charge: 07. Branches `swarm/inside` (on 0.1.12's images, played) and `swarm/i
 - `cc` makes a.out: the new file gets its lot, time slows there, then a.out stands up.
 - Played in Chrome on the card, one play each at a load of 20 to 30: first letters after 2.7 s (PC) and 3.1 s (phone size, 390x844 at 3). The display's frames, untouched: median 19 ms, worst 66 (PC); 17 and 20 (phone size). The pulled letter differs 72 ms (PC) and 43 ms (phone size) after the finger's move; earlier builds on the PC gave 47 to 151. Longest gap while a command is shown, filmed: 150 ms (PC), 233 ms (phone size).
 - Filming halves the PC's pace, so film figures of the PC say little. The smoothing was no cause: with at most 1 and at most 4 rays a pixel the pace was the same, and the program stayed at 1 under that load.
-- Its own test is green in Chrome and in Firefox 162. The page itself was not played in Firefox.
+- Its own test is green in Chrome and in Firefox 162. The page in Firefox at 1280x800, not filmed: median 17 ms through all three commands, worst 51 (ls), 236 (cc), 72 (curl).
+- Open: in Firefox `cc` still says "preparing 91.6 MiB WebAssembly executable" at its first use, though the compiler is started once unseen before; in Chrome the line is gone. Cause not looked for yet.
+- One play of the frozen copy in Chrome had a gap of 2.65 s while `ls` was shown; the next play of the same copy had none above 0.13 s. Cause unknown.
 - `curl https://api.github.com/zen` was seen to fail only: the test box has no network. example.com, asked before, sends no CORS headers, so it would have failed for every visitor.
 
 
