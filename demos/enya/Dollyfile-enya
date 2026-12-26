@@ -38,7 +38,8 @@ FILE /usr/share/licenses/enya/NOTICE
     padu.svg                 Padu, its logo.svg in Dolly's colours; GPL-3.0-only
     terminal.svg, adele.svg  Drawn by Dolly; MIT
 # What adele, the file browser, opens a file with (man adele): the program is fetched first where it is not here.
-FILE /usr/share/adele/open/enya
+# adele reads these files in their names' order: this one's comes after that of a program which is here and opens it itself.
+FILE /usr/share/adele/open/zz-enya
     .txt /usr/share/enya/start file nvim
     .md /usr/share/enya/start file nvim
     .c /usr/share/enya/start file nvim
