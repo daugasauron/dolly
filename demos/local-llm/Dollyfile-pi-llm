@@ -22,7 +22,7 @@ REQUIRES TOOL rm
 REQUIRES LIB dolly-gpu
 REQUIRES TOOL dolly-llama
 
-SOURCE /dist/static/llama/provider.tar 85c6eeae20f3a81f9d4fb8781b82754a13e4482aef2c591bceb95eb4a0c1a38d /tmp/llm-provider.tar
+SOURCE /dist/static/llama/provider.tar bc0548989b2f51dff83d536e014235ffe87d4466bd24077a1d5b019e76a0af5d /tmp/llm-provider.tar
 SLOP tar -xf /tmp/llm-provider.tar -C /
 SLOP cc -O1 -o /usr/bin/gpu-room /tmp/gpu-room.c
 SLOP rm /tmp/gpu-room.c /tmp/llm-provider.tar
