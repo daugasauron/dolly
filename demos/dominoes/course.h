@@ -1,10 +1,7 @@
-// course.h: a pen that sets stones along its way, and the devices from the shelf. Every one works by what touches it.
+// course.h: a pen that sets stones along its way, and the devices of the evening. Every one works by what touches it.
 #pragma once
 #include "chain.h"
-#include "program.h"
 
-#include <array>
-#include <chrono>
 #include <functional>
 #include <memory>
 
@@ -21,13 +18,6 @@ constexpr Colour Oak{.50f, .28f, .12f}, Walnut{.20f, .095f, .045f}, Maple{.52f, 
 struct Match { int piece; float up; };                     // a stick that burns at its end
 struct Candle { V3 wick; bool burns = false; double since = 0; float heat = 0; };
 struct Thread { b3JointId joint{}; int weight = -1; V3 from, tied, burnt_at; float heat = 0; bool whole = true; };
-// A command, a letter a stone; the last of them starts it, and what is held by ENDS falls as it ends: well, or not.
-struct Typed { std::string command; std::vector<int> keys; int enter = -1; std::unique_ptr<Program> program; double since = 0, ended = 0, began = 0; bool done = false; V3 screen; float looks = 0; std::string says; int status = -1;
-  static constexpr double Longest = 10;                    // seconds a program may take; then it is ended, which is no good end
-  static double now() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
-};
-struct Held { b3JointId joint{}; int typed, weight; bool well; V3 from; bool whole = true; };
-struct Shows { int typed, tall, along; size_t sign; };    // a field that shows what it said
 struct Bell { int piece; V3 hung; float size; double rung = -100; };
 
 class Course : public Chain {
@@ -37,13 +27,6 @@ class Course : public Chain {
   std::vector<Candle> candles;
   std::vector<Thread> threads;
   std::vector<Bell> bells;
-  std::vector<Typed> typed;
-  std::vector<Held> held;
-  std::vector<Shows> shows;
-  struct Way { size_t from, to; int typed; bool well; };   // these pieces are only for one of a program's two ends
-  std::vector<Way> ways;
-  bool counts(size_t i) const { for (const Way &w : ways) if (i >= w.from && i < w.to && (!typed[w.typed].done || w.well != (typed[w.typed].status == 0))) return false; return pieces[i].stone; }
-  const std::atomic<bool> *patient = nullptr;              // set, the room's time stands still until a program has ended, or this is true
   int first = -1;
   // ---- the pen
   V3 pen;
@@ -111,76 +94,6 @@ class Course : public Chain {
     if (int(pieces.size()) == lined) pen = was.pen, yaw = was.yaw, rest = was.rest, strokes--;   // only a touch
     return int(pieces.size()) - lined;
   }
-  void draw(const std::vector<V3> &line) { begin_line(line[0]); for (size_t i = 1; i < line.size(); i++) draw_to(line[i]); end_line(); }
-  // The inside of a drawn loop, full of stones: arcs about the place where the loop begins, each stone behind one that can
-  // reach it. Fallen they show the loop's own outline, ring within ring. How many there are.
-  int fill(const std::vector<V3> &loop) {
-    std::vector<V3> edge;
-    V3 middle;
-    for (const V3 &p : loop) if (edge.empty() || length(p - edge.back()) > 0.4f) edge.push_back(p), middle = middle + p;
-    const float hue0 = 0.02f + 0.31f * strokes;
-    begin_line(loop[0]);
-    if (edge.size() < 6) return 0;
-    middle = middle * (1.f / edge.size());
-    const V3 entry = pen;
-    const float axis = std::atan2(-(middle.z - entry.z), middle.x - entry.x);
-    const auto inside = [&](V3 p, float &near) {
-      bool in = false;
-      near = 1e9f;
-      for (size_t i = 0, k = edge.size() - 1; i < edge.size(); k = i++) {
-        const V3 a = edge[k], d = edge[i] - a, q = p - a;
-        if ((edge[i].z > p.z) != (a.z > p.z) && p.x < a.x + d.x * (p.z - a.z) / d.z) in = !in;
-        near = std::min(near, length(q - d * std::clamp(dot(q, d) / std::max(1e-6f, dot(d, d)), 0.f, 1.f)));
-      }
-      return in;
-    };
-    constexpr float Down = 0.6f, Over = 0.56f;
-    std::vector<float> before{axis}, now;                  // at which angles the last arc's stones stand
-    float farthest = 0;
-    const int from = int(pieces.size());
-    V3 end = entry;
-    for (int ring = 0; ring < 160 && !before.empty(); ring++, before = now) {
-      const float r = ring * Down, by = ring ? Over / r : 1;
-      now.clear();
-      const int many = ring > 1 ? int(1.5f / by) : 0;      // the first two one behind the other: from there it can open
-      for (int i = -many; i <= many; i++) {
-        const float angle = axis + (i + (ring > 1 && ring % 2 == 0 ? 0.5f : 0)) * by;
-        const V3 at = entry + way(angle) * r;
-        float near = 0;
-        const bool in = (inside(at, near) && near > 0.25f) || (r < 5 && std::fabs(angle - axis) * r < 0.29f);   // out of a pointed corner
-        const auto close = std::min_element(before.begin(), before.end(), [&](float a, float b) { return std::fabs(a - angle) < std::fabs(b - angle); });
-        if (ring > 1 && (!in || std::fabs(*close - angle) * r > 0.44f)) continue;
-        if (!free(at, from)) continue;
-        const Colour c = near < 0.8f ? Colour{.80f, .74f, .62f} : hue(hue0 + 0.11f * std::floor((near - 0.8f) / 0.9f), 0.05f);
-        Look l = look({.80f, .74f, .62f});
-        l.back[0] = c.r, l.back[1] = c.g, l.back[2] = c.b;
-        const int k = stone(at, angle, l);
-        if (first < 0) first = k;
-        now.push_back(angle);
-        if (r > farthest) farthest = r, end = at, yaw = angle;
-      }
-    }
-    pen = end + way(yaw) * 0.6f, rest = 0;
-    return int(pieces.size()) - from;
-  }
-  static constexpr const char *Shelf[] = {"Spiral", "Rainbow", "Ball", "Books", "Tower", "Candles", "Picture", "Bell"};
-  // One from the shelf, where the pen is and going its way.
-  void device(int which, std::function<Colour(int, int, int, int)> picture) {
-    const Look oak = look(Oak, Wood), walnut = look(Walnut, Wood), maple = look(Maple, Wood), brass = look(Gold, Brass), iron = look({.09f, .09f, .10f}, Iron);
-    const float from = 0.02f + 0.31f * strokes++;
-    paint = [from](float g) { return look(hue(from + g / 90)); }, gone = 0, apart = 0.55f, go(1.4f);
-    switch (which) {
-      case 0: paint = [from](float g) { return look(hue(from + g / 70)); }, spiral(6.8f, 3.2f, 1.35f, 1); break;
-      case 1: rainbow(7, 1.25f, 9, [](int i, float along) { return look(hue(0.02f + i * 0.13f + 0.06f * along, 0.05f)); }); break;
-      case 2: stairs(16, 0.34f, oak), deck(5.6f, oak), go(4.2f), zigzag(8, 3, maple, oak, brass); break;
-      case 3: taller(6, 1.27f, cover), pen = beside(1.1f, 0); break;
-      case 4: wrecks(1); break;
-      case 5: for (int i = 0; i < 3; i++) lights(i % 2 ? 1 : -1), go(1.6f), arc(9, i % 2 ? 34 : -34), go(1.6f); break;
-      case 6: field(32, 24, [from](float far, float side) { return hue(from + 0.35f * far + 0.08f * std::sin(side * 7), 0.15f); }, [&](int i, int r) { return picture(i, r, 32, 24); }, {.80f, .74f, .62f}); break;
-      default: taller(5, 1.25f, cover), finale(3, walnut);
-    }
-    (void)iron;
-  }
   static Look cover(int i) { static constexpr Colour covers[] = {{.45f, .06f, .05f}, {.05f, .16f, .30f}, {.10f, .24f, .13f}, {.52f, .33f, .08f}, {.25f, .07f, .20f}, {.08f, .22f, .25f}}; return look(covers[i % 6], Paper); }
   // The last of some books lets a pendulum go, which finds a tower; the line goes on from the book's fall.
   void wrecks(int side) {
@@ -190,26 +103,6 @@ class Course : public Chain {
     const int prop = pendulum(hinge, swing, high, rod, 52, look({.09f, .09f, .10f}, Iron), look({.62f, .10f, .07f}, Paper), yaw);
     tower(hinge + w * 3.4f, 1.75f, 9, 27, look(Maple, Wood), look(Walnut, Wood));
     pen = beside(pieces[prop].half.y * 1.5f, 0), rest = 0;
-  }
-  // Whether what was set since FROM stands in the room, and in nothing else's place.
-  bool fits(size_t from, float wide, float deep) const {
-    const auto about = [](const Piece &p) { return p.form == Ball ? p.half.x : std::min(p.half.x, p.half.z) + 0.2f; };
-    for (size_t i = from; i < pieces.size(); i++) {
-      const Piece &p = pieces[i];
-      if (std::fabs(p.at.x) > wide - 1 || std::fabs(p.at.z) > deep - 1) return false;
-      for (size_t k = 1; k < from; k++) if (const Piece &o = pieces[k]; std::fabs(o.at.x - p.at.x) < 12 && std::fabs(o.at.z - p.at.z) < 12 && std::fabs(o.at.y - p.at.y) < o.half.y + p.half.y) {
-        const V3 d = o.at - p.at, u = way(p.yaw), v = way(o.yaw);
-        const auto inside = [&](V3 d, V3 u, const Piece &p, float more) { return std::fabs(d.x * u.x + d.z * u.z) < p.half.x + more && std::fabs(d.x * u.z - d.z * u.x) < p.half.z + more; };
-        if (inside(d, u, p, about(o)) || inside(d, v, o, about(p))) return false;
-      }
-    }
-    return true;
-  }
-  bool waits() const {                                     // for a flame, or a program
-    for (const Thread &t : threads) if (t.whole && t.heat > 0) return true;
-    for (const Typed &t : typed) if (t.program && !t.done) return true;
-    for (const Held &h : held) if (!h.whole && time < typed[h.typed].ended + 2.2) return true;
-    return false;
   }
   // In, and out again between its own turns: two arms about one middle, joined there by an S.
   void spiral(float outer, float inner, float between, int side) {
@@ -282,11 +175,10 @@ class Course : public Chain {
     pen = beside(size * 0.30f, 0), rest = 0;
   }
   // ---- a field: from one stone to a row of WIDE, then ROWS more that show a picture
-  struct Sign { V3 middle; float looks, large; std::vector<std::array<int, 3>> stones; };   // a picture on the floor, how the eye has to turn to read it, and its stones: which, across, along
+  struct Sign { V3 middle; float looks, large; };          // a picture on the floor, and how the eye has to turn to see it upright
   std::vector<Sign> signs;
   void field(int wide, int rows, std::function<Colour(float, float)> fan, std::function<Colour(int, int)> picture, Colour face, bool from_one = true) {
     const float down = 0.6f, over = 0.56f;
-    std::vector<std::array<int, 3>> set;
     for (int r = from_one ? 0 : wide; r < wide + rows; r++) {
       const int many = std::min(r + 1, wide - (r - wide + 1 > 0 ? (r - wide + 1) % 2 : 0));
       for (int i = 0; i < many; i++) {
@@ -294,21 +186,11 @@ class Course : public Chain {
         const Colour c = r < wide ? fan(float(r) / wide, many > 1 ? float(i) / (many - 1) : 0.5f) : picture(i, r - wide);
         Look l = look(r < wide ? c : face);
         l.back[0] = c.r, l.back[1] = c.g, l.back[2] = c.b;
-        const int k = stone(beside(0, left), yaw, l);
-        if (first < 0) first = k;
-        if (r >= wide) set.push_back({k, i, r - wide});
+        stone(beside(0, left), yaw, l);
       }
       pen = beside(down, 0);
     }
-    signs.push_back({beside(-rows * down / 2, 0), yaw - Pi / 2, std::max(wide * over, rows * down), std::move(set)}), rest = 0;
-  }
-  // A word that the chain runs through from its first letter to its last: SET says which stones are the letters'.
-  void word(int tall, int along, std::function<bool(int, int)> set) {
-    const float hue0 = 0.02f + 0.31f * strokes++;
-    apart = 0.55f, paint = [=](float g) { return look(hue(hue0 + g / 90)); }, gone = 0, go(1.4f);
-    field(tall, along, [=](float far, float) { return mix(hue(hue0 + 0.3f * far), Night, far * far); },
-          [&](int i, int r) { return set(i, r) ? Lit : Night; }, {.80f, .74f, .62f});
-    signs.back().looks += Pi / 2;
+    signs.push_back({beside(-rows * down / 2, 0), yaw - Pi / 2, std::max(wide * over, rows * down)}), rest = 0;
   }
   // From one stone to a row of WIDE, and each of these leads a half circle of its own, to the left; the outermost goes on.
   void rainbow(int wide, float between, float radius, std::function<Look(int, float)> of) {
@@ -389,31 +271,6 @@ class Course : public Chain {
     Thread t;
     t.from = hook, t.tied = tied, t.burnt_at = over, t.weight = hooked(hook, of, ball_of, t.joint), threads.push_back(t);
   }
-  // COMMAND in stones, and beside them the screen it runs on. Which one it is.
-  int types(const std::string &command, int side) {
-    typed.push_back({command});
-    Typed &t = typed.back();
-    const float long_ = command.size() * KeyApart;
-    const V3 middle = beside(long_ / 2 + 0.6f, side * 5.2f, 3.5f);
-    t.screen = middle, t.looks = yaw + (side > 0 ? 0 : Pi), screen(middle, side), pen = beside(0.66f - (apart - rest), 0);
-    for (const char c : command) {
-      const int i = box(beside(0, 0, KeyHalf.y), KeyHalf, yaw, look(c == ' ' ? Colour{.10f, .11f, .12f} : Bone, Of::Key), true, 0.5f, 0.22f);
-      pieces[i].stone = true, stones++, pieces[i].mark = uint32_t(c), t.keys.push_back(i);
-      if (first < 0) first = i;
-      pen = beside(KeyApart, 0);
-    }
-    t.enter = box(beside(0, 0, KeyHalf.y), {KeyHalf.x, KeyHalf.y, KeyHalf.z * 1.5f}, yaw, look({.90f, .55f, .06f}, Of::Key), true, 0.5f, 0.22f);
-    pieces[t.enter].stone = true, stones++, pieces[t.enter].mark = 1;
-    pen = beside(2.6f, 0), rest = 0;
-    return int(typed.size()) - 1;
-  }
-  void screen(V3 middle, int side) {
-    const float turn = yaw + (side > 0 ? 0 : Pi);
-    const int i = box(middle, {5.6f, 3.1f, 0.16f}, turn, look({.02f, .021f, .022f}, Of::Screen), false);
-    pieces[i].mark = uint32_t(typed.size()) - 1;
-    box({middle.x, 0.12f, middle.z}, {2.2f, 0.12f, 1.1f}, turn, look({.09f, .09f, .10f}, Iron), false);
-    box({middle.x, 0.32f, middle.z}, {0.4f, 0.2f, 0.12f}, turn, look({.09f, .09f, .10f}, Iron), false);
-  }
   // A ball on a hook, held by its thread, over a channel that goes on. Its piece.
   int hooked(V3 hook, Look of, Look ball_of, b3JointId &joint) {
     const V3 w = way(yaw), left{w.z, 0, -w.x}, low{hook.x, 0, hook.z}, a = low - w * 0.9f + V3{0, 1.9f, 0}, b = low + w * 5.2f + V3{0, 0.09f, 0};
@@ -427,32 +284,6 @@ class Course : public Chain {
     pen = {b.x, 0, b.z}, pen = beside(0.9f, 0), rest = 0;
     return i;
   }
-  // One that is let go if program WHICH ends well, or if it doesn't.
-  void waits_for(int which, bool well, Look of, Look ball_of) {
-    Held h{{}, which, -1, well, beside(1.0f, 0, 5.1f)};
-    h.weight = hooked(h.from, of, ball_of, h.joint), held.push_back(h);
-  }
-  void runs(const std::string &command) { apart = 0.55f, paint = by_hand(strokes++), gone = 0, go(1.4f); const int which = types(command, 1); waits_for(which, true, look(Walnut, Wood), look({.09f, .09f, .10f}, Iron)); }
-  // A field that will show in letters what program WHICH says; until it has, it shows nothing. ALONG and TALL in stones.
-  void answer(int which, int tall, int along) {
-    word(tall, along, [](int, int) { return false; });
-    shows.push_back({which, tall, along, signs.size() - 1});
-  }
-  // What a field shows of it: its first line.
-  static std::string first_line(const Typed &t) { return t.says.empty() ? "ok" : t.says.substr(0, t.says.find('\n')); }
-  std::function<std::function<bool(int, int)>(const std::string &, int, int)> letters;   // TEXT as a picture, so high, so wide
-  void ends(Typed &t) {
-    t.done = true, t.says = t.program->says(), t.status = t.program->status();
-    const int which = int(&t - typed.data());
-    for (Held &h : held) if (h.typed == which && h.well == (t.status == 0)) h.whole = false, b3DestroyJoint(h.joint, true);
-    for (const Shows &s : shows) if (s.typed == which && letters) {
-      const auto set = letters(first_line(t), s.tall, s.along);
-      for (const auto &[i, across, along] : signs[s.sign].stones) if (!pieces[i].woke && set(across, along)) pieces[i].look.back[0] = Lit.r, pieces[i].look.back[1] = Lit.g, pieces[i].look.back[2] = Lit.b, touched.push_back(i);
-    }
-  }
-  static constexpr Colour Night{.02f, .05f, .15f}, Lit{.98f, .70f, .16f};
-  static constexpr V3 KeyHalf{0.10f, 0.68f, 0.50f};
-  static constexpr float KeyApart = 0.80f;
   // A bell in its frame; what comes last strikes it.
   void finale(float size, Look of) {
     const V3 w = way(yaw), left{w.z, 0, -w.x}, hung = beside(size * 0.42f + 0.75f, 0, size * 1.12f + 0.95f);
@@ -473,14 +304,6 @@ class Course : public Chain {
       for (const Candle &c : candles) if (c.burns && std::hypot(c.wick.x - t.burnt_at.x, c.wick.z - t.burnt_at.z) < 0.5f && t.burnt_at.y > c.wick.y && t.burnt_at.y < c.wick.y + 1.2f) t.heat += Step;
       if (t.heat > 1.6f) t.whole = false, b3DestroyJoint(t.joint, true);
     }
-    for (Typed &t : typed) if (!t.done) {
-      if (!t.program && pieces[t.enter].fallen) t.program = std::make_unique<Program>(t.command), t.since = time, t.began = Typed::now();
-      if (!t.program) continue;
-      while (patient && !*patient && !t.program->ended() && Typed::now() < t.began + Typed::Longest) usleep(1000);
-      if (Typed::now() > t.began + Typed::Longest) t.program->stop();
-      if (!t.ended && t.program->ended()) t.ended = std::max(time, t.since + 0.5);
-      if (t.ended && time > t.ended + 1.4) ends(t);        // read, before it goes on
-    }
     for (Bell &b : bells) for (size_t i = heard; i < knocks.size(); i++) if ((knocks[i].piece == b.piece || knocks[i].other == b.piece) && knocks[i].speed > 1.5f) b.rung = time;
     heard = knocks.size();
   }
@@ -492,6 +315,12 @@ class Course : public Chain {
     return true;
   }
   void hushed() { knocks.clear(), heard = 0; }
+  // The stones set since FROM are gone again: a finger's line that was the beginning of two fingers' move.
+  void take_back(size_t from) {
+    for (; pieces.size() > from; pieces.pop_back()) b3DestroyBody(pieces.back().body), stones--, falls -= pieces.back().fallen;
+    std::erase_if(touched, [&](int i) { return size_t(i) >= from; }), std::erase_if(knocks, [&](const Knock &k) { return size_t(k.piece) >= from || k.other >= int(from); }), heard = std::min(heard, knocks.size());
+    if (last >= int(from)) last = -1;
+  }
  private:
   static constexpr float String = 1.1f;
   V3 hand;
