@@ -20,3 +20,5 @@ test/pack-store-browser.mjs really exercises the writing in WebKit (today it onl
 
 Also seen: in Firefox the moving bar of a session's first, named save costs a running program pictures (240 of 240 down to 181 and
 177); a compositor-only bar was no better.
+
+To merge the branch again, first revert e5d59eb9f on round/unlock: git takes its commits as already merged otherwise.
