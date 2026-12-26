@@ -77,3 +77,10 @@ Hugging Face from the preview). Its test is green in Chrome and Firefox; Qwen3.5
 explained). Six worlds at 9454 with the owner: one click takes the mouse, W walks through the gates. Longest wait at a gate in Chrome, one run each, old
 against new: before it 485/350/383 -> 37/34/134 ms (street, snow, canyon), on the way through 70/32/39 -> 347/200/30: a new stop, being mended.
 All images but Lean and Codex are built; cher, workspace, Pi GPUI, landing image, house, gravity and chat are green in both browsers.
+
+## The owner's second look, 26 December, 21:15 to 21:18 (verbatim)
+
+- "On http://127.0.0.1:9552/every-byte I can't zoom in enough to see every byte anymore..." The redesign of this morning (2945c8dfa) clamps the wheel to
+  0.3 to 1.15 of the first distance; the version before zoomed freely about the pointer. With agent 07: the zoom down to readable, true bytes comes back.
+- "I just tried http://127.0.0.1:9454/gorge, it's okay now, but I want the autopilot autowalk to be on by default." With agent 05: walks by itself from the
+  start, a key, click or finger takes over, goes on by itself after a while. The stops before the gates are being mended first (9474).
