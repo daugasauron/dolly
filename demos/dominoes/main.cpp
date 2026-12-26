@@ -13,6 +13,7 @@
 #include <chrono>
 #include <cstdio>
 #include <cstring>
+#include <future>
 #include <memory>
 
 inline double now() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
@@ -95,6 +96,7 @@ class App {
     first_g = card.group(first_l, {{worlds, sizeof world}, {above, 0}});
     for (int k = 1; k < 4; k++) heights_g[k] = card.group(less_l, {{worlds, sizeof world}, {heights[k - 1], 0}, {smooth, 0}});
     mirror_g = scene_group(dummy);
+    fingered = tall() || (dense >= 2 && height < 500 * dense);   // a phone, until a mouse is seen
     begin_again(), sized();
   }
   void sized(uint32_t w, uint32_t h, float d) { if (w != width || h != height || d != dense) width = w, height = h, dense = d, ease = Ease{}, sized(); }
@@ -103,13 +105,19 @@ class App {
   // ---- what stands
   struct Mine { V3 foot; float yaw; Look look; };          // a stone one has set oneself
   std::vector<Mine> mine;
-  size_t evenings = 0;                                     // so many pieces are the evening's; one's own come after them
+  std::future<std::unique_ptr<Course>> next;               // the hall once more, ready before it is asked for
+  static std::unique_ptr<Course> hall() {
+    auto c = std::make_unique<Course>();
+    c->box({0, -1, 0}, {RoomX + 4, 1, RoomZ + 4}, 0, look(Oak, Wood), false);
+    evening(*c);
+    return c;
+  }
   // All stands again as it stood, one's own stones too; where nothing has fallen yet those go, and the hall is as at first.
   void begin_again() {
     if (!runs) mine.clear();
-    course = std::make_unique<Course>();
-    course->box({0, -1, 0}, {RoomX + 4, 1, RoomZ + 4}, 0, look(Oak, Wood), false);
-    evening(*course), evenings = course->pieces.size();
+    std::unique_ptr<Course> old = std::move(course);
+    course = next.valid() ? next.get() : hall();
+    next = std::async(std::launch::async, [old = std::move(old)]() mutable { return old.reset(), hall(); });
     for (const Mine &m : mine) course->stone(m.foot, m.yaw, m.look);
     runs = false, owed = 0, dirty_all = stale = true, front = Front{}, front.at = course->pieces[course->first].at, film.over = film.follows = false, line_from = 0;
     if (mine.empty()) stand_at_the_start();
@@ -158,7 +166,7 @@ class App {
   void stand_at_the_start() {
     const Piece &p = course->pieces[course->first];
     const V3 w = Course::way(p.yaw);
-    yaw = std::atan2(-w.x, -w.z) + 0.55f, lift = 0.27f, sharp = tall() ? 17 : 13;
+    yaw = std::atan2(-w.x, -w.z) + 0.55f, lift = tall() ? 0.42f : 0.27f, sharp = tall() ? 17 : 13;
     at = indoors(p.at + w * (tall() ? 1.8f : 4.f) + backward(yaw, lift) * sharp), moved_once = false, stale = true;
   }
   void takes_over() {                                      // from here on one moves oneself
@@ -242,7 +250,7 @@ class App {
     began[0] = x, began[1] = y, rows = false, holds = looks ? Looks : on_button(x, y) ? Presses : Sets;
   }
   void move(int id, float x, float y) {
-    if (!fingers) { spots[0][0] = x, spots[0][1] = y, hovers = true; return; }
+    if (!fingers) { spots[0][0] = x, spots[0][1] = y, hovers = true, stale |= fingered, fingered = false; return; }
     const int which = ids[0] == id ? 0 : fingers > 1 && ids[1] == id ? 1 : -1;
     if (which < 0) return;
     float was[2][2];
@@ -269,9 +277,11 @@ class App {
     V3 on, to;
     if (!on_floor(middle(was, 0), middle(was, 1), on, 70)) on = at - backward(yaw, lift) * 20, on.y = 0;
     const float turn = std::remainder(std::atan2(b.z, b.x) - std::atan2(a.z, a.x), 2 * Pi), c = std::cos(turn), s = std::sin(turn);
+    const float high = at.y;
     const V3 d = at - on;
     at = {on.x + d.x * c + d.z * s, at.y, on.z - d.x * s + d.z * c}, yaw += turn;
     come(on, std::clamp(length(a) / std::max(20.f, length(b)), 0.7f, 1.4f));
+    lift = std::clamp(lift + (at.y - high) * 0.025f, 0.25f, 1.2f);   // the higher, the more of the floor
     if (on_floor(middle(spots, 0), middle(spots, 1), to, 70)) if (const V3 along = on - to; length(along) < 12) at = indoors(at + V3{along.x, 0, along.z});
   }
   void up(int id) {

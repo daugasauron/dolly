@@ -11,7 +11,7 @@ REQUIRES HOST audio@0
 # dominoes at once; posix for the shell after it.
 INSTALL /Dollyfile-core 814a3d89110fb893dcc7680be615f0cd91628c02cd1896a8d49a93fa0004c907
 INSTALL /Dollyfile-posix eda4c39e4a1729a2f8ac1b8e3c54318ee57e150a3f90368d35cb1a4ccb49bdcf
-INSTALL /demos/dominoes/Dollyfile-dominoes-build 7c5852be65ccf8287cd15b1c2021722fa76b35e642bcfe0436c6f85b4b25af23
+INSTALL /demos/dominoes/Dollyfile-dominoes-build 6087575f0ea2dcb864420c36a4435bde39b4c4e4c1ac6e40a5f33e1b66da097c
 FILE /etc/dolly/init.slop
     printf '\n  A moment: seven thousand stones are set up.\n'
     dominoes > /tmp/dominoes.log 2>&1
