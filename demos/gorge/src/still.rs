@@ -26,7 +26,7 @@ fn walks(device: &Device, queue: &Queue, format: TextureFormat, limits: &Limits)
         let sources = Sources::of(n); let site = sources.site; let mut r = Renderer::new(device.clone(), queue.clone(), format, Settings::of(limits, true), &sources, false);
         while !r.world.standing() { r.world.grow(device, queue, true); }
         let world = &r.world; let gate = site.gate.expect("a gate").1; let from = site.from.expect("a way in");
-        let bounds = Bounds { side: (site.aside as f32 * 0.1).min(26.0), ends: [site.walk[0] - 4.0, gate.at[2] + 0.5], shut: None }; let shut = Bounds { shut: Some(&gate), ..bounds };
+        let bounds = Bounds { side: (site.aside as f32 * 0.1).min(26.0), ends: [site.walk[0] - 4.0, gate.at[2] + 0.5], shut: None, dives: site.shoal.is_some() }; let shut = Bounds { shut: Some(&gate), ..bounds };
         let within = |b: &Body| [1.0, 1.55].iter().map(|h| world.away([b.foot[0], b.foot[1] + h, b.foot[2]])).fold(9.0, f32::min);
         let begins = Body::standing(world, from.at[0], from.at[1], from.at[2]); let path = crate::gate::path(world, &site, true);
         let (mut b, mut t, mut aside) = (begins, 0.0f32, 0.0f32);

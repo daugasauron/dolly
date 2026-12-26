@@ -308,7 +308,7 @@ pub fn run() {
             let me = me.get_or_insert_with(|| { println!("the ground after {:.2} s", started.elapsed().as_secs_f32()); match sources.site.from { Some(to) if begins.is_none() => Walker::enters(&r, &to), _ => Walker::begins(&r, begins.take().unwrap_or(sources.site.walk[0])) } });
             me.yaw += turn[0] + (hands.held(&["ArrowRight"]) - hands.held(&["ArrowLeft"])) * dt * 1.8; me.pitch = (me.pitch + turn[1]).clamp(-1.5, 1.5);
             let [f, s] = hands.walk(); let (sin, cos) = me.yaw.sin_cos(); if [f, s] != [0.0; 2] { strode += dt; }
-            let bounds = Bounds { side: (sources.site.aside as f32 * 0.1).min(26.0), ends: [sources.site.walk[0] - 4.0, place.map_or(sources.site.walk[1], |g| g.at[2] + 0.5)], shut: place.as_ref().filter(|_| !open) };
+            let bounds = Bounds { side: (sources.site.aside as f32 * 0.1).min(26.0), ends: [sources.site.walk[0] - 4.0, place.map_or(sources.site.walk[1], |g| g.at[2] + 0.5)], shut: place.as_ref().filter(|_| !open), dives: sources.site.shoal.is_some() };
             let was = me.body.eye();
             me.body.go(&r.world, &bounds, [(sin * f + cos * s) * PACE, (cos * f - sin * s) * PACE], dt);
             for car in r.taxi.iter().chain(&r.other) { let to = car.keeps_out(me.body.foot); if to != me.body.foot { me.body.foot = to; } }

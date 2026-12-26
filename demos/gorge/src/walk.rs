@@ -11,17 +11,17 @@ const MOMENT: f32 = 1.0 / 120.0;
 
 /// Where one may go at all: so far to each side, from here to there along the way, and up to a gate that is shut.
 #[derive(Clone, Copy)]
-pub struct Bounds<'a> { pub side: f32, pub ends: [f32; 2], pub shut: Option<&'a crate::gate::Place> }
+pub struct Bounds<'a> { pub side: f32, pub ends: [f32; 2], pub shut: Option<&'a crate::gate::Place>, /** Under water one sinks slowly. */ pub dives: bool }
 
 #[derive(Clone, Copy, Default, Debug)]
-pub struct Body { pub foot: V3, speed: [f32; 2], falls: f32, eye: f32 }
+pub struct Body { pub foot: V3, speed: [f32; 2], falls: f32, eye: f32, rises: f32 }
 impl Body {
     pub fn standing(world: &World, x: f32, high: f32, z: f32) -> Body { let y = world.floor([x, high, z]); Body { foot: [x, y, z], eye: y, ..Default::default() } }
     pub fn eye(&self) -> V3 { [self.foot[0], self.eye + TALL, self.foot[2]] }
     /// The same body, seen from the other side of a gate.
     pub fn moved(&self, to: impl Fn(V3) -> V3, turned: f32) -> Body {
         let (s, c) = turned.sin_cos(); let [x, z] = self.speed; let foot = to(self.foot);
-        Body { foot, speed: [c * x + s * z, c * z - s * x], eye: self.eye + foot[1] - self.foot[1], falls: 0.0 }
+        Body { foot, speed: [c * x + s * z, c * z - s * x], eye: self.eye + foot[1] - self.foot[1], falls: 0.0, rises: self.rises }
     }
     /// DT later, going toward WANT metres a second.
     pub fn go(&mut self, world: &World, bounds: &Bounds, want: [f32; 2], dt: f32) {
@@ -29,14 +29,21 @@ impl Body {
         for _ in 0..steps as u32 {
             let soon = 1.0 - (-h * if want == [0.0; 2] { 14.0 } else { 10.0 }).exp();
             for i in 0..2 { self.speed[i] += (want[i] - self.speed[i]) * soon; }
-            let from = self.foot; let to = [from[0] + self.speed[0] * h, from[1], from[2] + self.speed[1] * h];
-            self.foot = self.kept(world, bounds, to);
+            let from = self.foot; let steep = if self.falls > 0.0 { 0.0 } else { (from[1] - self.eye).abs() }; let on = h * (1.3 - steep / 0.6).clamp(0.0, 1.0); // up and down one is slower, the steeper the more
+            let to = [from[0] + self.speed[0] * on, from[1], from[2] + self.speed[1] * on];
+            // Wedged in a cleft, one gets out by wherever there is more room for the body; the shins find theirs.
+            let room = |p: V3| [1.0, 1.55].map(|high| world.away([p[0], p[1] + high, p[2]])).into_iter().fold(9.0, f32::min);
+            self.foot = if room(from) < 0.15 && room(to) > room(from) { to } else { self.kept(world, bounds, to) };
             let under = ground(world, self.foot);
-            if under < self.foot[1] - CLIMBS { self.falls += 9.8 * h; self.foot[1] = (self.foot[1] - self.falls * h).max(under); } else {
+            if under < self.foot[1] - CLIMBS { self.falls = (self.falls + 9.8 * h).min(if bounds.dives { 2.0 } else { 9.0 }); self.foot[1] = (self.foot[1] - self.falls * h).max(under); } else {
                 // No step up where the head has no room: the shins go through what is so low.
                 self.falls = 0.0; if under < self.foot[1] || world.away([self.foot[0], under + 1.55, self.foot[2]]) > SOLID { self.foot[1] = under; }
             }
-            self.eye += (self.foot[1] - self.eye) * (1.0 - (-h * 11.0).exp());
+            // Whatever led to it: nobody goes into the rock.
+            if room(self.foot) < SOLID && room(from) >= SOLID { (self.foot, self.speed) = (from, [0.0; 2]); }
+            // The eye comes after the foot without a jerk, as knees and neck let it.
+            const STIFF: f32 = 11.0;
+            self.rises += (STIFF * STIFF * (self.foot[1] - self.eye) - 2.0 * STIFF * self.rises) * h; self.eye += self.rises * h;
         }
     }
     /// P where there is room for the body, the speed without what went against that.
