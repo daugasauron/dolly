@@ -106,3 +106,5 @@ All images but Lean and Codex are built; cher, workspace, Pi GPUI, landing image
   those extra stuff unless it needs it. I feel you threw everything into cher, I do NOT want that, cher/workspace stuff and some demos really need it but other
   stuff should be as simple and small as possible." **Rule: a program or demo carries only what it needs; cher only where windows are the point.** 28 tiles of the
   landing ran in cher. With agent 01 on `swarm/plain-programs`: one small image that runs the named program alone; rise and Every byte are looked at too.
+- (21:52) "Yes download it upgrading llama is high prio." llama.cpp 1.2.0 (41 MB) and its Dawn headers are in `.cache` since 21:53. With agent 03 on
+  `swarm/local-pi`: built first, every offered model tried again on it, 1.1.1 only if one gets worse.
