@@ -41,6 +41,7 @@ README. Demos may use each other; the core never uses a demo.
 - [babel](babel/README.md): `furor`, an office where everything breaks, the walls and the running programs too.
 - [draw-me](draw-me/README.md): say what to draw, and a language model on the graphics card writes six programs that draw it.
 - [sleepers](sleepers/README.md): The Sleepers, a game in Godot: a puffin gathers lights, wakes a giant and flies to a lighthouse.
+- [creature](creature/README.md): a beast of clay to pull into shape, which then walks through a ruined church, in Godot.
 - [lantern](lantern/README.md): a lantern whose glass grows on the graphics card, beside its Mojo source, compiled in the tab.
 - [local-llm](local-llm/README.md): llama.cpp and model packages for Pi.
 - [mariah](mariah/README.md): a text editor on cher, with tabs, a file tree, search and colours, built inside Dolly by Cargo, as a package.

@@ -26,6 +26,7 @@
   - `furor`: an office where everything breaks, walls and all. Its machines are processes, and its cables are pipes.
   - `draw-me`: say what to draw, and a language model in the tab writes six programs that draw it.
   - `sleepers`: a walk over an island whose hills are asleep; gather lights, wake a giant and fly a ray to the lighthouse.
+  - `creature`: pull a beast of clay into shape, let it go, and it wades through a ruined church; its shape fits in a link.
   - `rise`: a city of its own code, and Lua or Git as a city whose houses rise while their files are compiled.
   - `shakira`: a house whose rooms hold your windows, with programs in them.
 - `tina-mojo`: draw triangles on the graphics card from a Mojo program, in a window or on the page; `man tina-mojo` begins

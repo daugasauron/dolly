@@ -189,6 +189,8 @@ bell
 bell-abbey
 furor
 sleepers
+creature
+creature-church
 draw-me
 lantern
 tina-mojo

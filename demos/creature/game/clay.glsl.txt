@@ -1,0 +1,231 @@
+// The clay's steps: born (how far apart the points lie before any work), pick (where a ray meets the skin), aim (the dab's place, on a
+// grid, so a list of them can be kept and gives the same again), work (the dab), even and settle (points that were drawn apart move along
+// the skin and get a new hide, or the skin gets smooth), show (what the skin's shader reads).
+layout(local_size_x = 64) in;
+layout(push_constant, std430) uniform Numbers {
+	vec4 from; // and the dab's radius
+	vec4 way; // and its strength
+	vec4 ahead; // where the camera looks, and the tool
+	vec4 colour; // and 1 for a stroke's first, 2 for both sides
+} n;
+#define AT(name, i) vec3(name[(i) * 3u], name[(i) * 3u + 1u], name[(i) * 3u + 2u])
+#define PULL 0
+#define ADD 1
+#define CUT 2
+#define SMOOTH 3
+#define PAINT 4
+#define STATE(access) layout(set = 0, binding = 6, std430) access buffer Said { uint near; uint hit; uint moved; float deep; vec4 centre; vec4 way; vec4 start; vec4 eyes[2]; uint low; } state
+#define PLACES(access) layout(set = 0, binding = 0, std430) access buffer Places { float places[]; }
+#define SPARE(access) layout(set = 0, binding = 1, std430) access buffer Spare { uint spare[]; }
+#define TINTS(access) layout(set = 0, binding = 2, std430) access buffer Tints { uint tints[]; }
+#define RINGS layout(set = 0, binding = 4, std430) readonly buffer Begins { uint begins[]; }; layout(set = 0, binding = 5, std430) readonly buffer Rings { uint rings[]; }
+// Of each point: its longest edge before any work, how much of its hide is new, how much it belongs to an eye (less than 0, the left one).
+#define WORN(access) layout(set = 0, binding = 10, std430) access buffer Worn { vec4 worn[]; }
+
+const vec3 MIRROR = vec3(-1.0, 1.0, 1.0);
+const float SOCKET = 0.155; // As far from an eye's middle nothing bends: it is carried whole.
+
+#ifdef STEP_BORN
+PLACES(readonly); RINGS; WORN(writeonly);
+void main() {
+	uint i = gl_GlobalInvocationID.x, many = uint(worn.length());
+	if (i >= many) return;
+	vec3 p = AT(places, i);
+	float longest = 0.0, eye = 0.0;
+	for (uint k = begins[i]; k < begins[i + 1u]; k++) longest = max(longest, distance(p, AT(places, rings[k])));
+	for (uint side = 0u; side < 2u; side++) eye += (float(side) * 2.0 - 1.0) * smoothstep(SOCKET + 0.05, SOCKET, distance(p, AT(places, many - 2u + side)));
+	worn[i] = vec4(max(longest, 0.004), 0.0, eye, 0.0);
+}
+#endif
+
+#ifdef STEP_PICK
+PLACES(readonly); STATE(restrict);
+layout(set = 0, binding = 3, std430) readonly buffer Faces { uint faces[]; };
+void main() {
+	uint i = gl_GlobalInvocationID.x * 3u;
+	if (i + 2u >= uint(faces.length())) return;
+	uint ia = faces[i], ib = faces[i + 1u], ic = faces[i + 2u];
+	vec3 a = AT(places, ia), e = AT(places, ib) - a, f = AT(places, ic) - a;
+	vec3 p = cross(n.way.xyz, f);
+	float d = dot(e, p);
+	if (abs(d) < 1e-9) return;
+	vec3 t = n.from.xyz - a, q = cross(t, e);
+	float u = dot(t, p) / d, v = dot(n.way.xyz, q) / d, far = dot(f, q) / d;
+	if (u < 0.0 || v < 0.0 || u + v > 1.0 || far <= 0.0 || far > 60.0) return;
+	atomicMin(state.near, uint(far * 65536.0));
+}
+#endif
+
+#ifdef STEP_AIM
+PLACES(readonly); STATE(restrict);
+void main() {
+	if (gl_GlobalInvocationID.x != 0u) return;
+	int tool = int(n.ahead.w);
+	uint eyes = uint(places.length()) / 3u - 2u;
+	state.eyes[0].xyz = AT(places, eyes);
+	state.eyes[1].xyz = AT(places, eyes + 1u);
+	if (tool != PULL || (int(n.colour.w) & 1) != 0) {
+		state.hit = state.near == 0xffffffffu ? 0u : 1u;
+		vec3 at = n.from.xyz + n.way.xyz * (float(state.near) / 65536.0);
+		state.deep = dot(at - n.from.xyz, n.ahead.xyz);
+		state.centre.xyz = round(at * 1024.0) / 1024.0;
+		// Near the middle there is one, not two side by side.
+		state.start.w = (int(n.colour.w) & 2) != 0 && abs(state.centre.x) < 0.45 * n.from.w ? 0.0 : 1.0;
+		state.centre.x *= state.start.w;
+		state.start.xyz = state.centre.xyz;
+		state.way = vec4(0.0, 0.0, 0.0, n.from.w);
+		state.near = 0xffffffffu;
+	} else {
+		vec3 last = state.centre.xyz + state.way.xyz;
+		vec3 now = round((n.from.xyz + n.way.xyz * (state.deep / dot(n.way.xyz, n.ahead.xyz))) * 1024.0) / 1024.0;
+		now.x *= state.start.w;
+		state.centre.xyz = last;
+		// As clay does between two fingers, it gets thinner the further it is drawn.
+		float drawn = max(0.0, distance(last, state.start.xyz) - 0.4 * n.from.w);
+		state.way = vec4(now - last, n.from.w * max(0.24, exp(-drawn / (2.4 * n.from.w))));
+	}
+}
+#endif
+
+float within(vec3 p, vec3 centre, float radius) {
+	vec3 d = p - centre;
+	return max(0.0, 1.0 - dot(d, d) / (radius * radius));
+}
+// How much of a dab reaches a place: 1 in its middle, 0 at its rim. Clay that is drawn runs to a point.
+float reach(vec3 p, vec3 centre, float radius) {
+	float s = within(p, centre, radius);
+	return s * s * (int(n.ahead.w) == PULL ? 1.0 : 3.0 - 2.0 * s);
+}
+// Where the skin is made even after a dab: wider than the dab, over what it left behind too. Both sides, or the one.
+float about(vec3 p, vec3 centre) {
+	float wide = n.from.w * (int(n.ahead.w) == SMOOTH ? 1.0 : 1.35), a = reach(p, centre, wide);
+	return (int(n.colour.w) & 2) != 0 ? max(a, reach(p, centre * MIRROR, wide)) : a;
+}
+
+#ifdef STEP_WORK
+PLACES(restrict); TINTS(restrict); STATE(restrict); WORN(readonly);
+void main() {
+	uint i = gl_GlobalInvocationID.x;
+	if (state.hit == 0u || i >= uint(tints.length())) return;
+	vec3 p = AT(places, i), centre = state.centre.xyz;
+	int tool = int(n.ahead.w);
+	bool both = (int(n.colour.w) & 2) != 0;
+	float radius = state.way.w, eye = worn[i].z;
+	float a = reach(p, centre, radius), b = both ? reach(p, centre * MIRROR, radius) : 0.0;
+	if (tool != PAINT && eye != 0.0) {
+		vec3 middle = state.eyes[eye < 0.0 ? 0 : 1].xyz;
+		a = mix(a, reach(middle, centre, radius), abs(eye));
+		if (both) b = mix(b, reach(middle, centre * MIRROR, radius), abs(eye));
+	}
+	if (a + b <= 0.0) return;
+	atomicAdd(state.moved, 1u);
+	if (tool == PAINT) {
+		vec4 old = unpackUnorm4x8(tints[i]);
+		float share = clamp(max(a, b) * 1.6, 0.0, 1.0) * n.way.w;
+		tints[i] = packUnorm4x8(vec4(mix(old.rgb, n.colour.rgb, share), old.a * (1.0 - share)));
+		return;
+	}
+	if (tool == PULL) {
+		// Where both halves are reached, in the middle, what goes aside cancels out.
+		vec3 go = (state.way.xyz * a + state.way.xyz * MIRROR * b) / max(1.0, a + b);
+		// And towards the middle of what is drawn.
+		float far = length(state.way.xyz), pinch = min(0.5, 0.35 * far / radius) * (1.0 - abs(eye));
+		if (far > 1e-5) {
+			vec3 along = state.way.xyz / far, d = p - centre, e = p - centre * MIRROR;
+			go -= pinch * a * (d - along * dot(d, along));
+			along *= MIRROR;
+			go -= pinch * b * (e - along * dot(e, along));
+		}
+		p += go;
+	} else if (tool != SMOOTH) {
+		// Towards the one who looks, as clay laid on: the same way for the whole dab.
+		vec3 out_ = -normalize(n.way.xyz) * n.way.w * n.from.w * (tool == CUT ? -1.0 : 1.0);
+		p += (out_ * a + out_ * MIRROR * b) / max(1.0, a + b);
+	}
+	places[i * 3u] = p.x;
+	places[i * 3u + 1u] = p.y;
+	places[i * 3u + 2u] = p.z;
+}
+#endif
+
+#ifdef STEP_EVEN
+PLACES(readonly); SPARE(writeonly); TINTS(readonly); RINGS; STATE(readonly); WORN(restrict);
+void main() {
+	uint i = gl_GlobalInvocationID.x;
+	if (state.hit == 0u || i >= uint(worn.length())) return;
+	vec3 p = AT(places, i);
+	uint tint = tints[i], from = begins[i], to = begins[i + 1u];
+	float a = about(p, state.centre.xyz + state.way.xyz) * (1.0 - abs(worn[i].z));
+	if (a > 0.0 && to > from) {
+		vec3 sum = vec3(0.0), normal = vec3(0.0), last = AT(places, rings[to - 1u]) - p;
+		vec4 tone = vec4(0.0);
+		float longest = 0.0;
+		for (uint k = from; k < to; k++) {
+			vec3 d = AT(places, rings[k]) - p;
+			sum += d;
+			longest = max(longest, dot(d, d));
+			normal += cross(last, d);
+			tone += unpackUnorm4x8(tints[rings[k]]);
+			last = d;
+		}
+		float many = float(to - from), size = dot(normal, normal);
+		vec3 go = sum / many;
+		if (int(n.ahead.w) == SMOOTH) {
+			p += go * a * n.way.w;
+			worn[i].y *= 1.0 - 0.25 * a * n.way.w;
+		} else {
+			// Scales stay as they are where the skin was only moved. Where it was drawn apart its points spread along it; there its own grooves
+			// and spots, which would become stripes, go once, and a new hide grows (skin.gdshader).
+			float drawn = smoothstep(1.25, 2.1, sqrt(longest) / worn[i].x), lacks = max(0.0, drawn - worn[i].y);
+			float renews = smoothstep(0.0, 0.35, lacks) * min(1.0, a * 3.0);
+			if (size > 0.0) go -= normal * dot(normal, go) / size * (1.0 - renews);
+			p += go * min(1.0, a * 2.0) * 0.8 * max(drawn, renews);
+			vec4 own = unpackUnorm4x8(tint);
+			tint = packUnorm4x8(vec4(mix(own.rgb, tone.rgb / many, 0.7 * max(renews, 0.25 * drawn * min(1.0, a * 2.0))), own.a));
+			worn[i].y += lacks * 0.25 * min(1.0, a * 3.0);
+		}
+	}
+	spare[i * 4u] = floatBitsToUint(p.x);
+	spare[i * 4u + 1u] = floatBitsToUint(p.y);
+	spare[i * 4u + 2u] = floatBitsToUint(p.z);
+	spare[i * 4u + 3u] = tint;
+}
+#endif
+
+#ifdef STEP_SETTLE
+PLACES(restrict); SPARE(readonly); TINTS(writeonly); STATE(readonly);
+void main() {
+	uint i = gl_GlobalInvocationID.x;
+	if (state.hit == 0u || i >= uint(tints.length()) || about(AT(places, i), state.centre.xyz + state.way.xyz) <= 0.0) return;
+	places[i * 3u] = uintBitsToFloat(spare[i * 4u]);
+	places[i * 3u + 1u] = uintBitsToFloat(spare[i * 4u + 1u]);
+	places[i * 3u + 2u] = uintBitsToFloat(spare[i * 4u + 2u]);
+	tints[i] = spare[i * 4u + 3u];
+}
+#endif
+
+#ifdef STEP_SHOW
+PLACES(readonly); TINTS(readonly); RINGS; WORN(readonly); STATE(restrict);
+layout(set = 0, binding = 7, rgba32f) uniform writeonly image2D shown;
+layout(set = 0, binding = 8, rgba16f) uniform writeonly image2D normals;
+layout(set = 0, binding = 9, rgba8) uniform writeonly image2D painted;
+void main() {
+	uint i = gl_GlobalInvocationID.x;
+	if (i >= uint(tints.length())) return;
+	vec3 p = AT(places, i), normal = vec3(0.0);
+	uint from = begins[i], to = begins[i + 1u];
+	if (to > from) {
+		vec3 last = AT(places, rings[to - 1u]) - p;
+		for (uint k = from; k < to; k++) {
+			vec3 d = AT(places, rings[k]) - p;
+			normal += cross(d, last);
+			last = d;
+		}
+	}
+	if (to > from) atomicMin(state.low, uint(clamp(p.y + 16.0, 0.0, 32.0) * 65536.0));
+	ivec2 at = ivec2(int(i % 512u), int(i / 512u));
+	imageStore(shown, at, vec4(p, 1.0));
+	imageStore(normals, at, vec4(normalize(normal + vec3(0.0, 1e-12, 0.0)), smoothstep(0.0, 0.4, worn[i].y)));
+	imageStore(painted, at, unpackUnorm4x8(tints[i]));
+}
+#endif

@@ -1,0 +1,4 @@
+[
+{"name": "Dolly's Creature", "use": "The program that hands strokes from the game to the page, and the game: the clay, its body and how it walks, in the creature image", "licence": "MIT", "repository": "https://github.com/daugasauron/dolly", "pins": ["CREATURE_START"], "sources": ["dist/static/creature/"]},
+{"name": "Poly Haven", "use": "The stones, plants and skies of the church in creature-church, packed for Godot", "licence": "CC0-1.0", "repository": "https://polyhaven.com", "pins": ["CREATURE_CHURCH"], "sources": ["dist/static/creature/church.pck"]}
+]
