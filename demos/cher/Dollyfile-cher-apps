@@ -271,7 +271,6 @@ FILE /usr/share/cher/start.html
     <li><a href="https://htmx.org/">htmx</a> a library and its essays</li>
     <li><a href="https://wttr.in/">Weather</a> where you are, in letters</li>
     <li><a href="https://ncase.me/trust/">Evolution of Trust</a> a game, half an hour</li>
-    <li><a href="https://slopshare.dev/">slopshare.dev</a> where Dolly comes from</li>
     </ul>
     </html>
 # First in the PATH of cher's session: typed in a shell the editor is a window too. Without one (--headless, a
