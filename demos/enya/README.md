@@ -28,6 +28,7 @@ error has a terminal that shows what it said.
 - `amy-guide`: what the packages are for and how each is used, by groups
 
 Tests: [`test/face.mojo`](test/face.mojo), natively, what is found and how it looks, as pictures;
-[`test/enya-browser.mjs`](test/enya-browser.mjs), in a browser. [`guide.test.mjs`](guide.test.mjs) holds the guide against the
+[`test/enya-browser.mjs`](test/enya-browser.mjs), in a browser. [`test/words.txt`](test/words.txt) says which program a word
+finds first, here and in [the house](../shakira/README.md) alike ([`words.mjs`](test/words.mjs) tells how it is run). [`guide.test.mjs`](guide.test.mjs) holds the guide against the
 recipes: a package without a row fails it; [`test/guide-browser.mjs`](test/guide-browser.mjs) runs every example.
 [`guide.mjs`](guide.mjs) writes its megabytes.

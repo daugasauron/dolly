@@ -542,8 +542,8 @@ struct Finder(Movable):
             points += 1_000_000
         elif points <= 0:
             return Found(number, List[Int](), 0)
-        elif entry.kind == PACKAGE and entry.package not in self.guided:
-            points //= 10  # One that only others need: after all that people use.
+        elif entry.kind == PACKAGE and (entry.package not in self.guided or self.guide[self.guided.get(entry.package, 0)].kind == "library"):
+            points //= 100  # One that programs need: after all that people use.
         # What cannot be had comes last, whatever it is called.
         return Found(number, places^, max(points + [40, 60, 20, 30, 0, 10, 0, 0][entry.kind], 1) if entry.kind != ABSENT else 1 + points // 100_000)
 
