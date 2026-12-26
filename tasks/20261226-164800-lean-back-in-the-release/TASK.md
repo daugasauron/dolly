@@ -26,3 +26,11 @@ the big build (scratch-R4/catalog.sh), to save build time. Nobody asked the owne
 ## The rule from now on
 
 No image, package or link leaves a release to save time. If the time is short, the owner is told, and they decide.
+
+## State, 26 December, 16:58 (agent R4)
+
+- Back in every list on round/unlock a0182f67f, 574 of 574 source tests: be8d10a8f, eacf93e2f (stack-wrap and the test's exception),
+  4ba85e74c and 729437700 (cher's menu and the guide) are undone. The page's link was never gone.
+- The four images build since 16:52, expected between 19:45 and 20:20; then cher, the workspace, landing and what carries cher's menu again.
+- npm's list lacks nothing of 0.1.11. The site lacks the old demos the owner named or meant on 25 December. Asked of the owner: RTS Arena
+  and ClassiCube's agent world (c37404567, 22 December, before those words). The deep hedger's dh-fit and dh-gui went with its remake.
