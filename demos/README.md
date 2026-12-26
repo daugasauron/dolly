@@ -61,6 +61,7 @@ README. Demos may use each other; the core never uses a demo.
 - [tmux](tmux/README.md): tmux on pseudo-terminals, as a package; libevent and NetBSD's terminfo library as packages.
 - [tools](tools/README.md): SQLite, jq, the xz, zstd, bzip2, lz4 and pigz compressors, zip and unzip, tree, bc, xxd, base64, Meson, yacc, flex and gperf, wabt and Binaryen, toybox's grep and sed, a tar that writes archives, a small vi and the dte editor, and the libraries other demos build with (pkgconf, libpng, FreeType, Brotli, libjpeg-turbo, libtiff, expat, {fmt}), as packages built from their release archives.
 - [typst](typst/README.md): Typst, documents and PDFs from markup, with Noto Sans JP, built inside Dolly by Cargo, as packages.
+- [windfield](windfield/README.md): a field of cut paper that a drawn line fills with wind, all of it Mojo's kernels and shaders on tina.
 - [wine](wine/README.md): Wine 4.0.4 as one wasm64 process: a desktop that is a folder, with Notepad, WineMine, ReactOS Paint, GIMP 2.2, the NetSurf browser (fetching through libcurl), a Command Prompt, and an interpreter for small x86-64 Windows programs with TinyCC to compile them.
 - [wordcraft](wordcraft/README.md): WordCraft, a word processor in Rust built inside Dolly by Cargo, drawn on `gpu@0` or in a window on the desktop, as a package.
 - [workspace](workspace/README.md): a coding agent in a window on cher, which finds, installs and opens the programs a job needs beside it, for a company to make its own.
