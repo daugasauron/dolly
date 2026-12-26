@@ -11,3 +11,6 @@
   fetched when `build/generated` lacks the made tree, and `.cache` keeps none of them.
 - Fix: what each fetches goes to `.cache` under its digest, as the pinned archives do.
 - Done when the seed stage passes in a fresh tree with `.cache` alone and no network at all (`unshare -n`).
+- 26 December, on r4/look: esbuild's archive with its vendored module and the Ghostty GTK tree are kept in `.cache` by their inputs, and a staging of
+  every image but Lean's without a network finds both. It stopped the catalog's staging in a tree new to them. The kept ones were taken from what
+  earlier stagings made: esbuild's has the SHA-256 the recipe pins and equals the release's files.
