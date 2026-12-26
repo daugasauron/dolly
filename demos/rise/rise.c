@@ -44,7 +44,7 @@ static double began_at;
 static float night = 1, card_ms;
 static int picture = -1, picture_width, picture_height;
 static bool card_failed, was_building;
-static bool built_here, tries; /* the project shown; what it makes is to be tried as soon as it stands */
+static bool built_here, all_asked, tries; /* the project shown; what it makes is to be tried as soon as it stands */
 static double crowned; /* when the program stood */
 static float tallest;
 static struct { float x, z, half; } over, front; /* all land; what the eye looks over, one's own town with the shore of the other */
@@ -145,7 +145,7 @@ static void start_build(void) {
   snprintf(record, sizeof(record), WORK "/%d.seen", ++nth), snprintf(plan_path, sizeof(plan_path), WORK "/%d.plan", nth);
   *ended_so = 0, unlink(WORK "/log");
   setenv("SEEN", record, 1), town.record = open(record, O_RDONLY | O_CREAT | O_CLOEXEC, 0644);
-  snprintf(command, sizeof(command), "cd %s && make -n %s > %s.part 2>/dev/null; if grep -q -e ' -[co] ' -e '^ar ' %s.part; then mv %s.part %s; exec seen make -j%ld %s > " WORK "/log 2>&1; fi",
+  snprintf(command, sizeof(command), "cd %s && make -n %s > %s.part 2> " WORK "/log; if grep -q -e ' -[co] ' -e '^ar ' %s.part; then mv %s.part %s; exec seen make -j%ld %s > " WORK "/log 2>&1; fi",
            town.root, projects[project].how, plan_path, plan_path, plan_path, plan_path, compilers(), projects[project].how);
   if (posix_spawnp(&builder, "/bin/slop", NULL, NULL, (char *[]){"slop", "-c", command, NULL}, environ)) builder = 0, snprintf(ended_so, sizeof(ended_so), "make cannot start"), ends_with(1, clock_now());
 }
@@ -894,11 +894,11 @@ int main(int count, char **arguments) {
     int status;
     if (builder && waitpid(builder, &status, WNOHANG) == builder) {
       builder = 0, take_record();
-      if (town.building && !wants && !again.text) ends_with(town.done || !WIFEXITED(status) || WEXITSTATUS(status) ? 1 : 0, town.heard); /* it ended without a word */
+      if (town.building && !wants && !again.text) ends_with(town.done || all_asked || !WIFEXITED(status) || WEXITSTATUS(status) ? 1 : 0, town.heard); /* it ended without a word */
       if (town.status && !town.trouble_count) ends_badly();
     }
     if (!builder && wants) {
-      if (wants == ALL) clears("");
+      if ((all_asked = wants == ALL)) clears("");
       wants = NOTHING, start_build();
     }
     trial_reads(now), reaps_trial();

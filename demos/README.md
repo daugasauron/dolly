@@ -23,7 +23,7 @@ README. Demos may use each other; the core never uses a demo.
 - [ghostty-gtk](ghostty-gtk/README.md): Ghostty's GTK application on Dolly's X server: its window, its OpenGL renderer on Mesa and a shell.
 - [go](go/README.md): Go's toolchain, ported as `GOOS=dolly GOARCH=wasm64`, rebuilt inside Dolly from its seed; gofmt and esbuild.
 - [godot](godot/README.md): Godot 4.7 and its editor, built inside Dolly by SCons: its renderers on `gpu@0` through Dolly's WebGPU driver, the Project Manager's too, its sound on `audio@0`.
-- [gravity](gravity/README.md): a city made of the source of the physics engine that holds it up: a change is compiled, and the city answers.
+- [gravity](gravity/README.md): a city made of the source of the physics engine that holds it up: shoot at it, and what falls builds itself again.
 - [gorge](gorge/README.md): six worlds to walk through, made and drawn on `gpu@0` by its own renderer in Rust.
 - [gridcraft](gridcraft/README.md): GridCraft, a spreadsheet in Rust built inside Dolly by Cargo, drawn on `gpu@0` or in a window on the desktop, as a package.
 - [gpui](gpui/README.md): GPUI, the Zed editor's interface library, on whitney: a platform for its programs, without X.
@@ -46,7 +46,7 @@ README. Demos may use each other; the core never uses a demo.
 - [play](play/README.md): `play`, a video and music player in a window on cher, over FFmpeg's libraries, as a package.
 - [python](python/README.md): CPython and stock pip over the HTTP broker.
 - [rclone](rclone/README.md): rclone, which keeps a folder of the session in step with a folder a WebDAV server holds, as a package.
-- [rise](rise/README.md): Git, Lua and the city itself compiled in the tab, each a city whose houses rise as long as a compiler is busy with them.
+- [rise](rise/README.md): Git, Lua and four more compiled in the tab, each a city whose houses rise as long as a compiler is busy with them.
 - [rts](rts/README.md): Seven Kingdoms, a real-time strategy game.
 - [rust](rust/README.md): rustc and Cargo built inside Dolly, ripgrep and fd.
 - [sdl2](sdl2/README.md): SDL2 over the Dolly framebuffer.
