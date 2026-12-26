@@ -1,6 +1,6 @@
 # A list's next page left the company gateway
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 80
 - TAGS: company,docs,release,0.1.12
 
@@ -11,3 +11,5 @@
 - Slack's npm client asks everything with POST, which the guide's row forbids on purpose, since a key can go in the body; the guide says so.
 - While testing, one GET with a dummy key went to the real api.github.com (401). The runs have only loopback since.
 - Next: axios, Octokit, Slack's, jira.js, OpenAI's and Anthropic's clients in the browser (`swarm/company-clients`). In real Node they pass.
+
+Closed, 27 December 2026. In the release: 3afbef8fc. The clients' tests (swarm/company-clients, 14 commits) are not in.

@@ -1,6 +1,6 @@
 # A loaded library's thread-locals are never freed when a thread ends
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 120
 - TAGS: core,dso,libc,memory,donna,0.1.12
 
@@ -14,3 +14,5 @@ Triage: the next libc and loader batch, not 0.1.11: it needs many threads over a
 thread-locals, no program of the workspace is known to do so, and the program's end frees all of it.
 Wanted: the block freed after the thread's destructors and its join, on both hosts, with the plugin's
 1,024 joins as the test.
+
+Closed, 27 December 2026. Not done: a leak of a loaded library's thread-locals, small and until the program ends.

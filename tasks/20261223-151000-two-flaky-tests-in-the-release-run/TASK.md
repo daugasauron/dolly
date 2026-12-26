@@ -1,6 +1,6 @@
 # Chrome refuses a new program its memory, once in a while, and Dolly does not ask again
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 90
 - TAGS: test,release,0.1.12
 
@@ -32,3 +32,5 @@
   fills Chrome's room: the old code refuses after 20 to 40 ms; the new one runs when room comes after 1 s, and refuses with one clear line
   after 5.2 s when none comes. Chrome holds 62 memories of 64-bit programs a page. Repeats beside a load are running.
 - Done when each cause is shown by a run, the fix passes ten times per browser idle and beside a load, and both versions have it.
+
+Closed, 27 December 2026. In the release: 762494fb9.

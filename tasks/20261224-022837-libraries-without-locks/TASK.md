@@ -89,3 +89,5 @@ Recommended, all in the packages, none in the core:
 
 ## Done when
 `python3 -c 'import sqlite3; print(sqlite3.threadsafety)'` prints 3, and a test solves many systems with `lu_factor` and `lu_solve` on eight threads and gets the results one thread gets.
+
+State, 27 December 2026. OpenBLAS has its lock in the release (2c9404ab5, `USE_LOCKING=1`): the wrong numbers are mended there. SQLite and libxml2 keep their locks on `round/next-core` (8e76b3b06), not built; the crash with several threads is in 0.1.11 and in this release.

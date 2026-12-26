@@ -1,6 +1,6 @@
 # A replacing rename that runs out of kernel memory loses the old file
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 200
 - TAGS: core,kernel,data-loss,0.1.12
 
@@ -17,3 +17,5 @@ just been built and tested on this one.
 
 Wanted: the patch, with its fixture as a Node test like test/poll-packet.test.mjs (native, fs.c as it
 is, each allocation failed in turn, both names kept).
+
+Closed, 27 December 2026. In the release: 93c7356a7.

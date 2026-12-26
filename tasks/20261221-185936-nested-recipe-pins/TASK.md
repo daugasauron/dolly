@@ -1,6 +1,6 @@
 # nested demo recipes are never pinned
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 100
 - TAGS: 0.1.12,round
 
@@ -25,3 +25,5 @@ and office target 0.1.10, and demos/pi/data-pi targets 0.1.5: writing current pi
 break their own version contracts. Tonight's helper touches only the interview. Codex verified it on
 a disposable merged tree: --check 13 pins, 1 stale, exit 1; the refresh changes exactly line 29; then
 13/0 twice, the bytes equal to Codex's own parser.
+
+Closed, 27 December 2026. Not done: the nested projects left with the demos the owner dropped, but data-pi, which names 0.1.5 on purpose.

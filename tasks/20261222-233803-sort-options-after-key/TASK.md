@@ -1,6 +1,6 @@
 # `sort` ignores options given after its key
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 100
 - TAGS: core,commands,0.1.12
 
@@ -11,3 +11,5 @@
 - Fix: give such keys the options after all of them are read, a few lines. `sort` is in the base, so this rebuilds every
   image: it goes with the next core batch.
 - Done when a test in a real browser gives the same order for both spellings, and a key with its own options keeps them.
+
+Closed, 27 December 2026. In the release: e5163c3bf.

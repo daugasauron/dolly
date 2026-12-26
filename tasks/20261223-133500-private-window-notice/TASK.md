@@ -1,6 +1,6 @@
 # The private-window notice decides by 2 KB, and the theme test did not know it
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 90
 - TAGS: snapshot,release,0.1.12
 
@@ -13,3 +13,5 @@
 - What failed earlier: the candidate was tested by the tests of what it changed, chosen by hand, and this core test was not among them.
   The whole suites stage has to run before a candidate is recommended.
 - Done when both sides are proven on the final commit, the suites stage passes there, and `swarm/next-0.1.12-full` has the same commit.
+
+Closed, 27 December 2026. In the release: `host/snapshot/ui.mjs` compares with half the size.
