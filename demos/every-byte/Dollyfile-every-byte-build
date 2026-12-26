@@ -21,7 +21,7 @@ REQUIRES TOOL rm
 REQUIRES TOOL tar
 REQUIRES TOOL taped
 
-SOURCE /dist/static/every-byte/source.tar b053ea3ae5506d6065eb3f63e4b8ce59f20022768f7fba681c0e726504a1a971 /tmp/every-byte.tar
+SOURCE /dist/static/every-byte/source.tar 7310db7e76ce17e4bcfa186ee4d788d24e8320b8d272456e3ce67cb7c60511e3 /tmp/every-byte.tar
 SLOP tar -xf /tmp/every-byte.tar -C /
 SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/every-byte/stb_truetype.h
 SLOP CWD /tmp/every-byte cc -O2 -c -I . glyphs.c -o glyphs.o
