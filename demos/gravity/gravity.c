@@ -428,6 +428,8 @@ static void in_brick(const struct body *brick, int slot, float *at) {
   for (int k = 0; k < 3; k++) at[k] = brick->at[k] + out[k];
 }
 
+static double shot_at = -1;               /* The last shot since the city stood whole, below 0 none. */
+
 /* A brick falls apart into lines of what is written on it. */
 static void break_up(int brick, const struct body *b) {
   const struct file *f = &files[bricks[brick].file];
@@ -457,7 +459,7 @@ static void strikes(void) {
   for (int i = balls_at; i < latest.head.count && i < held_at; i++) {
     const struct body *was = &now_bodies[i], *is = &latest.bodies[i];
     const float *a = was->speed, *b = is->speed, x = a[0] - b[0], y = a[1] - b[1], z = a[2] - b[2];
-    if (was->half[0] != is->half[0] || x * x + y * y + z * z < 100) continue;
+    if (!is->half[0] || was->half[0] != is->half[0] || x * x + y * y + z * z < 100) continue;
     const float reach = 1.1f + 1.7f * is->half[0];
     for (int k = 0; k < lines_at; k++) {
       struct body brick = latest.bodies[k];
@@ -477,7 +479,7 @@ static void knock(void) {
   int breaks = 0;
   memset(loud, 0, sizeof loud);
   for (int i = 0; i < balls_at && i < latest.head.count; i++) {
-    if (now_bodies[i].half[0] != latest.bodies[i].half[0]) continue;
+    if (!latest.bodies[i].half[0] || now_bodies[i].half[0] != latest.bodies[i].half[0]) continue;
     const float *a = now_bodies[i].speed, *b = latest.bodies[i].speed;
     const float x = b[0] - a[0], y = b[1] - a[1], z = b[2] - a[2], jump = sqrtf(x * x + y * y + z * z) - 1.3f;
     if (!(jump > 0) || jump > 400) continue;
@@ -519,7 +521,6 @@ static void take(void) {
 
 /* ---- the cannon ---- */
 
-static double shot_at = -1;               /* The last shot since the city stood whole, below 0 none. */
 static struct { float from[3], way[3], radius; } waiting[4];   /* Shots while it heals. */
 static int waiting_count;
 
@@ -563,8 +564,9 @@ static float begins(int brick) { return first[brick].at[1] * 0.045f + (float)(br
 /* The engine is told at once how all stands; meanwhile the pieces are seen to fly there. */
 static void heal(void) {
   memcpy(were, now_bodies, sizeof were);
+  for (int i = 0; i < MOST; i++) memset(now_bodies[i].speed, 0, sizeof now_bodies[i].speed);   /* Or what was still falling would break at home. */
   heals_at = heals_until = 0;
-  for (int i = lines_at; i < held_at; i++) if (now_bodies[i].half[0]) order(i, &(struct body){0});
+  for (int i = lines_at; i < held_at; i++) order(i, &(struct body){0});   /* Those too that were ordered and not seen yet. */
   for (int i = 0; i < brick_count; i++) if (is_away(i)) order(i, &(struct body){0});
   for (int i = 0; i < brick_count; i++) if (is_away(i)) order(i, &first[i]), heals_until = fmaxf(heals_until, begins(i) + FLIES);
     else were[i].half[0] = 0;

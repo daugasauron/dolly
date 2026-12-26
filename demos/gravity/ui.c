@@ -83,40 +83,52 @@ static void follow(void) {
   to.at[1] += 0.5f, to.away = narrow() ? 62 : 44;
 }
 
-/* From here on the eye is where it is, and goes where it looks. */
+/* From here on the hand has the eye: it turns about the place it looked at, the city's middle, until it is moved from there. */
 static void take(void) {
-  if (follows) {
-    memcpy(eye.at, place, sizeof place);
-    eye.away = 0, to = eye, follows = 0;
-  }
+  if (follows) to = eye, follows = 0;
 }
 
 static void look(float dx, float dy) {
   take();
-  to.yaw -= dx * 0.0036f, to.pitch = fmaxf(-1.5f, fminf(1.5f, to.pitch + dy * 0.0036f));
+  const float lowest = to.away > 1 ? asinf(fmaxf(-1, fminf(1, (0.6f - to.at[1]) / to.away))) : -1.5f;
+  to.yaw -= dx * 0.0036f, to.pitch = fmaxf(lowest, fminf(1.5f, to.pitch + dy * 0.0036f));
+}
+
+/* How far something is from the eye along WAY. */
+static float free_along(const float *way) {
+  float from[3];
+  for (int k = 0; k < 3; k++) from[k] = to.at[k] - ahead[k] * to.away;
+  return gravity_meets(from, way);
 }
 
 /* Along WAY, but not into a brick. */
 static void go(const float *way, float far) {
   float d[3];
   for (int k = 0; k < 3; k++) d[k] = far < 0 ? -way[k] : way[k];
-  far = fabsf(far);
-  far = fminf(far, fmaxf(0, gravity_meets(to.at, d) - 1.6f));
+  far = fminf(fabsf(far), fmaxf(0, free_along(d) - 1.6f));
   for (int k = 0; k < 3; k++) to.at[k] += d[k] * far;
   to.at[0] = fmaxf(-160, fminf(160, to.at[0])), to.at[1] = fmaxf(0.8f, fminf(120, to.at[1])), to.at[2] = fmaxf(-160, fminf(160, to.at[2]));
+}
+
+/* Toward the place it turns about, and past it; or back. */
+static void approach(float far) {
+  if (far > 0) far = fminf(far, fmaxf(0, free_along(ahead) - 1.6f));
+  const float part = fmaxf(fminf(far, to.away), to.away - 120);
+  to.away -= part;
+  if (far > part && far > 0) go(ahead, far - part);
 }
 
 /* So much nearer to what is ahead: each step is a part of the way, so that it is quick from afar and slow before the letters. */
 static void nearer(float steps) {
   take();
-  go(ahead, steps * fmaxf(0.4f, fminf(8, gravity_meets(to.at, ahead) * 0.14f)));
+  approach(steps * fmaxf(0.4f, fminf(8, free_along(ahead) * 0.14f)));
 }
 
 static void move_eye(float dt) {
   const float want[2] = {(float)(keys.right - keys.left), (float)(keys.on - keys.back)};
   for (int k = 0; k < 2; k++) speed[k] += (want[k] * 15 - speed[k]) * (1 - expf(-dt * 9));
   if (want[0] || want[1]) take();
-  if (!follows && fabsf(speed[0]) + fabsf(speed[1]) > 0.02f) go(right, speed[0] * dt), go(ahead, speed[1] * dt);
+  if (!follows && fabsf(speed[0]) + fabsf(speed[1]) > 0.02f) go(right, speed[0] * dt), approach(speed[1] * dt);
   if (follows) follow(), to.yaw += 0.035f * dt, to.pitch = 0.24f;
   const float part = 1 - expf(-dt * (follows ? 1.6f : 16));
   for (int k = 0; k < 3; k++) eye.at[k] += (to.at[k] - eye.at[k]) * part;
