@@ -60,11 +60,11 @@ test("the front page has a card for each image of the release, and names those i
   const whole = made(all);
   assert.deepEqual([cards(whole.page), whole.lines], [every.map(address => address.replace("program/", "cher/")), []]);
 
-  const { page, lines } = made(["bell", "default", "cher", "python", "wine"]);
-  assert.deepEqual(cards(page), ["bell/", "default/", "cher/", "cher/#python", "wine/"]);
-  assert.deepEqual(lines, every.map(named).filter(image => !["bell", "default", "cher", "python", "wine"].includes(image))
+  const { page, lines } = made(["rise", "default", "cher", "python", "wine"]);
+  assert.deepEqual(cards(page), ["default/", "cher/", "rise/", "cher/#python", "wine/"]);
+  assert.deepEqual(lines, every.map(named).filter(image => !["rise", "default", "cher", "python", "wine"].includes(image))
     .map(image => `front page: no card for ${image}, its image is not in this release`));
-  assert.deepEqual([...page.matchAll(/<h2[^>]*>([^<]*)/g)].map(([, heading]) => heading), ["Start", "Programming", "Whole systems"]);
+  assert.deepEqual([...page.matchAll(/<h2[^>]*>([^<]*)/g)].map(([, heading]) => heading), ["Start", "Demos", "Programming", "Whole systems"]);
   assert.match(page, /href="#demos"/);
 
   const bare = made(["default", "python"]);

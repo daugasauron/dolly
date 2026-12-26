@@ -1199,7 +1199,7 @@ int main(int count, char **arguments) {
       } else if (r->type == DOLLY_ARETHA_POINTER) wakes(r->action == DOLLY_ARETHA_PRESS), pointer(r);
       else if (r->type == DOLLY_ARETHA_DROPPED) hand.down = false;
       else if (r->type == DOLLY_ARETHA_KEY || r->type == DOLLY_ARETHA_TEXT) wakes(true), key(r);
-      else if (r->type == DOLLY_ARETHA_SCROLL && r->y && page_over) scrolled += (int)(r->y > 0 ? 1 : -1) * (r->action == 1 ? 3 : 1);
+      else if (r->type == DOLLY_ARETHA_SCROLL && r->y && page_over && row_count * page.row > page.high) scrolled += (int)(r->y > 0 ? 1 : -1) * (r->action == 1 ? 3 : 1);
       else if (r->type == DOLLY_ARETHA_SCROLL && r->y) wakes(true), eye.to_away = held_in(60, eye.to_away * powf(1.0014f, (float)r->y / 1000 * (r->action == 1 ? 40 : 1)), over.half * 5), followed = -1, framed = false, eye.touched = clock_now();
     }
     const double now = clock_now();
