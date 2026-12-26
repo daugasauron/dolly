@@ -18,14 +18,14 @@ INSTALL /Dollyfile-core 814a3d89110fb893dcc7680be615f0cd91628c02cd1896a8d49a93fa
 INSTALL /Dollyfile-posix eda4c39e4a1729a2f8ac1b8e3c54318ee57e150a3f90368d35cb1a4ccb49bdcf
 INSTALL /Dollyfile-curl 50ea4de78f2973c0b695f3cd8b6c28226b701776cee1f2b9dfe84193c330b7d8
 INSTALL /Dollyfile-cc ff5aec1c92b386eeb4f883872c6e859447f2ffaabb2d9649f71d6c258ac01b53
-INSTALL /demos/cher/Dollyfile-cher-build 1c6092c37c1ee281e08dc0e28498f422d2ad4bc7342e740034ad8e757abfb173
+INSTALL /demos/cher/Dollyfile-cher-build 941e1fd1568b1d1edc8a5e340e94258f4548ddcd07170635c33d20e42c60b165
 INSTALL /demos/draw-me/Dollyfile-draw-me-model ed0d80bbd71cbaedc0d18747ff51331f878315e018a52f73260cf5f767edaeec
 INSTALL /demos/draw-me/Dollyfile-draw-me-build 8dfa29baf14b2b311e815087a2682810922413edaa215990f6124d5b8cda8f9d
 REQUIRES TOOL foreground
 REQUIRES TOOL solo
 REQUIRES TOOL c++
 REQUIRES TOOL curl
-SOURCE /dist/static/draw-me/fetch.slop 92fa79855f4a358b327530b1f843136740fccb997959f70f3eba5e6ac3afe57c /usr/bin/draw-me-fetch
+SOURCE /dist/static/draw-me/fetch.slop 53a6b85564138ae2338b3920c405e8f2b41c1bda91462fcc00eacb90aa2c8a86 /usr/bin/draw-me-fetch
 EXPORTS TOOL draw-me-fetch
 SOURCE /dist/static/draw-me/Qwen-LICENSE bbedc3fda3305820b977265f01b8619d87570a6739de3a5582c3464840f1e57a /usr/share/licenses/qwen3.5-0.8b/LICENSE
 FOLDER /usr/share/licenses/qwen3.5-0.8b

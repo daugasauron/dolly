@@ -10,7 +10,7 @@ with Chromium. The first part is LibJS's shell.
 - `ladybird`: the Ladybird browser, its helpers and front end, on the page or on X.
 - `ladybird-libs`: a build stage: Ladybird built but for its frontend, its tree kept.
 - `ladybird-whitney`: the Ladybird browser on whitney: no Qt, no X.
-- `ladybird-browser`: Ladybird's window on the page at once, at its home page, slopshare.dev.
+- `ladybird-browser`: Ladybird's window on the page at once, at its home page, ladybird.org.
 
 `ladybird --headless=screenshot --screenshot-path=FILE URL` draws a page fetched through Dolly's
 HTTP broker into a PNG.
@@ -54,7 +54,7 @@ Binaryen's optimizations of a 165 MB program take more than 13 GB.
 
 `ladybird-browser` sets the home page as a person would, in Ladybird's own settings file
 (`newTabPageURL` in `~/.config/Ladybird/Settings.json`), and its bookmarks in `Bookmarks.json`
-beside it: slopshare.dev first, then references, documentation and a tool or two whose pages, and
+beside it: references, documentation and a tool or two whose pages, and
 everything those pages load, send CORS headers. Quitting Ladybird leaves a shell.
 
 Test: `npm run test:demos -- ladybird` ([`test/`](test/)).

@@ -1,5 +1,4 @@
-//! The cars of the street. A taxi that shows the way: it waits with its lights blinking by the next dark lantern, and drives on to the one after it when that one burns.
-//! And one that comes the other way now and then, all along the street with its lamps on the wet road, and starts again from the far end when nobody would see it.
+//! The cars of the street: a taxi, and one that comes the other way. Each drives all along it with its lamps on the wet road, and starts again from the far end when nobody would see it.
 use crate::{things::Thing, world::V3};
 
 const HALF: V3 = [0.86, 0.73, 2.25];
@@ -8,18 +7,13 @@ pub const LAMPS: usize = 5; // the taxi's three, the other's two
 pub struct Taxi { pub at: V3, pub speed: f32, brakes: bool, /** 1 along z, -1 against it. */ pub way: f32, home: f32, waits: f32 }
 impl Taxi {
     pub fn new(x: f32, z: f32, way: f32) -> Taxi { Taxi { at: [x, 0.0, z], speed: 0.0, brakes: false, way, home: z, waits: 4.0 } }
-    /// The other: from its home down to the END, not into whoever stands before it; it starts anew where EYE, which looks to AHEAD, doesn't see it.
+    /// From its home down to the END, not into whoever stands before it; it starts anew where EYE, which looks to AHEAD, doesn't see it.
     pub fn come(&mut self, dt: f32, end: f32, eye: V3, ahead: f32, ground: impl Fn(V3) -> f32) {
         if self.speed == 0.0 && (self.at[2] - end) * self.way > -0.1 {
             let unseen = |z: f32| (z - eye[2]).abs() > 48.0 || ((z - eye[2]) * ahead < 0.0 && (z - eye[2]).abs() > 9.0);
             self.waits -= dt; if self.waits < 0.0 && unseen(self.at[2]) && unseen(self.home) { self.at[2] = self.home; self.waits = 9.0; }
         }
         self.drive(dt, end, eye, ground);
-    }
-    /// DT later: towards a place before the nearest of the DARK lanterns ahead, not into whoever stands before it.
-    pub fn go(&mut self, dt: f32, dark: &[V3], eye: V3, ground: impl Fn(V3) -> f32) {
-        let next = dark.iter().map(|l| l[2] - 3.5).filter(|z| *z > self.at[2] - 6.0).min_by(f32::total_cmp).unwrap_or(self.at[2]);
-        self.drive(dt, next, eye, ground);
     }
     fn drive(&mut self, dt: f32, next: f32, eye: V3, ground: impl Fn(V3) -> f32) {
         let you = (eye[2] - self.at[2]) * self.way; let clear = if (eye[0] - self.at[0]).abs() < 1.5 && you > 0.0 { you - HALF[2] - 1.5 } else { 1e3 };

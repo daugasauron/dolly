@@ -28,7 +28,7 @@ README. Demos may use each other; the core never uses a demo.
 - [go](go/README.md): Go's toolchain, ported as `GOOS=dolly GOARCH=wasm64`, rebuilt inside Dolly from its seed; gofmt and esbuild.
 - [godot](godot/README.md): Godot 4.7 and its editor, built inside Dolly by SCons: its renderers on `gpu@0` through Dolly's WebGPU driver, the Project Manager's too, its sound on `audio@0`.
 - [gravity](gravity/README.md): a city made of the source of the physics engine that holds it up: a change is compiled, and the city answers.
-- [gorge](gorge/README.md): six worlds to walk through and pull at, made and drawn on `gpu@0` by its own renderer in Rust.
+- [gorge](gorge/README.md): six worlds to walk through, made and drawn on `gpu@0` by its own renderer in Rust.
 - [gridcraft](gridcraft/README.md): GridCraft, a spreadsheet in Rust built inside Dolly by Cargo, drawn on `gpu@0` or in a window on the desktop, as a package.
 - [gpui](gpui/README.md): GPUI, the Zed editor's interface library, on whitney: a platform for its programs, without X.
 - [home-planner](home-planner/README.md): plan a home with an agent in one window, the plan and its 3D view in Godot on `gpu@0`, Pi on the left; drag, raise and draw on both.
@@ -45,7 +45,6 @@ README. Demos may use each other; the core never uses a demo.
 - [creature](creature/README.md): a beast of clay to pull into shape, which then walks through a ruined church, in Godot.
 - [lantern](lantern/README.md): a lantern whose glass grows on the graphics card, beside its Mojo source, compiled in the tab.
 - [local-llm](local-llm/README.md): llama.cpp and model packages for Pi.
-- [mariah](mariah/README.md): a text editor on cher, with tabs, a file tree, search and colours, built inside Dolly by Cargo, as a package.
 - [mojo](mojo/README.md): the Mojo compiler built inside Dolly, as the package `mojo`; its programs run there, with kernels on WebGPU where `gpu@0` is enabled.
 - [neovim](neovim/README.md): Neovim with Lua and Tree-sitter parsers.
 - [ocaml](ocaml/README.md): OCaml 5.5, bytecode, built inside Dolly from upstream's bootstrap compiler, as a package.

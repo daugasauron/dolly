@@ -15,10 +15,10 @@ INSTALL /Dollyfile-core 814a3d89110fb893dcc7680be615f0cd91628c02cd1896a8d49a93fa
 INSTALL /Dollyfile-posix eda4c39e4a1729a2f8ac1b8e3c54318ee57e150a3f90368d35cb1a4ccb49bdcf
 INSTALL /Dollyfile-cc ff5aec1c92b386eeb4f883872c6e859447f2ffaabb2d9649f71d6c258ac01b53
 INSTALL /Dollyfile-curl 50ea4de78f2973c0b695f3cd8b6c28226b701776cee1f2b9dfe84193c330b7d8
-INSTALL /demos/cher/Dollyfile-cher-build 1c6092c37c1ee281e08dc0e28498f422d2ad4bc7342e740034ad8e757abfb173
+COPY /demos/cher/Dollyfile-cher-build 941e1fd1568b1d1edc8a5e340e94258f4548ddcd07170635c33d20e42c60b165 /usr/bin/solo /usr/bin/solo
 INSTALL /demos/whitney/Dollyfile-whitney-fonts 637a0d27a9434602ed335ecbc2eb48a374d648f3066b7bf9160d8bcb07fcf0d1
-INSTALL /demos/every-byte/Dollyfile-every-byte-build a9e5a07d3ac92b6cbaf17066d4f5eb42d12699fd5277d02584f1f195c40941db
-INSTALL /demos/every-byte/Dollyfile-every-byte-tape 92ef6014962a69653a677f900dee1dd35a2249f0db78aefc1d46fc7cf8cee08b
+INSTALL /demos/every-byte/Dollyfile-every-byte-build 9df20de5551f4b760e42f80ca0ed2831860d356c3613dfebd5e7a1ac6c645a17
+INSTALL /demos/every-byte/Dollyfile-every-byte-tape afd1ad70d9ed56c6fe8ee927b250316ef36b4e5ce6e84679ffeac3d8d103d41e
 FILE /workspace/hello.c
     #include <stdio.h>
     

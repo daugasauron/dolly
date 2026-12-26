@@ -292,3 +292,13 @@ task, one line of `demos/README.md`, and two files of `demos/craft/platform/wgpu
 - The play on 1600x900 says nothing of what a pull costs: its pulls ended against the rock, and in 12 pictures of 689 was any rock made anew. The figures of the sixth in the large window (15 ms of the card a picture for the small world's mesh) stand beside it.
 - 09:15: the work stops here on order. The seventh was never built: it waited for room (18 GB) and was taken out of the line. Its mends are seen natively only (36 pulls, slow and at once, none the wrong way), in no browser. The sixth is the last copy that ran.
   Left: the build, then ten pulls, the picture times beside the sixth's, a cold start with an empty store, the finger, the worlds' test.
+
+## 26 December, evening: only the worlds and the walk
+
+The owner reviewed it: no code on the picture, nothing to click and change, no lanterns; walking was buggy; show the graphics and the motion. Branch `swarm/gorge-plain`.
+
+- Why one stuck: the field was taken for a distance. In the open it is only 0.1 to 0.2 round whatever has a cheap bound, and one wanted 0.32, so nothing visible stopped one (0.0 m/s for up to 12 s in the canyon at z 91 in Chrome, 7 s in Firefox). And
+  one slid along x or z only. Now what is solid is looked for round the body, and one slides along its slope.
+- `gorge walks`: 100 random walks in each world at 144, 60, 25 and 6 pictures a second; through each gate; none in the rock, none caught, and whoever stands in a corner is out in half a second when he turns away. 0 wrong in all six (19:34).
+- Taken out: `hold.rs`, `laws.rs`, `wish.rs`, `door.rs`, `feel.wgsl`, the lanterns, the tour, the things interface, `~/gorge`, the street's sunrise.
+- New to see: the minster's rays have the colour of their glass; the street's rain goes harder and softer.

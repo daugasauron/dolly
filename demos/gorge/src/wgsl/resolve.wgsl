@@ -49,7 +49,7 @@ fn joined(c: vec3f) -> vec3f { return vec3f(c.x + c.y - c.z, c.x + c.z, c.x - c.
     let away = (past - mean) / slack; let most = max(abs(away.x), max(abs(away.y), abs(away.z)));
     if (most > 1.0) { past = mean + (past - mean) / most; }
     let share = clamp(0.09 * best * mix(1.0, 1.6, clamp(moved * 0.1, 0.0, 1.0)), 0.015, 1.0);
-    out = mix(past, mine, max(share, 0.6 * frame.state.w)); // rock that has just moved was not here before
+    out = mix(past, mine, share);
   }
   textureStore(result, id.xy, vec4f(max(wild(joined(out)), vec3f(0)), 1));
 }

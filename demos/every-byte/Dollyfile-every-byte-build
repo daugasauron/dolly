@@ -10,7 +10,7 @@ FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9
 USE /demos/mojo/Dollyfile-max c8d674c85a22d46cd2857efa47ff745b5b36d1d86c0254685b22cf4e00a25055
 USE /demos/tina/Dollyfile-tina de393839168d73e2cdae0726e5afa9ac41ce252b8db6ed790397b0466d1d1aa0
 USE /Dollyfile-libdolly-touch 6f9f8422f5184057793279f406aecaa5b8f7e663ffcea0e5cd96317415e39653
-USE /demos/every-byte/Dollyfile-every-byte-tape 92ef6014962a69653a677f900dee1dd35a2249f0db78aefc1d46fc7cf8cee08b
+USE /demos/every-byte/Dollyfile-every-byte-tape afd1ad70d9ed56c6fe8ee927b250316ef36b4e5ce6e84679ffeac3d8d103d41e
 COPY /Dollyfile-ghostty-build 8e33428d9e8d2b9fec2e7027daacafc1345e9880522b178272fed7f18adad775 /usr/lib/libghostty-vt.a /usr/lib/ghostty-vt/libghostty-vt.a
 COPY /Dollyfile-ghostty-build 8e33428d9e8d2b9fec2e7027daacafc1345e9880522b178272fed7f18adad775 /usr/include/ghostty /usr/lib/ghostty-vt/ghostty
 COPY /Dollyfile-ghostty-build 8e33428d9e8d2b9fec2e7027daacafc1345e9880522b178272fed7f18adad775 /usr/share/licenses/ghostty /usr/share/licenses/every-byte/ghostty
@@ -21,7 +21,7 @@ REQUIRES TOOL rm
 REQUIRES TOOL tar
 REQUIRES TOOL taped
 
-SOURCE /dist/static/every-byte/source.tar f4f79febd91071b7003c5a5da54e6a8ade44416d926e04c5874a574cf8c3320b /tmp/every-byte.tar
+SOURCE /dist/static/every-byte/source.tar b053ea3ae5506d6065eb3f63e4b8ce59f20022768f7fba681c0e726504a1a971 /tmp/every-byte.tar
 SLOP tar -xf /tmp/every-byte.tar -C /
 SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/every-byte/stb_truetype.h
 SLOP CWD /tmp/every-byte cc -O2 -c -I . glyphs.c -o glyphs.o
@@ -43,7 +43,7 @@ FILE /usr/share/man/cat1/every-byte.1
     
     Pull a letter up or down: it is a byte in the memory of banner, a program that runs, and banner goes on with it. Type a
     command, or press one of the three: it runs in the terminal, and is then shown stretched so that an eye can follow. The
-    strip at the foot is its time: pull it back. Touch a file to see its name.
+    strip at the foot is its time: pull it back. Touch a file to see its name; the wheel, or two fingers, lead to its bytes.
     
     What is shown comes from the programs' own tapes in /tape (taped). /tmp/every-byte/state says how far it is.
 FILE /usr/share/man/cat1/banner.1

@@ -20,7 +20,7 @@ REQUIRES TOOL mkdir
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/rise/source.tar 36b4c905ef4e3825e7652e44083cd3412519dfda6f966c573a61ec4814fc6a07 /tmp/rise-build.tar
+SOURCE /dist/static/rise/source.tar e478252fb6e209ca528c891a202f3c05907b18e15f70bbc756701ac3a1878128 /tmp/rise-build.tar
 SLOP tar -xf /tmp/rise-build.tar -C /
 SLOP CWD /tmp/rise-build cc -O2 -D_GNU_SOURCE -rdynamic rise.c -lwhitney -ltina -lmojo-rt -lmojo-gpu -ldolly-gpu -ldolly-audio -lm -o /usr/bin/rise
 SLOP mkdir -p /usr/share/rise && cp -r /tmp/rise-build/city /usr/share/rise/city
