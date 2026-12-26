@@ -115,3 +115,6 @@ All images but Lean and Codex are built; cher, workspace, Pi GPUI, landing image
   5. Neovim in cher: no more questions; closed unless something is found. 6. The 61 leftover build containers go.
   7. **When the kernel changes, every image rebuilds. Permanent; never asked again.** 8. The OpenRouter key may be used for the paper desk's test, at most $1.
   9. Granite is not downloaded.
+- (22:06) "yeah add both to the landing page under agents. Also remove pi desktop from the landing page (not sure if I said that already or not)". Both: pi-roam and
+  pi-durable, two tiles with agent 01 on `swarm/plain-programs`. Pi Desktop's tile is out of `round/unlock` and of the preview since 22:05.
+- (22:01) "yes delete the 38 unnamed images": Podman's, deleted at once.
