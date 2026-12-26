@@ -198,3 +198,18 @@ Still to read: `host/snapshot`, `host/touch`, `programs/`, `config/`'s patches, 
 - The local model's test in Chrome had failed on such an answer and on looking for a question that had scrolled away; it reads the answer's end now.
 - Running since 01:09: the eight demos' tests on the graphics card, both browsers (`tree-pass/build/after-card-010951.log`); the core pass goes on.
 - Packing the site waits for these: it needs 21 GB free by the last count, 18 are.
+
+## 27 December, to 02:09: the tests on the release state
+
+- Core, 64 files side by side: none red. Twelve quiet ones wait for a quiet PC.
+- Demos without a card, 120 files: seven red. Test faults, mended and passed again: cher by touch (the bar writes the windows' names now), the landing's `href`
+  (an unquoted address), enya's guide (`clip` says nothing), the workspace's files and Rust (files not staged). Padu's start: the test used cher's store tile,
+  which is gone; mended, passes in Chrome, not in Firefox before the change to enya below.
+- On the card, the eight demos: 9 of 11 files green; the city's check of a pressed wall was too strict (1 to 3 at a press, 60 at a shot), the local model's test
+  took "Working" in an answer for Pi's own line. The city passes twice in each browser; the model's test runs again later.
+- **Ladybird, a real fault, also in 0.1.11:** two pages that read their style sheets at the same time end the browser (3 of 5 starts with two pages in Chrome).
+  Every tab is a thread; the pass that gives each its own statics (`dolly-thread-local.py`) did not see the tables LibWeb's generators write
+  (`property_initial_value`, `RefPtr`s counted without atomics). Mended in 39cb211c6, with the shade under a page's question. Rebuilding since 01:48: both
+  Ladybirds and what holds them.
+- **enya:** ended where nothing could be listed yet (an index of -1). Not met in the shipped cher. Mended in a5a496991, built after Ladybird.
+- Running: the other card tests (`tree-pass/build/after-card-015534.log`); Xonotic, Godot and the home planner are green.
