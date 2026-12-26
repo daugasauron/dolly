@@ -30,7 +30,7 @@ const memoryOf=(model,shaders,context)=>choices.memory[model.id]?.[shaders]?.[co
 const piModels=()=>models().map(model=>({id:model.id,name:`${model.name} · local GPU`,input:['text'],
   cost:{input:0,output:0,cacheRead:0,cacheWrite:0},compat:dialect,...(model.pi.reasoning && {thinkingLevelMap:onOrOff}),...model.pi,...limitsOf(choices.context)}));
 // What /local can change besides the context: the request fields dolly-llama implements, and the longest answer.
-const parameters=['temperature','top_p','top_k','min_p','repeat_penalty','presence_penalty','frequency_penalty','seed','maxTokens'];
+const parameters=['temperature','top_p','top_k','min_p','repeat_last_n','repeat_penalty','presence_penalty','frequency_penalty','seed','maxTokens'];
 const limits=new Set(['maxTokens']);
 // A small model answers from its prompt: a session that starts on a local model is told this
 // machine's facts and the commands on PATH in place of the general guidance, and the short skills in
