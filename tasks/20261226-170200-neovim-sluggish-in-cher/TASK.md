@@ -123,3 +123,10 @@ The mend would be: with a software card the whole session draws on the processor
 program that asks the card's name, a saved session must not carry the choice to a computer with a real card, and programs that draw with the
 card's own triangles would lose their pictures (not looked up which). It rebuilds cher, cher-cpu, the house and probably the landing.
 For the next version: work/swarm/needs/01-cher-on-a-software-card.md.
+
+## 26 December, 20:00: cher against the plain terminal (agent 01, busy PC, 1 to 4 plays each; not the final comparison)
+
+Key to picture for a scrolling j, in ms, new cher / plain / 0.1.11's cher: Chrome 1x 12-13 / 15-17 / 25-28; Chrome 2x 12-14 / 26-28 / 56; Firefox 14 /
+19-21 / 28-32. So the published cher was about twice as slow as the plain terminal on a dense screen, and the new one is faster than both. A held j
+still moves less evenly in the new cher (91 keys: 71-76 moves against 79-88 in Chrome, longest stop 83-117 ms against 67). It may be the virtual
+screen, which drops WebGPU pictures. To settle: a quiet half hour after Lean, and the owner's own eyes.
