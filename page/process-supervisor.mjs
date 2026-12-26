@@ -208,7 +208,7 @@ function encodeSpawn(arguments_, flags, standard = true) {
 // into a mailbox of its own in kernel memory, and the memory goes with the
 // Worker. This Worker only names that mailbox to the kernel.
 export class DollyProcessSupervisor {
-  constructor(kernel, kernelMemory, gateModules, workerUrl, processContract, hostAbi, serviceHost, threadHost, processModules, pageWorker) {
+  constructor(kernel, kernelMemory, gateModules, workerUrl, processContract, hostAbi, serviceHost, threadHost, processModules, pageWorker, processors) {
     if (!(kernelMemory instanceof WebAssembly.Memory) || !(gateModules?.shared instanceof WebAssembly.Module) ||
         !(gateModules.unshared instanceof WebAssembly.Module) || !(workerUrl instanceof URL)) {
       throw new TypeError("invalid Dolly process supervisor configuration");
@@ -225,6 +225,8 @@ export class DollyProcessSupervisor {
     this.processModules = processModules;
     // A Worker the page makes (host/runtime/runtime.mjs pageWorkers).
     this.pageWorker = pageWorker;
+    // What programs are told, and so how many threads most start.
+    this.processors = processors;
     this.processes = new Map();
     // The ended processes whose Workers are gone and whose parents have not collected them yet.
     this.uncollected = new Set();
@@ -257,7 +259,7 @@ export class DollyProcessSupervisor {
     }));
   }
 
-  static async create(kernel, kernelMemory, files, hostAbi, serviceHost, threadHost, processModules, pageWorker) {
+  static async create(kernel, kernelMemory, files, hostAbi, serviceHost, threadHost, processModules, pageWorker, processors) {
     const [gateBytes, contractBytes, workerBytes] = await files;
     // The gate imports the program's memory as it is: unshared where the program has no threads.
     const gateModules = { shared: await WebAssembly.compile(gateBytes),
@@ -268,7 +270,7 @@ export class DollyProcessSupervisor {
       const supervisor = new DollyProcessSupervisor(
         kernel, kernelMemory, gateModules, workerUrl,
         parseWasmInterface(contractBytes, "dolly-process-0"),
-        hostAbi, serviceHost, threadHost, processModules, pageWorker,
+        hostAbi, serviceHost, threadHost, processModules, pageWorker, processors,
       );
       supervisor.releaseWorkerSource = () => URL.revokeObjectURL(workerUrl.href);
       // Entered through JSPI (WebAssembly.promising), a process runs on a
@@ -844,7 +846,7 @@ export class DollyProcessSupervisor {
     worker.postMessage({ type: "configure", pid, tid: thread.tid, argument, threaded, control,
       threadOperations: threaded ? this.threadHost.operations : undefined, threadEntry: threaded ? this.threadHost.entry : undefined,
       module: channel ? channel.port2 : module,
-      memory: memoryRequirements, port, mailbox: thread.mailbox, kernelMemory: this.kernelMemory, gateModule: this.gateModules[threaded ? "shared" : "unshared"],
+      memory: memoryRequirements, processors: this.processors, port, mailbox: thread.mailbox, kernelMemory: this.kernelMemory, gateModule: this.gateModules[threaded ? "shared" : "unshared"],
       promisingEntry: this.promisingEntry && process.largeStack, stackDepths: this.stackDepths,
       clockOrigin: performance.timeOrigin, processInterface, local: local.map(requirement => this.processModules.get(requirement)) },
     [port, channel?.port2].filter(Boolean));

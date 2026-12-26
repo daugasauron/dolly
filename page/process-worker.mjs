@@ -24,6 +24,9 @@ const deferredResult = -(1n << 63n);
 // for again for a while before the process is refused.
 const reservationRetryMilliseconds = 50;
 const reservationPatienceMilliseconds = 5000;
+// Pages of 64 KiB that a thread's Worker takes of what the browser commits: about 25 MiB in Chrome 156
+// (ten threads of a small program, 250 MiB of the renderer's data; 26 December 2026), and some more.
+const threadPages = 512;
 
 // The supervisor's end: the port the page sends first when it made this Worker
 // (host/runtime/runtime.mjs pageWorkers), or else this Worker's owner, a thread's.
@@ -61,7 +64,7 @@ if (!(configuration.module instanceof WebAssembly.Module || configuration.module
     !Number.isSafeInteger(configuration.mailbox) || configuration.mailbox <= 0 ||
     typeof configuration.memory?.initial !== "bigint" || typeof configuration.memory?.maximum !== "bigint" ||
     (configuration.port !== undefined && !(configuration.port instanceof MessagePort)) ||
-    !Number.isInteger(configuration.pid) || configuration.pid <= 0 ||
+    !Number.isInteger(configuration.pid) || configuration.pid <= 0 || !(configuration.processors > 0) ||
     (configuration.threaded && !(Number.isInteger(configuration.threadOperations?.spawn) &&
       Number.isInteger(configuration.threadOperations?.exit) && typeof configuration.threadEntry === "string"))) {
   throw new Error("Dolly process received an invalid configuration");
@@ -141,22 +144,46 @@ async function processMemory() {
   // thread's own record of its size, which another thread's growth updates
   // late. Where the browser will not commit that maximum (Chrome's sandbox
   // commits a renderer under 32 GiB of grown memories in all: one of 16 GiB,
-  // three of 8; Linux's heuristic limits its commit), half of it is asked,
-  // down to the initial size, and the program's malloc meets ENOMEM at what
-  // was given.
-  for (let maximum = configuration.memory.maximum; ; maximum = maximum / 2n > initial ? maximum / 2n : initial) {
-    const memory = await reservedMemory(initial, maximum, true);
+  // three of 8; Linux's heuristic limits its commit), it gets less, and the
+  // program's malloc meets ENOMEM at what was given.
+  for (const [maximum, room] of memorySizes(initial, configuration.memory.maximum)) {
+    const memory = await reservedMemory(initial, maximum, true), held = room ? committedBuffer(room * 65536) : undefined;
     try {
       memory.grow(maximum - initial);
     } catch (error) {
-      if (!(error instanceof RangeError) || maximum === initial) throw error;
+      if (!(error instanceof RangeError)) throw error;
       continue;
+    } finally {
+      held?.transferToFixedLength(0); // Given back at once, not at a collection.
     }
     if (maximum < configuration.memory.maximum) {
       console.warn(`Dolly process ${configuration.pid}: the browser committed ${maximum / 16n} MiB of memory, ` +
         `not the ${configuration.memory.maximum / 16n} MiB its program may use`);
     }
     return memory;
+  }
+}
+// The sizes a threaded memory is asked in, down to INITIAL, and the pages to leave beside each: once the browser
+// has refused one, what it has left may be just the next, and a renderer that cannot commit a thread's
+// Worker ends the page. So half the size before is asked with room for a thread on each processor, at
+// most a quarter of that size; then the same without the room, which the memory so gives up itself.
+function* memorySizes(initial, maximum) {
+  yield [maximum, 0];
+  for (let size = maximum; size > initial;) {
+    size = size / 2n > initial ? size / 2n : initial;
+    const room = Math.min(configuration.processors * threadPages, Math.floor(Number(size) / 4));
+    yield [size, room];
+    if (size - BigInt(room) > initial) yield [size - BigInt(room), room];
+  }
+}
+// SIZE bytes committed, none of them touched, or undefined where the browser refuses them.
+function committedBuffer(size) {
+  try {
+    const buffer = new ArrayBuffer(0, { maxByteLength: size });
+    buffer.resize(size);
+    return buffer;
+  } catch (error) {
+    if (!(error instanceof RangeError)) throw error;
   }
 }
 // A thread's memory, which the Worker that spawned it sends on port, and which waits for this one
