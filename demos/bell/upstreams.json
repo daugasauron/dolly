@@ -1,0 +1,4 @@
+[
+{"name": "Dolly's Bell", "use": "The bench on Blender's sculpting, the program that reckons how a body of bronze rings and the one that sounds it, in the bell image", "licence": "MIT", "repository": "https://github.com/daugasauron/dolly", "pins": ["BELL_CHURCH"], "sources": ["dist/static/bell/"]},
+{"name": "Poly Haven", "use": "The stones, plants and skies of the abbey in bell-abbey, packed for Godot", "licence": "CC0-1.0", "repository": "https://polyhaven.com", "pins": ["BELL_ABBEY"], "sources": ["dist/static/bell/abbey.pck"]}
+]

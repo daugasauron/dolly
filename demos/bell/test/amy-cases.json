@@ -1,0 +1,12 @@
+{
+  "image": "default",
+  "directory": "/tmp/amy-bell",
+  "steps": [
+    {
+      "fresh": true,
+      "why": "bell-abbey, which the bench fetches when the bell is to be hung: the scene and the Godot that opens it.",
+      "script": "amy install bell-abbey && command -v godot && test \"$(head -c 4 /usr/share/bell/abbey.pck)\" = GDPC",
+      "status": 0
+    }
+  ]
+}

@@ -1,0 +1,108 @@
+DOLLY 8
+APPLICATION bell
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST touch@0
+REQUIRES HOST gpu@0
+REQUIRES HOST threads@0
+REQUIRES HOST audio@0
+REQUIRES HOST clipboard@0
+REQUIRES HOST dso@0
+REQUIRES HOST http@0
+REQUIRES HOST packages@0
+REQUIRES HOST console@0
+
+# A bell of bronze shaped in Blender's sculpting: how the whole body rings is reckoned after each stroke, and one strikes it.
+INSTALL /Dollyfile-core 814a3d89110fb893dcc7680be615f0cd91628c02cd1896a8d49a93fa0004c907
+INSTALL /Dollyfile-posix eda4c39e4a1729a2f8ac1b8e3c54318ee57e150a3f90368d35cb1a4ccb49bdcf
+INSTALL /Dollyfile-cc ff5aec1c92b386eeb4f883872c6e859447f2ffaabb2d9649f71d6c258ac01b53
+INSTALL /Dollyfile-libdolly-touch 6f9f8422f5184057793279f406aecaa5b8f7e663ffcea0e5cd96317415e39653
+INSTALL /Dollyfile-libdolly-input f23f89e80b1d63075ca9f12628a945ee7e1dda2140446d38a0a3588a43519ac8
+INSTALL /Dollyfile-libdolly-threads 3ed5836abdef00c1870d5e18abf5355bf6d0c7c0d734e65389a558630547b93d
+INSTALL /Dollyfile-libdolly-audio f09f9f30a42453a940a0649f36e87310657f5e6766f98b23d9514afb56cab8b9
+INSTALL /demos/tools/Dollyfile-eigen d4ad3e5cc6ac7980c29cfd10b7dcf42506eca1cfa0b9d0fc442e5aa91d28a3bc
+INSTALL /demos/blender/Dollyfile-blender 40deccbfd943c1e3d891fe06e786215d1eceff53972a4b49b3b5f4da98f36f63
+INSTALL /Dollyfile-amy b93f7e8e877ad0339bffabceb28178c677fc9ace2f6c56157f81c192c034c18f
+REQUIRES HEADER libc
+REQUIRES HEADER eigen3
+REQUIRES HEADER audio
+REQUIRES HEADER threads
+REQUIRES HEADER touch
+REQUIRES HEADER input
+REQUIRES TOOL blender
+REQUIRES TOOL amy
+REQUIRES TOOL cc
+REQUIRES TOOL c++
+REQUIRES TOOL mkdir
+REQUIRES TOOL cp
+REQUIRES TOOL mv
+REQUIRES TOOL date
+REQUIRES TOOL rm
+
+SOURCE /dist/static/bell/bell.py b133b3971c688b87b478308218d38de67e5d87d146e60d54675dd362ecfe471d /usr/share/bell/bell.py
+SOURCE /dist/static/bell/body.hpp 14108858b2d12d214c971c6ece6df4d40135b28eec1316a998f8e73a753ce6df /tmp/bell/body.hpp
+SOURCE /dist/static/bell/cut.hpp f9105f25ab0e53548a3ba84ac1ebfc1a50d51948948aa0b430ffa108f70334b2 /tmp/bell/cut.hpp
+SOURCE /dist/static/bell/tones.cpp 2393b7163b1671652d3b541c89549d8247d4bf93b1b2ee3f723192ad3070b61a /tmp/bell/tones.cpp
+SOURCE /dist/static/bell/voice.c 076a0f7c8930708b15464c970377c523180e275adb674df17803dd72fefb4335 /tmp/bell/voice.c
+SOURCE /dist/static/bell/speaker.c 26bafaac77174df7af72962a0661b95df1d9d3f4b487c2c1a87d3ead1d2f1cb5 /tmp/bell/speaker.c
+SOURCE /dist/static/bell/speaker.h 6221d4b809eaee6d2026d0b65b1ed7c3bf39353446063aff6be2cc6cc45569e0 /tmp/bell/speaker.h
+SOURCE /dist/static/bell/keep.c 71eb9c88d1d0ab1a2dbb8c77e4376c9cccc9b17c3adc727c905ef442f7eed5f3 /tmp/bell/keep.c
+SOURCE /dist/static/bell/fingers.c f65cb460d0d2fb15b9822e3f4cd6b64d9c35bf7446369b83c0f415e533a1ee3d /tmp/bell/fingers.c
+# The bell it begins with was made on Linux by the bench itself in Blender: FORMS[0] of bell.py.
+SOURCE /dist/static/bell/church.body 026edb6dc2762b35ef3c1fba2a7aca823bedb1f802a9ee25bcfedb26d888e506 /usr/share/bell/church.body
+SLOP c++ -std=c++20 -O2 -msimd128 -DNDEBUG -pthread -I/usr/include/eigen3 /tmp/bell/tones.cpp -o /usr/bin/bell-tones
+SLOP cc -O2 -msimd128 -pthread /tmp/bell/voice.c /tmp/bell/speaker.c -o /usr/bin/bell-voice -ldolly-audio -lm
+SLOP cc -O1 /tmp/bell/keep.c -o /usr/bin/bell-keep
+SLOP cc -O1 -pthread /tmp/bell/fingers.c -o /usr/bin/touch-fingers -ldolly-touch -ldolly-input
+SLOP rm -r /tmp/bell
+# Its tones are reckoned here, so that it rings before anything is started.
+SLOP bell-tones /usr/share/bell/church.body /usr/share/bell/church.tones 0.08 64
+# What nothing here runs or reads: every file lies in the page's memory, and a phone has little.
+SLOP rm -rf /bin/cc /bin/c++ /usr/libexec/dolly/process-bin/compiler /usr/include /usr/lib/clang /usr/lib/dolly/process /usr/lib/libpython3.14.a /usr/share/eigen3 \
+  /usr/bin/python /usr/lib/python3.14/ensurepip /usr/lib/python3.14/idlelib /usr/lib/python3.14/pydoc_data /usr/lib/python3.14/site-packages \
+  /usr/lib/python3.14/embed /usr/lib/python3.14/tkinter /usr/share/fonts/DroidSansFallback.ttf /usr/share/fonts/NotoEmoji-Regular.ttf
+SLOP CWD /usr/share/blender/5.3 rm -rf datafiles/assets/nodes datafiles/colormanagement/luts datafiles/colormanagement/filmic datafiles/studiolights/world datafiles/studiolights/matcap datafiles/locale
+SLOP CWD /usr/share/blender/5.3/scripts/addons_core find . -mindepth 1 -maxdepth 1 ! -name bl_pkg -exec rm -rf {} +
+SLOP CWD /usr/share/blender/5.3 find datafiles/fonts -name 'Noto*' -exec rm -f {} +
+SLOP CWD /usr/share/blender/5.3 find datafiles/assets/brushes -name '*.blend' ! -name '*-mesh_sculpt.blend' -exec rm -f {} +
+SLOP CWD /usr/share/blender/5.3 find scripts/modules/numpy -name tests -prune -exec rm -rf {} +
+
+FILE /usr/bin/bell
+    #!/bin/slop
+    date +'START %s'
+    mkdir -p /bells
+    rm -f /tmp/bench-shown /tmp/bell.says
+    test -e /bells/bell.body || cp /usr/share/bell/church.body /usr/share/bell/church.tones /bells/
+    test -e /bells/church.body && mv /bells/church.body /bells/bell.body && mv /bells/church.tones /bells/bell.tones
+    echo 'ear 1.2 0' > /tmp/bell.says
+    bell-voice /tmp/bell.says &
+    # The abbey and Godot are the package bell-abbey, which the bench fetches for HANG (bell.py).
+    # The bench and the abbey in turns, for a phone has no memory for both.
+    next=bench
+    while test -n "$next"; do
+      echo 0.05 > /tmp/loading
+      echo 'room 0 0 0 0' >> /tmp/bell.says
+      echo 'ear 1.2 0' >> /tmp/bell.says
+      BELL_SHOWN=/tmp/bench-shown BELL_TURNS=1 BELL_FINGERS=touch-fingers blender --factory-startup --enable-event-simulate --python /usr/share/bell/bell.py || exit
+      echo 0.05 > /tmp/loading
+      rm -f /tmp/next
+      godot --main-pack /usr/share/bell/abbey.pck res://bell.tscn -- bell=/bells/bell solver=/usr/bin/bell-tones says=/tmp/bell.says ready=/tmp/loading turns=/tmp/next shown=/tmp/bench-shown
+      next=
+      test -e /tmp/next && next=$(cat /tmp/next)
+    done
+    echo end >> /tmp/bell.says
+FILE /etc/dolly/init.slop
+    printf '\n  THE BELL\n\n  Blender is starting.\n'
+    bell > /tmp/bell.log 2>&1
+    printf '\nThe bell has ended (what it said: /tmp/bell.log). This is a Slop shell; bell starts it again.\n'
+    /bin/foreground -i /bin/slop
+EXPORTS TOOL bell
+EXPORTS TOOL bell-tones
+EXPORTS TOOL bell-voice
+EXPORTS TOOL bell-keep
+EXPORTS TOOL touch-fingers
+FILE /usr/share/bell/bell.py
+FILE /usr/share/bell/church.body
+FILE /usr/share/bell/church.tones
+ENTRY /bin/foreground -i /bin/slop /etc/dolly/init.slop
