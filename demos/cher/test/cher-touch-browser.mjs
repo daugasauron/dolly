@@ -18,7 +18,7 @@ import { buildWindow, drawing, frames, opened, pixels, shows, swipe, twoContacts
 
 const keys = ["leader C-;", "place two 2", "F1 workspace 1 # one", "leader+w group workspace", "workspace+1-9 workspace",
   "leader+c group cher stay", "cher+ArrowLeft align left # left", "cher+m maximize # maximized", "cher+f fullscreen # full", "leader+q close # close"];
-const red = [0xff, 0x40, 0x40], blue = [0x40, 0x60, 0xff], dark = [0x26, 0x26, 0x26], quiet = [0x6c, 0x73, 0x77];
+const red = [0xff, 0x40, 0x40], blue = [0x40, 0x60, 0xff], ground = [0x16, 0x16, 0x16], quiet = [0xb7, 0xb1, 0xa6];
 
 // The middles of the panel's tiles in the frame: its raised (#3a3a3a) rectangles.
 const raised = page => page.evaluate(async () => {
@@ -78,15 +78,20 @@ for (const browser of browsers) await demoTest("cher by touch", { image: "system
     await keysButton.waitFor();
     await until("the frame above the page's buttons", async () => ({ width, height } = await size()).height < whole);
     const css = width / await page.evaluate(() => document.querySelector("#display").clientWidth), row = 22 * css;
+    // Until the bar, from TOP on, has its 2 and after it window one's title, both its quiet grey on its ground: before window two
+    // has opened the title stands where the 2 will, and before the bar has drawn, window one's red or black is there.
+    const secondWorkspace = top => until("workspace 2 on the bar", async () => {
+      const drawn = async (left, wide) => {
+        const [grey, bar] = await pixels(page, [quiet, ground], { x: Math.round(left * css), y: Math.round(top), width: Math.round(wide * css), height: Math.round(16 * css) });
+        return grey > 3 && bar > wide * 16 * css * css / 2;
+      };
+      return await drawn(104, 14) && await drawn(140, 22);
+    });
     await step("the bar's workspaces", async () => {
       // The bar's workspaces, 1 and 2 after its "tap menu" (44 CSS pixels high; 2 is from x 108 to 114): a finger
       // beside 2 (outside the number, inside its reach, 24 CSS pixels) shows window two; one left of 1,
       // window one again.
-      // The number is the bar's quiet grey on its dark: before the bar has drawn, window one's red or black is there.
-      await until("workspace 2 on the bar", async () => {
-        const [number, bar] = await pixels(page, [quiet, dark], { x: Math.round(104 * css), y: Math.round(14 * css), width: Math.round(14 * css), height: Math.round(16 * css) });
-        return number > 3 && bar > 14 * 16 * css * css / 2;
-      });
+      await secondWorkspace(14 * css);
       await tapAt(126 * css, row);
       await shows(page, 4, height / 2, blue, "workspace 2 by a finger beside the bar's 2");
       await tapAt(74 * css, row);
@@ -240,10 +245,7 @@ for (const browser of browsers) await demoTest("cher by touch", { image: "system
       await drawing(page, before);
       ({ width, height } = await size());
       const low = height - row;
-      await until("workspace 2 on the bar", async () => {
-        const [number, bar] = await pixels(page, [quiet, dark], { x: Math.round(104 * css), y: Math.round(height - 30 * css), width: Math.round(14 * css), height: Math.round(16 * css) });
-        return number > 3 && bar > 14 * 16 * css * css / 2;
-      });
+      await secondWorkspace(height - 30 * css);
       await shows(page, 4, height / 2, red, "window one over the bar");
       // Low on it, where a swipe up begins too: the first direction decides.
       await swipe(page, fingers, [width * 0.8, height - 6], [width * 0.2, height - 6]);
