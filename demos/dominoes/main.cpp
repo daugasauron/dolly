@@ -136,10 +136,10 @@ class App {
   }
   bool room_for_more() const { return course->pieces.size() < Room - 300; }
   void set_one(V3 on) {
-    if (!course->free(on) || !room_for_more()) return;
+    if (!room_for_more()) return;
     const size_t from = course->pieces.size();
     const V3 d = on - at;
-    course->stone(on, std::atan2(-d.z, d.x), look(hue(0.02f + 0.09f * mine.size())));
+    course->set_one(on, std::atan2(-d.z, d.x), look(hue(0.02f + 0.09f * mine.size())));
     set_down(from);
   }
   void set_down(size_t from) {                             // each stone with a small sound
@@ -177,18 +177,21 @@ class App {
   float nearer = 0;                                        // what the wheel has still to bring, in e-folds
   float wheel_x = 0, wheel_y = 0;
   enum { Ahead, Back, Left, Right, Fast, Keys };
-  bool held[Keys] = {};
+  bool held[Keys] = {}, tapped[Keys] = {};                 // tapped: pressed since the last picture, though perhaps let go again
   void walk(float dt) {
-    const float ahead = float(held[Ahead]) - float(held[Back]), aside = float(held[Right]) - float(held[Left]), much = std::hypot(ahead, aside);
+    const auto goes = [&](int k) { return float(held[k] || tapped[k]); };
+    const float ahead = goes(Ahead) - goes(Back), aside = goes(Right) - goes(Left), much = std::hypot(ahead, aside);
     V3 to;
     if (much > 0) {
       takes_over();
-      const float fast = (5 + 1.5f * at.y) * (held[Fast] ? 2.8f : 1) / much;
+      const float fast = (5 + 1.5f * at.y) * (goes(Fast) > 0 ? 2.8f : 1) / much;
       to = {(-std::sin(yaw) * ahead + std::cos(yaw) * aside) * fast, 0, (-std::cos(yaw) * ahead - std::sin(yaw) * aside) * fast};
     }
-    speed = speed + (to - speed) * (1 - std::exp(-dt * (much > 0 ? 14.f : 20.f)));
-    if (length(speed) < 0.02f) { if (length(speed) > 0) tell("stands"); speed = {}; }
-    else at = indoors(at + speed * dt);
+    std::fill(tapped, tapped + Keys, false);
+    // As far in one long picture as in many short ones.
+    const float firm = much > 0 ? 14 : 20, gained = 1 - std::exp(-dt * firm);
+    at = indoors(at + to * dt + (speed - to) * (gained / firm));
+    if (speed = speed + (to - speed) * gained; much == 0 && length(speed) < 0.02f) { if (length(speed) > 0) tell("stands"); speed = {}; }
     if (nearer != 0) {
       const float now_ = std::fabs(nearer) < 0.004f ? nearer : nearer * (1 - std::exp(-dt * 14));
       nearer -= now_;
@@ -203,6 +206,7 @@ class App {
     at = indoors(to + d * share), at.y = std::max(at.y, Lowest);
   }
   void look_by(float dx, float dy) { takes_over(), yaw -= dx / height * 2.4f, lift = std::clamp(lift + dy / height * 2.0f, -0.5f, 1.45f); }
+  int own_lie() const { return int(std::count_if(course->pieces.end() - std::ptrdiff_t(mine.size()), course->pieces.end(), [](const Piece &p) { return p.woke; })); }
   void tell(const char *what) { printf("dominoes: %s at %.1f,%.1f,%.1f, turned %.2f, down %.2f\n", what, at.x, at.y, at.z, yaw, lift), fflush(stdout); }
 
   // ---- the hand
@@ -263,7 +267,7 @@ class App {
     V3 on;
     if (!rows) {
       if (std::hypot(x - began[0], y - began[1]) < 7 * dense || !on_floor(began[0], began[1], on, 80)) return;
-      film.follows = false, rows = true, line_from = course->pieces.size(), line_mine = mine.size(), course->begin_line(on);
+      film.follows = false, rows = true, line_from = course->pieces.size(), line_mine = mine.size(), course->begin_line(on), set_down(line_from);
     }
     const size_t from = course->pieces.size();
     if (on_floor(x, y, on, 80) && room_for_more()) course->draw_to(on), set_down(from);
@@ -290,21 +294,26 @@ class App {
     V3 on;
     if (holds == Presses && on_button(x, y)) begin_again();
     if (holds == Looks) tell("stands");
-    if (rows) {
-      const size_t from = course->pieces.size();
-      course->end_line(), set_down(from), rows = false;
-      printf("dominoes: a row of %zu\n", course->pieces.size() - line_from), fflush(stdout);
-    } else if (holds == Sets && std::hypot(x - began[0], y - began[1]) < 7 * dense) {
+    if (rows) ends_row();
+    else if (holds == Sets && std::hypot(x - began[0], y - began[1]) < 7 * dense) {
       if (const int i = under(x, y); i >= 0) push(i);
       else if (on_floor(x, y, on, 80)) film.follows = false, set_one(on);
     }
     fingers = 0, holds = Nothing;
   }
-  void lets_go() { fingers = 0, holds = Nothing, rows = false, std::fill(held, held + Keys, false); }
+  void ends_row() {
+    const size_t from = course->pieces.size();
+    course->end_line(), set_down(from), rows = false;
+    printf("dominoes: a row of %zu\n", course->pieces.size() - line_from), fflush(stdout);
+  }
+  void lets_go() {                                         // the window is another's now
+    if (rows) ends_row();
+    fingers = 0, holds = Nothing, std::fill(held, held + Keys, false), std::fill(tapped, tapped + Keys, false);
+  }
   void wheel(float x, float y, float notches) { takes_over(), wheel_x = x, wheel_y = y, nearer = std::clamp(nearer - notches * 0.16f, -1.6f, 1.6f); }
   void key(const std::string &code, bool pressed) {
     static const std::map<std::string, int> walks = {{"KeyW", Ahead}, {"ArrowUp", Ahead}, {"KeyS", Back}, {"ArrowDown", Back}, {"KeyA", Left}, {"ArrowLeft", Left}, {"KeyD", Right}, {"ArrowRight", Right}, {"ShiftLeft", Fast}, {"ShiftRight", Fast}};
-    if (const auto k = walks.find(code); k != walks.end()) held[k->second] = pressed;
+    if (const auto k = walks.find(code); k != walks.end()) held[k->second] = pressed, tapped[k->second] |= pressed;
     else if (code == "KeyR" && pressed) begin_again();
   }
   // A ring of light lies where a stone would stand, or about the one a push would take; before all that about the first.
@@ -592,7 +601,7 @@ int main() {
       app.frame(std::min(dt, 0.12)), most = std::max(most, app.reckoned), awake = std::max(awake, app.course->awake);
       if (t - told > 2) {
         const struck_report heard = struck_said();
-        printf("dominoes: %.1f s, %d of %d lie, %.0f pictures a second, longest %.0f ms, %.2f ms a step, at most %.1f a picture and %d awake; spared %d%s; sound: %d ring, %d lost, dry %d\n", app.course->time, app.course->falls, app.course->stones, shown / (t - told), longest * 1e3, app.stepping * 1e3 / std::max(1, app.stepped), most * 1e3, awake, app.ease.step, app.ease.settled ? " for good" : "", heard.things, heard.lost, voice_dry()), fflush(stdout);
+        printf("dominoes: %.1f s, %d of %d lie, %d of %zu of one's own, %.0f pictures a second, longest %.0f ms, %.2f ms a step, at most %.1f a picture and %d awake; spared %d%s; sound: %d ring, %d lost, dry %d\n", app.course->time, app.course->falls, app.course->stones, app.own_lie(), app.mine.size(), shown / (t - told), longest * 1e3, app.stepping * 1e3 / std::max(1, app.stepped), most * 1e3, awake, app.ease.step, app.ease.settled ? " for good" : "", heard.things, heard.lost, voice_dry()), fflush(stdout);
         told = t, app.stepping = app.stepped = shown = awake = 0, longest = most = 0;
       }
     }

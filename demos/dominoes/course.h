@@ -76,8 +76,11 @@ class Course : public Chain {
     was = {pen, yaw, rest};
     const bool on = strokes > 0 && length(at - pen) < 3;
     if (!on) pen = at, rest = 0;
-    apart = 0.55f, hand = pen, pulled = 0, gone = 0, lined = int(pieces.size()), paint = by_hand(strokes++);
+    apart = 0.55f, hand = pen, pulled = 0, gone = 0, lined = int(pieces.size()), paint = by_hand(strokes++), parted = false;
+    if (!on && joins(at)) hand = pen, draw_to(at);
   }
+  // One stone at a place, or, close to a row that stands, where that row will take it along.
+  void set_one(V3 at, float turned, Look look) { paint = [look](float) { return look; }, pen = at, yaw = turned, lined = int(pieces.size()); if (!joins(at) && free(at)) set(); }
   void draw_to(V3 at) {
     const V3 from = hand;
     const int many = std::max(1, int(length(at - from) / 0.1f));
@@ -90,7 +93,7 @@ class Course : public Chain {
     }
   }
   int end_line() {                                         // how many stand along it
-    if (pulled > 0 || length(hand - pen) > 0.3f) line_to(hand);
+    if (pulled > 0 || length(hand - pen) > 0.3f) line_to(hand, 4);
     if (int(pieces.size()) == lined) pen = was.pen, yaw = was.yaw, rest = was.rest, strokes--;   // only a touch
     return int(pieces.size()) - lined;
   }
@@ -327,19 +330,47 @@ class Course : public Chain {
   struct { V3 pen; float yaw, rest; } was;
   float pulled = 0;
   int lined = 0, strokes = 0;
-  static std::function<Look(float)> by_hand(int n) { return [n](float g) { return look(hue(0.02f + 0.31f * n + g / 90)); }; }
-  void line_to(V3 to) {
-    const V3 d = to - pen;
-    const float far = length(d);
-    if (far < 1e-4f) return;
-    yaw = std::atan2(-d.z, d.x);
-    for (float done = 0; done < far;) {
-      if (rest <= 0) { if (free(pen)) set(); rest += apart; }
-      const float some = std::min(far - done, rest);
-      pen = pen + d * (some / far), rest -= some, gone += some, pulled += some, done += some;
-      if (some <= 0) break;
+  bool parted = false;                                     // the line has come upon something that stands
+  // As near beside the nearest stone of a row as there is room, turned away from it, a stone is struck as that one falls: the pen goes on from there.
+  bool joins(V3 to) {
+    int beside_it = -1;
+    float nearest = 1.8f;
+    for (int i = 1; i < lined; i++) if (const Piece &p = pieces[i]; p.stone && !p.woke && p.at.y < 0.6f && p.form == Box) if (const float d = std::hypot(p.at.x - to.x, p.at.z - to.z); d < nearest) nearest = d, beside_it = i;
+    if (beside_it < 0) return false;
+    const Piece p = pieces[beside_it];
+    const V3 w = way(p.yaw), left{w.z, 0, -w.x}, foot{p.at.x, 0, p.at.z};
+    const float side = dot(to - foot, left) < 0 ? -1 : 1, turned = p.yaw + side * 0.6f;
+    for (float off = 0.34f; off < 0.52f; off += 0.02f) for (const float along : {0.27f, 0.20f, 0.34f}) if (const V3 spot = foot + w * along + left * (side * off); clear(spot, turned)) {
+      pen = spot, yaw = turned, set(), rest = apart;
+      return true;
     }
-    pen = to;
+    return false;
+  }
+  // Whether a stone there would stand in nothing else.
+  bool clear(V3 spot, float turned) const {
+    const V3 u = way(turned), v{u.z, 0, -u.x};
+    for (size_t i = 1; i < pieces.size(); i++) if (const Piece &p = pieces[i]; std::fabs(p.at.x - spot.x) < 12 && std::fabs(p.at.z - spot.z) < 12 && p.at.y - p.half.y < 1) {
+      const V3 d = p.at - spot, a = way(p.yaw), b{a.z, 0, -a.x};
+      const auto apart_on = [&](V3 n) { return std::fabs(dot(d, n)) > Deep / 2 * std::fabs(dot(u, n)) + Wide / 2 * std::fabs(dot(v, n)) + p.half.x * std::fabs(dot(a, n)) + p.half.z * std::fabs(dot(b, n)) - 0.01f; };
+      if (!apart_on(u) && !apart_on(v) && !apart_on(a) && !apart_on(b)) return false;
+    }
+    return true;
+  }
+  static std::function<Look(float)> by_hand(int n) { return [n](float g) { return look(hue(0.02f + 0.31f * n + g / 90)); }; }
+  // On towards a place as far as it is away, never turning so sharply that a stone would miss the next.
+  void line_to(V3 to, float more = 0) {
+    constexpr float Fine = 0.02f, Bend = 1 / 1.5f;
+    for (float left = length(to - pen) + more; left > 0 && length(to - pen) > Fine; left -= Fine) {
+      const V3 d = to - pen;
+      const float wanted = std::remainder(std::atan2(-d.z, d.x) - yaw, 2 * Pi);
+      yaw += int(pieces.size()) == lined ? wanted : std::clamp(wanted, -Bend * Fine, Bend * Fine);
+      if (rest <= 0) {
+        const bool stands = free(pen);
+        if (stands && !(parted && joins(pen))) set();
+        parted = !stands, rest = apart;
+      }
+      pen = pen + way(yaw) * Fine, rest -= Fine, gone += Fine, pulled += Fine;
+    }
   }
   size_t heard = 0;                                        // of the knocks
   b3BodyId wall{};

@@ -43,6 +43,11 @@ for (const browser of browsers) await demoTest("dominoes", { image: "dominoes", 
   assert.ok(turned.every((n, i) => i === 1 ? right[1] === n : true) && right[3] === turned[3], "walking keeps the height and the look");
   assert.ok(near[1] < right[1] && near[1] >= 1.6, "the wheel came down to the floor and not through it");
 
+  // A key held while the window is another's does not walk on.
+  const left = places(await played(async () => { await keyboard.down("w"), await delay(300), await page.evaluate(() => dispatchEvent(new Event("blur"))), await delay(1500), await keyboard.up("w"); }));
+  assert.equal(left.length, 1, JSON.stringify(left));
+  assert.ok(Math.hypot(left[0][0] - turned[0], left[0][2] - turned[2]) < 8, `it walked on to ${left[0]}`);
+
   // One stone, a row, pushed; all up again; then without them.
   const built = await played(async () => {
     await look(-240, 60), await mouse.click(640, 300), await delay(200);
@@ -57,11 +62,16 @@ for (const browser of browsers) await demoTest("dominoes", { image: "dominoes", 
   await run("clear; grep -o '[0-9]* of [0-9]* lie' /tmp/said | sort -n | tail -n 1");
   assert.match(await text(), new RegExp(`^${row} of ${6953 + row} lie`, "m"), "the row fell, the stone beside it and the evening stood");
 
-  // The evening, to its end: the first stone glows left of the middle.
-  await played(async () => { await mouse.click(width * 0.34, height * 0.63), await delay(85_000); });
-  await run("clear; grep -c pushed /tmp/said; grep -o '[0-9]* of 6952 lie' /tmp/said | tail -n 1");
-  const lie = Number((await text()).match(/(\d+) of 6952 lie/)?.[1]);
-  assert.ok(lie > 6912, `${lie} of 6952 lie`);
+  // The evening, to its end: the first stone glows left of the middle, and a row begun beside its first bend falls with it.
+  const evening = await played(async () => {
+    await mouse.move(width * 0.47, height * 0.60), await mouse.down(), await mouse.move(width * 0.8, height * 0.85, { steps: 24 }), await mouse.up(), await delay(200);
+    await mouse.click(width * 0.34, height * 0.63), await delay(85_000);
+  });
+  const rowed = Number(evening.match(/a row of (\d+)/)?.[1]);
+  await run("clear; grep -o '[0-9]* of [0-9]* lie, [0-9]* of [0-9]*' /tmp/said | tail -n 1");
+  const [lie, all, ownLie, own] = (await text()).match(/(\d+) of (\d+) lie, (\d+) of (\d+)/).slice(1).map(Number);
+  assert.ok(own > 4 && own === rowed && all === 6952 + own && ownLie === own, `${ownLie} of one's own ${own} lie`);
+  assert.ok(lie > all - 40, `${lie} of ${all} lie`);
   assert.ok(Math.min(...await heardAudio(page)) > 0.01, "nothing was heard");
 
   // Sizes: its first picture fills one packet to the GPU, about, so where that is cut hangs on a few pixels (1098x650 ended it).

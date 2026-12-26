@@ -30,7 +30,7 @@ REQUIRES TOOL sed
 REQUIRES TOOL tar
 
 SOURCE /dist/static/gamedev/box3d.tar 5a502138e8f7b47c5994bdd279e9dcddeae0b8e147e3b92ab79b723bd07e4377 /tmp/box3d.tar
-SOURCE /dist/static/dominoes/source.tar 87acf683d7facf23658c85c7823f93e2f643e71ad43250441401a2c7ce878488 /tmp/dominoes.tar
+SOURCE /dist/static/dominoes/source.tar 94d9b156a0da8917d85b176f973fb2da2d7c0d6c2177211d9f3696d51ddfa82e /tmp/dominoes.tar
 SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/dominoes/stb_truetype.h
 SLOP tar -xf /tmp/box3d.tar -C / && tar -xf /tmp/dominoes.tar -C /
 SLOP CWD /tmp/dominoes make -j8
