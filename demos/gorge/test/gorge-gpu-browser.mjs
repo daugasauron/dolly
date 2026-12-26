@@ -97,7 +97,7 @@ await demoTest(name, { image: "gorge", webgpu: "window", browser, timeout: 540_0
       for (const p of moves) { const on = track.find(q => q.time > p.time && Math.hypot(q.x - p.x, q.z - p.z) > 0.5); held = Math.max(held, (on?.time ?? last) - p.time); }
       const way = pace(track, moves[0].time, last);
       console.log(`from ${from}, turned ${turn}: ${way.toFixed(2)} m/s as the crow flies for ${(last - moves[0].time).toFixed(1)} s, half a metre took ${held.toFixed(1)} s at most, to ${track.at(-1).x} ${track.at(-1).z}`);
-      assert.ok(last - moves[0].time > 8 && held < 2, "one sticks");
+      assert.ok(last - moves[0].time > 8 && held < 2, `one sticks: from ${from}, turned ${turn}`);
     }
   }
   async function mouse() {
