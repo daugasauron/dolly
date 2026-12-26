@@ -213,3 +213,17 @@ Still to read: `host/snapshot`, `host/touch`, `programs/`, `config/`'s patches, 
   Ladybirds and what holds them.
 - **enya:** ended where nothing could be listed yet (an index of -1). Not met in the shipped cher. Mended in a5a496991, built after Ladybird.
 - Running: the other card tests (`tree-pass/build/after-card-015534.log`); Xonotic, Godot and the home planner are green.
+
+## 27 December, to 03:26: Ladybird mended, the site and the npm packages packed
+
+- **Ladybird:** built anew (48 min). Two pages at once opened 25 times (16 Chrome, 9 Firefox) without an end of the browser; before, 3 of 5 in Chrome ended.
+  11 of the 25 ran with the test's last step mended (its status line had scrolled away) and pass whole. enya, cher-session, cher, cher-cpu and desktop follow.
+- Card tests: the rest of the list, 18 of 19 green; the local model's test, the nineteenth, and cher's and the desktop's 7 files green afterwards.
+  Without the card, for what was rebuilt, with Padu and Lean: 23 passed, 8 skipped, none red.
+- **Preview:** 9600 shows `serve-N3` (9742). `serve-N2` is deleted.
+- **Site:** packed in 12 minutes, 381 images, all accepted: `scratch-R4/site-2`, served on 9743 (unit site-2). The 27 programs that the front page names open from it
+  by address: alone in both browsers, in cher in Chrome. Both tests had faults of their own, mended (the terminal read while a program takes the page; cher's looked for
+  addresses that the front page no longer has).
+- **npm:** 137 packages in `scratch-R4/npm-4`; the install test passes in Chrome (416 s) and Firefox (417 s).
+- Source tests 601 of 601. Running since 03:25: the quiet list, one at a time.
+- Since the site was packed only tests and one changelog entry changed on round/unlock.
