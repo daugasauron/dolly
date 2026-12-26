@@ -1,0 +1,18 @@
+# The owner's review of the preview: eight demos stay, each made simpler
+
+- STATUS: OPEN
+- PRIORITY: 100
+- TAGS: owner,release,landing,demos
+
+## The owner, 26 December 2026, about 18:12, verbatim
+
+"I found neovim slow when it was running through cher so I thought maybe something wasn't right in that whitney rendered version (that also shows the bar at the top). Some feedback on http://127.0.0.1:9600 ~ 1: Dominoes: remove the command stuff.. it's just noise. The dominoes are cool. I want to be able to move around easily with wasd and right click, then left click to place stuff. Focus on that, remove the other stuff. 2: Six worlds: Same here... remove the code "click to do whatever", just focus on showing off the graphics and motion. Walking is kind of buggy make that work instead of adding these weird things, also remove the lantern things, noone cares about that. 3: grass wind thing, same here I like the graphics but the movement sucks, it should take the cursor to be able too look around, then like left click for wind or whatever, keep it simple. 4: "a creature of clay" I like the concept but still feels half baked so I want to put it aside and not include it in the release. 5: The "A house of windows" is great. This should be at the top of the landing page. When I'm trying it now I get a lot of errors like " "xxxx did not come: press its picture to try again" all of those errors should be fixed. 6: A city that rises is AWESOME. Sometimes scroll to zoom in/out doesn't work. 7: Twenty lines of C - perfect. Simple. 8: A city of it's own code. I love it, but I want it simpler. Too many buttons for random stuff. 9: The every byte stuff is awesome but the terminal is too buggy. 10: Drop the bell thing (or just pause it, the history will be in git). 11: The new donna logo is awful, even worse than the previous one. 12: Remove the deep hedger from the release demos but keep it locally. 13: I want the start thing to be above the demos on the landing page. 14: I want one demo that highlights running local modules through llama, so users can try them (some qwen by default, with options to load larger ones). I think.. for now.. keep: six worlds, dominoes, a house of windows, a city that rises, a rowl 20 lines of C, city built of code, every byte of this computer. Drop the other ones from the landing page and this release. Also, what text editor did you add and where can I see it?"
+
+## What it means
+
+- The landing page: Start above the demos; the house first among the demos.
+- Demos of this release: a house of windows, six worlds, dominoes, a city that rises, twenty lines of C, a city of its own code, every byte,
+  and a new one for local models (llama, a Qwen by default, larger ones to choose).
+- Out of the landing page and this release, kept in git: the field in the wind, the creature, The Sleepers, Say what to draw, the lantern, the
+  office you can break, the bell, the deep hedger (stays on this PC). Only demos go; no program, package or toolchain does.
+- Neovim: cher's own drawing, on the owner's kind of computer, compared with the same Neovim in Dolly's plain terminal.
