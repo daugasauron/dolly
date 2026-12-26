@@ -78,3 +78,19 @@ draws on the processor. 1280x800, all processors, one play each, middle / 95 %:
 
 The shell slows too (26 a second against 30), so it is cher's drawing under a stream of pictures. Remedy under test: with a software card
 cher draws on the processor (cher-cpu, same build); four paired plays decide. Whether the owner's browser had such a card is not known.
+
+## The pairs, 26 December, 17:50 (agent 01)
+
+Two plays each in turn, Chrome, the card named "google swiftshader" in all four: with j held cher drawn by the software card gives 12 and 13
+pictures a second, drawn on the processor 37 and 37; a letter held 18 and 19 against 48 and 44; a wheel step's first picture 103 and 125 ms
+against 35 and 35.
+
+Decided: the page does not open cher-cpu for a software card, because by its recipe that image has no snapshot@0, href@0, upload@0 or
+download@0. And cher's drawing does not move to the processor while windows that programs draw on the card (Pi GPUI, Padu, the Craft
+programs) would stay blank; by the code they would, a play has to show it. So the mend for a software card is not simple and probably goes
+to the next version.
+
+No card at all, two busy processors, 2560x1600, two plays: typing 33 / 45 and 31 / 49 ms, a wheel step 79 / 104 and 75 / 94, the shell
+24 / 34 and 21 / 36. A browser without WebGPU gets this path, so it may fit the owner's computer better. Where that time goes is measured next.
+
+The very large file: probably Neovim's own colouring. Native Neovim on this PC needs 51 ms a letter in it, 0.5 ms with colours off.
