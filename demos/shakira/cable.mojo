@@ -293,6 +293,13 @@ struct Cables(Movable):
     def loose(self, rope: Rope) -> Bool:
         return rope.to == 0 and self.pulled != rope.from_
 
+    def tied(self, id: UInt64) -> Bool:
+        """Whether a cable goes from the window to another or comes from one."""
+        for rope in self.ropes:
+            if rope.to == id or (rope.from_ == id and rope.to != 0):
+                return True
+        return False
+
     def rope(self, from_: UInt64, to: UInt64) -> Int:
         for n in range(len(self.ropes)):
             if self.ropes[n].from_ == from_ and self.ropes[n].to == to:

@@ -14,6 +14,9 @@ Browsing, Enter on a file runs the command ~/.config/adele/open gives for the en
 `SUFFIX COMMAND`, the path appended, `.txt vi` say), else the one a package gives in a file of its own
 in /usr/share/adele/open, of the same lines; without either it puts the path on the clipboard.
 
+Browsing, a makes a file (a folder where the name ends with /), r renames, x cuts and c copies, p pastes what was cut
+or copied, d deletes after asking: what is typed, or asked, takes the second bar's place until Enter or Escape.
+
 The bar at the top has a button for each command but the moves, the settings' as checkboxes (the
 hidden ones shown), and a click on one does what its key does; a click on a row selects it, on the
 selected one opens it. The wheel scrolls the list, and so does a drag. The tooltip at the bottom says
@@ -25,13 +28,14 @@ are said. A folder is read again within a second of a name's coming or going.
 """
 
 from std.ffi import external_call
-from std.os import getenv, listdir
-from std.os.path import isfile
+from std.os import getenv, listdir, makedirs
+from std.os.path import exists, isfile
 from std.sys import argv, exit
 from std.time import perf_counter_ns
 
 from aretha import Rect
-from tina import CLOSE, FRAME, KEY, MOVE, POINTER, POLL_IN, PRESS, RELEASE, RESIZE, SCROLL, Ending, PollFd, Record, poll
+from tina import CLOSE, FOCUS, FRAME, KEY, MOVE, POINTER, POLL_IN, PRESS, RELEASE, RESIZE, SCROLL, Ending, PollFd, Record, poll
+from tina import TEXT as TEXT_RECORD
 from tina.directory import Directory, Entry, joined
 from whitney import Atlas, DrawList, Window, default_atlas
 from whitney.scroll import Scroller
@@ -45,6 +49,9 @@ comptime TOUCH = 44  # its rows at least this tall.
 comptime OPENERS = "/usr/share/adele/open"  # Packages' files of what opens which name.
 comptime SLOP = 8  # A press moved farther drags the list.
 comptime STEP = 4  # ms between a scroll's steps that move nothing.
+comptime NEW = 1  # What is asked for: a new entry's name,
+comptime NAME = 2  # another name,
+comptime DELETE = 3  # whether it is to go.
 comptime LOOK = 1000  # ms between looks at whether the folder has changed.
 # The terminal's palette, RGBA words, red in the low byte.
 comptime GROUND: UInt32 = 0xFF262626
@@ -154,6 +161,11 @@ def opener(path: String) -> String:
     return String()
 
 
+def quoted(path: String) -> String:
+    """As one word of the shell."""
+    return "'" + path.replace("'", "'\\''") + "'"
+
+
 def human(size: Int) -> String:
     """A size as people read it: 512, 3.2K, 41M."""
     if size < 1024:
@@ -199,12 +211,22 @@ struct Browser(Movable):
     var opens: Bool  # else the row under it opens as it goes up.
     var marked: List[String]  # Paths marked (--multiple).
     var searching: Bool  # Typing narrows the list.
+    var asking: Int  # 0 nothing, NEW, NAME or DELETE,
+    var typed: String  # and the name as it is typed;
+    var ending: String  # what it ends with (.txt) unless a dot is typed;
+    var fresh: Bool  # a name given to begin with: the first key replaces it.
+    var taken: String  # The path that was cut or copied,
+    var cut: Bool  # and which of them.
+    var poured: String  # The file that the window's ring gives (demos/shakira/apps/cable.h), and how often that changed.
+    var pours: Int
     var picking: Bool
     var multiple: Bool
     var folders: Bool
     var picked: List[String]
     var running: Bool
     var note: String  # Said for a while: "copied", an error.
+    var keyed: Int  # How many records of keys it has read.
+    var asked: Bool  # The opener was told that number (`%k`): the keys behind it are the opened window's, up to the next FOCUS.
     var bar: Bool  # The buttons at the top.
     var tooltip: Bool  # The keys at the bottom.
     var preview: Bool  # What the selected one holds, at the right.
@@ -232,12 +254,22 @@ struct Browser(Movable):
         self.opens = False
         self.marked = List[String]()
         self.searching = False
+        self.asking = 0
+        self.typed = String()
+        self.ending = String()
+        self.fresh = False
+        self.taken = String()
+        self.cut = False
+        self.poured = String()
+        self.pours = 0
         self.picking = picking
         self.multiple = multiple
         self.folders = folders
         self.picked = List[String]()
         self.running = True
         self.note = String()
+        self.keyed = 0
+        self.asked = False
         var shown = settings()
         self.bar = shown[0]
         self.tooltip = shown[1]
@@ -278,7 +310,11 @@ struct Browser(Movable):
 
     def first_row(self) -> Int:
         """Where the entries begin: below the bar and the path."""
-        return (2 if self.bar else 1) * self.line
+        return (1 + self.bars()) * self.line
+
+    def bars(self) -> Int:
+        """The rows of buttons, or of a question: browsing, the second is what can be done with a file."""
+        return (0 if not self.bar else (1 if self.picking else 2)) if self.asking == 0 else max(2 if self.bar else 1, 1)
 
     def rows(self) -> Int:
         """Rows of entries between the path and the tooltip."""
@@ -344,7 +380,8 @@ struct Browser(Movable):
         if not program:
             self.copy(path)
             return
-        var command = program + " '" + path.replace("'", "'\\''") + "' &\0"
+        self.asked = "%k" in program
+        var command = program.replace("%k", String(self.keyed)) + " " + quoted(path) + " &\0"
         _ = external_call["system", Int32](command.unsafe_ptr())
         self.note = "opening it"
 
@@ -373,6 +410,9 @@ struct Browser(Movable):
     def key(mut self, record: Record) -> Bool:
         """A key's command; whether anything shown changed."""
         var key = String(record.key())
+        self.note = String()
+        if self.asking != 0:
+            return self.answer(key)
         if self.searching:
             if key == "Escape":
                 self.searching = False
@@ -414,6 +454,18 @@ struct Browser(Movable):
             return self.command("mark")
         elif key == "y":
             return self.command("copy")
+        elif key == "a" and not self.picking:
+            return self.command("new")
+        elif key == "r" and not self.picking:
+            return self.command("rename")
+        elif key == "x" and not self.picking:
+            return self.command("cut")
+        elif key == "c" and not self.picking:
+            return self.command("take")
+        elif key == "p" and not self.picking:
+            return self.command("paste")
+        elif (key == "d" or key == "Delete") and not self.picking:
+            return self.command("delete")
         elif key == "q" or key == "Escape":
             return self.command("quit")
         else:
@@ -457,9 +509,128 @@ struct Browser(Movable):
             self.copy(self.current())
         elif command == "quit":
             self.running = False
+        elif command == "new":
+            self.asking = NEW
+            self.typed = String()
+            self.ending = String()
+            self.fresh = False
+        elif command == "yes":
+            self.settle()
+        elif command == "no":
+            self.asking = 0
+        elif command == "paste":
+            self.paste()
+        elif not self.directory.shown:
+            return False
+        elif command == "rename":
+            self.asking = NAME
+            var name = self.directory.entry(self.selected).name
+            var dot = name.rfind(".") if not self.directory.entry(self.selected).folder else -1
+            self.typed = String(name[byte=:dot]) if dot > 0 else name
+            self.ending = String(name[byte=dot:]) if dot > 0 else String()
+            self.fresh = True
+        elif command == "delete":
+            self.asking = DELETE
+        elif command == "cut" or command == "take":
+            self.taken = self.current()
+            self.cut = command == "cut"
+            self.note = String(self.directory.entry(self.selected).name, " is ", "cut" if self.cut else "copied", "; paste puts it where you go")
         else:
             return False
         return True
+
+    def answer(mut self, key: String) -> Bool:
+        """A key while something is asked."""
+        if key == "Escape" or (self.asking == DELETE and key == "n"):
+            self.asking = 0
+        elif key == "Enter" or (self.asking == DELETE and key == "y"):
+            self.settle()
+        elif self.asking == DELETE:
+            return False
+        elif key == "Backspace":
+            self.typed = String() if self.fresh else without_last(self.typed)
+            self.fresh = False
+        elif key == "ArrowRight" or key == "End":
+            self.fresh = False
+        elif key.count_codepoints() == 1:
+            if self.fresh:
+                self.typed = String()
+            if key == ".":
+                self.ending = String()
+            self.fresh = False
+            self.typed += key
+        else:
+            return False
+        return True
+
+    def settle(mut self):
+        """What was asked is answered: it is done."""
+        var asked = self.asking
+        self.asking = 0
+        if asked == DELETE:
+            var name = self.directory.entry(self.selected).name
+            self.ran(String("rm -r -- ", quoted(self.current())), String(name, " is deleted"), String(name, " could not be deleted"))
+            _ = self.look()
+            return
+        var name = String(self.typed.strip()) + (self.ending if self.typed else String())
+        if not name:
+            return
+        var path = joined(self.directory.path, name)
+        if exists(path.rstrip("/")):
+            self.note = String(name, " is there already")
+        elif asked == NEW:
+            var folder = name.endswith("/")
+            var holds = path if folder else String(path[byte = : path.rfind("/")])
+            self.ran(
+                String("mkdir -p -- ", quoted(holds), "" if folder else String(" && : > ", quoted(path))), String(name, " is made"), String(name, " could not be made")
+            )
+        else:
+            var was = self.current()
+            self.ran(String("mv -- ", quoted(was), " ", quoted(path)), String("now ", name), String(name, " could not be its name"))
+            if self.taken == was and not exists(was):
+                self.taken = path
+        _ = self.look()
+        self.select(String(name.rstrip("/").split("/")[0]))
+
+    def paste(mut self):
+        """What was cut or copied comes into this folder; beside one of its name, as `NAME 2`."""
+        if not self.taken:
+            self.note = String("nothing was cut or copied")
+            return
+        var name = String(self.taken[byte = self.taken.rfind("/") + 1 :])
+        var into = self.directory.path
+        if (into + "/").startswith(self.taken + "/"):
+            self.note = String(name, " cannot go into itself")
+            return
+        if self.cut and joined(into, name) == self.taken:
+            self.note = String(name, " is here already")
+            return
+        var dot = name.rfind(".")
+        var stem = String(name[byte=:dot]) if dot > 0 else name
+        var ending = String(name[byte=dot:]) if dot > 0 else String()
+        var n = 2
+        while exists(joined(into, name)):
+            name = String(stem, " ", n, ending)
+            n += 1
+        var there = quoted(joined(into, name))
+        self.ran(
+            String("mv -- " if self.cut else "cp -r -- ", quoted(self.taken), " ", there), String(name, " is here"), String(name, " could not be brought here")
+        )
+        if self.cut:
+            self.taken = String()
+        _ = self.look()
+        self.select(name)
+
+    def select(mut self, name: String):
+        for i in range(len(self.directory.shown)):
+            if self.directory.entry(i).name == name:
+                self.move(i)
+
+    def ran(mut self, command: String, done: String, failed: String):
+        """A command of the shell's, waited for, and what is said then."""
+        var line = command + " 2> /dev/null\0"
+        self.note = done if external_call["system", Int32](line.unsafe_ptr()) == 0 else failed
+        self.previewed = String()
 
     def press(mut self, x: Int, y: Int) -> Bool:
         """The pointer down: a button's command; on a row, that row selected, the selected one (on a
@@ -469,8 +640,12 @@ struct Browser(Movable):
             var at = pressed[0]
             if x >= at.x and x < at.x + at.width and y >= at.y and y < at.y + at.height:
                 command = pressed[1]
+        self.note = String()
         if command:
             return self.command(command)
+        if self.asking != 0:  # Beside the question: nothing is done.
+            self.asking = 0
+            return True
         var first = self.first_row()
         if y < first or y >= first + self.view() or x >= self.list_width():
             return False
@@ -536,6 +711,49 @@ struct Browser(Movable):
         ]
         return (left^, right^)
 
+    def tools(self) -> List[Button]:
+        """The second bar's: what can be done with files."""
+        var tools: List[Button] = [Button(String("new"), String("a"), String("new"), False, 0)]
+        if self.directory.shown:
+            tools.append(Button(String("rename"), String("r"), String("rename"), False, 0))
+            tools.append(Button(String("cut"), String("x"), String("cut"), False, 0))
+            tools.append(Button(String("copy"), String("c"), String("take"), False, 0))
+        tools.append(Button(String("paste"), String("p"), String("paste"), self.taken.byte_length() > 0, 0))
+        if self.directory.shown:
+            tools.append(Button(String("delete"), String("d"), String("delete"), False, 0))
+        return tools^
+
+    def question(mut self, mut list: DrawList, top: Int) raises:
+        """What is asked, in the row that begins at `top`, with its two answers."""
+        var ask = String("new, a folder with / at its end: ") if self.asking == NEW else (
+            String("its name: ") if self.asking == NAME else String("delete ", self.directory.entry(self.selected).name, "?")
+        )
+        if self.narrow() and self.asking == NEW:
+            ask = String("new: ")
+        var yes = Button(String("delete") if self.asking == DELETE else String("ok"), String("enter"), String("yes"), True, 0)
+        var no = Button(String("keep") if self.asking == DELETE else String("cancel"), String("esc"), String("no"), False, 0)
+        var x = self.window.width() - self.css(PAD) - self.button_width(no)
+        _ = self.button(list, no, x, top)
+        x -= self.button_width(yes) + self.css(6)
+        _ = self.button(list, yes, x, top)
+        var pen = list.text(self.atlas, self.window.compositor, ask, self.css(PAD), top + self.baseline, ACCENT)
+        if self.asking == DELETE:
+            return
+        var room = max((x - pen) // max(self.cell, 1) - 2 - self.ending.count_codepoints(), 4)
+        var seen = self.typed
+        while seen.count_codepoints() > room:  # Its end is seen.
+            var first = 0
+            for letter in seen.codepoint_slices():
+                first = letter.byte_length()
+                break
+            var rest = String(seen[byte=first:])
+            seen = rest^
+        if self.fresh:
+            list.rect(Rect(pen, top + self.css(4), seen.count_codepoints() * self.cell, self.line - self.css(8)), RAISED)
+        pen = list.text(self.atlas, self.window.compositor, seen, pen, top + self.baseline, TEXT)
+        list.rect(Rect(pen, top + self.css(4), max(self.css(2), 1), self.line - self.css(8)), ACCENT)
+        _ = list.text(self.atlas, self.window.compositor, self.ending, pen + self.css(2), top + self.baseline, QUIET)
+
     def hints(self) -> List[Tuple[String, String]]:
         """The tooltip's keys and what each does."""
         var hints: List[Tuple[String, String]] = [(String("hjkl/arrows"), String("navigate")), (String("/"), String("find")), (String("."), String("hidden"))]
@@ -577,11 +795,11 @@ struct Browser(Movable):
         """The room beside a button's words: a finger's screen has less of it than a finger's height."""
         return self.css(6 if self.narrow() else 10)
 
-    def button(mut self, mut list: DrawList, button: Button, x: Int) raises -> Int:
+    def button(mut self, mut list: DrawList, button: Button, x: Int, y: Int = 0) raises -> Int:
         """A button at x on the bar, flat: a setting's checkbox (an outlined box, filled in the accent
         where on), its label, then its key in the accent; its width."""
         var width = self.button_width(button)
-        list.rect(Rect(x, self.css(2), width, self.line - self.css(4)), ACCENT if button.lit else RAISED)
+        list.rect(Rect(x, y + self.css(2), width, self.line - self.css(4)), ACCENT if button.lit else RAISED)
         var pen = x + self.button_pad()
         if button.check:
             var side = self.box()
@@ -591,9 +809,9 @@ struct Browser(Movable):
             if button.check == 2:
                 list.rect(Rect(pen + self.css(4), top + self.css(4), side - self.css(8), side - self.css(8)), ACCENT)
             pen += side + self.cell
-        pen = list.text(self.atlas, self.window.compositor, button.label, pen, self.baseline, GROUND if button.lit else TEXT)
-        _ = list.text(self.atlas, self.window.compositor, self.button_key(button), pen, self.baseline, GROUND if button.lit else ACCENT)
-        self.pressed.append((Rect(x, 0, width, self.line), button.command))
+        pen = list.text(self.atlas, self.window.compositor, button.label, pen, y + self.baseline, GROUND if button.lit else TEXT)
+        _ = list.text(self.atlas, self.window.compositor, self.button_key(button), pen, y + self.baseline, GROUND if button.lit else ACCENT)
+        self.pressed.append((Rect(x, y, width, self.line), button.command))
         return width
 
     def draw_preview(mut self, mut list: DrawList, x: Int) raises:
@@ -623,6 +841,27 @@ struct Browser(Movable):
     def list_width(self) -> Int:
         """The list's part of the window: beside a preview, two fifths."""
         return self.window.width() * 2 // 5 if self.preview and not self.narrow() else self.window.width()
+
+    def pour(mut self):
+        """In a house whose windows have rings, the file selected is what comes out of this one's."""
+        var number = getenv("CABLE")
+        if not number or self.picking or not self.directory.shown or self.directory.entry(self.selected).folder:
+            return
+        var path = self.current()
+        if path == self.poured:
+            return
+        self.poured = path
+        self.pours += 1
+        try:
+            var at = "/tmp/cable/" + number
+            makedirs(at, exist_ok=True)
+            with open(at + "/run.new", "w") as f:
+                f.write(self.pours, " ended 0 0 ", self.directory.entry(self.selected).size, " ", path, "\n")
+            var new = at + "/run.new\0"
+            var run = at + "/run\0"
+            _ = external_call["rename", Int32](new.unsafe_ptr(), run.unsafe_ptr())  # Whole at once: a reader never sees half of it.
+        except:
+            pass
 
     def draw(mut self) raises:
         var width = self.list_width()
@@ -680,8 +919,15 @@ struct Browser(Movable):
                     x += self.button(list, button, x) + self.css(6)
             for button in buttons[1]:
                 right += self.button(list, button, right) + self.css(6)
+        var path_row = self.bars() * self.line
+        if self.asking != 0:
+            self.question(list, path_row - self.line)
+        elif path_row > self.line:
+            var x = self.css(PAD)
+            var close = self.css(4 if self.narrow() else 6)
+            for tool in self.tools():
+                x += self.button(list, tool, x, self.line) + close
         # The folder's path, and what adele is doing; without the tooltip, the search or a note.
-        var path_row = self.line if self.bar else 0
         var side = String("pick") if self.picking else String("browse")
         var side_colour = QUIET
         if not self.keys_said() and (self.searching or self.directory.query):
@@ -690,7 +936,9 @@ struct Browser(Movable):
         elif not self.keys_said() and self.note:
             side = self.note
             side_colour = TEXT
-        _ = list.text(self.atlas, self.window.compositor, self.directory.path, self.css(PAD), path_row + self.baseline, ACCENT)
+        # A phone has room for one of them.
+        if not (self.narrow() and side_colour != QUIET):
+            _ = list.text(self.atlas, self.window.compositor, self.directory.path, self.css(PAD), path_row + self.baseline, ACCENT)
         _ = list.text(self.atlas, self.window.compositor, side, width - self.css(PAD) - side.count_codepoints() * self.cell, path_row + self.baseline, side_colour)
         # The tooltip: the search being typed, a note, or the keys (each in the accent, then what it does).
         if self.keys_said():
@@ -740,7 +988,11 @@ def main() raises:
             records.clear()
             _ = browser.window.read(records)
             for ref record in records:
-                if record.type == KEY and record.action != RELEASE:
+                if record.type == FOCUS:
+                    browser.asked = False
+                elif record.type == KEY or record.type == TEXT_RECORD:
+                    browser.keyed += 1
+                if record.type == KEY and record.action != RELEASE and not browser.asked:
                     dirty = browser.key(record) or dirty
                 elif record.type == POINTER and record.action == PRESS:
                     dirty = browser.press(Int(record.x), Int(record.y)) or dirty
@@ -762,6 +1014,7 @@ def main() raises:
             dirty = browser.advance() or dirty
         if browser.running and dirty and not waiting:
             browser.draw()
+            browser.pour()
             waiting = True
             dirty = False
     var picked = browser.picked.copy()
