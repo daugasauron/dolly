@@ -1,0 +1,14 @@
+DOLLY 8
+PACKAGE solo
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST clipboard@0
+REQUIRES HOST gpu@0
+REQUIRES HOST aretha@0
+
+# cher-build's window manager for a screen with one window, for an image or a program that wants no more of it.
+COPY /demos/cher/Dollyfile-cher-build 975854b7d9ac07382ae58726025808e258fbbfe5114db3d3d4582e2497f55759 /usr/bin/solo /usr/bin/solo
+EXPORTS TOOL solo
+COPY /demos/cher/Dollyfile-cher-build 975854b7d9ac07382ae58726025808e258fbbfe5114db3d3d4582e2497f55759 /usr/share/man/cat1/solo.1 /usr/share/man/cat1/solo.1
+FILE /usr/share/man/cat1/solo.1

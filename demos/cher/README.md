@@ -38,6 +38,7 @@ own, lists, shows and closes windows, and looks at one, clicks and types in it; 
 ## Images
 
 - `cher-build`: `cher`, `phone-shell` and `solo` in Mojo, and `launcher`.
+- `solo`: `solo` alone, for a page with one window.
 - `cher`: `cher`, its bar, the terminal and [enya](../enya), which finds programs.
 - `cher-cpu`: the same session drawn on the CPU's SIMD, to compare with `cher`.
 - `cher-session`: `cher`'s start script and the programs it starts.
