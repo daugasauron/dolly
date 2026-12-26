@@ -43,7 +43,7 @@ FILE /usr/share/man/cat1/every-byte.1
     
     Pull a letter up or down: it is a byte in the memory of banner, a program that runs, and banner goes on with it. Type a
     command, or press one of the three: it runs in the terminal, and is then shown stretched so that an eye can follow. The
-    strip at the foot is its time: pull it back. Touch a file to see its name.
+    strip at the foot is its time: pull it back. Touch a file to see its name; the wheel, or two fingers, lead to its bytes.
     
     What is shown comes from the programs' own tapes in /tape (taped). /tmp/every-byte/state says how far it is.
 FILE /usr/share/man/cat1/banner.1
