@@ -10,8 +10,16 @@ that word's six likeliest go on from there. Earlier choices go on running below,
 - `draw-me-build`: The window's program and the things the model puts pictures together from.
 
 `npm run image -- draw-me` builds it; `node demos/draw-me/serve.mjs` serves it at
-`/draw-me/`. The model is fetched when its button is pressed, which says how large it is, never before. Until then, and in a browser without WebGPU, the words of
+`/draw-me/`. The model is fetched when its button is pressed, which says how large it is and where from, never before. Until then, and in a browser without WebGPU, the words of
 an earlier run (`recorded`, which its first line says) go through the same compiler, and the same pictures move.
+
+The model, Qwen3.5-0.8B (Apache-2.0, 580 MB), is no package of the site. `draw-me-fetch` ([`fetch.slop`](fetch.slop)) has the
+browser fetch it from a pinned revision on Hugging Face, as `/local` does (../local-llm): through `http@0` under the page's
+policy, with `curl`, kept only if its SHA-256 is right. Address, sum and size are the line `models` in `Dollyfile-draw-me`. A
+break is continued from where it stopped. As with `/local`, the file belongs to the session: a new visit fetches it anew. If
+Hugging Face cannot be reached, one sentence says so and the recording goes on. The test has a server on this machine give the
+file ([`test/publisher.mjs`](test/publisher.mjs)); this page has not yet fetched from the real address, which was only asked for its size, sum and
+CORS headers (a HEAD request, 26 December 2026).
 
 The model's program says what is in the picture; how it is drawn was written by hand. It writes one C++ function that calls
 the 26 things of `things.h`, such as `sea(0.8, "blue")` and `moon(0.2, 0.6, 0.3)`. Compiled and run, it answers with the
@@ -26,7 +34,8 @@ first of them stands free, nothing covers it, and it is about a quarter of the h
 
 A name nobody drew, such as `dragon(`, is a question to the model, `looks.txt`: how does such an animal look? "green, four
 legs, long neck, wings, long tail". Those words stand under the line, and `animal(` in `things.wgsl`, written by hand, puts an
-animal together from them; until they come its shadow waits. Of twenty animals asked for, about eleven are known without the
+animal together from them; until they come its shadow waits. A camel's hump, which the model may forget, is added
+by hand, and the line says so. Of twenty animals asked for, about eleven are known without the
 words; the others look like what the words say, such as a unicorn without legs. What the model calls no animal stays undrawn.
 
 `ask.txt` is all the model is told; snow, rain, sun, moon and stars are left out of it where the wish speaks against them. A line the compiler
