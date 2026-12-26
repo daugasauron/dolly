@@ -25,6 +25,10 @@
 - `test/creature-browser.mjs` from source on the image of 11:44: three of three in Chrome and in Firefox (load 23 to 33). The church then comes from the test's server and not by `amy`.
 - `make`'s packs, `prepare-image-sources.sh` with the network cut off, `lint:dollyfiles`: pass.
 
+## Made files
+`start.pck` (19.5 MB) and `church.pck` (114 MB) are packed on Linux by Godot's editor and taken as they are, as the bell's abbey is; the README says from what.
+The card's picture is this game's, drawn by Godot for Linux at 1280x800, not taken from a browser; ferns near the camera shrink since then.
+
 ## Left
 - The image and `creature-church` built from this recipe, then the suite test on them: only there does `amy install creature-church` run.
 - No real phone.
