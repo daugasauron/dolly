@@ -1,0 +1,17 @@
+/* A picture of the island until the island itself is drawn. */
+@font-face { font-family: Iosevka; src: url(../dist/IosevkaTerm-SemiBold.woff2); }
+html { touch-action: none; background: #171717; color: #ccc7b8; font: 18px/1.5 Iosevka, monospace; }
+#dolly { position: fixed; inset: 0; --dolly-background: #171717; }
+#start { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#wait { position: fixed; left: 0; bottom: 0; margin: 0; padding: 14px 24px 18px; max-width: min(34em, 100vw); box-sizing: border-box; background: #0e0e0ecc; pointer-events: none; }
+#wait b { display: block; color: #f2d45c; }
+#wait span { display: block; }
+#bar { display: block; height: 4px; margin: 10px 0; background: linear-gradient(#f2d45c, #f2d45c) no-repeat #3a382f; background-size: 0 100%; transition: background-size 1s ease-out; }
+/* It is there: only the keys stay, for a moment. */
+.there #start, .there #wait b, .there #said, .there #bar { display: none; }
+.there #wait { animation: leave 1s 9s forwards; }
+@keyframes leave { to { opacity: 0; } }
+@media (max-height: 520px), (max-width: 520px) { html { font-size: 15px; } }
+/* Dolly names the graphics card in the corner below. */
+@media (max-width: 520px) { #wait { padding-bottom: 52px; } }
+#buttons { display: none !important; }

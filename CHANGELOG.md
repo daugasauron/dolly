@@ -24,6 +24,7 @@
   - `windfield`: a field of cut paper; draw a line over it, and the wind goes there.
   - `bell`: a bell of bronze to shape in Blender, whose tones are reckoned from its form, and an abbey to hang it in.
   - `furor`: an office where everything breaks, walls and all. Its machines are processes, and its cables are pipes.
+  - `sleepers`: a walk over an island whose hills are asleep; gather lights, wake a giant and fly a ray to the lighthouse.
   - `rise`: a city of its own code, and Lua or Git as a city whose houses rise while their files are compiled.
   - `shakira`: a house whose rooms hold your windows, with programs in them.
 - `tina-mojo`: draw triangles on the graphics card from a Mojo program, in a window or on the page; `man tina-mojo` begins

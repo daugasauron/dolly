@@ -1,0 +1,25 @@
+DOLLY 8
+PACKAGE sleepers-models
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST gpu@0
+REQUIRES HOST clipboard@0
+REQUIRES HOST dso@0
+REQUIRES HOST http@0
+REQUIRES HOST threads@0
+# The Sleepers' models, made and baked by Blender, and its sounds, reckoned by Blender's Python.
+FROM /Dollyfile-system 5575a386365497c193278646cb3090df9d1fd9a3fab1c2d17e9bf3b5e9b2f5e7
+USE /demos/blender/Dollyfile-blender 40deccbfd943c1e3d891fe06e786215d1eceff53972a4b49b3b5f4da98f36f63
+REQUIRES TOOL blender
+REQUIRES TOOL mkdir
+REQUIRES TOOL rm
+REQUIRES TOOL tar
+
+SOURCE /dist/static/sleepers/models.tar 80b95602c17ad808c98d0bd5d296df63d428cab24a2f8befc1bb3a0c010256c5 /tmp/models.tar
+SLOP mkdir -p /usr/share/sleepers/baked
+SLOP CWD /usr/share/sleepers tar -xf /tmp/models.tar
+RUN CWD /usr/share/sleepers/models /usr/bin/blender -b --factory-startup --python-exit-code 1 --python make.py -- /usr/share/sleepers/models
+SLOP CWD /usr/share/sleepers/models for name in puffin tortoise meadow boats reefs coast valley; do blender -b $name.blend --python-exit-code 1 --python bake.py -- ../baked/$name.baked || exit 1; done
+RUN CWD /usr/share/sleepers /usr/bin/blender -b --factory-startup --python-exit-code 1 --python sounds/make.py -- baked
+FOLDER /usr/share/sleepers/baked
