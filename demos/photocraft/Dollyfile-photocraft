@@ -28,7 +28,7 @@ USE /Dollyfile-libdolly-display 4c437df85e1b05422c62130ad06dbb3c751692783874c4d4
 USE /Dollyfile-libdolly-input f23f89e80b1d63075ca9f12628a945ee7e1dda2140446d38a0a3588a43519ac8
 USE /Dollyfile-libdolly-upload 386dbfd5630d9e8a7a1e10445cea64ab911b53c1c3473bff2c2920c774ed775f
 USE /Dollyfile-libdolly-download 008ea9f50e413dd3d8babaae4ce93f396881cbfb67e01d8b6196327d039df3db
-INSTALL /demos/craft/Dollyfile-zenity d52f4540b8157dcab9694444c0d3a97a51d082aca10ffa33fe6adc206db00770
+INSTALL /demos/craft/Dollyfile-zenity 658e40af0a6c3f06e0e73021bbb5e30f7078279d35b11c1f8984e2ebaeb1333d
 REQUIRES TOOL cargo
 REQUIRES TOOL cat
 REQUIRES TOOL gzip
@@ -41,7 +41,7 @@ REQUIRES TOOL rm
 SOURCE /dist/static/photocraft/sources-00.part fc15ec49f4a1a0dd29f7e380207f46544a1ea871d029f050a215ca86636da77f /tmp/photocraft-sources-00.part
 SOURCE /dist/static/photocraft/sources-01.part cf6969c57ed8e796c166d0a915c406bc25245a604cdc2d46d641e127f5ab2291 /tmp/photocraft-sources-01.part
 SOURCE /dist/static/photocraft/sources-02.part b622572fe7ed1a30cc5a7cea6975856d2f4d973ea0903c89354c23b9b9b774a8 /tmp/photocraft-sources-02.part
-SOURCE /dist/static/photocraft/sources-03.part c40ab75d913c798609392712283d9c4e1f1e0a6133470a668f4be415a99eb6f9 /tmp/photocraft-sources-03.part
+SOURCE /dist/static/photocraft/sources-03.part 98b677996d13fbb95763fafeaf1362e570ad18aff5042b5474bbb17bb7ca8d9c /tmp/photocraft-sources-03.part
 SLOP cat /tmp/photocraft-sources-00.part /tmp/photocraft-sources-01.part /tmp/photocraft-sources-02.part /tmp/photocraft-sources-03.part | gzip -dc - | tar -xf - -C /
 SLOP rm /tmp/photocraft-sources-00.part /tmp/photocraft-sources-01.part /tmp/photocraft-sources-02.part /tmp/photocraft-sources-03.part 
 SLOP CWD /tmp/photocraft-sources/photocraft cargo build -j 2 --offline -p photocraft -p photocraft-cli --target-dir /tmp/photocraft-build

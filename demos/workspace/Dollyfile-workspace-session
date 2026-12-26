@@ -21,8 +21,8 @@ REQUIRES HOST upload@0
 # (~/.pi/agent/AGENTS.md), skills, packages and HTTP rows.
 INSTALL /Dollyfile-core 814a3d89110fb893dcc7680be615f0cd91628c02cd1896a8d49a93fa0004c907
 INSTALL /Dollyfile-posix eda4c39e4a1729a2f8ac1b8e3c54318ee57e150a3f90368d35cb1a4ccb49bdcf
-INSTALL /demos/cher/Dollyfile-cher-build 1c6092c37c1ee281e08dc0e28498f422d2ad4bc7342e740034ad8e757abfb173
-INSTALL /demos/cher/Dollyfile-cher-apps 1a49e358ce0758b8ef062359e3e776164cce69d8bf40a692dea9cdd23282b938
+INSTALL /demos/cher/Dollyfile-cher-build 941e1fd1568b1d1edc8a5e340e94258f4548ddcd07170635c33d20e42c60b165
+INSTALL /demos/cher/Dollyfile-cher-apps 7ab4d18dc3ac4fc9358998815742e67dd981697b1f6c5a4c9319687c958a8778
 INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal f17619b02b590d3c291e6a07d0e91396320fbff019bd5863a3342026dfdfc94c
 INSTALL /demos/desktop/Dollyfile-amy-categories 4bb779c342ac490f201d8ce2026fc82c8179ccf97664b91e1b49269ed8ac7e69
 INSTALL /Dollyfile-amy b93f7e8e877ad0339bffabceb28178c677fc9ace2f6c56157f81c192c034c18f
@@ -31,11 +31,11 @@ INSTALL /Dollyfile-git 933d03731661f550d64a5e094814dc9ce0e66b98f1ee9a63daae2f031
 INSTALL /Dollyfile-git-http 1cd7f2c4f17ae58d1510f6031e6c645ac77891ac4aaf9e9767e3d910d9d543e7
 INSTALL /Dollyfile-href 3d86346562e2101e875181c30af6b5c3b76b21a2016be76bd23e0c73c87c744a
 INSTALL /Dollyfile-curl 50ea4de78f2973c0b695f3cd8b6c28226b701776cee1f2b9dfe84193c330b7d8
-INSTALL /demos/pi/Dollyfile-pi-dolly cfcc90174b484d9483906335447b2e390137a8a78e00504ef75c2ec2e8a256b6
-INSTALL /demos/pi-gpui/Dollyfile-pi-gpui 13396b4c7aa148333512a1ec51190d2959d51de618868dbbf0b598a18904eb4b
+INSTALL /demos/pi/Dollyfile-pi-dolly d57dde227415eb8a02493fe4cd7c0a1809f1b586401170d8316d8f92197c3ddb
+INSTALL /demos/pi-gpui/Dollyfile-pi-gpui f0cbc217439754ccbbae53504c80bc7e565fa04fc1dbd9b8de9c72d867780f93
 
-SOURCE /dist/static/workspace/programs.js e19ea1f063f9e784c8071268e7773e3728e89c54f1757c9872fc6ee0799147f7 /home/dolly/.pi/agent/extensions/programs.js
-SOURCE /dist/static/workspace/programs-skill.md b624d92597ef62563b0cc491ca72d4b68f32242bcb3bf72db9d8bbe01d93382d /home/dolly/.pi/agent/skills/programs/SKILL.md
+SOURCE /dist/static/workspace/programs.js ab99245827c5cb633001425f24c35e651f36df314449381333d5e80a8d68e352 /home/dolly/.pi/agent/extensions/programs.js
+SOURCE /dist/static/workspace/programs-skill.md a325a73fd91cbbc90086b78b4f4b4a62d384b3a131f274ce224fb0f12b022866 /home/dolly/.pi/agent/skills/programs/SKILL.md
 FILE /home/dolly/.pi/agent/extensions/programs.js
 FILE /home/dolly/.pi/agent/skills/programs/SKILL.md
 SOURCE /dist/static/workspace/keys 2322e0254b0c7d6492de4d0c80a4a59a7da37243db9e2e306f882fb4c7778e28 /home/dolly/.config/cher/keys

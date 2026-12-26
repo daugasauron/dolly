@@ -24,7 +24,7 @@ INSTALL /Dollyfile-dolly-docs c02ddff447c407ca18b48684a57dff8ea7c578fecfc73d43e1
 
 SOURCE /dist/static/default/pi/dolly-tools.js                    e08dad09c7b662d9a550ec41498697ce51876219f788d6901d8244c7104ed78f /home/dolly/.pi/agent/extensions/dolly-tools.js
 SOURCE /dist/static/default/pi/ask-user.js                       aea9f9f4bbddd68d759d31d36fac3e5eac3079aeb94c181add468cc23e81c3b3 /home/dolly/.pi/agent/extensions/ask-user.js
-SOURCE /dist/static/default/pi/SYSTEM.md                         6c56ad9e7d82b3bb118445a7b50b3a97c1178861f5bacce5856d6b71f56c7529 /home/dolly/.pi/agent/SYSTEM.md
+SOURCE /dist/static/default/pi/SYSTEM.md                         e6528e96db4b7f83bb32578394d557aa4ffb61590833aa208b56800f8c327ce2 /home/dolly/.pi/agent/SYSTEM.md
 SOURCE /dist/static/default/pi/settings.json                     852b78af9b490d627858723c8b67f24e55e58d9f621ce4afbc7424b872917c1f /home/dolly/.pi/agent/settings.json
 SOURCE /dist/static/default/pi/dolly-theme.json                  ed4737d4339c7458fa46c6f351c8a619e762189c051206aef1a8840e1f288297 /home/dolly/.pi/agent/themes/dolly.json
 SOURCE /dist/static/default/pi/dolly-skill.md                    6594b34df8ee7543f4a6e40d2ee95b2bf3ecd87d66e4f803f978e079679fd92c /home/dolly/.pi/agent/skills/dolly/SKILL.md

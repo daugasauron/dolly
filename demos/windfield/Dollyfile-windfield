@@ -11,8 +11,8 @@ REQUIRES HOST aretha@0
 # windfield (demos/windfield) from the page's first moment.
 INSTALL /Dollyfile-core 814a3d89110fb893dcc7680be615f0cd91628c02cd1896a8d49a93fa0004c907
 INSTALL /Dollyfile-posix eda4c39e4a1729a2f8ac1b8e3c54318ee57e150a3f90368d35cb1a4ccb49bdcf
-COPY /demos/windfield/Dollyfile-windfield-build d0623604d6fd1a695ad9bb59ae9359078c7b63b641ffd4c041e37c6c3e560b6f /usr/bin/windfield /usr/bin/windfield
-COPY /demos/windfield/Dollyfile-windfield-build d0623604d6fd1a695ad9bb59ae9359078c7b63b641ffd4c041e37c6c3e560b6f /usr/share/man/cat1/windfield.1 /usr/share/man/cat1/windfield.1
+COPY /demos/windfield/Dollyfile-windfield-build 46203893410d24658b1fc4eeffa8eca154e2df2e2038a7a7eb415735c68a04b0 /usr/bin/windfield /usr/bin/windfield
+COPY /demos/windfield/Dollyfile-windfield-build 46203893410d24658b1fc4eeffa8eca154e2df2e2038a7a7eb415735c68a04b0 /usr/share/man/cat1/windfield.1 /usr/share/man/cat1/windfield.1
 EXPORTS TOOL windfield
 REQUIRES TOOL windfield
 FILE /etc/dolly/init.slop

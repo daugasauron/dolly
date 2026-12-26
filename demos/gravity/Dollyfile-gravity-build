@@ -30,7 +30,7 @@ REQUIRES TOOL mv
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/gravity/source.tar df750a7a8c3bb968ce0ec562f7aaf9a773feb25c3823c19439c913c8707de767 /tmp/gravity.tar
+SOURCE /dist/static/gravity/source.tar ab7f3b4b223dcce8c220b9c2341696640e139a5337b53c8cb59c1109949ca1bf /tmp/gravity.tar
 SLOP tar -xf /tmp/gravity.tar -C /
 SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/gravity/stb_truetype.h
 SLOP mkdir -p /usr/src/gravity/build/objects && make -s -j4 -C /usr/src/gravity/build -f engine.mk engine
