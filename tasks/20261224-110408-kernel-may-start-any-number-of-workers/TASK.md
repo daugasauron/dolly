@@ -1,6 +1,6 @@
 # The supervisor's bound of 56 processes does not hold against the kernel
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 150
 - TAGS: audit,boundary,security
 
@@ -19,3 +19,5 @@ Recommended: `#announced` fails a process that would be the 57th, as a refused l
 
 ## Done when
 With a kernel that announces 500 processes the supervisor makes 56 Workers (the fixture is in `work/swarm/audit/scratch-A5/tests/process-supervisor.test.mjs`), and the comment is true.
+
+Closed, 27 December 2026. In the release: c6b14ab4a. A kernel that announces 500 processes gets 56 Workers; the test fails without the bound.

@@ -1,6 +1,6 @@
 # The two tests of the personas are skipped in the release rounds whose logs were read, and the round says passed
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 200
 - TAGS: audit,test,release,npm
 
@@ -26,3 +26,5 @@ their own, the relay and policy). They may well pass; nobody is told that they d
 
 ## Done when
 A round's log shows both tests passed in Chromium and Firefox, and a round with an uncovered skip does not pass.
+
+Closed, 27 December 2026. Nothing to do: both personas left with the demos the owner dropped (25 December).

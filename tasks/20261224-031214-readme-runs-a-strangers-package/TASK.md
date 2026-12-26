@@ -1,6 +1,6 @@
 # The README's second command asks npm for a package called `dolly-build`, which is not ours
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 260
 - TAGS: audit,npm,docs,security
 
@@ -35,3 +35,5 @@ The first line stops as well. Its comment "and its host modules" names none, and
 ## Done when
 
 Every command of README.md, run in order in an empty folder against a registry that holds only our packages, asks for no name outside `@daugasauron/` except true dependencies.
+
+Closed, 27 December 2026. In the release: the README begins with `npx -y @daugasauron/dolly-build`; inside the project `npx dolly-build` is the installed one's command. The plain name `dolly-build` is the owner's to register at the release (owner's word of 26 December).

@@ -1,6 +1,6 @@
 # The company gateway reads a body as UTF-8 while the server behind it may read another charset
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 90
 - TAGS: gateway,security,npm
 
@@ -10,3 +10,5 @@
   company's key. Read in the code, not tried. The key does not leak.
 - Mended for MCP with a host test on `swarm/workspace-next-mcp` (74e600b03), not built, no browser test. `swarm/company-mcp` is not to be merged without it.
 - Done when the gateway sends a checked body with a content type of its own, for the model and for MCP, with a host test for each.
+
+Closed, 27 December 2026. In the release for the model's gateway: `docs/company.md` sends the body on as plain JSON, whatever charset or encoding the sandbox named. The MCP part is out of scope (the owner: no MCP).

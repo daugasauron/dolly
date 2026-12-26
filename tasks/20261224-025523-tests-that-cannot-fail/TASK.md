@@ -1,6 +1,6 @@
 # The hostile-kernel test's microphone requests never reach the page, and six more checks pass with the tested thing gone
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 210
 - TAGS: audit,test,boundary,security
 
@@ -61,3 +61,5 @@ test("an inherited policy that says nothing is refused, not taken for no restric
 
 ## Done when
 The round's log has no `records:` line with 0 taken but the GPU's in Firefox, and a page whose recorder is taken out fails perimeter.
+
+Closed, 27 December 2026. In the release: the microphone is opened as the module asks (c6b14ab4a) and the test fails where a module took nothing; the six checks judge what was recorded. Passed in Chrome and Firefox. Proof by taking each check out was not repeated.

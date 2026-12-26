@@ -1,6 +1,6 @@
 # A misspelt key in boot()'s network policy opens the network, and nothing says so
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 240
 - TAGS: audit,boundary,http,npm,security
 
@@ -39,3 +39,5 @@ taken off (`:162`). With a rule that names `private-token` (GitLab's) and a rela
 - Each wrong spelling above makes `boot()` fail with the key's name (`test/http-policy.test.mjs` for the policy's own).
 - `docs/http.md` lists every key the code reads.
 - A header a rule names reaches a relay only if the relay names it too.
+
+Closed, 27 December 2026. In the release: `boot()` refuses a key it does not know and names it; tests in http-policy.

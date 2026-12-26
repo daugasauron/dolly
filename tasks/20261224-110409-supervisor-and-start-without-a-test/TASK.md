@@ -1,6 +1,6 @@
 # No node test watches the process supervisor, nor the check of an image's bytes as it starts
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 170
 - TAGS: audit,test,boundary,security
 
@@ -29,3 +29,5 @@ Not tried: exec (`#exec`), the deferral of a call and its 5 seconds, held module
 
 ## Done when
 The three are in `test/`, and with `packaged-snapshot.mjs:291` or `process-supervisor.mjs:920` switched off one of them fails.
+
+Closed, 27 December 2026. In the release: `test/process-supervisor.test.mjs` and `test/image-start.test.mjs` (c6b14ab4a).
