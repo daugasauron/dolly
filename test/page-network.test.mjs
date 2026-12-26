@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { pageNetwork } from "../page/network.mjs";
 
-const rule = { origin: "https://files.example", methods: ["GET"], paths: ["/"], maxResponseBytes: 8 };
+const rule = { origin: "https://files.example", methods: ["GET"], maxResponseBytes: 8 };
 const quiet = t => t.mock.method(console, "warn", () => {});
 const network = options => pageNetwork({ applicationBase: "https://page.example/", ...options });
 

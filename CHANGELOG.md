@@ -9,6 +9,9 @@
 - Security: in 0.1.11 and earlier a program could ask for a file just before you typed Enter or a space, which then opened
   the browser's file dialog, and a file chosen there went to the program. Now the page's upload dialog takes no key or
   press until half a second has passed without one, and no control in it has the focus; the page's question for a device does the same.
+- `boot()` refuses an option, and a key of its `http` rules, that it does not know, and names it. Until now a misspelt one was
+  passed over, which could leave a page that means to close its network open: `http: { rules }` without `policy`, or `pathprefix`.
+  A relay no longer receives a header that a rule names as a credential unless the relay names it too, as `private-token`.
 - Work saved in the browser with 0.1.11 does not open in 0.1.12. On the site it still opens at
   `/v0.1.11/`. A page of your own can start afresh with the old save's files (`recover` of `boot()`): its `/home`
   and `/workspace` are then in `/workspace/recovered-NAME`.
