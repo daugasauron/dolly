@@ -14,7 +14,7 @@ REQUIRES HOST upload@0
 FROM /Dollyfile-system-build d4c1931ad75222edbccb91ddebb27885f415283ad3768da4441b46d18572cc93
 USE /Dollyfile-libdolly-gpu 251ccf6777a13084f02e69f40b85d2a75a1b96d94e4751486615abf61305221b
 INSTALL /demos/pi/Dollyfile-pi-dolly d57dde227415eb8a02493fe4cd7c0a1809f1b586401170d8316d8f92197c3ddb
-INSTALL /demos/local-llm/Dollyfile-llama 72a73e201597894a22ed0865979f4d3b76de6e837617b46a34b8561def477d1f
+INSTALL /demos/local-llm/Dollyfile-llama 9bf93e4f395ed449ed436f1e30f460adb98c8e690b2f4b61c56147c17aaeecda
 
 REQUIRES TOOL tar
 REQUIRES TOOL cc
@@ -22,7 +22,7 @@ REQUIRES TOOL rm
 REQUIRES LIB dolly-gpu
 REQUIRES TOOL dolly-llama
 
-SOURCE /dist/static/llama/provider.tar 7a7e9d62ab7979796fd329bbb5dfa9551c938fa8adb46e1880d8540b83d9775b /tmp/llm-provider.tar
+SOURCE /dist/static/llama/provider.tar 85c6eeae20f3a81f9d4fb8781b82754a13e4482aef2c591bceb95eb4a0c1a38d /tmp/llm-provider.tar
 SLOP tar -xf /tmp/llm-provider.tar -C /
 SLOP cc -O1 -o /usr/bin/gpu-room /tmp/gpu-room.c
 SLOP rm /tmp/gpu-room.c /tmp/llm-provider.tar

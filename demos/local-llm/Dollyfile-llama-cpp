@@ -21,7 +21,7 @@ REQUIRES TOOL make
 REQUIRES TOOL tar
 REQUIRES TOOL rm
 
-SOURCE /dist/static/llama/source.tar f650835af818f3c2619add11c5b4dbde93c0c48e92421c7481f623beec2c9ff9 /tmp/llama-source.tar
+SOURCE /dist/static/llama/source.tar cefaca9a18b799d5b318baa46fb93acd1c82e5586c3dedc5f0ea51b42858bf6b /tmp/llama-source.tar
 SLOP tar -xf /tmp/llama-source.tar -C /
 SLOP cmake -S /tmp/llama -B /tmp/llama/build \
   -DCMAKE_SYSTEM_NAME=Dolly -DCMAKE_SYSTEM_PROCESSOR=wasm64 \

@@ -21,7 +21,7 @@ USE /demos/x11/Dollyfile-x11-window e190b5e24f03b486177b808c32cc99368722315dd4eb
 USE /demos/x11/Dollyfile-x11-libs e62f0b43d0ff9775e3027be53854515321f6a9f5492d5963ea28379e0767a5cf
 USE /Dollyfile-libdolly-display 4c437df85e1b05422c62130ad06dbb3c751692783874c4d49d1ea1d6587fe449
 USE /Dollyfile-libdolly-input f23f89e80b1d63075ca9f12628a945ee7e1dda2140446d38a0a3588a43519ac8
-INSTALL /demos/craft/Dollyfile-zenity 658e40af0a6c3f06e0e73021bbb5e30f7078279d35b11c1f8984e2ebaeb1333d
+INSTALL /demos/craft/Dollyfile-zenity 6819cebf3786a1e0e548e5ee05e7a1a3d5642642b7a109afa5409bffc19c121d
 REQUIRES TOOL cargo
 REQUIRES TOOL cat
 REQUIRES TOOL gzip
@@ -33,9 +33,9 @@ REQUIRES TOOL rm
 REQUIRES TOOL test
 
 SOURCE /dist/static/gridcraft/sources-00.part 5dc809ddb2227aaef41b3a3ffb929c923036527e29b6bd1ff138e96a7b935a89 /tmp/gridcraft-sources-00.part
-SOURCE /dist/static/gridcraft/sources-01.part 3388c183fb16450fa471d3c97018b396b50bb3726a133c711a3a79fa8b706605 /tmp/gridcraft-sources-01.part
-SOURCE /dist/static/gridcraft/sources-02.part 4442d0ac276107827149fe6c1f54397ec2d6bf0adbaa806beba0cccac9d8121e /tmp/gridcraft-sources-02.part
-SOURCE /dist/static/gridcraft/sources-03.part 057998471ac92b92b64bdcef1f9febd4c13c0ec9a0d38d0339d3c779944504bf /tmp/gridcraft-sources-03.part
+SOURCE /dist/static/gridcraft/sources-01.part a187d0733f1b94b6bb3351c61beda8f80da267bc626f6e4063e23a201a5cbb83 /tmp/gridcraft-sources-01.part
+SOURCE /dist/static/gridcraft/sources-02.part 672e2ee2b1d5369a7cda3c66248284f29ba018da6e0d54e1d8443102a8391c2c /tmp/gridcraft-sources-02.part
+SOURCE /dist/static/gridcraft/sources-03.part f3b70bd5a5069b47c2f82cde182777b28d93fc08e5744588a759e021d40d86d3 /tmp/gridcraft-sources-03.part
 SLOP cat /tmp/gridcraft-sources-00.part /tmp/gridcraft-sources-01.part /tmp/gridcraft-sources-02.part /tmp/gridcraft-sources-03.part | gzip -dc - | tar -xf - -C /
 SLOP rm /tmp/gridcraft-sources-00.part /tmp/gridcraft-sources-01.part /tmp/gridcraft-sources-02.part /tmp/gridcraft-sources-03.part
 # Upstream's release profile (opt-level 3, thin LTO), with the images' abort on a panic: the dev
