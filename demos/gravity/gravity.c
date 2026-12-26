@@ -627,8 +627,8 @@ void gravity_tick(double now, double dt) {
   if (state == HEALS) { healing((float)dt); return; }
   if (heard) take();
   /* Few of them move, or it has taken long: enough was seen of it. */
-  still = shot_at >= 0 && falling < 8 ? still + dt : 0;
-  if (shot_at >= 0 && now - shot_at > 4 && (still > 2 || now - shot_at > 14)) still = 0, sound_rubble(0), heal();
+  still = shot_at >= 0 && falling < 20 ? still + dt : 0;
+  if (shot_at >= 0 && now - shot_at > 4 && (still > 1.5 || now - shot_at > 11)) still = 0, sound_rubble(0), heal();
 }
 
 /* ---- for the picture ---- */

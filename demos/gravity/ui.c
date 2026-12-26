@@ -147,7 +147,7 @@ static void aim(float *from, float *way) {
   float n = 0;
   for (int k = 0; k < 3; k++) way[k] = ahead[k] * focal + right[k] * (hands[0].x - (float)width / 2) + up[k] * ((float)height / 2 - hands[0].y), n += way[k] * way[k];
   for (int k = 0; k < 3; k++) way[k] /= sqrtf(n);
-  const float far = fminf(6, gravity_meets(place, way) * 0.5f);
+  const float far = fminf(14, gravity_meets(place, way) * 0.5f);
   for (int k = 0; k < 3; k++) from[k] = place[k] + way[k] * far;
 }
 

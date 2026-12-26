@@ -33,6 +33,7 @@ static void add( int i )
 	def.linearVelocity = (b3Vec3){ b->speed[0], b->speed[1], b->speed[2] };
 	def.angularVelocity = (b3Vec3){ b->spin[0], b->spin[1], b->spin[2] };
 	def.isBullet = b->half[1] == 0.0f;
+	def.sleepThreshold = 0.12f;
 	ids[i] = b3CreateBody( world, &def );
 
 	b3ShapeDef shape = b3DefaultShapeDef();
