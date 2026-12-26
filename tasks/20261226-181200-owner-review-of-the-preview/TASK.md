@@ -121,3 +121,6 @@ All images but Lean and Codex are built; cher, workspace, Pi GPUI, landing image
 - (about 22:25, on the rising city's first new version, 9701) "The new rise program - better, but the scroll doesnt work (drag drop on the scrollbar is off), also
   the window seems a bit musplaced/cut off, have some better taste here. Also, I want to keep the "try it" button after something has finished." With agent 02 on
   `swarm/rise-plain`: a scrollbar that can be dragged, the source panel with even gaps and the city beside it, "Try it" runs what was just built.
+- (22:27) "Remove slopshare.dev from startpage and favorites in all versions of ladybird. Keep the other ones. ladybird.org should always be the startpage."
+  On `swarm/ladybird-start`: the page's own, cher's and the house's, the X11 desktop's. Eight favourites are left. Source tests 574 of 574; images and
+  browser tests with R4.
