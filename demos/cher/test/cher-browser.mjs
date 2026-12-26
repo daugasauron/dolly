@@ -23,7 +23,7 @@ import { buildWindow, click, drawing, facts, frames, opened, pixels, shows, unti
 
 const fixtures = { ...windowFixture, "spaces.c": "demos/cher/test/spaces.c", "drain.slop": "demos/cher/test/drain.slop" };
 const red = [0xff, 0x40, 0x40], blue = [0x40, 0x60, 0xff], white = [0xff, 0xff, 0xff];
-const accent = [0xf2, 0xd4, 0x5c], dark = [0x26, 0x26, 0x26], desktop = [0x1c, 0x1c, 0x1c];
+const accent = [0xf2, 0xd4, 0x5c], dark = [0x26, 0x26, 0x26], bar = [0x16, 0x16, 0x16], desktop = [0x1c, 0x1c, 0x1c];
 // Firefox's clipboard testing pref lets the page read a paste without a prompt.
 const launch = { chromium: [], firefox: { "dom.events.testing.asyncClipboard": true } };
 
@@ -87,7 +87,7 @@ async function workspaces({ page, submit, text }) {
   const at = (x, y, colour, what) => shows(page, x, y, colour, what);
   const leader = "Control+;";
   const press = async (...keys) => { for (const key of keys) await page.keyboard.press(key); };
-  await at(width - 4, 4, dark, "the bar");
+  await at(width - 4, 4, bar, "the bar");
   await at(150, 170, red, "window one as it opened");
   await click(page, width - 8, height - 8);  // The page's keys: a click on the desktop.
   await press(leader, "c", "m", leader);
@@ -95,7 +95,7 @@ async function workspaces({ page, submit, text }) {
   await at(width - 8, height - 8, red, "window one to the corner");
   // Window two opened on workspace 2: shown by F2, the bar still there, made the whole screen; F1 back.
   await press("F2");
-  await at(width - 4, 4, dark, "the bar on workspace 2");
+  await at(width - 4, 4, bar, "the bar on workspace 2");
   await at(150, 170, blue, "window two as it opened");
   await press(leader, "c", "m", leader);
   await at(width / 2, height / 2, blue, "workspace 2");
