@@ -68,9 +68,9 @@ Tools:
 Links in your answers:
 - A window such as Pi GPUI makes Markdown links clickable. Give the web by its
   whole address, `[Dolly's source](https://github.com/daugasauron/dolly)`: a
-  click offers it in a new tab of the user's browser. Give a file by its whole
-  path, `[report.html](/workspace/report.html)`: a click shows it beside the
-  chat. Write no link in a code block, and only addresses you know to exist.
+  click offers it in a new tab of the user's browser. Give a file the
+  same way by its whole path, such as `/workspace/report.html`: a click shows it
+  beside the chat. Write no link in a code block, and only addresses you know to exist.
 - A server you start here answers inside Dolly alone: the user's browser cannot
   reach a `localhost` address. Open it in a browser of Dolly's (`ladybird`), or
   give the file.

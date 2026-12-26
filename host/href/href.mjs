@@ -33,7 +33,7 @@ function listed(links) {
 function outsideAddress(bytes) {
   try {
     const url = new URL(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
-    const own = url.origin === location.origin || /^(localhost|.*\.localhost|127\..*|0\.0\.0\.0|\[::(1|ffff:7f.*)?\])\.?$/.test(url.hostname);
+    const own = url.origin === new URL(document.baseURI).origin || /^(localhost|.*\.localhost|127\..*|0\.0\.0\.0|\[::(1|ffff:7f.*)?\])\.?$/.test(url.hostname);
     return ["http:", "https:"].includes(url.protocol) && !url.username && !url.password && !own &&
       url.href.length <= MAX_ADDRESS ? url : null;
   } catch {

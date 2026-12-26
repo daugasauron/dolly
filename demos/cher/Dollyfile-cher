@@ -14,6 +14,7 @@ REQUIRES HOST audio@0
 REQUIRES HOST packages@0
 REQUIRES HOST nena@0
 REQUIRES HOST snapshot@0
+REQUIRES HOST href@0
 REQUIRES HOST upload@0
 REQUIRES HOST download@0
 
@@ -27,7 +28,7 @@ INSTALL /Dollyfile-posix eda4c39e4a1729a2f8ac1b8e3c54318ee57e150a3f90368d35cb1a4
 INSTALL /Dollyfile-amy b93f7e8e877ad0339bffabceb28178c677fc9ace2f6c56157f81c192c034c18f
 INSTALL /Dollyfile-nena 5ef8637929e8b7552705403c8abfab037ab4f172f1d3f0ee6cdc9e8d03163ad9
 INSTALL /Dollyfile-transfer 1a1154bcb7e6d00671fbf7b67e24b0b343769539baf1fbc33af970a0d720cc46
-INSTALL /demos/cher/Dollyfile-cher-session 8565400aed5e626c9a62a643d76b40ff41fbc2886a29385193a9ae599d3b4827
+INSTALL /demos/cher/Dollyfile-cher-session 76f7683367fded574326e427b6154c7b784bc1982381669153a7179804654d22
 FILE /usr/share/cher/saves
     Ctrl+Shift+S
 
