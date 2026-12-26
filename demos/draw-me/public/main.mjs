@@ -1,5 +1,6 @@
-// The own page of Draw me: the program over all of it, with the host modules it asks for and the network, which only
-// draw-me-fetch uses, for the model's file at its publisher's, once the button is pressed.
+// The own page of Draw me: the program over all of it, with the host modules it asks for. The network is there for the model's
+// file alone, which draw-me-fetch asks for once the button is pressed; the public site's policy, though, admits any address.
+// An image that declared Hugging Face alone could not have the file: explicit rules refuse its redirect (docs/http.md).
 import { hostManifests } from "../host/manifests.mjs";
 import { boot } from "../page/browser.mjs";
 
