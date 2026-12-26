@@ -14,6 +14,15 @@ Not begun. First in charge: R5.
 
 Replaces the decision to leave it out of this version (20261226-022328), if it becomes good. First a list of every fault a newcomer meets in ten minutes, with measurements of what is slow; then mend from the top.
 
+## Decided, 26 December 2026: one program, and a creature is its strokes
+
+The faults, with times, are at the end of tasks/20261224-033500-abbey-creature/TASK.md on `swarm/creature-4` (0087d906e). Most have one cause: Blender for the clay and Godot for the abbey, two large programs that start again at every change (52 to 54 s to the clay, 26 to 28 s to the abbey, 2.8 GB with both).
+
+- The shaping moves into the abbey's own program, Godot. Blender leaves this demo. The clay stands in the abbey, one shapes it there, lets go, and it walks off: no wait and no change of place.
+- A creature is kept as what made it: the body it began with and the list of strokes (place, direction, strength, colour). The same list gives the same creature again. That is some kilobytes instead of 10.6 MB, so it fits into a link.
+- Sharing: a button copies the link; opening it shows that creature walking in, with "shape it on" beside it. Nothing is uploaded: the link is the creature. What arrives in a link is a stranger's: limits on its length and on every number in it.
+- First a measured trial of the clay alone (points moved a second, delay from hand to clay, on the PC's card and at phone size), before the abbey is touched. If it does not stay under 16 ms a picture, say so and stop.
+
 ## Done when
 
 A newcomer's ten minutes without a fault; no stop above 100 ms while it runs; sharing and opening a shared one work in Chrome, Firefox and at phone size; a card on the landing page.
