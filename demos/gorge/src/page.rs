@@ -353,9 +353,9 @@ pub fn run() {
                 })));
             }
             if let Some((_, asks)) = coming.take_if(|c| c.1.is_finished()) { let mut b = asks.join().expect("the next world"); if b.r.shown() != shown { b.r.hand_over(shown); } println!("{:.1} s: {} begins", started.elapsed().as_secs_f32(), WORLDS[next].0); beyond = Some(b); (most, due) = (2048, 40.0); }
-            // It is made a little in each picture, evenly, so that it is whole a while before one can be at its gate. Only where that is short does a picture that comes late slow it down.
+            // It is made a little in each picture, evenly, so that it is whole a while before whoever walks can be at its gate. Only where that is short does a picture that comes late slow it down.
             // For one who asked it goes as fast as ten pictures a second allow, while this world waits.
-            due = (due - dt).min(before / PACE - 8.0).max(1.5); most = if lapse < 0.045 { (most + most / 32).min(32768) } else { (most * 3 / 4).max(if before < 4.0 { 4096 } else { 2048 }) }; if asked.is_some() { r.world.pace = 0; }
+            due = (due - dt).min(if wants > 0.1 { before / PACE - 8.0 } else { 40.0 }).max(1.5); most = if lapse < 0.045 { (most + most / 32).min(32768) } else { (most * 3 / 4).max(if before < 4.0 { 4096 } else { 2048 }) }; if asked.is_some() { r.world.pace = 0; }
             if let Some(b) = beyond.as_mut().filter(|b| b.world == next && !b.r.world.ready()) {
                 if let Some(from) = b.r.site.from { b.r.world.stand = from.at; } if b.r.world.standing() { guide.learns(b.world, &b.r.world, &b.r.site, 4); }
                 let pace = b.r.world.pace;
