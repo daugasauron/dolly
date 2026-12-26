@@ -21,8 +21,8 @@ world is downloaded.
 Walk by W, A, S, D and look by the mouse, which a click gives to the program and Escape takes back; Shift runs, the arrows
 walk and turn, N goes to the next world, Ctrl+C leaves. By fingers the left thumb walks and, further out, runs, and the right one looks.
 
-`src/walk.rs` is who walks: steps of 1/120 s whatever the rate of the pictures, along whatever stands in the way at any slant, up what is no higher than half a
-metre. The field is no distance there: round everything with a cheap bound it is a hand's breadth in the open, so only where it
+`src/walk.rs` is who walks: steps of 1/120 s whatever the rate of the pictures, along whatever stands in the way at any slant, up what is no higher than 0.6 m,
+slower the steeper. Straight at a wall one goes along it. The field is no distance there: round everything with a cheap bound it is a hand's breadth in the open, so only where it
 ends is it trusted. `gorge walks`, natively, sends a hundred through each world, at 6 to 144 pictures a second, and fails if one gets into the rock, or
 where none can leave. Run it after every change to a `field`.
 
@@ -43,6 +43,7 @@ height, the sun, the walk, rain) and these functions:
 | `coarse(p, slope)` | colour and glow as far light finds them: what the bounced light is made of |
 | `matter(p, face, kind, wear, way, far, wide)` | what the eye sees: colour, face, roughness, glow |
 | `sky(way, sun)`, `haze(p, drift)` | above, and in between |
+| `in_air(p)` | the colour of the sun's rays there, for a world whose light comes through glass |
 
 `npm run image -- gorge` builds it. `src/still.rs` draws the same worlds natively, without a window:
 `cargo run --release -- OUT.png canyon at=0,104 look=0,0.1`.
