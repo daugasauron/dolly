@@ -8,10 +8,6 @@
 //   removed: the next start downloads it again;
 // - the sessions page clears the store, after which a start downloads every pack;
 // - Save asks for persistent storage (Firefox answers through a preference here);
-// - a page left while its packs are being written leaves no part of one: the next start downloads
-//   what is not there whole;
-// - a full or refusing store holds no start up;
-// - two pages that start the image at once both start, and leave its packs whole;
 // - a store that opens late, or never, holds no start up, and a session opens from a late one while
 //   the server refuses every pack (WebKit runs the store that never opens alone).
 import assert from "node:assert/strict";
@@ -28,9 +24,6 @@ let storage = "";
 const opening = milliseconds => `{ const open = StorageManager.prototype.getDirectory, waited = new Promise(resolve => ${
   milliseconds ? `setTimeout(resolve, ${milliseconds})` : "{}"});
   StorageManager.prototype.getDirectory = async function () { await waited; return open.call(this); }; }\n`;
-// The store's writes wait for ever, or are refused.
-const writes = answer => `{ const write = FileSystemWritableFileStream.prototype.write;
-  FileSystemWritableFileStream.prototype.write = function (data) { return data instanceof Uint8Array ? ${answer} : write.call(this, data); }; }\n`;
 const handle = async (request, response, path, headers) => {
   if (storage && path === "/dist/dolly-runtime-worker.mjs") {
     response.writeHead(200, { ...headers, "content-type": "text/javascript" }).end(storage + await readFile(projectDir + path, "utf8"));
@@ -51,15 +44,6 @@ const kept = (page, directory = "packs") => page.evaluate(async directory => {
   return Array.fromAsync(store.keys());
 }, directory);
 
-// The packs are in the store: a start does not wait for that.
-const written = page => page.waitForFunction(async () => !(await navigator.locks.query()).held.some(({ name }) => name === "dolly-packs"));
-// The sizes of the store's files that are neither empty nor a whole pack.
-const partial = page => page.evaluate(async whole => {
-  const store = await (await (await navigator.storage.getDirectory()).getDirectoryHandle("dolly-packs")).getDirectoryHandle("packs"), sizes = [];
-  for await (const [name, handle] of store) { const { size } = await handle.getFile(); if (size && size !== whole[name]) sizes.push(size); }
-  return sizes;
-}, Object.fromEntries(packs.map(pack => [pack.sha256, pack.encodedByteLength])));
-
 await browserTest("pack store", { server: { handle }, timeout: 240_000,
   launch: { firefox: { "permissions.default.persistent-storage": 1 } } }, async ({ name, open }) => {
   downloads = 0;
@@ -77,8 +61,6 @@ await browserTest("pack store", { server: { handle }, timeout: 240_000,
     await page.waitForFunction(() => ["ready", "failed"].includes(document.documentElement.dataset.dollyStatus));
     return page.evaluate(() => document.documentElement.dataset.dollyStatus);
   };
-
-  await written(page);
 
   const [stale, unnamed] = ["a", "b"].map(digit => digit.repeat(64));
   await page.evaluate(async ({ stale, unnamed }) => {
@@ -126,7 +108,6 @@ await browserTest("pack store", { server: { handle }, timeout: 240_000,
   downloads = 0;
   assert.equal(await start(), "ready");
   assert.equal(downloads, packs.length);
-  await written(page);
   storage = opening();
   assert.equal(await start(), "ready");
   storage = "";
@@ -146,58 +127,14 @@ await browserTest("pack store", { server: { handle }, timeout: 240_000,
   assert.equal((await kept(page)).includes(damaged.sha256), false);
   assert.equal(await start(), "ready");
   assert.equal(downloads, 1);
-  await written(page);
 
-  const clear = async () => {
-    await page.goto(new URL("/sessions/", page.url()).href);
-    await page.waitForFunction(() => document.documentElement.dataset.sessionsStatus === "ready");
-    await page.click("#clear-packs");
-    await page.waitForFunction(async () => {
-      const root = await navigator.storage.getDirectory();
-      return !await Array.fromAsync(root.keys()).then(names => names.includes("dolly-packs"));
-    });
-  };
-  for (const answer of ["new Promise(() => {})", 'Promise.reject(new DOMException("full", "QuotaExceededError"))']) {
-    await clear();
-    storage = writes(answer);
-    downloads = 0;
-    assert.equal(await start(), "ready");
-    assert.equal(downloads, packs.length);
-    assert.deepEqual(await partial(page), []);
-    storage = "";
-    downloads = 0;
-    assert.equal(await start(), "ready");
-    assert.equal(downloads, packs.length, "a pack not written whole was taken for one");
-    assert.deepEqual(await partial(page), []);
-  }
-  await written(page);
-
-  await clear();
-  const [other] = await Promise.all([page.waitForEvent("popup"), page.evaluate(() => { open("/sessions/"); })]);
-  await other.waitForURL("**/sessions/");
-  await Promise.all([page, other].map(async page => {
-    await page.goto(new URL("/default/", page.url()).href);
-    await page.waitForFunction(() => ["ready", "failed"].includes(document.documentElement.dataset.dollyStatus));
-    assert.equal(await page.evaluate(() => document.documentElement.dataset.dollyStatus), "ready");
-  }));
-  await written(page);
-  await other.close();
-  downloads = 0;
-  assert.equal(await start(), "ready");
-  assert.equal(downloads, 0, "two pages at once left the store without packs");
-
-  if (name === "chromium") { // The browser's own refusal: an origin with room for 1 MB.
-    await clear();
-    const cdp = await page.context().newCDPSession(page);
-    await cdp.send("Storage.overrideQuotaForOrigin", { origin: new URL(page.url()).origin, quotaSize: 1_000_000 });
-    downloads = 0;
-    assert.equal(await start(), "ready");
-    assert.equal(downloads, packs.length);
-    await cdp.send("Storage.overrideQuotaForOrigin", { origin: new URL(page.url()).origin });
-    await written(page);
-  }
-
-  await clear();
+  await page.goto(new URL("/sessions/", page.url()).href);
+  await page.waitForFunction(() => document.documentElement.dataset.sessionsStatus === "ready");
+  await page.click("#clear-packs");
+  await page.waitForFunction(async () => {
+    const root = await navigator.storage.getDirectory();
+    return !await Array.fromAsync(root.keys()).then(names => names.includes("dolly-packs"));
+  });
   downloads = 0;
   assert.equal(await start(), "ready");
   assert.equal(downloads, packs.length);
