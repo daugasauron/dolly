@@ -1,8 +1,8 @@
 # Pages in a browser without WebGPU (R5, 26 December)
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 120
-- TAGS: page,gpu
+- TAGS: page,gpu,parked
 
 ## State
 
@@ -60,3 +60,8 @@ machine, furor, forest, shakira, rise, world, gravity. A new card that needs Web
 
 The note of this version (`b47952040`) goes away after ten seconds or at the first press on purpose: it may not cover a program's buttons (adele lost a
 click that way). So: stay only while no program has drawn, or stand where it covers nothing.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

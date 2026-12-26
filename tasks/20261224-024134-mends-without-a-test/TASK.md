@@ -1,8 +1,8 @@
 # Of sixteen recent mends six have no test, and the Mojo tests that guard two more are run by nobody
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 160
-- TAGS: audit,test,cher,gpu
+- TAGS: audit,test,cher,gpu,parked
 
 ## State
 Found by reading, 24 December 2026, at main 4a8ea7f9a. Nothing is changed. Sixteen mends of 14 to 22 December in `page/`, `kernel/`, `programs/`, `host/` and `demos/cher`. "Fails without it" was run in a copy where it says so, else read.
@@ -161,3 +161,8 @@ def main() raises:
 
 ## Done when
 Undoing 41653baaf, 206fd8642 or 5cc136143 in a copy makes `npm run test:source` fail, and undoing 5a79f6fb3 or 096630158 makes the round's Mojo tests fail.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

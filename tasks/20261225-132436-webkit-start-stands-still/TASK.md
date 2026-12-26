@@ -1,8 +1,8 @@
 # In WebKit about one start in 25 never gets past "creating wasm64 userspace kernel..."
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 290
-- TAGS: page,webkit,start
+- TAGS: page,webkit,start,parked
 
 ## State
 
@@ -44,3 +44,8 @@ page, `next/ask-for-memory`, that with the deadline; 800 starts each).
 
 **It does not take many starts** (08, five more browsers on the page as it is today): four ended with the refused memory (14th, 16th, 22nd and 30th window); in the fifth a start stood
 at the 3rd window, the front page still answering, and a second try in the same page started. So the two faults are apart, and "Try again" is worth offering for a standing start.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

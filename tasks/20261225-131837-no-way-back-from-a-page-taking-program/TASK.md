@@ -1,8 +1,8 @@
 # While Blender or Godot has the page there is no way back to cher but quitting it
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 240
-- TAGS: cher,blender,godot,display
+- TAGS: cher,blender,godot,display,parked
 
 ## State
 
@@ -26,3 +26,8 @@ hold evidence or a first try and are not merged. Lines of code are those of comm
 **How to know it's done.** Blender on workspace 2, the terminal on 1, and back and forth by the leader key and by a finger; the frame rate of Blender's viewport in the window beside that on the whole page.
 
 **Godot has no way back at all** (08, 25 December, cher6, one run, looked at in pictures): in its project window Ctrl+Q and the leader's q both type a "q" into the search field. Only loading the page anew ends it. Decided: the next copy opens godot-editor as an X window on a workspace of its own, or not at all, until it is a window of cher.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

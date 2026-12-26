@@ -1,8 +1,8 @@
 # In WebKit a start now and then waits for an answer that never comes, with nothing locked
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 240
-- TAGS: page,webkit,start
+- TAGS: page,webkit,start,parked
 
 ## State
 
@@ -97,3 +97,8 @@ without it the start went on (`scratch-R3/late-worker.txt`). Chrome closed all t
   browser's connections. How many bytes run on was not measured.
 - To try: whether the worker can end its own `fetch` when the page stops (the request's `signal`, or a body it passes on itself whose `cancel`
   ends the fetch). Done when the server sees the close behind the worker in Firefox, ten of ten.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

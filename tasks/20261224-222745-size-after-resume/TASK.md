@@ -1,8 +1,8 @@
 # A program does not hear of the page's size when it has none of its own input
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 230
-- TAGS: input,host-modules,phone,unlock
+- TAGS: input,host-modules,phone,unlock,parked
 
 ## State
 
@@ -18,3 +18,8 @@ hold evidence or a first try and are not merged. Lines of code are those of comm
 
 What would do: the size with every change of who reads.
 The creature goes round both: `touch-fingers` lets go for 0.7 s while the page moves its canvas by one point, and the page writes its size to a file that the game follows.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

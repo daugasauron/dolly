@@ -1,8 +1,8 @@
 # A full glyph atlas never empties: a C program loses whole lines for good, a Mojo program ends
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 180
-- TAGS: audit,bug,whitney,terminal
+- TAGS: audit,bug,whitney,terminal,parked
 
 ## State
 Found by reading, 24 December 2026, at main f238e231c (code as 069e5a4c0; the same on round/0.1.12). Nothing is changed.
@@ -31,3 +31,8 @@ Or: a larger mask when full (it moves the end, and the mask is uploaded in whole
 
 ## Done when
 A program that draws 5,000 different letters over many frames shows each of them, and the terminal survives `cat` of such a text.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

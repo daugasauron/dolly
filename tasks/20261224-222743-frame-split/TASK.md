@@ -1,8 +1,8 @@
 # A frame waits 6 to 19 ms at submit while the card needs 3 to 8
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 220
-- TAGS: gpu,performance,unlock
+- TAGS: gpu,performance,unlock,parked
 
 ## State
 
@@ -31,3 +31,8 @@ hold evidence or a first try and are not merged. Lines of code are those of comm
 **What would help.** `submit` that returns once the commands are handed over, with the wait for the picture in `present`.
 
 Again: `scratch-05/times-job.sh`.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

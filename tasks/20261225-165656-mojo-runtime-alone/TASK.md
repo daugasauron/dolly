@@ -1,8 +1,8 @@
 # Whoever links `-lwhitney` gets the whole Mojo compiler
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 150
-- TAGS: mojo,packages
+- TAGS: mojo,packages,parked
 
 ## State
 
@@ -67,3 +67,8 @@ Afterwards a change to `gpu.c` still rebuilds all of them, since `mojo` installs
 
 `amy info mojo-runtime` shows under 3 MB; in the image `live`, `mojo` is not found, a change of `garden.c` still compiles and draws, and its download
 is 24 MB smaller; Mojo's, tina's and whitney's tests pass.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

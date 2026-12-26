@@ -1,8 +1,8 @@
 # A program cannot wait for a network answer: every HTTP client sleeps and asks again
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 240
-- TAGS: audit,core,http,kernel,performance,unlock
+- TAGS: audit,core,http,kernel,performance,unlock,parked
 
 ## State
 Found by reading, 24 December 2026, at main 069e5a4c0. Not run. Nothing is changed. Still so on round/0.1.12 (edf841846).
@@ -56,3 +56,8 @@ wait on the notification would not poll. Since then the ports in the table came.
 - A time to first byte and a throughput are measured before and after, for the C client and Python, in Chrome and Firefox.
 - `host/http/client.c` and `host/http/libcurl.c` have no `usleep`.
 - An idle program with one open request makes no calls.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

@@ -1,8 +1,8 @@
 # The first start waits for the graphics driver to compile, and nobody is told
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 200
-- TAGS: gpu,performance,unlock
+- TAGS: gpu,performance,unlock,parked
 
 ## State
 
@@ -59,3 +59,8 @@ Blender are a guess), and a window system that goes on moving while a program in
 
 **How to know it's done.** With empty caches: a second program that draws every frame drops none for longer than 50 ms while the engine starts (1), or
 the engine itself draws while it compiles (2).
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

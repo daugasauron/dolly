@@ -1,8 +1,8 @@
 # What the next core round and the next package round hold, in what order, and what stays out
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 260
-- TAGS: core,packages,unlock
+- TAGS: core,packages,unlock,parked
 
 ## State
 
@@ -28,3 +28,8 @@ Paths under `scratch-A1` and `scratch-A4` in them are in `work/swarm/audit/`, wh
 ## Done when
 
 Both rounds have passed or been turned down, and each task they name says which.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

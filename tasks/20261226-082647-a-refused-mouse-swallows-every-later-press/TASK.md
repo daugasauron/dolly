@@ -1,8 +1,8 @@
 # A refused mouse swallows every later press
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 150
-- TAGS: input,page,games
+- TAGS: input,page,games,parked
 
 ## State
 
@@ -24,3 +24,8 @@ with `requestPointerLock` refused left one line instead of two.
 What would mend it: on a refusal (the promise's catch, or `pointerlockerror`) pass the press on, or post `input-capture` with
 `captured: false`. The gorge works round it: it stops asking 0.6 s after a request that brought nothing, and after two such
 in a row asks no more.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

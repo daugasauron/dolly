@@ -1,8 +1,8 @@
 # The embedding guide's page does not start on an ordinary server, and the message does not say what to do
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 170
-- TAGS: audit,npm,docs,page
+- TAGS: audit,npm,docs,page,parked
 
 ## State
 
@@ -30,3 +30,8 @@ Install (one command) and page (one file) are right. Then the guide says which h
 ## Done when
 
 The guide's commands and page, copied into an empty folder and served as it says, end in a terminal; and over plain http at another name the page says that it needs https.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

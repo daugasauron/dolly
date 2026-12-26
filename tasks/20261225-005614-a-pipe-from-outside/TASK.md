@@ -1,8 +1,8 @@
 # Nobody but its two ends sees a pipe: how full it is, and who waits for it
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 200
-- TAGS: kernel,libc,unlock
+- TAGS: kernel,libc,unlock,parked
 
 ## State
 
@@ -37,3 +37,8 @@ Padu), crossterm in Codex, Emacs twice (`emacs_cv_usable_FIONREAD=no`). It is do
 **Also from** 20261224-020039-seeing-pipes, closed as the third way above: `/proc/pipes`, a line an end with its process, how much was written and how much
 waits, is written on `swarm/pipes-seen` (1cf0d2c5d) and was never compiled. Its last 48 bytes of each pipe are a choice of their own. Whose a window is has
 a task of its own.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

@@ -1,8 +1,8 @@
 # Nothing tells a newcomer how to build an image of their own without the coding agent, though it takes one minute
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 200
-- TAGS: audit,npm,docs,dollyfile
+- TAGS: audit,npm,docs,dollyfile,parked
 
 ## State
 
@@ -28,3 +28,8 @@ The way that works, tried: a recipe of 6 lines with any 64 digits as the pin; `n
 ## Done when
 
 Someone with an empty folder and docs/npm.md alone has a terminal of their own recipe, without Pi, and has typed no number.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

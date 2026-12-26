@@ -1,8 +1,8 @@
 # Fourteen Mojo test files are started by nothing, and twelve tests would run in the round with one command
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 170
-- TAGS: audit,test,mojo,cher,aretha
+- TAGS: audit,test,mojo,cher,aretha,parked
 
 ## State
 Found by running, 24 December 2026, at main c43b4bd9c. Nothing is changed. The runner below was tried in a copy of the files, natively, on the processor.
@@ -69,3 +69,8 @@ process.exitCode = failed.length || !tests.length ? 1 : 0;
 
 ## Done when
 The round's `suites.log` has "mojo tests: all 12 passed", and undoing 5a79f6fb3 in a copy makes that stage fail.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

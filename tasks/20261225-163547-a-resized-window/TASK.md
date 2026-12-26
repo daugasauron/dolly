@@ -1,8 +1,8 @@
 # A window's picture is dropped before its manager was given the next one (whitney)
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 130
-- TAGS: cher,mojo
+- TAGS: cher,mojo,parked
 
 ## State
 
@@ -31,3 +31,8 @@ not come in the seven plays of the new build whose console was logged. In one of
 now says "GPU surface size": the old buffer is there, but the manager asks for it at the new size. So the guess holds, and keeping
 the buffer is only half: `show` must give handle and size together, and the manager must not ask before that. No edge was dragged
 in these plays.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

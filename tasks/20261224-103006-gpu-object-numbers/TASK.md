@@ -1,8 +1,8 @@
 # gpu@0: "GPU object quota" says there are too many objects where a number is out of order
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 160
-- TAGS: gpu,host-modules,errors
+- TAGS: gpu,host-modules,errors,parked
 
 ## State
 
@@ -29,3 +29,8 @@ hold evidence or a first try and are not merged. Lines of code are those of comm
 **Done when** an object numbered below the highest is refused with a text that says so; or, for the second way, when it is taken.
 
 **Since (24 December, 23:00).** glass took the third way: it renumbers every object in every record, and knows each record's layout for that. It works for Xonotic and for Godot. Its own records count towards the 1024 of a batch: Godot fills its batches, so glass sends a full one in two (`DOLLY_GPU_BATCH_CONTINUE`).
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

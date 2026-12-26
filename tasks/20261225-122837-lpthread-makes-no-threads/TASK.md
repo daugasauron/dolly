@@ -1,8 +1,8 @@
 # A program linked with `-lpthread` builds without a word and can't start a thread
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 240
-- TAGS: toolchain,threads
+- TAGS: toolchain,threads,parked
 
 ## State
 
@@ -37,3 +37,8 @@ All three build without an error or a warning.
 **How to know it's done.** The three lines of the table all end with "a thread ran", and `make` in Git's own source gives a git that can `git add` a folder of 1,000 files.
 
 **Decided 25 December** (R3's design): `-lpthread` at the link, without `-pthread`: cc links as today and looks whether libc's `pthread_create` came in; if so it links again as with `-pthread`. A program that starts no thread keeps its bytes. Objects need nothing: cc already compiles all of them with atomics. About 15 lines, a branch of its own, for the next core round. Neither flag given still refuses the thread at run time; the programs concerned are counted first.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

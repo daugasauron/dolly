@@ -1,8 +1,8 @@
 # A thread the kernel has no memory for takes one of the 384 places with it
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 10
-- TAGS: threads,page
+- TAGS: threads,page,parked
 
 ## State
 
@@ -23,3 +23,8 @@ End it through `threadHost.release(worker)` where the process is threaded, as `#
 ### Done when
 
 A test with a kernel whose `malloc` fails for one thread sees `available()` count that Worker no more.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

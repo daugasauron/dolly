@@ -1,8 +1,8 @@
 # While one program's shaders are compiled, no program on the page draws
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 190
-- TAGS: gpu
+- TAGS: gpu,parked
 
 ## State
 
@@ -39,3 +39,8 @@ profile and an empty driver store, the first 30 s after the first picture; trace
 | submissions to the card in the trace | - | 35786 | 9181 |
 
 In the old page's two longest gaps one pipeline was being made nearly all the time (4.2 of 4.4 s, 1.2 of 1.4 s) and Chrome's graphics thread worked 0.2 to 0.3 s. With the file pipelines took up to 3.8 s and the picture went on.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

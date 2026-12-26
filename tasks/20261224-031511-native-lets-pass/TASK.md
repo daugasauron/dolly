@@ -1,8 +1,8 @@
 # What a native run takes and Dolly refuses, and how to find it without building an image
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 170
-- TAGS: gpu,tooling,unlock
+- TAGS: gpu,tooling,unlock,parked
 
 ## State
 
@@ -95,3 +95,8 @@ its threads, its files, its memory.
 
 **How to know it's done.** The engine's case, 01's, and the ten above, each as a small program, fail natively within ten seconds with the words Dolly uses, and
 the engine as it is now passes.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

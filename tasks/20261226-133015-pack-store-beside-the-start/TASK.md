@@ -1,8 +1,8 @@
 # Packs are stored beside the start, not in its way
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 100
-- TAGS: page,firefox,webkit
+- TAGS: page,firefox,webkit,parked
 
 Not in the release of 26 December 2026; candidate for the version after it. Branch `swarm/pack-store-beside` (page/pack-store.mjs
 and its tests; rebuilds nothing). Its newest form waits at 32 MiB unwritten, 5 s at most without progress, and keeps every pack.
@@ -22,3 +22,8 @@ Also seen: in Firefox the moving bar of a session's first, named save costs a ru
 177); a compositor-only bar was no better.
 
 To merge the branch again, first revert e5d59eb9f on round/unlock: git takes its commits as already merged otherwise.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

@@ -1,8 +1,8 @@
 # The owner's desktop session ended at 03:41 while fifteen agents worked: something told every process to stop
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 300
-- TAGS: machine,swarm
+- TAGS: machine,swarm,parked
 
 Owner (24 December 2026, morning): "I just woke up and logger in.. you crashed my PC..."
 
@@ -29,3 +29,8 @@ Owner: "CONTINUE". `work/swarm/box` runs a job with bwrap in process ids of its 
 
 ## Done when
 Agents' jobs can't signal the owner's session, shown by sending `kill(-1, SIGTERM)` from inside one.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

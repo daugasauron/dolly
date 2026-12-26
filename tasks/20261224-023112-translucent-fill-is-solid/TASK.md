@@ -1,8 +1,8 @@
 # A fill in a translucent colour is drawn solid, and eight programs of one night counted on it to blend
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 220
-- TAGS: audit,bug,whitney,aretha
+- TAGS: audit,bug,whitney,aretha,parked
 
 ## State
 Found by reading, 24 December 2026, at main f238e231c (code as 069e5a4c0; the same on round/0.1.12). Nothing is changed.
@@ -29,3 +29,8 @@ Or: say in `whitney.h` and `draws.mojo` that a fill replaces. Every author will 
 
 ## Done when
 A half-transparent fill over a known colour reads back as the mix, on the CPU and on `gpu@0`.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

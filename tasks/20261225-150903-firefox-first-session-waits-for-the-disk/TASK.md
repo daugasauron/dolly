@@ -1,8 +1,8 @@
 # A first session built in the page waits for thousands of fsyncs in Firefox
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 60
-- TAGS: firefox,test,page
+- TAGS: firefox,test,page,parked
 
 ## State
 
@@ -104,3 +104,8 @@ Logs: `work/swarm/scratch-R4/ffgpu/{a,b,c}-tree-cher-cher-gpu-browser-5.log`. R4
 R1 lets the reading go on while the packs' files are closed beside it. Measured by R1, Firefox with 50 ms added to each
 disk sync, first visit: today's page drew after 27.3 and 17.9 s, R1's version after 11.4 s (one start). That is the same
 wait 56044d449 is about. So measure 56044d449 on top of R1's change, not on today's page; if little is left to gain, close it.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

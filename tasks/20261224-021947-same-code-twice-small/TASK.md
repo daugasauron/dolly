@@ -1,8 +1,8 @@
 # Small doubles in the engine, amy and the scripts
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 70
-- TAGS: audit,cleanup,amy,dollyfile,build,small
+- TAGS: audit,cleanup,amy,dollyfile,build,small,parked
 
 ## State
 Found by reading, 24 December 2026, at main e65e5edec. The round branch touches none of these places. None is worth a round of
@@ -50,3 +50,8 @@ As each line says. The engine is the seed (every image), amy its package, the sc
 
 ## Done when
 The lines above are gone from the code, or this file says why one stays.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

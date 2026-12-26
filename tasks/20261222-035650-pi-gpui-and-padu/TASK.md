@@ -1,8 +1,8 @@
 # Pi GPUI and Padu, two native interfaces for Pi, on cher and whitney
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 200
-- TAGS: pi,cher,whitney,rust,packages,owner,0.1.11
+- TAGS: pi,cher,whitney,rust,packages,owner,0.1.11,parked
 
 The owner, 22 December 2026: "I want to add Pi GPUI and Padu pi agent wrappers as amy packages that
 works natively on the cher/whitney stack. Start specialized opus5.6 agents for these. I want that
@@ -128,3 +128,8 @@ Pi GPUI ships as 67730612b3651dc7 (8ff3315ba, in round/22): its window test 10 o
 Chrome and Firefox. Worst frame of a run 28 to 79 ms on the CPU, 25 to 104 on the GPU. On the card Chrome's slow frames
 are slower than Firefox's (95% under 22 to 39 ms against 6 to 12); why is not known. Its install from a cher session
 and its start from the launcher are being tested.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

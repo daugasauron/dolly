@@ -1,8 +1,8 @@
 # The recipe lint does not see what a toolchain must declare for the tools it keeps
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 120
-- TAGS: build,lint
+- TAGS: build,lint,parked
 
 ## State
 
@@ -21,3 +21,8 @@ the build then refused it twice, each time after everything had compiled:
 the one it keeps. A mistake then costs a second, not a place in the build line.
 
 **Done when:** the lint refuses both recipes as they were, accepts the mended ones, and finds nothing else in the catalog that would fail.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

@@ -1,8 +1,8 @@
 # A Godot program can bring its translated shaders along (06, 26 December 2026)
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 130
-- TAGS: godot,gpu,speed,demos
+- TAGS: godot,gpu,speed,demos,parked
 
 ## State
 
@@ -48,3 +48,8 @@ An old folder is dead weight, never a fault.
 
 **Who could use it.** Every Godot demo without it: Lantern Drift, Voxel Flyover, Airtime, the home planner.
 The creature's abbey has it already. Upstream's own way is the export's "shader baker" (`swarm/3d-baked-shaders`).
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

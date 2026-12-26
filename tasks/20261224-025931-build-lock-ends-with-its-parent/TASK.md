@@ -1,8 +1,8 @@
 # Ending a build by the process number its lock gives leaves the build running, and the next one starts beside it
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 90
-- TAGS: audit,build,builder
+- TAGS: audit,build,builder,parked
 
 ## State
 The lock proven by running `scripts/image-build-lock.mjs` alone with a child process, 24 December 2026; what two builds then do to each other is read. The same on round/0.1.12.
@@ -27,3 +27,8 @@ of script, no image. When it takes the lock, the build can also remove the `.tmp
 
 ## Done when
 After `kill` of the process the message names, no `build-snapshot-browser.mjs` of that checkout runs.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

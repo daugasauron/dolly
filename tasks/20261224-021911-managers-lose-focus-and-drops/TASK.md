@@ -1,8 +1,8 @@
 # No window manager passes on that the page lost the keyboard or that records were lost, so a key stays held in a window
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 230
-- TAGS: audit,cher,aretha,bug,input
+- TAGS: audit,cher,aretha,bug,input,parked
 
 ## State
 Found by reading, 24 December 2026, at main e65e5edec (code as 069e5a4c0). Not run. Nothing is changed. Still so on round/0.1.12.
@@ -34,3 +34,8 @@ ImGui and Ladybird would be served by FOCUS 0 alone.
 
 ## Done when
 `cher-desk.mojo` shows FOCUS 0 and DROPPED reaching the focused window, and a full events pipe followed by a DROPPED.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

@@ -1,8 +1,8 @@
 # The adapter's line lies over what a program shows in the first ten seconds (agent 01)
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 120
-- TAGS: page,gpu
+- TAGS: page,gpu,parked
 
 ## State
 
@@ -24,3 +24,8 @@ Page side only (no image is rebuilt). Not tried.
 
 **25 December, 14:23.** Written and tested on `next/gpu-line` (87c55aa47): the word "GPU" for 3 seconds, the warning for a software adapter for 10 seconds with a button, the
 adapter's name with Ctrl+Shift+F. In `round/next-core`. Open: the owner's word on the name's place; on a phone without a keyboard the name can't be reached.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

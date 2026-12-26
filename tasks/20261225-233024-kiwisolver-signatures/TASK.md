@@ -1,8 +1,8 @@
 # Matplotlib's constrained_layout ends Python
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 150
-- TAGS: python,matplotlib,packages
+- TAGS: python,matplotlib,packages,parked
 
 ## State
 
@@ -22,3 +22,8 @@ Hits: any figure with `layout="constrained"` or `constrained_layout=True`, in ev
 Mend, not made: a second, unnamed `PyObject*` parameter in those functions (a patch in Dollyfile-kiwisolver), or the
 compiler's cast emulation for that package. Rebuilds kiwisolver, matplotlib and what installs them.
 cyndi goes round it since `swarm/cyndi-look`: `figure.autolayout`.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

@@ -1,8 +1,8 @@
 # aretha.h leaves out the mouse's button, and four small cases of a window's files are not handled
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 110
-- TAGS: audit,aretha,display
+- TAGS: audit,aretha,display,parked
 
 ## State
 Found by reading, 24 December 2026, at main e9130c6ac (the code is 069e5a4c0's). Not run. Nothing is changed. The same on round/0.1.12.
@@ -34,3 +34,8 @@ Found by reading, 24 December 2026, at main e9130c6ac (the code is 069e5a4c0's).
 
 ## Done when
 The header says where the button is, the asserts cover every shared type, and a title of 600 bytes opens a window.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

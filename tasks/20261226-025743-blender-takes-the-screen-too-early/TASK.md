@@ -1,8 +1,8 @@
 # Blender takes the page half a minute before it has a picture (06, 26 December 2026)
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 160
-- TAGS: demos,blender
+- TAGS: demos,blender,parked
 
 ## State
 
@@ -39,3 +39,8 @@ The five C++ files changed pass a native type check (`g++ -fsyntax-only`, agains
   the picture, and the frame time, since an offscreen surface shown by `SHOW` replaces a direct one.
 - The shaders that fail with "SPIR-V capability SampledBuffer" (splats, point clouds, curves) are translated and refused at each start; failures are
   not kept. `next/blender-once` no longer makes the overlay's shaders ahead, which should spare most of that.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

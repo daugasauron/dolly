@@ -1,8 +1,8 @@
 # The memory a program is told it has is its limit with threads, and its present size without
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 130
-- TAGS: audit,core,libc,memory
+- TAGS: audit,core,libc,memory,parked
 
 ## State
 Found by reading, 24 December 2026, at main e65e5edec (kernel, libc, include and abi are the same on round/0.1.12). Nothing is changed. DuckDB's numbers are from 20261214-224456-duckdb (closed), whose three points for the core include this one for Donna only.
@@ -26,3 +26,8 @@ that limit is 512 MiB; the unthreaded program sees neither.
 
 ## Done when
 One source built with and without `-pthread` prints the same total, which is the smaller of its maximum and `ulimit -v`, and less free after a 100 MB `malloc` it touched.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

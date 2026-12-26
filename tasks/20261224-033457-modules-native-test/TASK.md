@@ -1,8 +1,8 @@
 # The modules' kernel sides can be tested natively, against a stand-in page
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 180
-- TAGS: audit,test,host,kernel
+- TAGS: audit,test,host,kernel,parked
 
 ## State
 24 December 2026. The drivers exist and run; they are in `work/swarm/audit/scratch-A1/k/`, which is not in git. Nothing is in the repository. It continues 20261224-024614-kernel-runs-without-a-browser, whose shim it uses: do that one first.
@@ -43,3 +43,8 @@ The stand-in page is a second description of each module's page side, kept by ha
 
 ## Done when
 `node --test test/modules-native.test.mjs` takes about a minute, fails on today's `host/gpu/kernel.c` because of the second OPEN, and passes with its mend.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

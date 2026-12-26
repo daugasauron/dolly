@@ -1,8 +1,8 @@
 # A Godot game in Dolly compiles its renderer's shaders again at every start
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 190
-- TAGS: gpu,performance,godot,unlock
+- TAGS: gpu,performance,godot,unlock,parked
 
 ## State
 
@@ -48,3 +48,8 @@ A cache in the pack is only good for the engine build that wrote it; a changed s
 - The first part, the page and the image until the programs start, has nothing to do with either and took 5 to 45 s. Its two worst runs, 44.8 and 44.5 s, are both "after"; in one of them
   a play of the same demo was loading at the same time.
 - Other agents' builds ran throughout, and plays ran on the card beside some of the runs. One run of the first series was cut off by a restart of its server and is not counted.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

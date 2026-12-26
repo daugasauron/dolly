@@ -1,8 +1,8 @@
 # Which part of the abbey's wait could run while one still shapes (06, 25 December 2026, for a later version)
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 100
-- TAGS: demo,godot
+- TAGS: demo,godot,parked
 
 ## State
 
@@ -21,3 +21,8 @@ hold evidence or a first try and are not merged. Lines of code are those of comm
 3. Plants and stones are 11 to 15 s of files and need the running program: only what stays (2) saves them.
 
 **Not on a phone:** Blender and Godot together took 3.8 GiB against 2.4 in turns, which is why they run in turns.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

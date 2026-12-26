@@ -1,8 +1,8 @@
 # No package says how large it is or what it brings
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 210
-- TAGS: amy,packages,phone,unlock
+- TAGS: amy,packages,phone,unlock,parked
 
 ## State
 
@@ -24,3 +24,8 @@ hold evidence or a first try and are not merged. Lines of code are those of comm
 2. `amy info` reads the one package's description over `packages@0`. Needs a new kind of request there and gives nothing for a list.
 
 **How to know it's done.** `amy info pandas` says what it adds to this very session, and the composer throws away `catalog.txt`'s measured lines.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

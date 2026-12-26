@@ -1,8 +1,8 @@
 # A program must keep about 21 ms of sound waiting, because it sees its queue only in steps of 10.7 ms
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 170
-- TAGS: audio,performance,unlock
+- TAGS: audio,performance,unlock,parked
 
 ## State
 
@@ -75,3 +75,8 @@ Again, in `work/swarm/scratch-08`: `need/steady.sh`, `need/click.sh`, `own.sh`, 
 3. The 10 ms alone: open, see the top. If the repeats agree, one constant on the page side wins about 10 ms.
 
 **How to know it's done.** `steady.sh` at 256 frames counts no more holes than at 1024 today, and `click.sh` at 256 gives a press to the browser's output of at most 10 ms.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

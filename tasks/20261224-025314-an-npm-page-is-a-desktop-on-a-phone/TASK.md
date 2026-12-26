@@ -1,8 +1,8 @@
 # The page `dolly-build init` writes shows a small desktop on a phone
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 230
-- TAGS: npm,phone,unlock
+- TAGS: npm,phone,unlock,parked
 
 ## State
 
@@ -23,3 +23,8 @@ hold evidence or a first try and are not merged. Lines of code are those of comm
 1. `<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">`, as `terminal.html` has it, and a word in `docs/embedding.md` for pages people write themselves. One line; new projects only, those that exist keep their page.
 
 **How to know it's done.** A page from `init`, opened at a phone's size, has the phone's bar and one window at a time; checked where `test/npm-browser.mjs` opens that page.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

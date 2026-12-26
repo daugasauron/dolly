@@ -1,8 +1,8 @@
 # What costs time on our way to the graphics card, and what to do instead (R2, 25 December 2026)
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 60
-- TAGS: gpu,docs,performance
+- TAGS: gpu,docs,performance,parked
 
 ## State
 
@@ -114,3 +114,8 @@ Three rounds in each browser, load 62 to 80.
 
 Questions: ask me, with your numbers. Older findings: `docs/gpu.md`, tasks `20261224-020028-gpu-round-trip`, `-020029-gpu-submissions`,
 `-114216-shader-cache`.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

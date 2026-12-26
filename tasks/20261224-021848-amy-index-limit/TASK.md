@@ -1,8 +1,8 @@
 # amy stops working for every package once the index passes 64 KiB, and it is at 51
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 210
-- TAGS: audit,amy,packages,catalog,bug
+- TAGS: audit,amy,packages,catalog,bug,parked
 
 ## State
 Found by reading and by building the index's text from the recipes (no build), 24 December 2026, at main
@@ -37,3 +37,8 @@ their old amy.
 
 ## Done when
 `amy list` prints an index of 200 KiB, and a test holds it to that.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

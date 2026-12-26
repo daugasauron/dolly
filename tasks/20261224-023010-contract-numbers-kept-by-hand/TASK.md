@@ -1,8 +1,8 @@
 # Some contract numbers are kept by hand on both sides, and two contracts list what nobody uses
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 60
-- TAGS: audit,abi,cleanup
+- TAGS: audit,abi,cleanup,parked
 
 ## State
 Found by reading, 24 December 2026, at main 069e5a4c0. Item 3 was measured on the display image in `dist/` (5 December) by a script that lists its plugin's imports; the rest was not run. Nothing is changed.
@@ -26,3 +26,8 @@ Of the exports of every WAT, only what is named here is unused or doubled; the m
 
 ## Done when
 `kernel/fs.c` has no block size of its own, a save's limits are written once, and `scratch-A2/contract-use.mjs` (each export's users) lists no constant without a user.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

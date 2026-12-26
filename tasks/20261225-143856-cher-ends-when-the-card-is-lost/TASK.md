@@ -1,8 +1,8 @@
 # When the browser takes the graphics device away, cher ends
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 250
-- TAGS: cher,gpu,phone
+- TAGS: cher,gpu,phone,parked
 
 ## State
 
@@ -49,3 +49,8 @@ sources (tree-02b, tree-05) for a lost device found nothing, nor does gorge's se
 **Which hold a device of their own** (from their sources, none tried with a lost one): the managers (cher, phone-shell, solo); every whitney program (the terminal, adele, enya,
 Ladybird's frontend, ImGui programs); dh-fit; and those that use gpu@0 without whitney: Blender, Godot, Xonotic, 0 A.D., PhotoCraft, the gpui programs, llama.cpp. Gorge and the
 hedger's window were not tried either.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

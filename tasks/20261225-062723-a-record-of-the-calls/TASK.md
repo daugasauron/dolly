@@ -1,8 +1,8 @@
 # A record of a command's calls, kept by the kernel
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 170
-- TAGS: kernel,tools
+- TAGS: kernel,tools,parked
 
 ## State
 
@@ -26,3 +26,8 @@ Pictures of a program's memory stay outside: only the program can read it.
 **Who else would use it.** `strace` for whoever ports a program (a wrong `errno` is found by reading), an agent that asks why nothing happens, `needs/07-a-pipe-from-outside.md`.
 
 **How to know it's done.** `machine` runs on unchanged images and shows the same calls as with its tapes; the 20 runs above take as long with the ring off as without it.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

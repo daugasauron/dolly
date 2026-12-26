@@ -98,3 +98,67 @@ belongs to shared programs and the core, and is not in:
 | `round/next-core`, `next/records-stand`, `round/process-groups` and the other `next/*` | the next core round | next version, as planned |
 | `swarm/web-ladybird-next-safe`, `web-reader` | Ladybird's reading view and an assistant | next version |
 
+## 3. The code since 0.1.11 (26 December, 23:45)
+
+Read: `kernel/`, `libc/`, `abi/`, `page/`, the host modules but `snapshot` and `touch`, README, `site/windows.mjs`, `dolly-build`'s templates. No fault found that
+came in since 0.1.11. One old one, in no plan and not mended by the 24th's audit, is mended now: `boot()` passed over a misspelt key of its network rules and so left the
+network open (`fix/http-policy-keys`; network, own page, memory and saved-session tests pass in Chrome and Firefox, 578 source tests). `docs/http.md` does not
+list the keys yet: it is in the images, so the table waits for the next round that rebuilds Pi's.
+Still to read: `host/snapshot`, `host/touch`, `programs/`, `config/`'s patches, the release scripts' rest, the demos' own sources.
+
+## 4. The open tasks (26 December, 23:45)
+
+384 were open. 12 were done and released in 0.1.11: closed. 252 are findings nobody works on: closed as not done, tag `parked`, by the owner's rule of
+9 December. They were not compared with the release one by one. 120 stay open:
+
+- 41 tagged security, data loss, release or 0.1.12: each to be settled before the candidate.
+- 26 the owner's, or next in line.
+- 9 whose text differs on `round/unlock`: settled there, or when it is merged.
+- 44 mended on `round/unlock`, closed when the release's final run has passed:
+
+| Task | Mended by |
+|---|---|
+| `20261222-001023-rename-loses-old-file` | 93c7356a7 |
+| `20261222-233803-sort-options-after-key` | swarm/core-batch |
+| `20261223-002805-policy-path-escape` | 73d606018 |
+| `20261223-011800-full-disk-locks-out` | 01d4227dc |
+| `20261223-133500-private-window-notice` | 16964ae20 |
+| `20261223-153000-no-gpu-note-takes-touches` | b47952040 |
+| `20261223-161000-spawn-its-own-session` | c123804a9 |
+| `20261223-162500-gateway-list-pages` | the guide |
+| `20261223-211626-cher-touch-lost-tap` | edf841846 |
+| `20261224-020031-processors` | f33d694be |
+| `20261224-020040-phone-tilt` | caef8f016 |
+| `20261224-021706-the-start-is-a-third-fonts` | 5fb701062 |
+| `20261224-021838-blocked-socket-calls-ignore-signals` | cbf55fc52 |
+| `20261224-021839-pipe-poll-says-writable` | 35452cff9 |
+| `20261224-021840-removed-directory` | c02d86742 |
+| `20261224-021854-find-exec-braces-in-a-word` | 51692f032 |
+| `20261224-021905-spawn-new-session-promised` | c123804a9 |
+| `20261224-021908-cher-scroll-moved-by-window` | desk.mojo, SCROLL |
+| `20261224-022519-http-option-misspelt-admits-everything` | fix/http-policy-keys |
+| `20261224-022536-gpu-one-at-a-time` | 7c4c306ee |
+| `20261224-022947-xargs-children-eat-the-list` | 51692f032 |
+| `20261224-023528-threads-that-wait-by-spinning` | 7e020e7d2 |
+| `20261224-031545-save-dialog-black-on-dark` | 09bf08443 |
+| `20261224-031606-long-text-is-cut` | da4b74330 |
+| `20261224-101135-wgsl-loop-of-blocks` | round/mojo |
+| `20261224-111837-sound-queue` | c789a05c9 |
+| `20261224-142706-one-finger-in-a-window` | 00e0813c4 |
+| `20261224-145527-gpu-note-over-buttons-on-a-phone` | e5759a875 |
+| `20261225-022602-a-compile-holds-every-program` | 7c4c306ee |
+| `20261225-045933-eight-programs-on-the-card` | 91f031dbe |
+| `20261225-075634-sixteen-compilers` | 5563ece88 |
+| `20261225-130044-cher-orphans-its-programs` | efe92a792 |
+| `20261225-141702-closing-loses-unsaved-work` | 260a4611a |
+| `20261225-152644-two-fingers-in-whitney` | 2b0a2df46 |
+| `20261225-164047-first-frame-is-only-the-bar` | 21ecb3289 |
+| `20261225-164223-solo-drops-early-keys` | ea1f717d8 |
+| `20261225-194117-keys-lost-when-the-ring-is-full` | da4b74330 |
+| `20261225-203946-a-phone-cannot-save-the-session` | 12018bad2 |
+| `20261225-204544-a-start-waits-for-the-browsers-file-store` | cc6dd5c18 |
+| `20261225-205527-cher-scrolls-by-whole-rows` | 2aa9a447a |
+| `20261225-222636-the-terminal-scrolls-by-pixels` | f464c4f5e |
+| `20261226-021031-pi-tools-test-trusts-300-ms` | f5978cfe2 |
+| `20261226-030435-a-sideways-pull-is-taken-for-a-swipe` | a6e5c8b9c |
+| `20261226-062136-drawing-waits-for-three-frames` | 34e41eb70 |

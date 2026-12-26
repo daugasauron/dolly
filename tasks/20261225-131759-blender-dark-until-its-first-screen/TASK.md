@@ -1,8 +1,8 @@
 # Blender has the page dark and wordless for half a minute (01, 25 December 2026)
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 170
-- TAGS: blender,cher
+- TAGS: blender,cher,parked
 
 ## State
 
@@ -29,3 +29,8 @@ picture of who had the page until then (from the source, `host/display/kernel.c`
 Neither is tried here. Blender's build takes hours, so both belong into its next rebuild.
 
 **For the next Blender build**, with `next/blender-size` (the last size after fast drags) and the shaders kept in the image: one build of hours for all three. As cher's words stand still once Blender starts, they should then say how long it usually takes ("starting blender, about half a minute") instead of a number that stops.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

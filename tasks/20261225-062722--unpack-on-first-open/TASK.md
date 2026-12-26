@@ -1,8 +1,8 @@
 # What it would take that a file is unpacked when it is first opened
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 120
-- TAGS: kernel,performance
+- TAGS: kernel,performance,parked
 
 ## State
 
@@ -52,3 +52,8 @@ One run in Chrome on the PC (/proc/memory and the renderer's smaps), read by the
   transport error. Packed bytes fetched and checked as now, and kept in the browser's cache or the Worker, avoid that.
 
 Done when, for this demo: its page at the clay holds the packs' 214 MB less than on 26 December, measured the same way.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

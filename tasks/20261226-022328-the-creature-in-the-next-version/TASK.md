@@ -1,8 +1,8 @@
 # The creature in the next version: made inside Dolly
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 200
-- TAGS: demos,godot,blender
+- TAGS: demos,godot,blender,parked
 
 ## State
 
@@ -36,3 +36,8 @@ What the page needs: the image `creature`, and beside the page `abbey.pck` (130 
 6. The recipe on the tip's Blender and Godot, the test in Chrome and Firefox, the notice where there is no WebGPU. Merging into `round/unlock` today
    conflicted in three files of `demos/godot` only (`README.md`, `prepare-sources.sh`, `upstreams.json`): old demos taken out there. The branch must not
    bring them back.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

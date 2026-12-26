@@ -1,8 +1,8 @@
 # A program that draws all the time makes the letters typed beside it slow
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 200
-- TAGS: gpu,latency,input,unlock
+- TAGS: gpu,latency,input,unlock,parked
 
 ## State
 
@@ -45,3 +45,8 @@ terminal's present, the manager's present on the page). Then it is seen whether 
 the GPU worker's queue (`queueFull` in `host/gpu/worker.mjs`: three frames on their way), or for a processor.
 
 Repeat: `scratch-01/room/near.sh TREE "NAME=TITLE"` in `heavy`; look at `shots/after-NAME.png` for who stood there.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

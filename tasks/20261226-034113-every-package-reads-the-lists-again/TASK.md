@@ -1,8 +1,8 @@
 # Each installed package reads the catalog and its lists again
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 150
-- TAGS: packages,speed,phone
+- TAGS: packages,speed,phone,parked
 
 ## State
 
@@ -33,3 +33,8 @@ wait for all of them.
 **What would mend it (page side, a host module, so not mine to write):** keep the packages Worker, or what it has loaded, for as long as
 the page lives. A smaller first read needs a decision: whether the check against every input's list belongs to an install or, as for a page's
 own image (`loadImageMetadata`), to the build and the release.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

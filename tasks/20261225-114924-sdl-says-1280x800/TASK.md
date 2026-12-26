@@ -1,8 +1,8 @@
 # SDL's window driver tells every program that the screen is 1280x800
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 150
-- TAGS: sdl,display
+- TAGS: sdl,display,parked
 
 ## State
 
@@ -34,3 +34,8 @@ start, waits for its RESIZE and closes it, which would flash up and cost time. D
 hedger, cyndi, the desktop's GUI programs. An aretha@0 change rebuilds the kernel's part and tina's programs as well.
 
 **Done when** in a tile smaller than 1024x768 `SDL_GetDisplayUsableBounds` gives the tile's size, and Seven Kingdoms starts at 800x600 there, in both browsers.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

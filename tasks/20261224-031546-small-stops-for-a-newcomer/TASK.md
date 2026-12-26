@@ -1,8 +1,8 @@
 # Small things that hold up someone who follows our documents or builds a recipe in the page
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 90
-- TAGS: audit,docs,npm,page,dollyfile
+- TAGS: audit,docs,npm,page,dollyfile,parked
 
 ## State
 
@@ -35,3 +35,8 @@ The build pages. The log is good: it names the line and the reason of a failed s
 ## Done when
 
 A person can save, reload and go on in the guide's page by following the guide alone, and every failed build shows its line and a way back.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

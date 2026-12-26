@@ -1,8 +1,8 @@
 # Workarounds and statements in ports whose cause has been mended
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 100
-- TAGS: audit,cleanup,docs
+- TAGS: audit,cleanup,docs,parked
 
 ## State
 Found by reading, 24 December 2026, at main 069e5a4c0 (the same on round/0.1.12). Not run. Nothing is changed. Each cause was looked up in the core's code; that the port works without its workaround is to be shown when it is taken out.
@@ -30,3 +30,8 @@ Recommended: 1 and 3 when those demos are next built (they rebuild nothing else)
 
 ## Done when
 The files named in 1 to 3 no longer hold the workaround, and Codex starts in a fresh home and keeps one id over two starts.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

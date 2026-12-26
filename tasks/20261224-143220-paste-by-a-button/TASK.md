@@ -1,8 +1,8 @@
 # On a PC, a program's own "Paste" button gets nothing
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 60
-- TAGS: clipboard,input
+- TAGS: clipboard,input,parked
 
 ## State
 
@@ -31,3 +31,8 @@ hold evidence or a first try and are not merged. Lines of code are those of comm
 3. A record "paste, please" after a press, upon which the page reads the clipboard. The program isn't trusted: it could ask after any press, and where Chrome was once allowed, nobody would see it. Not recommended.
 
 **How to know it's done.** For the second: copy a page of text, open such a program on a PC, press the page's Paste: the program has the text. A program without the flag shows no button.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

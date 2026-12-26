@@ -1,8 +1,8 @@
 The upload window says "into Dolly" on a page that carries another name
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 110
-- TAGS: upload,npm
+- TAGS: upload,npm,parked
 
 ## State
 
@@ -16,3 +16,8 @@ hold evidence or a first try and are not merged. Lines of code are those of comm
 **Reaches:** the page's side of upload@0 only: no image is rebuilt. No clean workaround outside: a page would have to rewrite the module's dialog as it opens.
 
 **Decided** (coordinator, 25 December): the page's title, as text; "the sandbox" where it is empty. Goes with the key change into `round/next-core`.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

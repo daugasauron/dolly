@@ -1,8 +1,8 @@
 # Ladybird does not say why a site does not open
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 160
-- TAGS: ladybird,cher
+- TAGS: ladybird,cher,parked
 
 ## State
 
@@ -20,3 +20,8 @@ hold evidence or a first try and are not merged. Lines of code are those of comm
 **Smallest fix:** the text of the error page: "This site can't be opened here. Either it doesn't let other sites read it, or there is no connection." and, below it, the links of the first page that do open. It rebuilds ladybird-whitney, so it waits for a round that builds it anyway.
 
 **Check:** the image's browser test opens an address whose server sends no such header and reads that sentence.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

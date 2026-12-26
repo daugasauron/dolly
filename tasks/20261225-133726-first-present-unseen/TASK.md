@@ -1,8 +1,8 @@
 # A Mojo program's first present is never seen
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 240
-- TAGS: mojo,gpu
+- TAGS: mojo,gpu,parked
 
 ## State
 
@@ -29,3 +29,8 @@ A mend to try, not tried: ask to be shown before the first `send()`. The surface
 unfinished for a frame has to be looked at.
 
 Not known: whether cher's start waits for this. It does only if cher's second picture comes late.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

@@ -1,8 +1,8 @@
 # On swiftshader whitney shows nothing: Chrome loses the device after two frames
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 140
-- TAGS: gpu,cher
+- TAGS: gpu,cher,parked
 
 ## State
 
@@ -26,3 +26,8 @@ A program that shows another's surface (`surface.c`) didn't show its first colou
 **Not known.** Why Chrome loses the device; whether the box's memory or the load plays a part; whether c-window was still running then (its exit status could not be read); whether it is also so outside the box or on images of round/unlock. One run each of those would tell.
 
 **What it means.** whitney's own test doesn't see it: it sets no `webgpu`, so whitney draws on the CPU there. A visitor whose browser gives a software adapter may get a black page from a whitney program. That is an inference, not seen with a visitor's browser.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

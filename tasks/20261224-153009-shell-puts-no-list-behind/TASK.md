@@ -1,8 +1,8 @@
 # Dolly's shell can't put a list of commands behind: `( a; b ) &`
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 150
-- TAGS: slop,shell,seed,unlock
+- TAGS: slop,shell,seed,unlock,parked
 
 ## State
 
@@ -24,3 +24,8 @@ notices nothing: every-byte's key c showed "running" for good, and strata and ev
 Until then: a line in the shell's document, for those who write `system()`.
 
 **How to know it's done.** `x=1; ( sleep 1; echo $x > /tmp/a ) & echo at once; wait; cat /tmp/a` gives "at once" and 1.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

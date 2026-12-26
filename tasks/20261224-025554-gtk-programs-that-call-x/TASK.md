@@ -1,8 +1,8 @@
 # GPicView, PCManFM and mtPaint call X directly, so they need a change before GTK can lose its X11 backend
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 140
-- TAGS: audit,gtk,x11,cher
+- TAGS: audit,gtk,x11,cher,parked
 
 ## State
 Found by reading, 24 December 2026, in the sources round/0.1.12 (edf841846) builds from. Not built, not run. Nothing is changed.
@@ -27,3 +27,8 @@ Evince and Geany are fine: they ask first (`GDK_IS_X11_DISPLAY`). Galculator and
 
 ## Done when
 Each of the three opens a file in a cher window in a browser test, with no X server, and builds against a GTK 3 without its X11 backend.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

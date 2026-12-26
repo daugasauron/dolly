@@ -1,8 +1,8 @@
 # Fifteen of Python's test files do not come to their end
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 150
-- TAGS: python,process,tests
+- TAGS: python,process,tests,parked
 
 ## State
 
@@ -45,3 +45,8 @@ failures. 15 do not end. Each of these was run by itself in the page (24 Decembe
 2. Python raising in time: the C calls counted, see the other file. That mends programs too, not only tests.
 
 **How to know it's done.** `python -m unittest test.test_dict test.test_json test.test_tuple` ends in the page with OK. A file may hold more such tests behind the one named here: only the first was seen.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

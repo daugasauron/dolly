@@ -1,8 +1,8 @@
 # What good graphics in Mojo still need
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 200
-- TAGS: mojo,tina,gpu
+- TAGS: mojo,tina,gpu,parked
 
 ## State
 
@@ -396,3 +396,8 @@ The card works 0.8 to 1.8 ms a picture in both. So a low pace in a play here is 
 | that object with `-O0` | 6.7 (after another compile) | 6.0, 5.7, 6.5 | not measured apart |
 
 The runs of the first two rows were by turns, those of the third by turns with the object in a second tab (there 9.1 to 9.8 s). A text that differs in a comment only takes 1.4 to 2.1 s: the compiler finds it in its cache. So about 4 to 5 s of the last row are spent on any new text, however small; on the PC itself it is 1.3 processor seconds. What they are is not looked into; it is the first thing to measure with the compiler built with `MODULAR_PRODUCTION`.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

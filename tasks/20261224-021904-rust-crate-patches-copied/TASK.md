@@ -1,8 +1,8 @@
 # Each Rust workspace carries its own copies of the same crate patches, and a user's own project gets none of them
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 160
-- TAGS: audit,rust,cleanup,unlock
+- TAGS: audit,rust,cleanup,unlock,parked
 
 ## State
 Found by reading, 24 December 2026, at main 069e5a4c0 (the same on round/0.1.12). Not run. Nothing is changed.
@@ -36,3 +36,8 @@ these patches mend, though the answer lies in Dolly's tree. (From the code: `tok
 
 ## Done when
 `git ls-files | grep -c '/cc.*\.patch'` is at most 2, no `prepare-*-sources.py` defines `apply`, and in a session `cargo add tokio --features net,rt`, `vendor-crates`, `cargo build` ends with a program.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

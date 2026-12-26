@@ -1,8 +1,8 @@
 # Blender and Godot both alive, whichever is shown (the creature's way back)
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 150
-- TAGS: display,kernel,demos
+- TAGS: display,kernel,demos,parked
 
 ## State
 
@@ -22,3 +22,8 @@ Read in `host/gpu/kernel.c` and the creature's recipe on 26 December; nothing bu
   a program from getting ready behind the one shown (the wait after WALK; the bell's abbey and The Sleepers wait the same way).
 - Memory is no new question on a PC: both live there at once today.
 - To measure first, quiet PC, once each: SHAPE IT to the clay, WALK to the abbey, the second WALK.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

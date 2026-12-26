@@ -1,8 +1,8 @@
 # What whitney's text cannot do is written nowhere, and it shows boxes instead
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 120
-- TAGS: audit,whitney,design
+- TAGS: audit,whitney,design,parked
 
 ## State
 Found by running, 24 December 2026, at main 53bd3e93a, with the fonts every image has (Iosevka Term, Droid Sans Fallback, Noto Emoji). Nothing is changed. 900 random frames of mixed letters at sizes 1 to 90 are, pixel for pixel, the glyphs laid one by one: what whitney does, it does right.
@@ -21,3 +21,8 @@ Recommended: four lines in `whitney.h` and the README saying this, and in `Atlas
 
 ## Done when
 A line with a tab, its newline and a family emoji shows no box, and the header says which writing systems it draws.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

@@ -1,8 +1,8 @@
 # Packages that could use threads or SIMD and do not: for the next round
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 150
-- TAGS: packages,performance
+- TAGS: packages,performance,parked
 
 ## State
 
@@ -25,3 +25,8 @@ recipe change. zlib shows why: every kernel alone gains, zlib itself gained noth
 **Traps already met**
 - `-msimd128` made a 64-bit multiplying loop 2.7 times slower with Dolly's `cc`: not for hashes, big integers, checksums of 64 bits.
 - Workers that wait by spinning on `sched_yield` made Box3D slower with every thread, until `sched_yield` waits (R3's change in this round). See `09-threads-that-wait-by-spinning.md`.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

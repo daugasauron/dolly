@@ -1,8 +1,8 @@
 # A step whose pipe fails in the middle counts as done, and the empty file it wrote goes into the image
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 130
-- TAGS: audit,dollyfile,build,slop,recipes
+- TAGS: audit,dollyfile,build,slop,recipes,parked
 
 ## State
 Proven in Dolly, 24 December 2026 (`work/swarm/audit/scratch-A3/dolly-run.mjs`, result `dolly-run.log`). The engine is the same on round/0.1.12. Nothing is changed.
@@ -29,3 +29,8 @@ program ends by the closed pipe. The 240 pipes would have to be tried, in a roun
 
 ## Done when
 The sentence stands in both documents and the four rows fail when their first program does.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

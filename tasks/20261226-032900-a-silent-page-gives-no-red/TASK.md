@@ -1,8 +1,8 @@
 # A test whose page falls silent says nothing until somebody ends it
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 60
-- TAGS: test,next-core
+- TAGS: test,next-core,parked
 
 ## State
 
@@ -27,3 +27,8 @@ No retry, no longer limit for anything else. For round/next-core: `test/` change
 
 **Done when** a silent page gives a red with its reason within the test's own limit: shown with a page that runs `for (;;);` after its
 load, in Chrome and WebKit.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

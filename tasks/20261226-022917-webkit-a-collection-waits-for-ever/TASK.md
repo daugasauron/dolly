@@ -1,8 +1,8 @@
 # WebKit: a garbage collection waits for a lock that nobody gives back, and the page stands
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 150
-- TAGS: page,webkit
+- TAGS: page,webkit,parked
 
 ## State
 
@@ -52,3 +52,8 @@ there: a collection visits a reader only from its JavaScript object, and a pipe'
 
 **Decided 26 December, about 04:17:** the mend goes in (coordinator); R4 joined it (round/last-page). The front page's test then passed whole
 in Chrome, Firefox and WebKit (R4's report). **Done when** it is in main.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

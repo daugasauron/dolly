@@ -1,8 +1,8 @@
 # Switching a module off while it works can stop the whole session
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 140
-- TAGS: audit,host-modules,nena,packages,upload,http
+- TAGS: audit,host-modules,nena,packages,upload,http,parked
 
 ## State
 24 December 2026, at main 35cb5208e. The first two were run in Node with the real `transport.mjs` files (`scratch-A1/p/switch.mjs`), the third natively with the real kernel (`scratch-A1/k/modules.c`, `FAULTS=32`). Not run in a browser. Nothing is changed.
@@ -26,3 +26,8 @@ Needs an image with nena@0 (default, cher, desktop, landing) and a switch at the
 
 ## Done when
 A test without a browser closes each transport with a piece waiting: the next turn of the event loop comes, and a new transport on the same mailbox serves the next request. The same for a program killed with http@0 off.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

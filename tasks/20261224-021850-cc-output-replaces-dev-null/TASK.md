@@ -1,8 +1,8 @@
 # `cc -o /dev/null` replaces /dev/null with an ordinary file, and `cc -S -o -` writes a file named `-`
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 270
-- TAGS: audit,core,compiler,commands,filesystem,bug
+- TAGS: audit,core,compiler,commands,filesystem,bug,parked
 
 ## State
 Proven in Dolly, 24 December 2026 (Chrome, image `system` of `work/night-1201`, whose sources of these parts equal main's; `work/swarm/audit/scratch-A3/dolly-run.mjs`, result `dolly-run.log`): after
@@ -52,3 +52,8 @@ the kernel (every image, once) and helps at once.
 ## Done when
 After `cc -c x.c -o /dev/null`, `cc x.c -o /dev/null` and `rm -f /dev/null`, `test -c /dev/null` holds and
 `cat /dev/null` prints nothing; `cc -S -o - x.c` prints assembly.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

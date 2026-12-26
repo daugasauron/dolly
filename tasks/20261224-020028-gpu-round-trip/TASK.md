@@ -1,8 +1,8 @@
 # Asking the graphics card something takes 0.7 to 4 ms
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 240
-- TAGS: gpu,performance,unlock
+- TAGS: gpu,performance,unlock,parked
 
 ## State
 
@@ -41,3 +41,8 @@ Again: `demos/hardware` on `swarm/hardware`: `./hardware gpu` in Dolly, `node de
 **How to know it's done.** In Chrome the round trip is at most 1.2 times the bare page's, read back at least 0.7 of it; the GPU tests pass in both browsers.
 
 **No screen in it.** Every row was measured without a surface: the device is opened at 0 by 0 and the draws go into a 1024 by 1024 texture, on the bare page too, so nothing was presented and no frame copied to a display.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

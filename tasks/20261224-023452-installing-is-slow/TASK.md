@@ -1,8 +1,8 @@
 # Installing unpacks 25 to 35 MB a second
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 220
-- TAGS: packages,performance,unlock
+- TAGS: packages,performance,unlock,parked
 
 ## State
 
@@ -34,3 +34,8 @@ Native beside it, same machine and hour: `gzip -dc` of the compiler's 27 MB pack
 3. Several packages at a time, as they don't depend on one another until the engine lays them down.
 
 **How to know it's done.** `amy install duckdb` from the machine's own server in under 1.5 seconds.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

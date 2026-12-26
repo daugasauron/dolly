@@ -1,8 +1,8 @@
 # Numbers can only be rounded to the nearest
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 60
-- TAGS: libc,ports,unlock
+- TAGS: libc,ports,unlock,parked
 
 ## State
 
@@ -25,3 +25,8 @@ hold evidence or a first try and are not merged. Lines of code are those of comm
 3. An instruction of WebAssembly's own. Not ours to make.
 
 **How to know it's done.** For the second way: a million random pairs give the same bits as `fesetround` on the PC, and CGAL's own tests of its interval type pass.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

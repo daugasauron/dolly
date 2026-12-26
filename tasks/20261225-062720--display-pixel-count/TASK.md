@@ -1,8 +1,8 @@
 # display@0 bounds a frame by each side, not by its number of pixels
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 190
-- TAGS: display,core
+- TAGS: display,core,parked
 
 ## State
 
@@ -37,3 +37,8 @@ size that no frame can have; one factor for both sides and the scale mends it, a
 
 **Done when** a program that takes the event's size as it comes draws through display@0 at 390 x 844 and scale 3 in both browsers, and
 the kernel refuses 2^31 x 2^31, 2^30 x 1 and one pixel more than the count.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

@@ -1,8 +1,8 @@
 # The kernel can be run and tested without a browser in seconds, and no test does it
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 190
-- TAGS: audit,core,kernel,bug
+- TAGS: audit,core,kernel,bug,parked
 
 ## State
 Tried on 24 December 2026, at main e65e5edec (kernel, libc, include and abi are the same on round/0.1.12). Nothing in the tree is changed.
@@ -38,3 +38,8 @@ Not reached: the other modules' kernel sides (most compile as they are; they nee
 
 ## Done when
 `node --test` runs the kernel natively, and it fails on the kernel of e65e5edec because of the removed directory.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

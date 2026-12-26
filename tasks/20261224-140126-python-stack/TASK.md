@@ -1,8 +1,8 @@
 # Python does not ask for the deeper stack that Dolly has
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 220
-- TAGS: python,process,correctness,unlock
+- TAGS: python,process,correctness,unlock,parked
 
 ## State
 
@@ -64,3 +64,8 @@ the browser's stack), and no number told is right for both kinds.
 **How to know it's done.** `python -m unittest test.test_ordered_dict` says OK in the page, and `repr` of 200,000 nested lists raises `RecursionError`; status 126 does not come.
 
 The `tests` image has the section since 24 December in a copy of Python of its own (`demos/sweep`, branch `swarm/sheet`); `demos/python` is as it was.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

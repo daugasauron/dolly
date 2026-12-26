@@ -1,8 +1,8 @@
 # `tr '\n' '\0'` fails, so a list of lines can't be handed to `xargs -0`
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 100
-- TAGS: commands,posix
+- TAGS: commands,posix,parked
 
 ## State
 
@@ -15,3 +15,8 @@ hold evidence or a first try and are not merged. Lines of code are those of comm
 - **Seen** (25 December, 15:53, image default, Chrome): `tr: cannot map to an empty set.`, and nothing goes to `xargs`. Natively it works;
   POSIX has `\0` as an octal value. The set seems to end at the NUL; tr's source has not been read.
 - **Way round:** the list written with NULs from the start. Not asked for this round.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

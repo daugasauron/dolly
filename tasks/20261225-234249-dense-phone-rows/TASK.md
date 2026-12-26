@@ -1,8 +1,8 @@
 # Who keeps within 2304 rows on a phone of 390 x 844 at density 3
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 190
-- TAGS: phone,display,sdl,craft,hedger
+- TAGS: phone,display,sdl,craft,hedger,parked
 
 ## State
 
@@ -27,3 +27,8 @@ Played in Chrome: only cyndi. All others by reading in tree-04v, 25 December, 23
 | Godot | Starts at 1170 x 2304, and its frames are cut at 2304 rows; a refused resize leaves the size as it was. |
 | Blender | Cuts the height alone (`GHOST_SystemDolly.cc`, line 632): stretched by a tenth. |
 | Slopyard | Not touched: a fixed size. |
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

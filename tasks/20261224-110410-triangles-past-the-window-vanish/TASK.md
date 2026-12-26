@@ -1,8 +1,8 @@
 # A triangle that reaches far past the window is drawn wrong or not at all
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 230
-- TAGS: audit,bug,mojo,aretha,whitney
+- TAGS: audit,bug,mojo,aretha,whitney,parked
 
 ## State
 Found by running, 24 December 2026, at main 53bd3e93a; the same on round/0.1.12. Nothing is changed. Shown natively on the CPU path; the kernel is the same code on the GPU, which was not run.
@@ -31,3 +31,8 @@ Recommended: where the triangle is set up (`Triangle.of` and the compositor's dr
 
 ## Done when
 `work/swarm/audit/scratch-A5/show/reach.c` (sh build.sh, then `run.sh reach 2560 1440 2048`) prints 400 for triangles at every zoom, and a test in `demos/aretha/test/triangles.mojo` draws one triangle 10,000 pixels across.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

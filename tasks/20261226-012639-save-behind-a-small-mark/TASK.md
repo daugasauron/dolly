@@ -1,8 +1,8 @@
 # On a phone, a program that fills the page leaves a whole row to Save (R3, 26 December 2026)
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 200
-- TAGS: input,touch,unlock
+- TAGS: input,touch,unlock,parked
 
 ## State
 
@@ -38,3 +38,8 @@ the forest does, with `#buttons { display: none }`.
 
 **Done when** the picture is as high as the page on a phone under such a program, Save is still reached with one finger, `test/phone-save-browser.mjs`
 and `demos/cher/test/sdl-cher-browser.mjs` say so in Chrome and Firefox, and a page with a mouse still has neither row nor mark.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

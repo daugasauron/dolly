@@ -1,8 +1,8 @@
 # After seven fast drags of the window Blender's picture keeps an old size and draws no new frame
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 210
-- TAGS: page,display,gpu
+- TAGS: page,display,gpu,parked
 
 ## State
 
@@ -44,3 +44,8 @@ nothing of the core. Until then the bell's nudge is the right way round it for i
 **Done when** `drags.mjs` ends at the last size 20 times of 20 on Blender's plain page, in Chrome and in Firefox.
 
 R5 writes the mend on `next/blender-size`, without a build; it goes with the next build of Blender.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

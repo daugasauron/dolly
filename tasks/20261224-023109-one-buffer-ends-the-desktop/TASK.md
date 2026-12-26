@@ -1,8 +1,8 @@
 # One buffer the card refuses ends the window manager, and every window with it
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 220
-- TAGS: audit,cher,aretha,tina,gpu,phone
+- TAGS: audit,cher,aretha,tina,gpu,phone,parked
 
 ## State
 Found by reading, 24 December 2026, at main f238e231c (code as 069e5a4c0; the same on round/0.1.12). Nothing is changed.
@@ -36,3 +36,8 @@ Or: `try` round the loop, and a new compositor filled from the windows' files, w
 
 ## Done when
 A program that asks for a window of 20,000 by 20,000 beside two others leaves those two in use.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

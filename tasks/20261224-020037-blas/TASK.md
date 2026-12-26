@@ -1,8 +1,8 @@
 # OpenBLAS uses one thread and a general kernel
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 150
-- TAGS: python,performance,unlock
+- TAGS: python,performance,unlock,parked
 
 ## State
 
@@ -36,3 +36,8 @@ Again: `./hardware blas` built with `-DBLAS -lopenblas` (`swarm/hardware`).
 2. Relaxed SIMD's multiply-add: `./hardware core` shows no gain over separate multiply and add here (67 against 47 in Firefox, 70 against 74 in Chrome), so not worth it.
 
 **How to know it's done.** The CBLAS tests pass inside Dolly, one thread reaches 40 GFLOP/s f32 on this PC, and four threads at least 2.5 times that on a quiet machine.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

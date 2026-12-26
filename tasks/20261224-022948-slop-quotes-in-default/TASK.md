@@ -1,8 +1,8 @@
 # Slop drops the single quotes in `"${x:-'none'}"`, where every other shell keeps them
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 180
-- TAGS: audit,slop,shell,compatibility,bug
+- TAGS: audit,slop,shell,compatibility,bug,parked
 
 ## State
 Proven by running, 24 December 2026, at main e65e5edec: `slop.c` unchanged, compiled for this PC, beside dash, `bash --posix` and Bash, which
@@ -36,3 +36,8 @@ core round.
 ## Done when
 The two lines of the table print `'none'`, `"${x%'*'}"` still takes a literal star, and `cases-sh.txt`'s "exp nested quotes in
 default", "heredoc expansion quotes", "heredoc backtick" and "arithmetic nested" agree with dash or Bash.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

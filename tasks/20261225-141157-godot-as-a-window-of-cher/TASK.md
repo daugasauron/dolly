@@ -1,8 +1,8 @@
 # Godot's editor as a window of cher: what goes into the common Godot build (01, 25 December 2026)
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 180
-- TAGS: godot,cher
+- TAGS: godot,cher,parked
 
 ## State
 
@@ -43,3 +43,8 @@ nor this does: closing the window loses what was not saved.
 
 **Time.** The project window is black for 35 to 50 s, and the editor of an empty project still showed Godot's logo 60 s after Edit. The editor
 itself has not been seen open in a window of cher yet.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

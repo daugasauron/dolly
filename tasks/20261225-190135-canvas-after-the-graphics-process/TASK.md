@@ -1,8 +1,8 @@
 # After Chrome's graphics process ends, the page's canvas shows nothing more, though programs draw again
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 160
-- TAGS: gpu
+- TAGS: gpu,parked
 
 ## State
 
@@ -40,3 +40,8 @@ only, no image is rebuilt. Not tried in Dolly, nor in Firefox.
 
 **Done when** the test ends Chrome's graphics process under a program that draws, starts another, and reads its colour from a screenshot of
 the page, not from the count of pictures: that count went on here with nothing on the screen.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

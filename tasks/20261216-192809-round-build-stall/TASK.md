@@ -1,6 +1,6 @@
 # A build that waits for input stalls a round for hours: zsh asked compinit's question 02:37-04:21
 
-- STATUS: DONE
+- STATUS: CLOSED
 - PRIORITY: 450
 - TAGS: build,round,images,core
 
@@ -46,3 +46,7 @@ found by the next real build (sendmail's, 05:47). The harness had copied the sam
 function. Fixed in fix/stall-watchdog-shadow (68a105594, merged 0f1c055c6). Round 16's tree runs its
 own scripts and never had it. Lesson: a change to the build runner is checked with a real image build,
 not only a copy of the changed lines.
+
+## Closed (26 December 2026)
+
+Its work is in v0.1.11 (the merge is in that tag's history).

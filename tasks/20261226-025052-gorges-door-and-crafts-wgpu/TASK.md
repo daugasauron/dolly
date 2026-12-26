@@ -1,8 +1,8 @@
 # Gorge's door comes back with craft's wgpu, next version
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 100
-- TAGS: demos,gorge,craft
+- TAGS: demos,gorge,craft,parked
 
 ## State
 
@@ -15,3 +15,8 @@ Gorge went into 0.1.12's row without `src/door.rs`: the canyon seen through a do
 `Buffer::dolly_surface`, 13 lines in `demos/craft/platform/wgpu/mod.rs`, which craft's images of this version were built without.
 Both together, in one change: the door from branch `r2/gorge-door` (demos/gorge: src/door.rs, main.rs, still.rs), craft's wgpu from
 ce11ae5ee (`git diff next/demos ce11ae5ee -- demos/craft/platform`, with TIMESTAMP_QUERY in convert.rs: gorge times its card where it is there).
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

@@ -1,8 +1,8 @@
 # A full packet in the middle of a frame ends a program
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 190
-- TAGS: gpu,library,core
+- TAGS: gpu,library,core,parked
 
 ## State
 
@@ -42,3 +42,8 @@ I would do the first, and the second when the module is opened for something els
 - the program must also build for the host, which most demos do not.
 
 So: no tool in the core. Whoever has a host build can include the file from there now; if it is to stay, then in `demos/dominoes/test/`, beside the one program that uses it. With the first way above done, the trap it finds is gone, and the fixture guards it by the real rules.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

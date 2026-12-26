@@ -1,8 +1,8 @@
 # A new host module writes by hand about a hundred lines that its contract already fixes
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 120
-- TAGS: audit,core,host-modules,architecture
+- TAGS: audit,core,host-modules,architecture,parked
 
 ## State
 Found by reading, 24 December 2026, at main 069e5a4c0. Not run. Nothing is changed. Still so on round/0.1.12 (edf841846).
@@ -48,3 +48,8 @@ Unexplained differences between modules that a new author has to guess at:
 
 ## Done when
 The three rules are written, and `git grep -n "invalid .* mailbox\|Invalid .* mailbox" host` finds one place that checks an address.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

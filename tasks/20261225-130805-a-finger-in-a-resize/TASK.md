@@ -1,8 +1,8 @@
 # A finger that goes down before a program has drawn at its new size lands wrong
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 200
-- TAGS: touch,display,contract
+- TAGS: touch,display,contract,parked
 
 ## State
 
@@ -188,3 +188,8 @@ goes in once it is green on that kernel.
 **Still to do in the round:** the pins, then points 2 to 5 of the proof.
 
 **Decided 25 December (coordinator):** yes to shares with movement for touch@0, on a branch with unit tests, for the next core round together with the kernel's other branches. The pointer joins only if the same row is red with a mouse.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

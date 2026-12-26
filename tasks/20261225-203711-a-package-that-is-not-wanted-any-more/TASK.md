@@ -1,8 +1,8 @@
 # A package request that has ended keeps the line until all of its packs are down, and until then amy has no number
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 120
-- TAGS: packages,amy
+- TAGS: packages,amy,parked
 
 ## State
 
@@ -35,3 +35,8 @@ downloads, but is not reached.
 "being fetched" until amy has a number.
 
 **Done when** a test on a slowed line starts `amy install` of a large package, ends it, and the next `amy install` asks for its index within a second.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

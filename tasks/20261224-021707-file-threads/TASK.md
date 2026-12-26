@@ -1,8 +1,8 @@
 # More threads read files no faster
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 190
-- TAGS: kernel,performance,unlock
+- TAGS: kernel,performance,unlock,parked
 
 ## State
 
@@ -37,3 +37,8 @@ fd: 150 ms on one thread, 250 on 16. ast-grep computes much for each file and ga
 2. Files read without the kernel: their bytes lie in the kernel's memory, and a program's Worker cannot see it. Lending it read-only pages changes the memory model: large.
 
 **How to know it's done.** `sweep -t` on 100,560 files takes on 8 threads at most half of what it takes on one.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

@@ -1,8 +1,8 @@
 # An X program in cher is enlarged or shrunk as a picture, not told its new size (01, 25 December 2026)
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 190
-- TAGS: cher,x11,gtk
+- TAGS: cher,x11,gtk,parked
 
 ## State
 
@@ -47,3 +47,8 @@ Everything below is read from the sources, nothing run.
 - A game that has asked X for a fixed size keeps it, and would stand in a corner of a larger screen instead of being scaled.
 - GTK's scale (`GDK_SCALE`) stays the one of the start.
 - Test: a GTK program in a tile, then whole, then halved, in both browsers: its window's size by xdotool, and a line one pixel wide that is still one pixel wide.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

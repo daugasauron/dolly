@@ -1,8 +1,8 @@
 # Programs on the graphics card stand behind each other's waits; ending that did not make them faster here
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 120
-- TAGS: gpu,host-modules,performance,unlock
+- TAGS: gpu,host-modules,performance,unlock,parked
 
 ## State
 
@@ -43,3 +43,8 @@ each: 95 % of its frames under 22 to 39 ms, against 6 to 12 in Firefox. In one t
 batch's answer while the GPU Worker was idle. Trace: `work/evidence-2026-12-22-pi-gpui/evidence/pi-gpui/chrome-gpu-frames-wait-behind-cher/trace.json.gz`.
 Why Firefox does not show it is not known. A mend keeps one program's batches in order, and a batch that uses another's shared surface keeps its place.
 Measure Pi's window again with it.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

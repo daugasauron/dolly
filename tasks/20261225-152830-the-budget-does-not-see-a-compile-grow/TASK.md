@@ -1,8 +1,8 @@
 # The programs' 4 GiB budget doesn't see a process that grows between system calls
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 130
-- TAGS: kernel,memory
+- TAGS: kernel,memory,parked
 
 ## State
 
@@ -27,3 +27,8 @@ The outside figure also holds what the browser needs beside the Wasm memories (c
 **What follows.** A build of many large files can be admitted well past the 4 GiB, and a tab that has no more memory ends. Not seen: nobody has driven a tab there on purpose.
 
 **What it would unlock.** A `make -j` that slows down by itself where memory is short, so no program needs a number of its own. rise now counts 350 MiB a compile instead.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

@@ -1,8 +1,8 @@
 # donna publishes a package end before its hash check
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 100
-- TAGS: donna,packages
+- TAGS: donna,packages,parked
 
 Found by Codex (22 December 02:28), the native counterpart of the browser's packages@0 bug fixed for
 0.1.11 in 6e5a75d89 (stream C's 0e54bb7a5): in Donna at 7b8b7c9 (work/donna-terminal,
@@ -23,3 +23,8 @@ the new; packages::tests 3/3, snapshot::tests 2/2 (cargo test --release, audio, 
 on sealed 21g the stock zip installed three mismatched descriptors (dolly-docs, jq, ripgrep), the
 fixed build refused all three with EIO and installed them with good metadata. Not built here
 tonight (the catalog rebuild holds the disk): Donna's next zip build runs these tests. Then closed.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

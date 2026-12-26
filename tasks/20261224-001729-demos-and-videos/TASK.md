@@ -1,8 +1,8 @@
 # Demos, ideas and demo videos, not another version
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 300
-- TAGS: demos,videos,owner
+- TAGS: demos,videos,owner,parked
 
 - Owner, 24 December 2026, 00:1x: "WHY DID YOU CREATE A NEW VERSION?? I told you to create demos and investigate whaat to work on. I was expecting
   demo videos etc." The coordinator had made 0.1.12 out of the branches and spent the PC's time on its checks; nobody had asked for it.
@@ -55,3 +55,8 @@ were ported) and their only job is to find problems/inconsistencies. The job her
 the important part as always." Five read and write tasks, and mend nothing: the kernel, processes and libc; the page, host modules and boundary; the
 commands, Slop and the build engine; how programs were ported; the display stack, tests and documents. Brief: `work/swarm/AUDIT.md`; each finding is
 checked before it becomes a task (tag `audit`).
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

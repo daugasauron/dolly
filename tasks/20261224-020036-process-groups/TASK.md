@@ -1,8 +1,8 @@
 # A command and all it started can't be ended together
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 170
-- TAGS: kernel,agent-experience,unlock
+- TAGS: kernel,agent-experience,unlock,parked
 
 ## State
 
@@ -31,3 +31,8 @@ foreground owner's descent, and job control in brush and zsh. Agents that end wh
 2. Job control too: a stopped state (SIGSTOP, SIGCONT, SIGTSTP), the terminal's foreground group, `waitpid` with WUNTRACED. Much more, for 57 calls in 99,642. Agents would not notice its absence.
 
 **How to know it's done.** `setsid sh -c 'sleep 100 | sleep 100 & sleep 100' & sleep 1; kill -- -$!` leaves no `sleep` in `/proc/processes`.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

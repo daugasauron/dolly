@@ -1,8 +1,8 @@
 # A finger's number is never 0, and the Mojo binding doesn't say so
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 90
-- TAGS: touch,docs
+- TAGS: touch,docs,parked
 
 ## State
 
@@ -20,3 +20,8 @@ pressed (25 December, found by R5 and in my own play). The page counts from 1 an
 - `host/touch/touch.h:18`: "id lasts from the finger's down to its up or cancel".
 
 Wanted: one sentence in both, "The id is nonzero and no finger's place in a count: remember the one that went down first."
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

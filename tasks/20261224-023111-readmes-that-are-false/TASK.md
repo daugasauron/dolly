@@ -1,8 +1,8 @@
 # Seven READMEs under demos/ say what the code no longer does
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 80
-- TAGS: audit,docs
+- TAGS: audit,docs,parked
 
 ## State
 Found by reading, 24 December 2026, at main f238e231c (code as 069e5a4c0; the same on round/0.1.12). Not run. Nothing is changed. About two thirds of the READMEs were read whole, the rest in part. Every image a README names exists. Not repeated: Slop and `configure` (20261224-021859), `File::lock` and the 32 threads (20261224-021907), `docs/` (20261224-022220).
@@ -21,3 +21,8 @@ Recommended: mend the lines; the README edits rebuild nothing. The two header co
 
 ## Done when
 The lines named are gone or true.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

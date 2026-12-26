@@ -1,8 +1,8 @@
 # Small answers of the core that differ from POSIX without saying so
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 80
-- TAGS: audit,core,libc,kernel
+- TAGS: audit,core,libc,kernel,parked
 
 ## State
 Found by reading, 24 December 2026, at main e65e5edec (kernel, libc, include and abi are the same on round/0.1.12). Nothing is changed. Read from the code, not run. None has a port that is known to suffer.
@@ -20,3 +20,8 @@ Found by reading, 24 December 2026, at main e65e5edec (kernel, libc, include and
 
 ## Done when
 `python3 -c "import os; a, b = os.pipe(), os.pipe(); print(os.path.sameopenfile(a[0], b[0]))"` prints False and `ulimit -c 0` is silent.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

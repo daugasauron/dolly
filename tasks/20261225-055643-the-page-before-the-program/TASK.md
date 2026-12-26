@@ -1,8 +1,8 @@
 # A slow start is lost before the program runs
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 150
-- TAGS: host-modules,performance
+- TAGS: host-modules,performance,parked
 
 ## State
 
@@ -42,3 +42,8 @@ What it would take for all: a recipe that names a picture, which the image's rou
 **The cause, partly found** (25 December, 05:37; `scratch-03/pass-starts.md`): not the font. The page's main thread waits synchronously for the browser's GPU
 process, 0.08 to 5.8 s in 20 starts, at `host/display/display.mjs:281` (a 1x1 canvas to read the palette's colours) and `host/gpu/gpu.mjs:16` (the adapter, for its name
 in the corner). With both avoided the standstill was gone (20 starts each, 0.10 to 0.00 s in the median), the first picture not measurably earlier.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

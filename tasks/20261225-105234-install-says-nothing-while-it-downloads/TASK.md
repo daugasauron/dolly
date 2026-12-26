@@ -1,8 +1,8 @@
 # An install says 0 for as long as it downloads (agent 01, measured by R2)
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 140
-- TAGS: cher,amy,page
+- TAGS: cher,amy,page,parked
 
 ## State
 
@@ -27,3 +27,8 @@ the sizes (`encodedByteLength`), and the Worker reads the bodies as streams.
 2. The page shows the count itself (it has a corner for downloads). Page side only, but it is the page's line, not cher's or a terminal's.
 
 **Done when** `amy install --progress ladybird-whitney` on a slowed line counts from the first second, in a terminal and in cher.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

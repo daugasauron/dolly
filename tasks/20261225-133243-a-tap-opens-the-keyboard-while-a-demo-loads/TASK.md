@@ -1,8 +1,8 @@
 # On a phone, a tap while a demo loads opens the keyboard over half the page
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 230
-- TAGS: page,touch,landing
+- TAGS: page,touch,landing,parked
 
 ## State
 
@@ -22,3 +22,8 @@ hold evidence or a first try and are not merged. Lines of code are those of comm
 **First to look at:** whether the page has a setting for an embedding that this fits into. A new one only if there is none. The page's side alone, no image is rebuilt.
 
 **Done when** a tap and a flick on a loading demo leave the page its whole height on an emulated phone, in Chrome and WebKit, and a tap on a terminal still opens the keyboard.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

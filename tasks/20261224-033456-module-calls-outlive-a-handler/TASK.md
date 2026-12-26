@@ -1,8 +1,8 @@
 # A program that catches Ctrl+C can't leave a call to a silent module
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 100
-- TAGS: audit,core,libc,host
+- TAGS: audit,core,libc,host,parked
 
 ## State
 24 December 2026, at main 81a4fc781. Nothing is changed. The kernel's half ran natively against a page that never answers (`work/swarm/audit/scratch-A1/k/silent.c`); the libc's and the page's halves are read.
@@ -33,3 +33,8 @@ the page's main thread answers; gpu's packet hand-over (`host/gpu/bridge.mjs`) w
 
 ## Done when
 A program with a flag-setting SIGINT handler leaves `dolly_upload_file` on Ctrl+C, and the document says which calls do not return EINTR.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

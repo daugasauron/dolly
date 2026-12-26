@@ -1,8 +1,8 @@
 # A Mojo program can end in "gpu@0: Invalid argument" when a batch fills up (25 December)
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 185
-- TAGS: mojo,gpu
+- TAGS: mojo,gpu,parked
 
 ## State
 
@@ -25,3 +25,8 @@ The page refuses it ("Dolly GPU: record 0 (opcode 13): No GPU commands to submit
 **The mend, by reading** (not tried): `room` always keeps 8 bytes and a record free for a SUBMIT, so `submit()` needs no `room(8)`. Rebuilds the Mojo runtime and every Mojo program. Whoever makes it: `demos/world/test/sizes-browser.mjs` with `send(picture)` taken out of `main.mojo` is the test.
 
 **Around it, in a program**: `device.surface_handle(buffer)` sends what is recorded without waiting. world does so after a new size and after its large writes, so that no batch of kernels begins half full.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

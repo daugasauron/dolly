@@ -1,8 +1,8 @@
 # A SOURCE row with another row's checksum silently gets the other row's file, and a missing source stops the build only when its turn comes
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 180
-- TAGS: audit,dollyfile,build,recipes,bug
+- TAGS: audit,dollyfile,build,recipes,bug,parked
 
 ## State
 Proven in Dolly, 24 December 2026 (`work/swarm/audit/scratch-A3/dolly-run.mjs`, result `dolly-run.log`), with files the site publishes. `site/build-worker.mjs` is the
@@ -41,3 +41,8 @@ Others: refuse in the parser two `SOURCE` rows with one checksum and different a
 
 ## Done when
 The two rows above stop the build with a checksum message for `printf.c` before the first step, and a missing file does so too.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

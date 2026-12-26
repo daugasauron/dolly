@@ -1,8 +1,8 @@
 # A Godot that has finished its cleaning up and does not end (25 December, night)
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 120
-- TAGS: godot,runtime
+- TAGS: godot,runtime,parked
 
 ## State
 
@@ -29,3 +29,8 @@ Not known: which threads still live and where they wait.
 To repeat: `git checkout fd29c4444` in a tree of its own, build the image `creature`, then
 `STAYS=5000 bash creature/look.sh TREE "back.mjs back 4"` in scratch-06 (WALK, A NEW ONE, from an empty profile each time; it prints STUCK
 with the end of /tmp/creature.log).
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

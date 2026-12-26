@@ -1,8 +1,8 @@
 # One clipboard has two interfaces, and the older one refuses programs that the newer one serves
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 180
-- TAGS: audit,clipboard,architecture,core
+- TAGS: audit,clipboard,architecture,core,parked
 
 ## State
 Found by reading, 24 December 2026, at main e65e5edec (code as 069e5a4c0). Not run. Nothing is changed. Still so on round/0.1.12.
@@ -33,3 +33,8 @@ A third copy of the calls: `whitney_clip_read` and `write` (`demos/whitney/abi.m
 
 ## Done when
 `git grep -E 'dolly_clipboard_(read|write)' -- demos programs 'Dollyfile*'` finds nothing, and `echo x | clip` works in a terminal under cher.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

@@ -1,6 +1,6 @@
 # Shared GPU surfaces across processes: a window's pixels never leave the GPU
 
-- STATUS: DONE
+- STATUS: CLOSED
 - PRIORITY: 650
 - TAGS: core,contract,gpu,window-system,0.1.11
 
@@ -162,3 +162,7 @@ fixture and libmojo-gpu then name it. `proto/surface-ctl` (on feature/aretha) ha
   producer has ended; the page's GPU bytes back to the probe's 16,384 after the last holder.
 - Next: lane B's consumer (import and release in the Mojo wm, composing from the surface, solo
   presenting it), then damage-to-shown against the file path, paced on the page's frames.
+
+## Closed (26 December 2026)
+
+Its work is in v0.1.11 (the merge is in that tag's history).

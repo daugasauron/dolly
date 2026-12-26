@@ -1,8 +1,8 @@
 # Godot has the graphics card compile pipelines it never uses (06, 25 December 2026)
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 125
-- TAGS: godot,speed
+- TAGS: godot,speed,parked
 
 ## State
 
@@ -68,3 +68,8 @@ would take a change of the Worker, which is core. What it costs here: the pipeli
 for the slowest. In the stand-in they were made one after another, so the driver's change should wait less at first light than the runs above (guess).
 
 **Not looked at:** Firefox, a phone, a second visit with the browser's own cache.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

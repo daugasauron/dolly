@@ -1,8 +1,8 @@
 # taped: a store the compiler gave no line is told as another line's
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 80
-- TAGS: demos,every-byte,machine
+- TAGS: demos,every-byte,machine,parked
 
 ## State
 
@@ -77,3 +77,8 @@ Done when:
 **A second way to it, 26 December 2026.** Dolly's compiler joined two stores into one (the water's and the sand's) and gave
 that one no line, so the page named the line that called last (98 for 102, 106 for 107). The demo's next version forbids the
 joining with `volatile` on that array (7841fa103, not yet proven in Dolly). A line a visitor rewrites elsewhere can still make one.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

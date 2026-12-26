@@ -1,8 +1,8 @@
 # Taking a tool out gives back only part of what it took
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 170
-- TAGS: amy,packages,unlock
+- TAGS: amy,packages,unlock,parked
 
 ## State
 
@@ -33,3 +33,8 @@ Python and pandas came and went, and the session is 201 MB larger. ffmpeg, which
 2. Only say it: `amy remove` ends with "cc, numpy and python stay, 201 MB: amy remove ...". Half the work, and the person decides.
 
 **How to know it's done.** The table above with "removed" within 5 MB of "before" in every row, and a package that something else still needs survives.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

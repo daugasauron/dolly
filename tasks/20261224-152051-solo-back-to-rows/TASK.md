@@ -1,8 +1,8 @@
 # A program alone on its page that goes from the graphics card back to rows keeps its last card picture
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 170
-- TAGS: cher,gpu,display
+- TAGS: cher,gpu,display,parked
 
 ## State
 
@@ -30,3 +30,8 @@ hold evidence or a first try and are not merged. Lines of code are those of comm
 The first. First show that the ordinary canvas holds the paper.
 
 **How to know it's done.** A test presses New alone on the page and finds the sheet's colour in the picture, then Play and finds the figure, on the PC and by touch.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

@@ -1,8 +1,8 @@
 # GTK 4 programs cannot open a cher window: Donna and Ghostty have only the whole page or an X server
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 120
-- TAGS: audit,gtk,x11,cher
+- TAGS: audit,gtk,x11,cher,parked
 
 ## State
 Found by reading, 24 December 2026, at round/0.1.12 (edf841846). Not run. Nothing is changed. Named in one sentence of 20261224-020035; no task of its own until now.
@@ -19,3 +19,8 @@ It holds up two programs, Donna and Ghostty (`gtk4-check` is the third, a test).
 
 ## Done when
 `gtk4-check` and Donna open in a cher window in Chrome and Firefox, take keys, a menu and a paste, with no X server.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

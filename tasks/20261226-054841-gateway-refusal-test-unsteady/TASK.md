@@ -1,8 +1,8 @@
 # The company gateway's test of a body without a length failed once
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 130
-- TAGS: tests,guide
+- TAGS: tests,guide,parked
 
 ## State
 
@@ -44,3 +44,8 @@ it all of these get their answer. It changes `docs/company.md`, so it waits for 
 **100 runs of the whole test file, four at once, PC at a load of about 50:** 3ac085ad2 100 green, 116a8c5bd 100 green, all 13 tests run
 each time. Beside the same seven files: 2 of 2 green on 3ac085ad2 (47 tests each). Scripts: `scratch-07/gw/` (steps.mjs the rounds, slowclose.sh the
 late closing, probe.mjs the lost answers).
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

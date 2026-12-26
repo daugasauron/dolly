@@ -1,8 +1,8 @@
 # Browser tests sleep a fixed time where they mean "until it is ready": 245 places, 7.5 minutes a pass
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 170
-- TAGS: audit,test,iteration
+- TAGS: audit,test,iteration,parked
 
 ## State
 Found by reading, 24 December 2026, at main e9130c6ac (the code is 069e5a4c0's). Not run. Nothing is changed.
@@ -40,3 +40,8 @@ No test in `test/` was found that cannot fail at all.
 
 ## Done when
 The named places wait for a state, and the sleeps of half a second or more that remain are pauses before a negative check.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

@@ -1,8 +1,8 @@
 # Every window driver has its own key table and its own idea of a wheel notch, so one notch is 1, 2.5 or 3.8 steps
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 160
-- TAGS: audit,input,ports,display
+- TAGS: audit,input,ports,display,parked
 
 ## State
 Found by reading, 24 December 2026, at main e9130c6ac (the code is 069e5a4c0's). Not run. Nothing is changed.
@@ -55,3 +55,8 @@ on which Firefox's unit may depend. Measure it before the numbers are fixed.
 
 ## Done when
 One notch is one step in SDL, Godot, Blender and ImGui on whitney, in Chrome and Firefox, and the document says so.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

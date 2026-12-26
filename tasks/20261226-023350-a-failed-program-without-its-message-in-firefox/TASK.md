@@ -1,8 +1,8 @@
 # A failed program's message is missing from Firefox's console
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 120
-- TAGS: page,firefox
+- TAGS: page,firefox,parked
 
 ## State
 
@@ -19,3 +19,8 @@ Seen on 26 December 2026, 02:33, Firefox, every-byte 28cdce9c8 ending by a faile
 (`scratch-07/eb-test-serve-07-bytes7-firefox-3.log`, line 172). The program's stderr has the short line in both browsers.
 
 Wanted: message and stack both, in every browser. Found by 07; nothing changed for it.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

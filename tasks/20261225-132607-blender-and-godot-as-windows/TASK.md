@@ -1,8 +1,8 @@
 # Blender and Godot as windows of cher: ten lines (01, 25 December 2026; read, not built; 06 to judge)
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 210
-- TAGS: cher,blender,godot
+- TAGS: cher,blender,godot,parked
 
 ## State
 
@@ -43,3 +43,8 @@ hold evidence or a first try and are not merged. Lines of code are those of comm
 10. My order: the shim as its own package, tried first with a small program over `dolly_gpu_window_frame` (minutes); then Godot, clipboard and fingers included; then Blender once, together with `next/blender-size`, the dark start and the kept shaders. Not for the bell: it runs one program at a time over the whole page and gains nothing from windows.
 
 **Order, decided 25 December** (coordinator, on 01's design and 06's judgement): 1. Blender and Godot's editor in an X window inside cher, measured against the whole page, no build. 2. The second implementation of `x11-window.h` over cher's windows as a package of its own (changing x11-window itself would rebuild eight recipes), tried with a small program, with the clipboard and the size after fast drags. 3. Godot built on it (its editor took 26 minutes once). 4. Blender once, with its other waiting changes: the last size after fast drags, the dark start, the shaders kept in the image.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

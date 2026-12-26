@@ -1,8 +1,8 @@
 # Dolly's own commands differ from each other, and from what scripts expect, in small ways
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 120
-- TAGS: audit,commands,compatibility,agent-experience,small
+- TAGS: audit,commands,compatibility,agent-experience,small,parked
 
 ## State
 Read whole and then run, 24 December 2026, at main e65e5edec: 52 groups of calls, each command compiled for this PC beside GNU's
@@ -54,3 +54,8 @@ as GNU. The helpers move to `path.h` as each file is opened, not as a task of th
 
 ## Done when
 The commands above behave as named, a test holds each, and the four staging scripts keep their links.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

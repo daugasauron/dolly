@@ -1,8 +1,8 @@
 # Godot keeps the fingers while a program it started has the page
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 110
-- TAGS: godot,touch,phone
+- TAGS: godot,touch,phone,parked
 
 ## State
 
@@ -23,3 +23,8 @@ the page's pointer for a program that knows only the mouse. It rebuilds Godot an
 **Until then:** The Sleepers has a bridge of its own (`demos/sleepers/fingers.c` and `hands` in `models/shape.py`): a child takes the
 lease and Blender gets the first finger as simulated mouse events. It costs the mouse and the keys in Blender for that visit, and it is
 no answer for another program. With the need met, both go.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

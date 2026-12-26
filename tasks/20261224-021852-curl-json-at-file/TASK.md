@@ -1,8 +1,8 @@
 # `curl --json @file` sends the text "@file" instead of the file
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 200
-- TAGS: audit,commands,network,bug,compatibility
+- TAGS: audit,commands,network,bug,compatibility,parked
 
 ## State
 Proven by running, 24 December 2026, at main e65e5edec: `curl.c` unchanged, compiled for this PC with its libcurl, against a
@@ -44,3 +44,8 @@ the headers are added if the user gave none of that name. It takes away more lin
 ## Done when
 `printf '{"a":1}' | curl --json @- URL` posts those seven bytes, and a test with a file, standard input and the
 user's own `Content-Type` holds.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

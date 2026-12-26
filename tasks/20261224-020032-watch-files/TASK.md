@@ -1,8 +1,8 @@
 # No program can be told which files others open, read or write
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 200
-- TAGS: kernel,agent-experience,unlock
+- TAGS: kernel,agent-experience,unlock,parked
 
 ## State
 
@@ -54,3 +54,8 @@ The first answers this demo, the second answers ported programs. All programs of
 
 **How to know it's done.** One program watches while another runs `cat a/b.txt` and a third `echo x > c.txt`: it gets two lines, with their process numbers, within a frame (16 ms). While a compile opens 1,000 files it
 is at most 2 % slower than unwatched, and with a watcher that never reads it still ends.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

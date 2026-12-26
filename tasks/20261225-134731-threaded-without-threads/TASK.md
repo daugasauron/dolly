@@ -1,8 +1,8 @@
 # 129 of our 244 threaded programs hold no `pthread_create`
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 180
-- TAGS: core,rust,threads
+- TAGS: core,rust,threads,parked
 
 ## State
 
@@ -35,3 +35,8 @@ The fontconfig row is shown with the host's `pkg-config` on the images' own `.pc
 - A program that starts threads is then linked twice. One that no longer is threaded gets libc's malloc instead of mimalloc: for cbindgen or `moc` that may cost time, to be measured.
 
 **How to know it's done.** The count again: no plain program is threaded without `pthread_create`, and those that hold it still run their threads.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

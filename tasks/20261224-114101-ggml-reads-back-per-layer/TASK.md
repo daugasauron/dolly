@@ -1,8 +1,8 @@
 # Each stop of the card for a layer's numbers costs a program with ggml about 60 ms in Dolly
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 200
-- TAGS: gpu,performance,llm,unlock
+- TAGS: gpu,performance,llm,unlock,parked
 
 ## State
 
@@ -40,3 +40,8 @@ compute and the scheduler sends to the processor in between (each such layer is 
 3. To write in the local-llm package's README what a stop costs, so that the next program chooses on the card from the start.
 
 **How to know it's done.** A program of thirty lines that reads 4 bytes back 100 times prints the time of one; and `thought` before `swarm/mojo-app-thought-2` (4bb2ff50d) takes under 600 ms a word.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

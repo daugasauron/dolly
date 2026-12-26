@@ -1,8 +1,8 @@
 # On a phone the kernel's first request is for all the shared memory there is
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 170
-- TAGS: phone,memory
+- TAGS: phone,memory,parked
 
 ## State
 
@@ -31,3 +31,8 @@ four tabs of Dolly in one browser process. Neither was tried on a phone.
 - Taking 4 GiB everywhere in WebKit would let more tabs live side by side, but the browser would have to be known by its name, or every browser would lose the 16.
 
 **To measure on a phone before anyone decides:** how long the refused request takes, and how many tabs start side by side.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

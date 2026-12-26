@@ -1,8 +1,8 @@
 # cc: an answer of 40 lines takes 2 seconds to compile in the tab, 0.1 natively
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 160
-- TAGS: compiler,performance,seed,unlock
+- TAGS: compiler,performance,seed,unlock,parked
 
 ## State
 
@@ -44,3 +44,8 @@ compiling it, and clang's own work was not measured; that would be the first ste
 3. A `cc` that stays (its module warm, a request a build): only if the measurement says that starting is the larger part. A guess so far.
 
 **Done when** the lever's first picture comes in under a second after its text is there, measured by `compile.mjs`.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

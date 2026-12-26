@@ -1,8 +1,8 @@
 # window frames cost hundreds of writes
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 100
-- TAGS: core,landing
+- TAGS: core,landing,parked
 
 Found by the landing's stream C (feature/landing-smooth 4d9804602, notes-smooth.md), measured
 22 December 00:25 in Chrome's trace, Pixel 7 emulation, host load 4 to 6 of 16 cores:
@@ -19,3 +19,8 @@ For a core batch, weighed against AGENTS.md "Changing the core" (prefer outside 
 the 16 KiB bound comes from (libc's stdio buffer or the write path) and whether a large write is
 the program's choice (cher and the landing writing a frame with one write) rather than a libc
 change. Measure on the phone emulation before and after.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

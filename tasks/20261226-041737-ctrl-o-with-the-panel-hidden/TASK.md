@@ -1,8 +1,8 @@
 # Pi GPUI: Ctrl+O with the left panel hidden opens a field nobody sees (26 December, for the next version)
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 60
-- TAGS: pi-gpui,workspace
+- TAGS: pi-gpui,workspace,parked
 
 ## State
 
@@ -18,3 +18,8 @@ Written, not built: branch next/pi-gpui-panel, on f27f42b9b. The task is tasks/2
 
 - At 390 wide with the left panel open, Send lies over the controls beside it in the message field (scratch-02/gp/phone.png, first and third picture). With the panel closed it is whole.
 - In the workspace the plays by hand reported no frame on the graphics card (`gpu-display` hidden), so they stand for the CPU's path. The card's path is covered by pi-gpui-browser.mjs alone.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

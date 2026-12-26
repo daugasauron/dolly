@@ -1,6 +1,6 @@
 # A wheel event does nothing until the pointer has moved once
 
-- STATUS: DONE
+- STATUS: CLOSED
 - PRIORITY: 250
 - TAGS: bug,input,0.1.11
 
@@ -29,3 +29,7 @@ Evidence: `work/evidence-2026-12-15/wheel/`.
 ## Closed (17 December 2026)
 
 fix/wheel-position is in main (the page sends the wheel's position before its scroll; terminal-browser 10 of 10 per browser).
+
+## Closed (26 December 2026)
+
+Its work is in v0.1.11 (the merge is in that tag's history).

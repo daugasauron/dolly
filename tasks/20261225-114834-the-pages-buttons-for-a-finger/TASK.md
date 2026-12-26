@@ -1,8 +1,8 @@
 # The page's row of buttons is too low for a finger and moves the picture under it
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 220
-- TAGS: page,touch
+- TAGS: page,touch,parked
 
 ## State
 
@@ -21,3 +21,8 @@ height: there it may stand at the edge, or be one button that opens it. With a m
 
 **How to know it's done.** A browser test: the picture's size is the same before and after the first touch, upright and on its side; each button is at least 44 px high; with a
 mouse there is no row, as today. Page side only, no image is rebuilt.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

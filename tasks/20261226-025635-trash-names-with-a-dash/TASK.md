@@ -1,8 +1,8 @@
 # `trash`: two small mends for the next version (R3's reading of bd1c8f844, 26 December) **Done 26 December: mended in f27f42b9b (next/pi-gpui-project).**
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 90
-- TAGS: demos,trash
+- TAGS: demos,trash,parked
 
 ## State
 
@@ -21,3 +21,8 @@ status 2 before it renames anything. Programs hand over full paths, where a dash
    file `-f` in the check.
 
 A change rebuilds trash, pi-gpui, workspace-session, workspace.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

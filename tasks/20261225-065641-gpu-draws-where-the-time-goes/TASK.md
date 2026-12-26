@@ -1,8 +1,8 @@
 # Where a draw's and a submission's time goes through gpu@0
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 200
-- TAGS: gpu,performance,core
+- TAGS: gpu,performance,core,parked
 
 ## State
 
@@ -92,3 +92,8 @@ The same scene. Clocks round every call in the process Worker (`scratch-r1/calls
 - **Its other threads** hardly run: the sound thread sleeps (1.2 to 1.7 sleeps and 1.3 to 2.2 sound calls a frame), the input thread waits for the next event, the four of the pool made no call in five of the six windows and took at most 14 ms of processor a second each. So waking threads is no part of a frame here. A wait on a lock inside the program makes no call and would be counted under "outside any call"; as the processor time and the wait for a processor nearly fill that row, little is left for it.
 - **Not known: how long the same scene takes natively.** No native Godot is on the disk. Only that comparison says whether 4 to 6 ms is Wasm's price or the scene's.
 - The rows come from two clocks whose windows differ by up to a few seconds, so the last row is good to about half a millisecond.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

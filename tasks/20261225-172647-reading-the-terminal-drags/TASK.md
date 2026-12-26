@@ -1,8 +1,8 @@
 # Reading the terminal's text drags through the program that has the screen (page)
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 170
-- TAGS: page,input
+- TAGS: page,input,parked
 
 ## State
 
@@ -25,3 +25,8 @@ says so (an empty text or an error of its own) instead of trying on. Best would 
 program can get a record nobody made, and a visitor's own selection stays.
 
 The front page's side (not reading before the program has drawn) is with agent 08.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.
