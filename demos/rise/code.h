@@ -1,4 +1,4 @@
-/* The file of the house one is in, beside the city or, upright, below it: coloured, and changed as in any editor. */
+/* The file of the house one is in, in the panel: coloured, and changed as in any editor. */
 enum { PLAIN, REMARK, WORD, NUMBER, NAME, STRING, ORDER };
 enum { IN_CODE, IN_REMARK, IN_LINE }; /* how a row begins; in a string, its quote */
 typedef struct { size_t from; int count, indent, line, begins; } row_;
@@ -10,8 +10,8 @@ static struct {
   bool changed, foreign; /* foreign: not the project's own, only to be read */
   row_ *rows;
   int row_count, row_room, columns;
-  float top;             /* the first row shown */
-  int x, y, wide, high, each, fits; /* where its rows are drawn, a row's height, how many there is room for */
+  float top, to; /* the first row shown, and where that goes */
+  int x;         /* its first column's */
   edit *edits;
   int edit_count;
   double typed;
@@ -113,27 +113,32 @@ static size_t place_at(int row, int column) {
 }
 
 static void shows(int row, int above) {
-  if ((float)row < code.top + (float)above) code.top = (float)(row - above);
-  else if ((float)row >= code.top + (float)(code.fits - above)) code.top = (float)(row - code.fits + above + 1);
+  if ((float)row < code.to + (float)above) code.to = (float)(row - above);
+  else if ((float)row >= code.to + (float)(panel.rows - above)) code.to = (float)(row - panel.rows + above + 1);
 }
 
-static void draw_code(int x, int y, int wide, int high, int failed_line) {
+static void draw_code(int failed_line) {
   static const uint32_t colours[] = {TEXT, 0xff7f9a86, 0xff8fb7e8, 0xff9fd8f4, 0xffe6d28a, 0xff94c98e, 0xffd3a2c9};
-  const int columns = (int)((float)(wide - px(24)) / letter);
-  code.each = px(held() ? 21 : 24), code.fits = (high - px(10)) / code.each;
+  static double before;
+  const int gutter = held() ? 0 : 6, columns = (int)((float)(panel.wide - px(24) - px(12)) / letter) - gutter;
+  code.x = panel.x + px(12) + (int)((float)gutter * letter);
   if (columns != code.columns) { /* the row on top stays the one on top */
     const size_t at = code.row_count ? code.rows[(int)code.top].from : 0;
-    code.columns = columns, make_rows(), code.top = (float)row_of(at);
-    if (failed_line) shows(row_of(code.cursor), code.fits / 3);
+    code.columns = columns, make_rows(), code.to = (float)row_of(at);
+    if (failed_line || code.cursor) shows(row_of(code.cursor), panel.rows / 3);
+    code.top = code.to;
   }
-  code.top = held_in(0, code.top, (float)(code.row_count > code.fits ? code.row_count - code.fits : 0));
-  code.x = x + px(12), code.y = y + px(6), code.wide = wide - px(24), code.high = code.fits * code.each;
-  veil(x, y, wide, high, 0xf01c1c1c);
+  const float most = (float)(code.row_count > panel.rows ? code.row_count - panel.rows : 0);
+  const double now = clock_now();
+  code.to = held_in(0, code.to, most), code.top = held_in(0, bar.held ? code.to : mixed(code.top, code.to, 1 - expf(-(float)(now - before) * 24)), most), before = now;
+  if (fabsf(code.top - code.to) * (float)panel.each < 0.5f) code.top = code.to;
+  whitney_fill(window, panel.x, panel.y, panel.wide, panel.high, GROUND);
   char part[400];
-  for (int i = (int)code.top; i < code.row_count && i < (int)code.top + code.fits; ++i) {
+  for (int i = (int)code.top; i < code.row_count && i <= (int)code.top + panel.rows; ++i) {
     const row_ *r = &code.rows[i];
-    const int top = code.y + (i - (int)code.top) * code.each, base = top + code.each / 2 + font * 3 / 10;
-    if (r->line == failed_line) whitney_fill(window, x, top, wide, code.each, 0xff2a2a70);
+    const int top = panel.in_y + (int)(((float)i - code.top) * (float)panel.each), base = top + panel.each / 2 + font * 3 / 10;
+    if (r->line == failed_line) whitney_fill(window, panel.x, top, panel.wide, panel.each, 0xff2a2a70);
+    if (gutter && (!i || r[-1].line != r->line)) snprintf(part, sizeof(part), "%5d", r->line), whitney_text(window, panel.x + px(6), base, part, 0xff50565a, font);
     const char *at = code.text + r->from, *end = at + r->count;
     int in = r->begins, look = PLAIN, column = r->indent;
     while (at < end) {
@@ -149,15 +154,10 @@ static void draw_code(int x, int y, int wide, int high, int failed_line) {
       }
     }
     if (!code.foreign && code.cursor >= r->from && row_of(code.cursor) == i && fmod(clock_now() - code.typed, 1) < 0.6)
-      whitney_fill(window, code.x + (int)((float)column_of(i, code.cursor) * letter), top + px(2), px(2), code.each - px(4), ACCENT);
+      whitney_fill(window, code.x + (int)((float)column_of(i, code.cursor) * letter), top + px(2), px(2), panel.each - px(4), ACCENT);
   }
-  if (code.row_count > code.fits) {
-    const int bar = high * code.fits / code.row_count > px(12) ? high * code.fits / code.row_count : px(12);
-    whitney_fill(window, x + wide - px(4), y + (int)((float)(high - bar) * code.top / (float)(code.row_count - code.fits)), px(4), bar, 0xff6c7377);
-  }
+  draw_bar(code.top, (float)code.row_count);
 }
-
-static bool in_code(float x, float y) { return code.file >= 0 && x >= (float)code.x - px(12) && x < (float)(code.x + code.wide + px(12)) && y >= (float)code.y; }
 
 /* `removes` bytes at `at` become the `adds` of `with`. */
 static void puts_in(size_t at, size_t removes, const char *with, size_t adds) {
@@ -210,8 +210,8 @@ static void code_key(const char *key, size_t length, unsigned modifiers) {
   else if (KEY("End")) at = control ? code.length : code.rows[row].from + (size_t)code.rows[row].count;
   else if (KEY("ArrowUp")) at = place_at(row - 1, column);
   else if (KEY("ArrowDown")) at = place_at(row + 1, column);
-  else if (KEY("PageUp")) at = place_at(row - code.fits, column), code.top -= (float)code.fits;
-  else if (KEY("PageDown")) at = place_at(row + code.fits, column), code.top += (float)code.fits;
+  else if (KEY("PageUp")) at = place_at(row - panel.rows, column), code.to -= (float)panel.rows;
+  else if (KEY("PageDown")) at = place_at(row + panel.rows, column), code.to += (float)panel.rows;
   else return;
   code.cursor = at, code.typed = clock_now(), shows(row_of(at), 0);
 }
@@ -221,7 +221,7 @@ static void code_opens(int file, const char *path, int line) {
   char *text = whole(path, &length);
   if (!text) return;
   code.file = file, code.text = text, code.length = length, code.room = length + 1, code.changed = false;
-  code.foreign = town.houses[file].folder < 0, code.columns = 0, code.top = 0, code.cursor = 0;
+  code.foreign = town.houses[file].folder < 0, code.columns = 0, code.top = code.to = 0, code.cursor = 0;
   for (int k = 1; k < line; ++k) code.cursor += strcspn(text + code.cursor, "\n") + 1;
   if (code.cursor > length) code.cursor = length;
 }

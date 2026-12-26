@@ -71,10 +71,31 @@ FOLDER /home/dolly/quickjs
 FOLDER /home/dolly/ninja
 FOLDER /home/dolly/zstd
 FOLDER /home/dolly/jq
+# What Ninja builds and jq reads, tried.
+FILE /home/dolly/hello/build.ninja
+    rule cc
+      command = cc -O1 -c $in -o $out
+    rule link
+      command = cc $in -o $out
+    rule run
+      command = ./$in
+    build hello.o: cc hello.c
+    build name.o: cc name.c
+    build hello: link hello.o name.o
+    build greeting: run hello
+FILE /home/dolly/hello/hello.c
+    #include <stdio.h>
+    const char *name(void);
+    int main(void) { return printf("Hello, %s. A C program, compiled by the Ninja you compiled.\n", name()) < 0; }
+FILE /home/dolly/hello/name.c
+    const char *name(void) { return "city"; }
+FILE /home/dolly/jq/planets.json
+    [{"name": "Venus", "km": 12104, "moons": 0}, {"name": "Earth", "km": 12756, "moons": 1},
+     {"name": "Mars", "km": 6792, "moons": 2}, {"name": "Neptune", "km": 49528, "moons": 16}]
 FILE /usr/share/rise/list
-    Git	/home/dolly/git	
-    Lua	/home/dolly/lua	CC=cc 'CFLAGS=-O2 -std=gnu99 -DLUA_USE_POSIX' 'AR=ar rcs' RANLIB=: lua luac
-    QuickJS	/home/dolly/quickjs	
-    Ninja	/home/dolly/ninja	
-    zstd	/home/dolly/zstd	
-    jq	/home/dolly/jq	
+    Git	/home/dolly/git		./git --no-pager -C ~/garden log --oneline --graph --stat
+    Lua	/home/dolly/lua	CC=cc 'CFLAGS=-O2 -std=gnu99 -DLUA_USE_POSIX' 'AR=ar rcs' RANLIB=: lua luac	./lua -i -e 'for n = 1, 5 do print(n, n ^ 3) end'
+    QuickJS	/home/dolly/quickjs		./qjs -i -e 'console.log([1, 2, 3, 4, 5].map(n => n ** 3))'
+    Ninja	/home/dolly/ninja		./ninja -C ~/hello -t clean; ./ninja -C ~/hello
+    zstd	/home/dolly/zstd		./zstd -f -19 lib/zstd.h -o /tmp/zstd.h.zst && ./zstd -l /tmp/zstd.h.zst
+    jq	/home/dolly/jq		./jq 'map(select(.moons > 0)) | sort_by(.km) | map({name, km})' planets.json

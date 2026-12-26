@@ -1,7 +1,7 @@
 # Sourced by scripts/prepare-image-sources.sh. rise's source, and the projects it shows, each in a folder with its makefile.
 if has_image rise-build; then
   files=()
-  for name in rise.c town.h card.h code.h sights.h city.wgsl; do files+=("demos/rise/${name}" "/tmp/rise-build/${name}"); done
+  for name in rise.c town.h card.h code.h panel.h terminal.h sights.h city.wgsl; do files+=("demos/rise/${name}" "/tmp/rise-build/${name}"); done
   node scripts/build-source-tar.mjs "${static_dir}/rise/source.tar" "${files[@]}"
 fi
 if has_image rise-projects; then

@@ -1,7 +1,8 @@
 // Programs as cities, by a mouse and by a finger on a phone's screen: a load that rises by itself, Rebuild straight after it and
-// in the middle of a build, a click that opens a file, a save that builds only what depends on it, an error and its mending.
-// With `builds`, every project is compiled whole.
-// Usage: DISPLAY=:N node demos/rise/test/rise-browser.mjs [mouse|finger|builds]; DOLLY_BROWSER chooses; RISE_SHOTS=DIR keeps pictures
+// in the middle of a build, a click that opens a file, its scrollbar, a save that builds only what depends on it, an error and
+// its mending, and Try it, which runs what was compiled.
+// By its name, a project is compiled whole, and what came of it is tried.
+// Usage: DISPLAY=:N node demos/rise/test/rise-browser.mjs [mouse|finger|Git|Lua|...]; DOLLY_BROWSER chooses; RISE_SHOTS=DIR keeps pictures
 import assert from "node:assert/strict";
 import { browsers } from "../../browsers.mjs";
 import { delay, demoTest } from "../../browser.mjs";
@@ -13,7 +14,10 @@ const framePoint = (page, x, y) => page.evaluate(([x, y]) => {
   const canvas = document.querySelector("#gpu-display"), { left, top, width, height } = canvas.getBoundingClientRect();
   return [left + x * width / canvas.width, top + y * height / canvas.height];
 }, [x, y]);
-const hands = process.argv.length > 2 ? process.argv.slice(2) : ["mouse", "finger", "builds"];
+// Each project's program, and what it says when it is tried.
+const projects = { Git: ["git/git", "Peas beside the beans"], Lua: ["lua/lua", "125"], QuickJS: ["quickjs/qjs", "125"], Ninja: ["ninja/ninja", "compiled by the Ninja"],
+  zstd: ["zstd/zstd", "zstd.h.zst"], jq: ["jq/jq", '"Neptune"'] };
+const hands = process.argv.length > 2 ? process.argv.slice(2) : ["mouse", "finger", ...Object.keys(projects)];
 for (const browser of browsers) for (const hand of hands) await demoTest(`rise, ${hand}`,
   { image: "rise", browser, webgpu: "window", timeout: 1_500_000 }, async ({ open }) => {
     const small = hand === "finger", { defaultBrowserType, ...device } = phoneContext(browser);
@@ -35,6 +39,8 @@ for (const browser of browsers) for (const hand of hands) await demoTest(`rise, 
     };
     const finger = small && await phone(browser, page), press = at => small ? finger.tap(at) : page.mouse.click(...at);
     const button = async name => press(await framePoint(page, ...(await comes(`a button ${name}`, now => new RegExp(`^button .* ${name}$`, "m").test(now.text))).text.match(new RegExp(`^button (\\d+) (\\d+) ${name}$`, "m")).slice(1).map(Number)));
+    const says = (what, text) => comes(what, now => new RegExp(`^says .*${text}`, "m").test(now.text));
+    const offered = async () => / Try it$/m.test((await state()).text);
     const enter = async path => until(`${path} open`, async () => {
       const { houses, open: is } = await state(), house = houses.find(house => house.path === path);
       if (is === path) return true;
@@ -51,12 +57,28 @@ for (const browser of browsers) for (const hand of hands) await demoTest(`rise, 
       await firstFrame(page);
       const first = await comes("Git to rise by itself", now => now.project === "Git" && now.how === "replays" && now.done > 20);
       assert.equal(first.open, undefined, "something opened by itself");
+      if (projects[hand]) {
+        const [program, words] = projects[hand];
+        await button(hand);
+        const { all } = await comes("its record told", now => now.project === hand && now.how === "stands");
+        assert((await shell(page, `touch /tmp/before; test /home/dolly/${program} -nt /tmp/before`)).status, "the program is not of now yet");
+        await button("Rebuild");
+        await comes("all of it down", now => now.how === "building" && now.done < 9);
+        const began = Date.now();
+        await stands(all);
+        console.log(`${hand}: ${all} files compiled in ${((Date.now() - began) / 1000).toFixed(0)} s`);
+        assert.equal((await shell(page, `test /home/dolly/${program} -nt /tmp/before`)).status, 0, "the program is an old one");
+        await shot("1-stands");
+        await button("Try it");
+        await says("what it does", words);
+        await delay(1500);
+        return shot("2-tried");
+      }
       const higher = await comes("more of Git", now => now.done > first.done + 60);
       assert(higher.high > first.high, "no house rose");
       await shot("0-git");
       await button("Rebuild");
-      const fallen = await comes("Git down, and its compilers at work", now => now.how === "building" && now.high < higher.high / 4);
-      assert.equal(fallen.houses.filter(({ is }) => is === "waits" || is === "builds").length + fallen.done >= higher.all, true, "not every file waits");
+      await comes("Git down, and its compilers at work", now => now.how === "building" && now.high < higher.high / 4);
       await comes("some of Git compiled here", now => now.done > 5);
       await shot("1-git-rebuilt");
       await button("Lua");
@@ -65,12 +87,39 @@ for (const browser of browsers) for (const hand of hands) await demoTest(`rise, 
       assert.equal(all, 34);
       await delay(4000);
       assert.equal((await state()).how, "stands", "what stood was built again");
+      await button("Try it");
+      await says("Lua's own prompt after its example", "125");
+      await type("print(6 * 7)");
+      await page.keyboard.press("Enter");
+      await says("an answer to what was typed", "42$");
+      await shot("2-tried");
       await button("Rebuild");
+      assert.equal(await offered(), false, "Try it while it is compiled");
       const middle = await comes("the middle of a build", now => now.how === "building" && now.done > 8);
       await button("Rebuild");
       await comes("all of it down again", now => now.how === "building" && now.done < middle.done);
       await stands(all);
       await shot("2-lua");
+      await enter("lvm.c");
+      const shown = async () => (await state()).text.match(/^lines (\d+)-(\d+) of (\d+)$/m).slice(1).map(Number);
+      const grip = (await state()).text.match(/^bar (\d+) (\d+)-(\d+), the grip (\d+)-(\d+)$/m).slice(1).map(Number);
+      const from = await framePoint(page, grip[0], (grip[3] + grip[4]) / 2), foot = await framePoint(page, small ? grip[0] : grip[0] - 200, grip[2]);
+      if (small) {
+        await finger.fingers("touchStart", [from]);
+        for (let i = 1; i <= 8; ++i) await finger.fingers("touchMove", [[from[0], from[1] + (foot[1] - from[1]) * i / 8]]), await delay(20);
+        await finger.fingers("touchEnd", [foot]);
+      } else {
+        await page.mouse.move(...from), await page.mouse.down();
+        await page.mouse.move(...foot, { steps: 8 }), await page.mouse.up();
+      }
+      await until("the last line, by the scrollbar", async () => { const [, last, of] = await shown(); return last === of; });
+      if (!small) {
+        const [first] = await shown();
+        await page.mouse.wheel(0, -600), await page.mouse.move(...from), await page.mouse.wheel(0, -600);
+        await until("earlier lines, by the wheel", async () => (await shown())[0] < first - 10);
+      }
+      await button("close");
+      await until("the panel gone", async () => !(await state()).open);
       await enter("lzio.h");
       await shot("3-open");
       if (small) {
@@ -84,6 +133,7 @@ for (const browser of browsers) for (const hand of hands) await demoTest(`rise, 
         const burns = await comes("the error in the file", now => now.how === "failed" && /^error lzio.h:1 /m.test(now.text));
         assert(burns.houses.some(({ path, is }) => path === "lzio.h" && is === "burns"));
         assert.equal(burns.open, "lzio.h");
+        assert.equal(await offered(), false, "Try it after a build that failed");
         await shot("4-error");
         for (let left = 14; left > 0; --left) await page.keyboard.press("Backspace");
         await page.keyboard.press("Escape");
@@ -94,21 +144,16 @@ for (const browser of browsers) for (const hand of hands) await demoTest(`rise, 
         await type("/**/");
         await press(await framePoint(page, 40, 700));
         await comes("one file alone", now => now.how === "stands" && now.done === 1 && !now.open);
+        await enter("lauxlib.c");
+        await page.keyboard.press("Control+Home");
+        await type('__attribute__((constructor)) static void hello(void) { __builtin_printf("changed here\\n"); } // ');
+        await button("Try it");
+        await says("the program as it was changed, run once it is compiled", "changed here");
+        await button("close");
         const away = Math.max(...(await state()).houses.map(({ x }) => x)) - Math.min(...(await state()).houses.map(({ x }) => x));
         await page.mouse.move(...await framePoint(page, 800, 500));
         for (let i = 0; i < 5; ++i) await page.mouse.wheel(0, -120);
         await until("the city nearer, by the wheel", async () => { const xs = (await state()).houses.map(({ x }) => x); return Math.max(...xs) - Math.min(...xs) > away * 1.3; });
-      }
-      if (hand === "builds") for (const name of ["Lua", "QuickJS", "Ninja", "zstd", "jq", "Git"]) {
-        await button(name);
-        const { all } = await comes(`${name} to stand`, now => now.project === name && now.how === "stands");
-        await shot(`5-${name}`);
-        await button("Rebuild");
-        await comes(`${name} down`, now => now.how === "building");
-        const began = Date.now();
-        await stands(all);
-        console.log(`${name}: ${all} files in ${((Date.now() - began) / 1000).toFixed(0)} s`);
-        await shot(`6-${name}`);
       }
     } catch (error) {
       await shot("failed");

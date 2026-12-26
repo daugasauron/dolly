@@ -1,5 +1,5 @@
 /* rise: a program being built, as a city.
- *   rise PROJECTS           a line for each: name, folder, the arguments its make takes
+ *   rise PROJECTS           a line for each: name, folder, the arguments its make takes, the command that tries it
  * Each file is a house on a lot of its own, for as long as the project has it. A build runs under `seen`, and what the
  * compilers do is seen as they do it: a house goes up while its file is compiled, as high as that takes long; a header is as
  * high as the time all its readers spend in it; the program stands in the middle. An error is a fire in the house it is in.
@@ -14,7 +14,7 @@ extern char **environ;
 #include <sys/wait.h>
 #include <whitney.h>
 
-enum { GROUND = 0xff1c1c1c, BAR = 0xff262626, RAISED = 0xff303434, TEXT = 0xffd7e3e8, SOFT = 0xffa6b1b7, QUIET = 0xff6c7377, ACCENT = 0xff5cd4f2, ALERT = 0xff5a6cf0, VEIL = 0xd0202020 };
+enum { GROUND = 0xff1c1c1c, BAR = 0xff262626, RAISED = 0xff303434, TEXT = 0xffd7e3e8, SOFT = 0xffa6b1b7, QUIET = 0xff6c7377, ACCENT = 0xff5cd4f2, ALERT = 0xff5a6cf0, EDGE = 0xff454b4e, VEIL = 0xd0202020 };
 enum { MOST_ARCS = 3000, PROJECTS = 12 };
 #define WORK "/tmp/rise"
 #define SHARE "/usr/share/rise/"
@@ -33,7 +33,7 @@ static whitney_window *window;
 static float scale = 1;
 static int font, cell, row; /* whitney keeps the letters of one size: all words are of it */
 static float letter;
-static struct { char name[60], folder[500], how[400]; } projects[PROJECTS];
+static struct { char name[60], folder[500], how[400], tries[400]; } projects[PROJECTS];
 static int project_count, project = -1;
 static struct { float yaw, pitch, away, lens; vec at; float to_yaw, to_pitch, to_away; vec to_at; float beside, over; /* how far the picture's middle is moved, for what covers a part of the window */ double touched, rested /* since when no hand or key came */, drawn_back; } eye = {.lens = 1.75f};
 static vec eye_at, right_, up_, forward_;
@@ -44,6 +44,7 @@ static double began_at;
 static float night = 1, card_ms;
 static int picture = -1, picture_width, picture_height;
 static bool card_failed, was_building;
+static bool built_here, tries; /* the project shown; what it makes is to be tried as soon as it stands */
 static double crowned; /* when the program stood */
 static float tallest;
 static struct { float x, z, half; } over, front; /* all land; what the eye looks over, one's own town with the shore of the other */
@@ -129,23 +130,29 @@ static long compilers(void) {
   const long room = (long)(budget / (350ull << 20)), least = processors - 1 < room ? processors - 1 : room;
   return least < 4 ? 4 : least > MOST_COMPILERS ? MOST_COMPILERS : least;
 }
+/* Why it failed, where no compiler said an error: the last line of what make wrote. */
+static char ended_so[200];
+static void ends_badly(void) {
+  char line[400];
+  FILE *log = fopen(WORK "/log", "r");
+  while (log && fgets(line, sizeof(line), log)) if (strspn(line, " \t\n") < strlen(line)) line[strcspn(line, "\n")] = 0, snprintf(ended_so, sizeof(ended_so), "%s", line);
+  if (log) fclose(log);
+}
 /* Make is asked what there is to do, and does it where there is something. */
 static void start_build(void) {
   static int nth;
   char command[2600], record[100];
   snprintf(record, sizeof(record), WORK "/%d.seen", ++nth), snprintf(plan_path, sizeof(plan_path), WORK "/%d.plan", nth);
+  *ended_so = 0, unlink(WORK "/log");
   setenv("SEEN", record, 1), town.record = open(record, O_RDONLY | O_CREAT | O_CLOEXEC, 0644);
-  snprintf(command, sizeof(command), "cd %s && make -n %s > %s.part 2>/dev/null; mv %s.part %s; grep -q -e ' -[co] ' -e '^ar ' %s && exec seen make -j%ld %s > " WORK "/log 2>&1",
+  snprintf(command, sizeof(command), "cd %s && make -n %s > %s.part 2>/dev/null; if grep -q -e ' -[co] ' -e '^ar ' %s.part; then mv %s.part %s; exec seen make -j%ld %s > " WORK "/log 2>&1; fi",
            town.root, projects[project].how, plan_path, plan_path, plan_path, plan_path, compilers(), projects[project].how);
-  posix_spawnattr_t apart; /* a group of its own, which ends as one */
-  posix_spawnattr_init(&apart), posix_spawnattr_setflags(&apart, POSIX_SPAWN_SETPGROUP);
-  if (posix_spawnp(&builder, "/bin/slop", NULL, &apart, (char *[]){"slop", "-c", command, NULL}, environ)) builder = 0, perror("slop");
-  posix_spawnattr_destroy(&apart);
+  if (posix_spawnp(&builder, "/bin/slop", NULL, NULL, (char *[]){"slop", "-c", command, NULL}, environ)) builder = 0, snprintf(ended_so, sizeof(ended_so), "make cannot start"), ends_with(1, clock_now());
 }
 
 /* The compilers are told to end; what they still say is of no interest. */
 static void end_build(void) {
-  if (builder > 0) kill(-builder, SIGTERM);
+  if (builder > 0) kill(builder, SIGTERM);
   if (town.record > 0) close(town.record);
   if (*plan_path) unlink(plan_path), *plan_path = 0;
   town.record = 0, town.held_count = 0, wants = NOTHING;
@@ -158,13 +165,19 @@ static void clears(const char *folder) {
   struct stat is;
   snprintf(path, sizeof(path), "%s/%s", town.root, folder);
   DIR *open = opendir(path);
-  for (struct dirent *one; open && (one = readdir(open));) {
+  bool away = false;
+  for (struct dirent *one; open;) {
+    if (!(one = readdir(open))) { /* what goes moves what is left: once more, until none does */
+      if (!away) break;
+      away = false, rewinddir(open);
+      continue;
+    }
     if (one->d_name[0] == '.') continue;
     snprintf(name, sizeof(name), "%s%s%s", folder, *folder ? "/" : "", one->d_name), snprintf(path, sizeof(path), "%s/%s", town.root, name);
     const char *dot = strrchr(one->d_name, '.');
     const int file = file_at(name);
-    if ((dot && (!strcmp(dot, ".o") || !strcmp(dot, ".a"))) || (file >= 0 && town.houses[file].kind == PROGRAM)) unlink(path);
-    else if (!dot && !lstat(path, &is) && S_ISDIR(is.st_mode)) clears(name);
+    if ((dot && (!strcmp(dot, ".o") || !strcmp(dot, ".a"))) || (file >= 0 && town.houses[file].kind == PROGRAM)) away |= !unlink(path);
+    else if (!dot && !away && !lstat(path, &is) && S_ISDIR(is.st_mode)) clears(name);
   }
   if (open) closedir(open);
 }
@@ -172,7 +185,7 @@ static void clears(const char *folder) {
 /* The whole city comes down and is built again, whatever goes on. */
 static void rebuild(void) {
   free(again.text), again.text = NULL;
-  end_build(), falls(), begins(clock_now()), crowned = 0, wants = ALL;
+  end_build(), falls(), begins(clock_now()), crowned = 0, wants = ALL, built_here = true;
 }
 
 static char *whole(const char *path, size_t *length) {
@@ -194,7 +207,7 @@ static void open_project(int which) {
   for (int i = 0; i < town.folder_count; ++i) free(town.folders[i].name);
   free(town.spans);
   memset(&town, 0, sizeof(town)), memset(arcs, 0, sizeof(arcs)), hovered = -1;
-  project = which, was_building = false, crowned = 0;
+  project = which, was_building = built_here = false, crowned = 0;
   snprintf(town.root, sizeof(town.root), "%s", projects[which].folder);
   walk(""), lay_out(), look_over();
   eye.at = vec3(0, town.side * 0.04f, 0);
@@ -317,9 +330,10 @@ static const char *how_it_goes(void) { return again.text ? "replays" : town.buil
 static struct { int count, x, y; } presses;
 static struct { int count; double last; bool shown; } pictures;
 /* What is shown, in words, for whoever else works here. */
-static struct { int x, y, wide, high, what; char name[24]; } buttons[PROJECTS + 1];
+static struct { int x, y, wide, high, what; char name[24]; } buttons[PROJECTS + 3];
 static int button_count;
 static int open_file(void);
+static void say_panel(FILE *to);
 static void say_state(void) {
   FILE *open = fopen(WORK "/state.part", "w");
   float x, y;
@@ -330,6 +344,7 @@ static void say_state(void) {
   for (int i = 0; i < button_count; ++i) fprintf(open, "button %d %d %s\n", buttons[i].x + buttons[i].wide / 2, buttons[i].y + buttons[i].high / 2, buttons[i].name);
   static const char *const states[] = {"lot", "waits", "builds", "stands", "burns", "garden"};
   for (int i = 0; i < town.count; ++i) if (town.houses[i].folder >= 0 && seen_at(vec3(town.houses[i].x, town.houses[i].shown, town.houses[i].z), &x, &y, NULL)) fprintf(open, "house %.0f %.0f %s %.0f %s\n", x, y, states[town.houses[i].state], town.houses[i].shown, town.houses[i].path);
+  say_panel(open);
   fprintf(open, "presses %d, the last at %d %d\n", presses.count, presses.x, presses.y);
   fprintf(open, "frames %d, the last %.1f s ago%s\n", pictures.count, clock_now() - pictures.last, pictures.shown ? "" : ", not told FRAME since");
   fclose(open), rename(WORK "/state.part", WORK "/state");
@@ -474,10 +489,12 @@ static void veil(int x, int y, int wide, int high, uint32_t colour) {
   whitney_triangles(window, corners, (const uint32_t[]){0, 1, 2, 0, 2, 3}, 6, -1, 0, 0, -1, -1);
 }
 
+#include "panel.h"
+#include "terminal.h"
 static struct { int x, y, wide, high; } taken[80];
 static int taken_count;
 static bool room_for(int x, int y, int wide, int high) {
-  if (x < 0 || y < 0 || x + wide > whitney_width(window) || y + high > whitney_height(window)) return false;
+  if (x < 0 || y < 0 || x + wide > city_wide || y + high > city_high) return false;
   for (int i = 0; i < taken_count; ++i) if (x < taken[i].x + taken[i].wide && taken[i].x < x + wide && y < taken[i].y + taken[i].high && taken[i].y < y + high) return false;
   return true;
 }
@@ -499,18 +516,21 @@ static bool sign(vec at, const char *what, uint32_t colour, float mast) {
 #include "code.h"
 static int open_file(void) { return code.file; }
 
-enum { REBUILD = PROJECTS }; /* below it, the projects */
+enum { REBUILD = PROJECTS, TRY, CLOSE }; /* below them, the projects */
 static int line_x, line_y; /* where the next button of the line above goes */
+static void presses_at(int x, int y, int wide, int high, const char *what, int does) {
+  if (button_count < (int)(sizeof(buttons) / sizeof(*buttons))) buttons[button_count].x = x, buttons[button_count].y = y, buttons[button_count].wide = wide, buttons[button_count].high = high, buttons[button_count].what = does, snprintf(buttons[button_count++].name, sizeof(buttons->name), "%s", what);
+}
 static int button(int x, int y, const char *what, int does, bool lit) {
   const int wide = wide_of(what) + px(16), high = button_high();
   whitney_fill(window, x, y, wide, high, lit ? ACCENT : RAISED), put(x + px(8), y + high / 2, what, lit ? BAR : ACCENT);
-  if (button_count <= PROJECTS) buttons[button_count].x = x, buttons[button_count].y = y, buttons[button_count].wide = wide, buttons[button_count].high = high, buttons[button_count].what = does, snprintf(buttons[button_count++].name, sizeof(buttons->name), "%s", what);
+  presses_at(x, y, wide, high, what, does);
   take_room(x, y, wide, high);
   return x + wide + px(6);
 }
 
 static void in_line(const char *what, int does, bool lit) {
-  if (line_x + wide_of(what) + px(28) > whitney_width(window)) line_x = px(12), line_y += button_high() + px(6);
+  if (line_x + wide_of(what) + px(28) > city_wide) line_x = px(12), line_y += button_high() + px(6);
   line_x = button(line_x, line_y, what, does, lit);
 }
 
@@ -523,7 +543,7 @@ static void time_told(char *to, size_t room, double seconds) {
 static int lanes_top;
 static void draw_lanes(double now) {
   now = town_time(now);
-  const int width = whitney_width(window), height = whitney_height(window);
+  const int width = city_wide, height = city_high;
   int lanes = 1;
   for (int i = 0; i < town.span_count; ++i) if (town.spans[i].lane >= lanes) lanes = town.spans[i].lane + 1;
   for (int i = 0; i < JOBS; ++i) if (town.jobs[i].id && town.jobs[i].lane >= lanes) lanes = town.jobs[i].lane + 1;
@@ -550,57 +570,66 @@ static const char *fitting(int room, const char *const *words) {
   return *words;
 }
 
-/* The open file: its name, what the compilers say of it, how it is saved, and all its text. */
-static int panel_top; /* upright, what lies above it is the city's */
-static void draw_inside(double now, int y) {
-  const house *h = &town.houses[code.file];
-  const int width = whitney_width(window), height = whitney_height(window), wide = narrow() ? width : (int)fmaxf((float)width * 0.46f, (float)px(420)), left = width - wide;
-  const int high = narrow() ? height * (height < px(560) ? 66 : 58) / 100 : height - y + row / 2, top = narrow() ? height - high : y - row / 2, head = 3 * row + px(8), room = wide - px(20);
-  const trouble *own = trouble_in(code.file), *any = own ? own : town.trouble_count ? town.troubles : NULL;
-  char told[500];
-  panel_top = top, take_room(left, top, wide, high);
-  veil(left, top, wide, head, 0xf0262626);
-  int at = top + px(4) + row / 2;
-  put(left + px(10), at, fitting(room, (const char *const[]){h->path, h->name, NULL}), ACCENT), at += row;
-  if (own) snprintf(told, sizeof(told), "Line %d: %s", own->line, own->said);
-  else if (any) snprintf(told, sizeof(told), "%s, line %d: %s", town.houses[any->file].name, any->line, any->said);
-  else if (h->state == BUILDS) snprintf(told, sizeof(told), "%.1f s in the compiler so far", town_time(now) - h->told);
-  else if (code.foreign) snprintf(told, sizeof(told), "The compiler's own: %d files read it", h->readers);
-  else if (h->kind == HEADER) snprintf(told, sizeof(told), "%d files read it and are compiled again with it", h->readers);
-  else if (h->seconds > 0) snprintf(told, sizeof(told), "%.1f s in the compiler, %d headers read", h->seconds, h->read_count);
-  else snprintf(told, sizeof(told), "%s", h->state == WAITS ? "Waits for a compiler" : "No compiler takes it here");
-  if (wide_of(told) > room) told[room / cell] = 0;
-  put(left + px(10), at, told, any ? ALERT : SOFT), at += row;
-  put(left + px(10), at, code.foreign ? "Escape closes it" : held() ? "Tap the city: saved, compiled, closed" : fitting(room, (const char *const[]){"Ctrl+S saves and compiles, Escape does so and closes", "Ctrl+S saves, Escape saves and closes", NULL}), QUIET);
-  draw_code(left, top + head, wide, high - head, own ? own->line : 0);
+/* The open file: its name, what the compilers say of it, all its text; or what was built, tried. */
+static void draw_panel(double now) {
+  char facts[200], wrong[500] = "";
+  if (trial.open) {
+    draw_trial();
+    draw_around(projects[project].name, built_here ? "as it was compiled here" : "as it was compiled with this page", held() ? "Tap the city: closed" : fitting((panel.wide - px(24)), (const char *const[]){"A shell: type on. A click on the city closes it", "A click on the city closes it", NULL}), NULL);
+  } else {
+    const house *h = &town.houses[code.file];
+    const trouble *own = trouble_in(code.file), *any = own ? own : town.trouble_count ? town.troubles : NULL;
+    if (own) snprintf(wrong, sizeof(wrong), "Line %d: %s", own->line, own->said);
+    else if (any) snprintf(wrong, sizeof(wrong), "%s, line %d: %s", town.houses[any->file].name, any->line, any->said);
+    if (h->state == BUILDS) snprintf(facts, sizeof(facts), "%.1f s so far", town_time(now) - h->told);
+    else if (code.foreign) snprintf(facts, sizeof(facts), "the compiler's own, read by %d files", h->readers);
+    else if (h->kind == HEADER) snprintf(facts, sizeof(facts), "read by %d files", h->readers);
+    else if (h->seconds > 0) snprintf(facts, sizeof(facts), "%.1f s, %d headers", h->seconds, h->read_count);
+    else snprintf(facts, sizeof(facts), "%s", h->state == WAITS ? "waits for a compiler" : "not compiled here");
+    draw_code(own ? own->line : 0);
+    draw_around(wide_of(h->path) + 20 * cell < panel.wide ? h->path : h->name, facts,
+                code.foreign ? "Only to be read" : held() ? "Tap the city: saved and compiled" : fitting(panel.wide - px(24), (const char *const[]){"Ctrl+S saves and compiles, Escape does so and closes", "Ctrl+S saves, Escape saves and closes", NULL}), *wrong ? wrong : NULL);
+  }
+  const int x = panel.x + panel.wide - panel.head, y = panel.y; /* its cross */
+  const bool over_ = last.x >= (float)x && last.y >= (float)y && last.x < (float)(x + panel.head) && last.y < (float)(y + panel.head);
+  whitney_text(window, x + (panel.head - cell) / 2, y + panel.head / 2 + font * 3 / 10, "\u00d7", over_ ? ACCENT : SOFT, font), presses_at(x, y, panel.head, panel.head, "close", CLOSE);
+}
+
+static void say_panel(FILE *to) {
+  if (!panel.up) return;
+  fprintf(to, "panel %d %d %d %d, the city %d %d\n", panel.x, panel.y, panel.wide, panel.high, city_wide, city_high);
+  if (bar.grip) fprintf(to, "bar %d %d-%d, the grip %d-%d\n", bar.x + bar.wide / 2, bar.y, bar.y + bar.high, bar.at, bar.at + bar.grip);
+  if (trial.open) fprintf(to, "tried\n"), say_trial(to);
+  else if (code.row_count) fprintf(to, "lines %d-%d of %d\n", code.rows[(int)code.top].line, code.rows[(int)code.top + panel.rows < code.row_count ? (int)code.top + panel.rows - 1 : code.row_count - 1].line, code.rows[code.row_count - 1].line);
 }
 
 static void draw_words(double now) {
-  const int width = whitney_width(window), left = px(12);
+  const int width = city_wide, left = px(12);
   char told[600], much[40];
   taken_count = button_count = 0;
   draw_lanes(now);
   line_x = left, line_y = px(10);
   for (int i = 0; i < project_count; ++i) in_line(projects[i].name, i, i == project);
   line_x += px(12), in_line("Rebuild", REBUILD, false);
+  if (!strcmp(how_it_goes(), "stands") && *projects[project].tries) in_line("Try it", TRY, trial.open);
   int y = line_y + button_high() + row / 2 + px(4);
   const char *name = projects[project].name;
   time_told(much, sizeof(much), (town.building ? town_time(now) : town.ended) - town.began);
   if (card_failed) snprintf(told, sizeof(told), "The city needs a graphics card: this browser gives none (WebGPU)");
   else if (again.text && again.speed < 1.5) snprintf(told, sizeof(told), "%s: %d of %d files compiled", name, town.done, town.planned);
-  else if (again.text) snprintf(told, sizeof(told), "%s, %.0f times as fast: %d of %d files", name, again.speed, town.done, town.planned);
+  else if (again.text) snprintf(told, sizeof(told), "%s's build, %.0f times as fast: %d of %d files compiled", name, again.speed, town.done, town.planned);
   else if (town.building && !town.done && !busy()) snprintf(told, sizeof(told), "%s: make begins", name);
   else if (town.building) snprintf(told, sizeof(told), "%s: %d of %d compiled, %d at work, %s", name, town.done, town.planned > town.done ? town.planned : town.done, busy(), much);
   else if (town.status && town.trouble_count) snprintf(told, sizeof(told), "%s: an error in %s, line %d", name, town.houses[town.troubles[0].file].name, town.troubles[0].line);
-  else if (town.status) snprintf(told, sizeof(told), "%s: the build has failed", name);
+  else if (town.status) snprintf(told, sizeof(told), "%s: the build has failed. %s", name, ended_so);
   else if (!town.done) snprintf(told, sizeof(told), "%s stands", name);
   else snprintf(told, sizeof(told), town.done == 1 ? "%s stands: %d file compiled in %s" : "%s stands: %d files compiled in %s", name, town.done, much);
+  if ((int)strlen(told) > (width - 2 * left) / cell) told[(width - 2 * left) / cell] = 0;
   veil(left - px(4), y - row / 2, wide_of(told) + px(8), row, VEIL), take_room(left - px(4), y - row / 2, wide_of(told) + px(8), row);
   put(left, y, told, town.status && !town.building ? ALERT : TEXT);
   y += row + px(4);
-  if (code.file >= 0) draw_inside(now, y);
-  else {
-    const char *hint = held() ? "Touch a house: its file opens" : fitting(width - 2 * left, (const char *const[]){"Each house is a file, as high as it takes to compile. Click one to change it", "Each house is a file: click one", NULL});
+  if (!panel.up) {
+    const char *hint = held() ? "Touch a house: its file opens" : fitting(width - 2 * left, (const char *const[]){"Each house is a file, as high as it took to compile. Click one to change it", "Each house is a file: click one", NULL});
     veil(left - px(4), y - row / 2, wide_of(hint) + px(8), row, VEIL), put(left, y, hint, SOFT), take_room(left - px(4), y - row / 2, wide_of(hint) + px(8), row);
   }
   /* In the city: what burns, who builds, the program, the houses that cost most, the districts. */
@@ -613,7 +642,7 @@ static void draw_words(double now) {
   if (code.file >= 0) sign(top_of(&town.houses[code.file]), town.houses[code.file].name, ACCENT, 16);
   for (int i = 0; i < town.count; ++i) if (town.houses[i].kind == PROGRAM && !strstr(town.houses[i].path, ".a")) sign(top_of(&town.houses[i]), town.houses[i].path, ACCENT, 20);
   for (int i = 0; i < JOBS; ++i) if (town.jobs[i].id && town.jobs[i].file != code.file) sign(plus(top_of(&town.houses[town.jobs[i].file]), vec3(0, 14, 0), 1), town.houses[town.jobs[i].file].name, TEXT, 14);
-  if (code.file < 0 && now - began_at > 3) {
+  if (!panel.up && now - began_at > 3) {
     int high[4] = {-1, -1, -1, -1};
     for (int i = 0; i < town.count; ++i) {
       if (town.houses[i].kind == PROGRAM || town.houses[i].state == BUILDS) continue;
@@ -636,7 +665,10 @@ static void draw(double now) {
   const int width = whitney_width(window), height = whitney_height(window);
   whitney_fill(window, 0, 0, width, height, GROUND);
   if (picture >= 0) whitney_blit(window, 0, 0, width, height, picture, 0);
+  place_panel(code.file >= 0 || trial.open, now);
+  if (panel.up) whitney_fill(window, city_wide < width ? city_wide : 0, city_wide < width ? 0 : city_high, width, height, GROUND);
   draw_words(now);
+  if (panel.up) draw_panel(now);
   whitney_present(window, 0, 0, width, height);
 }
 
@@ -658,11 +690,12 @@ static void saves(void) {
     if (h->kind == SOURCE && (i == file || (h->state != LOT && h->state != GARDEN && reads(h, file)))) h->state = WAITS;
     town.planned += h->state == WAITS;
   }
-  begins(clock_now()), crowned = 0, wants = all ? ALL : CHANGED;
+  begins(clock_now()), crowned = 0, wants = all ? ALL : CHANGED, built_here = true;
 }
 
 static void leaves(void) {
   if (code.file >= 0) saves(), code_closes(), eye.touched = clock_now();
+  trial_closes(), tries = false, bar.held = false;
 }
 
 /* The house comes to the middle of what the file's text leaves of the city. */
@@ -676,7 +709,7 @@ static void enters(int file) {
 
 /* A city that stands and is left alone for a while is seen whole again. */
 static void draw_back(double now) {
-  if (code.file >= 0 || town.building || town.status || eye.touched == 0 || now - fmax(eye.rested, crowned) < 15) return;
+  if (panel.up || town.building || town.status || eye.touched == 0 || now - fmax(eye.rested, crowned) < 15) return;
   const float turns = 6.2831853f * roundf((eye.yaw + 0.32f) / 6.2831853f);
   eye.yaw -= turns, eye.to_yaw = eye.yaw, eye.touched = 0, eye.drawn_back = now;
 }
@@ -690,38 +723,59 @@ static void wakes(bool holds) {
 static void does(int what) {
   leaves();
   if (what == REBUILD) rebuild();
-  else open_project(what);
+  else if (what == TRY) tries = true;
+  else if (what != CLOSE) open_project(what);
 }
 
 static struct { bool held, moved; float y, top; } page;
-static bool over_code; /* the wheel's then */
+static bool over_panel; /* the wheel's then */
+
+static void bar_moves(float y) {
+  const float to = bar_row(y);
+  if (trial.open) trial_scrolls(lroundf(to) - (long)trial_seen().offset);
+  else code.to = to;
+}
+/* The wheel, or a finger, over the panel: so many rows. */
+static void panel_turns(float rows) {
+  if (!trial.open) { code.to += rows; return; }
+  trial.wheel += rows;
+  const long whole_ = (long)trial.wheel;
+  trial.wheel -= (float)whole_;
+  if (whole_) trial_scrolls(whole_);
+}
 
 static void pointer(const whitney_record *r) {
   const float x = (float)r->x, y = (float)r->y;
-  over_code = in_code(x, y);
+  over_panel = in_panel(x, y), last.x = x, last.y = y;
   const bool primary = r->flags & DOLLY_ARETHA_PRIMARY;
   const int finger = hand.down && r->a != hand.first && !primary ? 1 : 0;
   if (r->action == DOLLY_ARETHA_PRESS) {
     ++presses.count, presses.x = r->x, presses.y = r->y;
     for (int i = 0; i < button_count && !finger; ++i) if (r->x >= buttons[i].x && r->x < buttons[i].x + buttons[i].wide && r->y >= buttons[i].y && r->y < buttons[i].y + buttons[i].high) return does(buttons[i].what);
-    if (!finger && in_code(x, y)) { page.held = true, page.moved = false, page.y = y, page.top = code.top; return; }
+    if (!finger && in_bar(x, y)) { bar_pressed(y), bar_moves(y); return; }
+    if (!finger && in_panel(x, y)) { page.held = true, page.moved = false, page.y = page.top = y; return; }
     if (finger) hand.fingers = 2, hand.apart = 0;
     else hand.first = r->a, hand.fingers = 1, hand.down = true, hand.moved = false, hand.from_x = x, hand.from_y = y, hand.yaw = eye.to_yaw, hand.pitch = eye.to_pitch;
     hand.at_x[finger] = x, hand.at_y[finger] = y;
     return;
   }
+  if (bar.held) {
+    if (r->action == DOLLY_ARETHA_MOVE) bar_moves(y);
+    else if (r->action == DOLLY_ARETHA_RELEASE) bar.held = false;
+    return;
+  }
   if (page.held && r->action == DOLLY_ARETHA_MOVE) {
-    if (page.moved || fabsf(y - page.y) > 8 * scale) page.moved = true, code.top = page.top + (page.y - y) / (float)code.each;
+    if (page.moved || fabsf(y - page.y) > 8 * scale) page.moved = true, panel_turns((page.top - y) / (float)panel.each), page.top = y;
     return;
   }
   if (page.held && r->action == DOLLY_ARETHA_RELEASE) {
     page.held = false;
-    if (!page.moved && code.file >= 0) code.cursor = place_at((int)code.top + (int)((y - (float)code.y) / (float)code.each), (int)((x - (float)code.x) / letter + 0.3f)), code.typed = clock_now();
+    if (!page.moved && code.file >= 0) code.cursor = place_at((int)floorf(code.top + (y - (float)panel.in_y) / (float)panel.each), (int)((x - (float)code.x) / letter + 0.3f)), code.typed = clock_now();
     return;
   }
   if (r->action == DOLLY_ARETHA_MOVE) {
     hand.at_x[finger] = x, hand.at_y[finger] = y, hand.x = x, hand.y = y;
-    if (!hand.down) { hovered = y < (float)lanes_top && !in_code(x, y) ? house_at(x, y) : -1; return; }
+    if (!hand.down) { hovered = x < (float)city_wide && y < (float)lanes_top ? house_at(x, y) : -1; return; }
     if (hand.fingers == 2) {
       const float apart = hypotf(hand.at_x[0] - hand.at_x[1], hand.at_y[0] - hand.at_y[1]);
       if (hand.apart == 0) hand.apart = apart, hand.away = eye.to_away;
@@ -736,8 +790,9 @@ static void pointer(const whitney_record *r) {
   if (r->action == DOLLY_ARETHA_RELEASE && hand.down) {
     if (hand.fingers == 2 || hand.moved) { hand.down = false; return; }
     hand.down = false;
+    if (x >= (float)city_wide || y >= (float)city_high) { leaves(); return; }
     if (y >= (float)lanes_top) {
-      const double end = town.building ? town_time(clock_now()) : town.ended, at = town.began + (end - town.began) * x / whitney_width(window);
+      const double end = town.building ? town_time(clock_now()) : town.ended, at = town.began + (end - town.began) * x / city_wide;
       int lanes = 1;
       for (int i = 0; i < town.span_count; ++i) if (town.spans[i].lane >= lanes) lanes = town.spans[i].lane + 1;
       const int lane = ((int)y - lanes_top) / px(lanes > 8 ? 8 : 11);
@@ -751,11 +806,18 @@ static void pointer(const whitney_record *r) {
 }
 
 static void key(const whitney_record *r) {
-  if (code.file < 0 || (r->type == DOLLY_ARETHA_KEY && r->action == DOLLY_ARETHA_RELEASE)) return;
+  if (!panel.up || (r->type == DOLLY_ARETHA_KEY && r->action == DOLLY_ARETHA_RELEASE)) return;
   const char *text = (const char *)r->data;
   const size_t length = r->type == DOLLY_ARETHA_TEXT ? r->text_length : r->key_length;
   const bool control = r->modifiers & (DOLLY_ARETHA_CONTROL | DOLLY_ARETHA_META);
-  if (r->type == DOLLY_ARETHA_TEXT) changes(code.cursor, 0, text + r->key_length + r->code_length, length);
+  if (trial.open) {
+    static char clip[262145];
+    const long got = control && length == 1 && (*text | 32) == 'v' ? whitney_clip_read(clip, sizeof(clip) - 1) : 0;
+    if (got > 0) trial_sends(clip, (size_t)got);
+    else if (r->type == DOLLY_ARETHA_TEXT) trial_sends(text + r->key_length + r->code_length, length), trial_ends();
+    else trial_keyed(r);
+  } else if (code.file < 0) return;
+  else if (r->type == DOLLY_ARETHA_TEXT) changes(code.cursor, 0, text + r->key_length + r->code_length, length);
   else if (length == 6 && !memcmp(text, "Escape", 6)) leaves();
   else if (control && length == 1 && (*text | 32) == 's') saves();
   else if (control && length == 1 && (*text | 32) == 'v') {
@@ -775,6 +837,7 @@ static bool read_projects(const char *path) {
     if ((part = strsep(&at, "\t")) && *part) snprintf(p->name, sizeof(p->name), "%s", part);
     if ((part = strsep(&at, "\t"))) snprintf(p->folder, sizeof(p->folder), "%s", part);
     if ((part = strsep(&at, "\t"))) snprintf(p->how, sizeof(p->how), "%s", part);
+    if ((part = strsep(&at, "\t"))) snprintf(p->tries, sizeof(p->tries), "%s", part);
     project_count += *p->folder != 0;
   }
   if (open) fclose(open);
@@ -806,8 +869,8 @@ int main(int count, char **arguments) {
   bool waiting = false;
   float fine = 1;
   for (double last = clock_now(), slow = last, said = 0;;) {
-    struct pollfd ready = {whitney_fd(window), POLLIN, 0};
-    poll(&ready, 1, 30);
+    struct pollfd ready[] = {{whitney_fd(window), POLLIN, 0}, {trial.master, POLLIN, 0}};
+    poll(ready, 2, 30);
     whitney_record records[32];
     for (int got; (got = whitney_read_contacts(window, records, 32)) > 0;) for (int i = 0; i < got; ++i) {
       const whitney_record *r = &records[i];
@@ -817,9 +880,9 @@ int main(int count, char **arguments) {
         if (r->a) scale = (float)r->a / 1000;
         whitney_resize(window, r->x, r->y), waiting = false;
       } else if (r->type == DOLLY_ARETHA_POINTER) wakes(r->action == DOLLY_ARETHA_PRESS), pointer(r);
-      else if (r->type == DOLLY_ARETHA_DROPPED) hand.down = false;
+      else if (r->type == DOLLY_ARETHA_DROPPED) hand.down = page.held = bar.held = false;
       else if (r->type == DOLLY_ARETHA_KEY || r->type == DOLLY_ARETHA_TEXT) wakes(true), key(r);
-      else if (r->type == DOLLY_ARETHA_SCROLL && over_code) code.top += (float)r->y / 1000 * (r->action ? 3 : 1 / (float)code.each);
+      else if (r->type == DOLLY_ARETHA_SCROLL && over_panel) panel_turns((float)r->y / 1000 * (r->action ? 3 : 1 / (float)panel.each));
       else if (r->type == DOLLY_ARETHA_SCROLL) wakes(true), eye.to_away = held_in(60, eye.to_away * powf(1.0014f, (float)r->y / 1000 * (r->action ? 40 : 1)), over.half * 5), eye.touched = clock_now();
     }
     const double now = clock_now();
@@ -831,29 +894,36 @@ int main(int count, char **arguments) {
     int status;
     if (builder && waitpid(builder, &status, WNOHANG) == builder) {
       builder = 0, take_record();
-      if (town.building && !wants && !again.text) ends_with(town.done ? 1 : 0, town.heard); /* it ended without a word */
+      if (town.building && !wants && !again.text) ends_with(town.done || !WIFEXITED(status) || WEXITSTATUS(status) ? 1 : 0, town.heard); /* it ended without a word */
+      if (town.status && !town.trouble_count) ends_badly();
     }
     if (!builder && wants) {
       if (wants == ALL) clears("");
       wants = NOTHING, start_build();
+    }
+    trial_reads(now), reaps_trial();
+    if (tries && !builder && !wants && !town.building && !again.text) {
+      tries = false;
+      if (!town.status) trial_opens(town.root, projects[project].tries);
     }
     if (was_building && !town.building && !town.status && town.done) crowned = now;
     else if (town.building) crowned = 0;
     was_building = town.building;
     draw_back(now);
     pictures.shown = !waiting; /* Told whether it draws or not: a picture that stands still is seen there. */
-    if (now - said > 1.5) said = now, say_state();
+    if (now - said > 0.5) said = now, say_state();
     if (!waiting) {
       const float passed = held_in(0, (float)(now - last), 0.1f);
       last = now;
       measure();
       const float flight = now - began_at < 9 && eye.touched == 0 ? 0.55f : now - eye.drawn_back < 6 && eye.touched == 0 ? 0.9f : 5, by = 1 - expf(-passed * flight);
-      if (now - eye.touched > 25 && code.file < 0) eye.to_yaw = mixed(eye.to_yaw, -0.32f + 0.30f * sinf((float)(now - began_at) * 0.05f), 1 - expf(-passed * 0.4f));
+      if (now - eye.touched > 25 && !panel.up) eye.to_yaw = mixed(eye.to_yaw, -0.32f + 0.30f * sinf((float)(now - began_at) * 0.05f), 1 - expf(-passed * 0.4f));
       eye.yaw = mixed(eye.yaw, eye.to_yaw, by), eye.pitch = mixed(eye.pitch, eye.to_pitch, by), eye.away = mixed(eye.away, eye.to_away, by);
-      const float over_ = code.file >= 0 && narrow() ? held_in(0, 1 - (float)(panel_top - 2 * button_high()) / (float)whitney_height(window), 0.6f) : 0;
-      eye.beside = mixed(eye.beside, code.file >= 0 && !narrow() ? -0.44f : 0, by), eye.over = mixed(eye.over, over_, by), eye.at = plus(eye.at, plus(eye.to_at, eye.at, -1), by);
+      const float all_wide = (float)whitney_width(window), all_high = (float)whitney_height(window); /* the city's middle, in what the panel leaves */
+      const float beside = narrow() || !panel.up ? 0 : (float)city_wide / all_wide - 1, over_ = narrow() && panel.up ? held_in(0, 1 - (float)(lanes_top - 2 * button_high()) / all_high, 0.6f) : 0;
+      eye.beside = mixed(eye.beside, beside, by), eye.over = mixed(eye.over, over_, by), eye.at = plus(eye.at, plus(eye.to_at, eye.at, -1), by);
       look_over();
-      if (eye.touched == 0) eye.to_at = vec3(front.x * (narrow() ? 0.2f : 1), fmaxf(front.half * 0.06f, tallest * (tallest > town.side ? 0.55f : 0.3f)), front.z), eye.to_away = front.half * (narrow() ? 2.7f : eye.drawn_back > 0 ? 2.2f : 1.75f);
+      if (eye.touched == 0) eye.to_at = vec3(front.x * (narrow() ? 0.2f : 1), fmaxf(front.half * 0.06f, tallest * (tallest > town.side ? 0.55f : 0.3f)), front.z), eye.to_away = front.half * (narrow() ? 2.7f : eye.drawn_back > 0 ? 2.2f : 1.75f) * (1 - eye.beside);
       if (crowned > 0 && now - crowned < 7 && eye.touched == 0 && tower()) { /* The eye goes to what has been made. */
         const house *made_ = tower();
         eye.to_at = vec3(made_->x, made_->shown * 0.95f, made_->z), eye.to_away = fmaxf(made_->shown * 2.6f, 190), eye.to_pitch = 0.16f;

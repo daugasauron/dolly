@@ -21,3 +21,8 @@ SLOP mkdir -p /home/dolly /usr/share/rise && tar -xf /tmp/git.tar -C /home/dolly
 SLOP cd /home/dolly/git && export SEEN=/usr/share/rise/Git.seen && seen make -j6 && make -q
 FILE /usr/share/rise/Git.seen
 FOLDER /home/dolly/git
+# A repository of its own to look at, tried.
+SLOP mkdir /home/dolly/garden && cd /home/dolly/garden && export HOME=/home/dolly GIT_AUTHOR_NAME=Rosa GIT_AUTHOR_EMAIL=rosa@example.org GIT_COMMITTER_NAME=Rosa GIT_COMMITTER_EMAIL=rosa@example.org && g=/home/dolly/git/git && export GIT_AUTHOR_DATE='2026-03-01T09:00:00Z' GIT_COMMITTER_DATE='2026-03-01T09:00:00Z' && \
+  $g init -q -b main && printf 'tomatoes\nbeans\n' > beds && $g add beds && $g commit -q -m 'Two beds' && $g switch -q -c pond && printf 'one metre deep\n' > pond && $g add pond && $g commit -q -m 'Dig a pond' && \
+  $g switch -q main && printf 'tomatoes\nbeans\npeas\n' > beds && $g commit -q -a -m 'Peas beside the beans' && $g merge -q -m 'The pond is in' pond && $g --no-pager log --oneline
+FOLDER /home/dolly/garden
