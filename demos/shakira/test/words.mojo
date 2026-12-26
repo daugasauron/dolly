@@ -24,6 +24,10 @@ def main() raises:
         if finder.package(0) != said[1] and own.get(String(said[1]), String("-")) != first:
             wrong += 1
             print(line, "finds", first)
+    for pair in [("city", "city"), ("snow globe", "globe"), ("snow-globe", "globe"), ("film", "film")]:  # The house's alone.
+        finder.typed = String(pair[0])
+        finder.find()
+        assert_equal(finder.entries[finder.found[0]].name, String(pair[1]))
     if wrong:
         raise Error(String(wrong, " words find another"))
 

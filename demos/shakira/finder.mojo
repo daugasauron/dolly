@@ -75,9 +75,10 @@ def rank(e: Entry, typed: String) -> Int:
     """How well what is TYPED names the entry: by its name, by what amy calls it, or by what it is; 0 not at all."""
     var package = String(e.says.split(" ", 1)[1]) if e.says.startswith("bring ") or e.says.startswith("shell ") else e.name
     var best = max(rank(e.name.lower(), typed), rank(package.lower(), typed))
-    var about = (" " + e.about + " " + e.words + " ").lower().replace(",", " ").replace(":", " ")
-    if typed.byte_length() > 2 and about.find(" " + typed) >= 0:
-        best = max(best, 400 if about.find(" " + typed + " ") >= 0 else 300)
+    var about = (" " + e.about + " " + e.words + " ").lower().replace(",", " ").replace(":", " ").replace("-", " ")
+    var words = " " + typed.replace("-", " ")
+    if typed.byte_length() > 2 and about.find(words) >= 0:
+        best = max(best, 400 if about.find(words + " ") >= 0 else 300)
     return best
 
 
@@ -574,10 +575,10 @@ def row(guide: List[List[String]], package: String) -> List[String]:
 
 
 def own_words(guide: List[List[String]], command: String) -> String:
-    """The words of the program that the image's own command starts."""
+    """The program that the image's own command starts, and its words."""
     for word in command.split():
         if "=" not in word:
-            return row(guide, String(word))[2]
+            return String(word, " ", row(guide, String(word))[2])
     return String()
 
 
