@@ -17,7 +17,7 @@ const front = await readFile(new URL("../../../sites/slopshare.dev/index.html", 
 const listed = [...front.matchAll(/href="\.\/program\/#([a-z0-9-]+)"/g)].map(([, name]) => name);
 const names = asked.length ? asked : listed;
 // What a program of the terminal shows once it is there; a language without a prompt of its own has the shell's, below a line on how to begin.
-const says = { python: /^>>> /m, ocaml: /^# /m, nvim: /NVIM v/, tmux: /^\[\S*\] 0:/m, "emacs-gtk": /GNU Emacs/, "pi-roam": /\[Extensions\]\s+roam/,
+const says = { python: /^>>>/m, ocaml: /^#/m, nvim: /NVIM v/, tmux: /^\[\S*\] 0:/m, "emacs-gtk": /GNU Emacs/, "pi-roam": /\[Extensions\]\s+roam/,
   ...Object.fromEntries(["go", "mojo", "rust", "zig-llvm", "lean", "pi-durable"].map(name => [name, /^\S+ .*\.\n[\s\S]*dolly:\S*\$ *$/m])) };
 const unwanted = /\/dolly-(?:cher|cher-\w+|xorg-server|xdotool|bar)-system-snapshot/, longest = 240_000;
 const evidence = new URL("../../../build/evidence/", import.meta.url).pathname;
@@ -58,6 +58,12 @@ for (const name of names) {
   } catch (error) { why = String(error); }
   const seconds = ((Date.now() - started) / 1000).toFixed(1);
   const extra = [...new Set(fetched.filter(path => unwanted.test(path)))];
+  // The terminal's text was read by selecting it: a click with Shift lets go.
+  if (says[name]) {
+    await page.keyboard.down("Shift");
+    await page.mouse.click(20, 20);
+    await page.keyboard.up("Shift");
+  }
   await delay(1500);
   await page.screenshot({ path: `${evidence}program-${fox ? "firefox" : "chromium"}-${name}.png` }).catch(() => {});
   console.log(`${name}\t${seconds}\t${came ? extra.length ? `fetched ${extra.join(" ")}` : "came" : "DID NOT COME"}`);
