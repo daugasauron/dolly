@@ -6,9 +6,10 @@
 // Usage: [DOLLY_BROWSER=firefox] node demos/windfield/test/windfield-browser.mjs
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { browsers } from "../../browsers.mjs";
 import { delay, demoTest } from "../../browser.mjs";
 
-const browser = process.env.DOLLY_BROWSER ?? "chromium";
+const [browser] = browsers;
 const presents = page => page.evaluate(() => __dolly.gpu.stats.presents);
 const drawsOn = async page => {
   const before = await presents(page);

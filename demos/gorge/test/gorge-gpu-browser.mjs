@@ -2,7 +2,7 @@
 // without WebGPU errors, is walked by keys on a PC and by a thumb on a phone's screen with the least limits WebGPU
 // allows, is made anew when its file is saved, and is left through the
 // temple's door for the street at night.
-// Usage: node demos/gorge/test/gorge-gpu-browser.mjs [chromium|firefox] [phone] [things|play|next|hand|worlds|times|fingers|lying|early]
+// Usage: [DOLLY_BROWSER=firefox] node demos/gorge/test/gorge-gpu-browser.mjs [phone] [things|play|next|hand|worlds|times|fingers|lying|early]
 // With play: as one who comes to the page does it, by mouse and keys, from the street through the arch into the reef.
 // With next: every world by the N key, and the tour.
 // With hand: the temple is pulled nearer, its number is in the canyon's file, and is taken back; then the file's number is changed and the temple goes.
@@ -19,9 +19,10 @@
 // each process has its lantern.
 import assert from "node:assert/strict";
 import { devices } from "playwright-core";
+import { browsers } from "../../browsers.mjs";
 import { delay, demoTest, heardAudio, meterAudio, shellPrompt } from "../../browser.mjs";
 
-const words = process.argv.slice(2), browser = words[0] ?? "chromium", phone = words.includes("phone"), times = words.includes("times"), lying = words.includes("lying"), fingers = lying || words.includes("fingers");
+const words = process.argv.slice(2), [browser] = browsers, phone = words.includes("phone"), times = words.includes("times"), lying = words.includes("lying"), fingers = lying || words.includes("fingers");
 const name = `gorge-${browser}${phone ? "-phone" : fingers ? lying ? "-lying" : "-upright" : words.includes("small") ? "-small" : ""}`;
 const pixel = devices["Pixel 7"], desk = words.includes("sunrise") || words.includes("memory") ? { viewport: { width: 1600, height: 900 }, deviceScaleFactor: 1 } : { viewport: { width: 1280, height: 720 }, deviceScaleFactor: times ? 1 : 2 }; // 2560 by 1440, or half
 const device = fingers || words.includes("small") ? { viewport: lying ? { width: 844, height: 390 } : { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true } : !phone ? desk : browser === "chromium" ? pixel : { viewport: pixel.viewport, deviceScaleFactor: pixel.deviceScaleFactor, hasTouch: true };
