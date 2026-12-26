@@ -54,10 +54,15 @@ private:
         bool loading { false };
     };
     enum class Dialog {
-        None,
         Alert,
         Confirm,
         Prompt,
+    };
+    struct Question {
+        WebContentView* view;
+        Dialog kind;
+        ByteString text;
+        char prompt[1024] {};
     };
 
     explicit BrowserWindow(whitney_window*);
@@ -67,7 +72,7 @@ private:
     void pointer(whitney_record const&);
     // A key the browser takes before the page and the chrome (Qt's shortcuts): true where it did.
     bool shortcut(whitney_record const&);
-    // A key or text while the address or find field is being focused, held until it is (ImGui
+    // A key or text while the address, find or prompt field is being focused, held until it is (ImGui
     // activates it a frame or two later): true where it was.
     bool hold(whitney_record const&);
     // The field focused (or a few frames gone without it): what was held, to ImGui.
@@ -151,11 +156,9 @@ private:
     Gfx::IntPoint m_context_at;
     bool m_open_context { false };
 
-    WebContentView* m_dialog_view { nullptr };
-    Dialog m_dialog { Dialog::None };
-    ByteString m_dialog_text;
-    char m_prompt[1024] {};
-    bool m_open_dialog { false };
+    Vector<Question> m_questions;  // Unanswered, the first of them shown; each page waits for its own answer.
+    WebContentView* m_asked { nullptr };  // Whose the dialog shows, null where none is open.
+    bool m_focus_prompt { false };
 
     FILE* m_picker { nullptr };  // adele running, its output being read.
     RefPtr<Core::Notifier> m_picker_notifier;
