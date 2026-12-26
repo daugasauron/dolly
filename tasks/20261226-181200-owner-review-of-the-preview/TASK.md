@@ -84,3 +84,8 @@ All images but Lean and Codex are built; cher, workspace, Pi GPUI, landing image
   0.3 to 1.15 of the first distance; the version before zoomed freely about the pointer. With agent 07: the zoom down to readable, true bytes comes back.
 - "I just tried http://127.0.0.1:9454/gorge, it's okay now, but I want the autopilot autowalk to be on by default." With agent 05: walks by itself from the
   start, a key, click or finger takes over, goes on by itself after a while. The stops before the gates are being mended first (9474).
+- (about 21:28) "http://127.0.0.1:9600/rise/ I like it, but I don't get the break it open it touch it etc. I like that the editor opens, and git/lua looks super
+  cool but theres so many buttons that dont work.. When I load the page the city is already built and rebuild is not rebuilding it unless I like switch to
+  another project. git/lua are awesome, I want to add some more examples. Basically short story is, remove buttons, polish the core, add more example
+  projects." With agent 02 on `swarm/rise-plain`: Git rises on load, the projects and one Rebuild are the only buttons, a click opens a house's source, three
+  to five more programs from the sources already on this PC.
