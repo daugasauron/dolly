@@ -66,7 +66,7 @@
       /* A screen reader pauses between a name and what it is. */
       .card b::after, .tiles b::after { content: "" / ","; }
       .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: 0.6rem; }
-      .new { --wide: 1 / -1; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(8rem, 34%)), 1fr)); margin: 1rem 0 2.2rem; }
+      .new { --wide: 1 / -1; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(8rem, 34%)), 1fr)); }
       /* 2 to 5 large ones, as the number of demos asks, so that no row has a hole: each takes two of a PC's four
          columns and a phone's whole width. Packaging leaves out those whose image is missing. */
       .new .card:is(:nth-child(-n + 2), :nth-child(3):not(:nth-last-child(4n)), :nth-child(4):is(:nth-last-child(4n), :nth-last-child(4n + 1)), :nth-child(5):nth-last-child(4n + 3)) {
@@ -83,7 +83,7 @@
       .start { grid-template-columns: 1fr; }
       .start .card { display: grid; grid-template-columns: 38% 1fr; grid-template-rows: auto 1fr; padding: 0; }
       .start img { grid-row: 1 / 3; align-self: start; }
-      .groups section { margin-top: 1.9rem; }
+      .groups section, [aria-labelledby="demos"] { margin-top: 1.9rem; }
       .groups p { margin: -0.3rem 0 0.6rem; font-size: 0.88rem; }
       .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.2rem), 1fr)); gap: 0.5rem; }
       .tiles a { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 0.5rem; align-content: center; min-height: 4rem; padding: 0.5rem 0.6rem; line-height: 1.35; }
@@ -116,42 +116,10 @@
         <p>A small computer that runs in this browser tab, with a command line, windows and real programs: Python, Git, Blender, games.</p>
         <p>It is free, needs no account and installs nothing. The programs run on your device, not on a server.</p>
         <p class="quiet">What you pick is downloaded and opens in a window here. The large ones say their size.</p>
-        <p class="jump"><a href="#demos">Demos</a> <a href="#start">Start</a> <a href="#programs">Programs</a></p>
+        <p class="jump"><a href="#start">Start</a> <a href="#demos">Demos</a> <a href="#programs">Programs</a></p>
         <noscript><p>The programs need JavaScript. This page, the videos and the documentation do not.</p></noscript>
       </header>
       <main>
-        <nav class="cards new" id="demos" aria-label="Demos">
-          <a class="card" href="./dominoes/" data-window="Dominoes" data-still data-needs-webgpu><img src="./front/dominoes-page.webp" srcset="./front/dominoes-page-small.webp 800w, ./front/dominoes-page.webp 1280w" sizes="(min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#c8a576,#a87d66,#7f6755,#825835,#805330)" alt="" width="1280" height="800" fetchpriority="high" decoding="async">
-            <b>Dominoes, one evening long</b> <span>6,952 stones and one push. A second chain types a command and shows its answer.</span></a>
-          <a class="card" href="./gorge/" data-window="Six worlds" data-still data-needs-webgpu><img src="./front/gorge-page.webp" srcset="./front/gorge-page-small.webp 800w, ./front/gorge-page.webp 1280w" sizes="(min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#3e2d24,#2c2624,#44342b,#6a5242,#503d2f)" alt="" width="1280" height="800" decoding="async">
-            <b>Six worlds to walk through</b> <span>A street in the rain, a reef, a canyon, snow, crystals, a cathedral.</span></a>
-          <a class="card" href="./windfield/" data-window="A field in the wind" data-still data-needs-webgpu><img src="./front/windfield-page.webp" srcset="./front/windfield-page-small.webp 800w, ./front/windfield-page.webp 1280w" sizes="auto, (min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#c6c0b8,#d6c3ae,#b69b6e,#af833f,#957535)" alt="" width="1280" height="800" loading="lazy" decoding="async">
-            <b>A field in the wind</b> <span>Grass and paper cranes. Draw where the wind blows.</span></a>
-          <a class="card" href="./creature/" data-window="A creature of clay" data-needs-webgpu><img src="./front/creature-page.webp" srcset="./front/creature-page-small.webp 480w, ./front/creature-page.webp 800w, ./front/creature-page-large.webp 1280w" sizes="auto, (min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#72705b,#717057,#7e7a5b,#7e7a52,#888256)" alt="" width="800" height="500" loading="lazy" decoding="async">
-            <b>A creature of clay</b> <span>Pull it into shape, let go, and it wades through a ruined church. Its link carries it to a friend. 34 MB, the church 100 MB more.</span></a>
-          <a class="card" href="./sleepers/" data-window="The Sleepers" data-needs-webgpu><img src="./front/sleepers-page.webp" srcset="./front/sleepers-page-small.webp 480w, ./front/sleepers-page.webp 800w, ./front/sleepers-page-large.webp 1280w" sizes="auto, (min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#626c91,#5f6788,#575858,#46543f,#364a4e)" alt="" width="800" height="500" loading="lazy" decoding="async">
-            <b>The Sleepers</b> <span>Gather lights on an island, wake a giant, and fly a ray to the lighthouse.</span></a>
-          <a class="card" href="./draw-me/" data-window="Draw me"><img src="./front/draw-me-page.webp" srcset="./front/draw-me-page-small.webp 480w, ./front/draw-me-page.webp 800w, ./front/draw-me-page-large.webp 1280w" sizes="auto, (min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#8c5e6b,#966755,#896545,#80585c,#a56e57)" alt="" width="800" height="500" loading="lazy" decoding="async">
-            <b>Say what to draw</b> <span>A language model in this tab writes programs that draw it. 37 MB, the model 580.</span></a>
-          <a class="card" href="./lantern/" data-window="A lantern in Mojo" data-needs-webgpu><img src="./front/lantern-page.webp" srcset="./front/lantern-page-small.webp 480w, ./front/lantern-page.webp 800w, ./front/lantern-page-large.webp 1280w" sizes="auto, (min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#4b3c2c,#5e4e39,#594e3d,#4f4332,#59432b)" alt="" width="800" height="500" loading="lazy" decoding="async">
-            <b>A lantern in Mojo</b> <span>Its coloured glass grows on your graphics card. Change its source and compile it in this tab. 3 MB, the compiler 25 MB more.</span></a>
-          <a class="card" href="./furor/" data-window="The office" data-still data-needs-webgpu><img src="./front/furor-page.webp" srcset="./front/furor-page-small.webp 480w, ./front/furor-page.webp 800w, ./front/furor-page-large.webp 1280w" sizes="auto, (min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#563d2d,#5d4536,#644c3c,#664b39,#5b3e2c)" alt="" width="800" height="500" loading="lazy" decoding="async">
-            <b>An office you can break</b> <span>The walls too: hold the button and the wrecking ball goes where you look. It all goes back together.</span></a>
-          <a class="card" href="./shakira/" data-window="A house of windows" data-still data-needs-webgpu><img src="./front/shakira-page.webp" srcset="./front/shakira-page-small.webp 480w, ./front/shakira-page.webp 800w, ./front/shakira-page-large.webp 1280w" sizes="auto, (min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#5d5263,#3e3a38,#534c44,#6d6760,#5b5756)" alt="" width="800" height="500" loading="lazy" decoding="async">
-            <b>A house of windows over the sea</b> <span>Six rooms with programs in them. 61 MB.</span></a>
-          <a class="card" href="./rise/" data-window="A city that rises" data-still data-needs-webgpu><img src="./front/rise-page.webp" srcset="./front/rise-page-small.webp 480w, ./front/rise-page.webp 800w, ./front/rise-page-large.webp 1280w" sizes="auto, (min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#282c40,#37323d,#68615e,#666b69,#50504c)" alt="" width="800" height="500" loading="lazy" decoding="async">
-            <b>A city that rises while a compiler works</b> <span>A house for each file. The longer it took, the taller. 47 MB.</span></a>
-          <a class="card" href="./world/" data-window="Twenty lines of C" data-still data-needs-webgpu><img src="./front/world-page.webp" srcset="./front/world-page-small.webp 480w, ./front/world-page.webp 800w" sizes="auto, (min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#4f5f7e,#908e8e,#7b6d57,#72654e,#524f3e)" alt="" width="800" height="500" loading="lazy" decoding="async">
-            <b>A world made of twenty lines of C</b> <span>Change a number and the mountains move. 39 MB.</span></a>
-          <a class="card" href="./gravity/" data-window="A city of its own code" data-still data-needs-webgpu><img src="./front/gravity-page.webp" srcset="./front/gravity-page-small.webp 480w, ./front/gravity-page.webp 800w" sizes="auto, (min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#575266,#524540,#473e32,#504132,#302723)" alt="" width="800" height="500" loading="lazy" decoding="async">
-            <b>A city built from the code that holds it up</b> <span>Turn gravity up and the engine is compiled again. 42 MB.</span></a>
-          <a class="card" href="./bell/" data-window="The bell"><img src="./front/bell-page.webp" srcset="./front/bell-page-small.webp 480w, ./front/bell-page.webp 800w" sizes="auto, (min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#5c5441,#615846,#625a47,#574e36,#4f492f)" alt="" width="800" height="500" loading="lazy" decoding="async">
-            <b>Shape a bell and hear what it became</b> <span>641 kg of bronze, with sound. 65 MB, and as much again for the abbey.</span></a>
-          <a class="card" href="./every-byte/" data-window="Every byte" data-still data-needs-webgpu><img src="./front/every-byte-page.webp" srcset="./front/every-byte-page-small.webp 480w, ./front/every-byte-page.webp 800w" sizes="auto, (min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#28272b,#24252e,#2e3134,#363732,#2f302c)" alt="" width="800" height="500" loading="lazy" decoding="async">
-            <b>Every byte of this computer</b> <span>Run a command and watch its bytes travel between the programs. 55 MB.</span></a>
-          <a class="card" href="./deep-hedger/" data-window="Deep hedger"><img src="./front/deep-hedger-page.webp" srcset="./front/deep-hedger-page-small.webp 480w, ./front/deep-hedger-page.webp 800w" sizes="auto, (min-width: 44rem) min(40rem, 47vw), 16rem" style="background:#26262b" alt="" width="800" height="500" loading="lazy" decoding="async">
-            <b>Drag a price, bend the future</b> <span>Pull one option's price; the futures bend until hedging costs what you said.</span></a>
-        </nav>
         <nav aria-labelledby="start">
           <h2 id="start">Start</h2>
           <div class="cards start">
@@ -163,6 +131,25 @@
             <b>Workspace with an agent</b> <span>Say what you need. It installs the programs and opens them, with a model you have an account or a key for.</span></a>
           <a class="card" href="./desktop/" data-window="X11 desktop"><img src="./front/desktop-page.webp" srcset="./front/desktop-page-small.webp 480w, ./front/desktop-page.webp 800w" sizes="(min-width: 44rem) min(20rem, 23vw), 10rem" style="background:linear-gradient(#2a2b28,#1d1f1d,#202325,#2a3234,#2c3740)" alt="" width="800" height="500" loading="lazy" decoding="async">
             <b>X11 desktop</b> <span>Overlapping windows and a taskbar, with a browser and a terminal. 127 MB.</span></a>
+          </div>
+        </nav>
+        <nav aria-labelledby="demos">
+          <h2 id="demos">Demos</h2>
+          <div class="cards new">
+          <a class="card" href="./shakira/" data-window="A house of windows" data-still data-needs-webgpu><img src="./front/shakira-page.webp" srcset="./front/shakira-page-small.webp 480w, ./front/shakira-page.webp 800w, ./front/shakira-page-large.webp 1280w" sizes="auto, (min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#5d5263,#3e3a38,#534c44,#6d6760,#5b5756)" alt="" width="800" height="500" loading="lazy" decoding="async">
+            <b>A house of windows over the sea</b> <span>Six rooms with programs in them. 61 MB.</span></a>
+          <a class="card" href="./rise/" data-window="A city that rises" data-still data-needs-webgpu><img src="./front/rise-page.webp" srcset="./front/rise-page-small.webp 480w, ./front/rise-page.webp 800w, ./front/rise-page-large.webp 1280w" sizes="auto, (min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#282c40,#37323d,#68615e,#666b69,#50504c)" alt="" width="800" height="500" loading="lazy" decoding="async">
+            <b>A city that rises while a compiler works</b> <span>A house for each file. The longer it took, the taller. 47 MB.</span></a>
+          <a class="card" href="./gorge/" data-window="Six worlds" data-still data-needs-webgpu><img src="./front/gorge-page.webp" srcset="./front/gorge-page-small.webp 800w, ./front/gorge-page.webp 1280w" sizes="(min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#3e2d24,#2c2624,#44342b,#6a5242,#503d2f)" alt="" width="1280" height="800" decoding="async">
+            <b>Six worlds to walk through</b> <span>A street in the rain, a reef, a canyon, snow, crystals, a cathedral.</span></a>
+          <a class="card" href="./dominoes/" data-window="Dominoes" data-still data-needs-webgpu><img src="./front/dominoes-page.webp" srcset="./front/dominoes-page-small.webp 800w, ./front/dominoes-page.webp 1280w" sizes="(min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#c8a576,#a87d66,#7f6755,#825835,#805330)" alt="" width="1280" height="800" fetchpriority="high" decoding="async">
+            <b>Dominoes, one evening long</b> <span>Set stones where you like, push one, and watch them all go.</span></a>
+          <a class="card" href="./world/" data-window="Twenty lines of C" data-still data-needs-webgpu><img src="./front/world-page.webp" srcset="./front/world-page-small.webp 480w, ./front/world-page.webp 800w" sizes="auto, (min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#4f5f7e,#908e8e,#7b6d57,#72654e,#524f3e)" alt="" width="800" height="500" loading="lazy" decoding="async">
+            <b>A world made of twenty lines of C</b> <span>Change a number and the mountains move. 39 MB.</span></a>
+          <a class="card" href="./gravity/" data-window="A city of its own code" data-still data-needs-webgpu><img src="./front/gravity-page.webp" srcset="./front/gravity-page-small.webp 480w, ./front/gravity-page.webp 800w" sizes="auto, (min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#575266,#524540,#473e32,#504132,#302723)" alt="" width="800" height="500" loading="lazy" decoding="async">
+            <b>A city built from the code that holds it up</b> <span>Turn gravity up and the engine is compiled again. 42 MB.</span></a>
+          <a class="card" href="./every-byte/" data-window="Every byte" data-still data-needs-webgpu><img src="./front/every-byte-page.webp" srcset="./front/every-byte-page-small.webp 480w, ./front/every-byte-page.webp 800w" sizes="auto, (min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#28272b,#24252e,#2e3134,#363732,#2f302c)" alt="" width="800" height="500" loading="lazy" decoding="async">
+            <b>Every byte of this computer</b> <span>Run a command and watch its bytes travel between the programs. 55 MB.</span></a>
           </div>
         </nav>
         <nav class="groups" id="programs" aria-label="Programs">
@@ -230,6 +217,7 @@
         <section>
           <h2>Editors and files</h2>
           <div class="tiles">
+          <a href="./editor/" data-window="mariah"><img src="./front/mariah.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>mariah</b> <small>text editor</small></a>
           <a href="./program/#nvim" data-window="Neovim"><img src="./front/nvim.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Neovim</b> <small>text editor</small></a>
           <a href="./program/#emacs-gtk" data-window="Emacs"><img src="./front/emacs-gtk.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Emacs</b> <small>text editor</small></a>
           <a href="./program/#geany" data-window="Geany"><img src="./front/geany.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><b>Geany</b> <small>code editor</small></a>
