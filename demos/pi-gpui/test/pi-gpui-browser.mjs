@@ -90,7 +90,7 @@ for (const browser of browsers) for (const adapter of process.env.ONLY === "cpu"
     // GPUI's own timer: a frame laid out, painted and presented.
     "sed -n 's/^frame duration: \\([0-9.]*\\)ms$/\\1/p' /tmp/app.out | sort -n > /tmp/frames; n=$(grep -c . /tmp/frames); " +
     "echo \"FRAMES $n, median $(sed -n $((n / 2))p /tmp/frames) ms, 95% under $(sed -n $((n * 95 / 100))p /tmp/frames) ms, most $(tail -1 /tmp/frames) ms\"; " +
-    "tail -5 /tmp/again.out; grep -E '[ /](pi|pi-gpui)( |$)' /tmp/ps.out && echo LEFT || echo NONE-LEFT");
+    "href --help > /dev/null 2>&1 || echo NO-HREF; tail -5 /tmp/again.out; grep -E '[ /](pi|pi-gpui)( |$)' /tmp/ps.out && echo LEFT || echo NONE-LEFT");
   ended.catch(() => {});
   let over = false;
   ended.then(() => { over = true; }, () => { over = true; });
@@ -233,6 +233,7 @@ for (const browser of browsers) for (const adapter of process.env.ONLY === "cpu"
   const last = await text();
   assert.deepEqual(reports, [`app started ${first}`, `app ${first} ended 0`, `again started ${second}`, `again ${second} ended 0`]);
   assert.match(last, /NONE-LEFT/, last);
+  assert.doesNotMatch(last, /NO-HREF/, "the package brings what its links open with");
   console.log(`${name}: ${last.match(/FRAMES \d.*/)?.[0]}`);
 });
 provider.close();
