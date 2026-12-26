@@ -61,7 +61,7 @@ fn beside(p: vec3f) -> bool { return any(p.xz < frame.low.xz) || any(p.xz > fram
     let d = distance_at(p);
     if (d < 0.2) { p += slope_at(p) * (0.25 - d); }
   }
-  const RAYS = 24u; burnt = frame.state.x; dawned = frame.state.y;
+  const RAYS = 24u;
   var r = vec4f(0); var g = vec4f(0); var b = vec4f(0);
   let size = frame.volume.xyz * frame.volume.w;
   for (var i = 0u; i < RAYS; i++) {
@@ -83,7 +83,7 @@ fn beside(p: vec3f) -> bool { return any(p.xz < frame.low.xz) || any(p.xz > fram
       let sun = textureSampleLevel(sunlit, smoothly, at, 0.0).r * max(dot(slope, frame.sun.xyz), 0.0);
       let around = vec3f(falls(textureSampleLevel(red, smoothly, at, 0.0), slope), falls(textureSampleLevel(green, smoothly, at, 0.0), slope), falls(textureSampleLevel(blue, smoothly, at, 0.0), slope));
       let m = coarse(q, slope);
-      got = m[0] * (shining() * sun + around) + m[1];
+      got = m[0] * (SUN * sun + around) + m[1];
     } else if (!lost) { got = sky(way, frame.sun.xyz); }
     // Light from every side as four numbers: what falls on a face is their product with its normal.
     let basis = vec4f(way * 2.0, 1.0) / f32(RAYS);

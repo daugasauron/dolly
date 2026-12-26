@@ -1,5 +1,4 @@
-// A street at night in the rain, lit by nothing but its own signs, lanterns and windows. This file is the whole world: change
-// it while you stand in it and it is made again, and the light with it. Lines with an at sign are for the engine.
+// A street at night in the rain, lit by nothing but its own signs, lanterns and windows. This file is the whole world. Lines with an at sign are for the engine.
 //@ sun 2.2 1.1
 //@ walk 22 150 7
 //@ rain
@@ -12,7 +11,6 @@
 //@ pigeons -0.6 78
 //@ pigeons 1.6 108
 //@ pigeons -1.0 134
-//@ dawn 3.09 0.165
 //@ lift 1.12
 //@ bloom 0.13
 //@ rich 1.22
@@ -46,10 +44,6 @@
 //@ thing bicycle 6.75 0.65 146.2 yaw 0.02
 //@ from 0 3.9 22 0 1.7 3.9
 //@ gate reef 0 2.93 157.6 0 2.6 2.95
-//@ light -0.4 36
-//@ light 4.9 60
-//@ light -5.3 82
-//@ light 5.3 107
 const SUN = vec3f(0.035, 0.045, 0.07); // the moon, behind the clouds
 const HAZE = vec3f(1.0, 1.0, 1.05);
 const DAWN = vec3f(0.34, 0.16, 0.42); // the picture shown while all this is compiled
@@ -58,47 +52,36 @@ const STEEP = 1.35; // how much the field may rise in a metre
 fn grate(z: f32) -> f32 { return round((z - 9.0) / 34.0) * 34.0 + 9.0; } // where the drains breathe
 fn haze(p: vec3f, drift: f32) -> f32 {
   let up = max(p.y, 0.0); let from_ = vec2f(p.x - 2.3 - 0.10 * up * up * 0.4, p.z - grate(p.z) - 0.12 * up);
-  let steam = exp(-dot(from_, from_) / (0.05 + 0.10 * up + 0.03 * up * up)) * exp(-up * 0.42) * smoothstep(0.30, 0.75, drift + 0.25 * exp(-up)) * 0.85 * (1.0 - 0.8 * smoothstep(0.80, 1.0, morning())); // by day the sun would make a wall of it
-  return (0.0045 + 0.0050 * smoothstep(0.45, 0.85, morning()) * smoothstep(3.0, 45.0, distance(p, viewer())) * exp(-up * 0.10)) * (0.6 + 0.9 * drift) * (0.6 + 0.6 * exp(-up * 0.1)) + steam;
+  let steam = exp(-dot(from_, from_) / (0.05 + 0.10 * up + 0.03 * up * up)) * exp(-up * 0.42) * smoothstep(0.30, 0.75, drift + 0.25 * exp(-up)) * 0.85;
+  return 0.0045 * (0.6 + 0.9 * drift) * (0.6 + 0.6 * exp(-up * 0.1)) + steam;
 }
-// The night goes with the lanterns: rain and the moon's faint light at first, then the blue hour, and the sun over the way one came when all burn.
-fn shining() -> vec3f { let m = morning(); return SUN * (1.0 - smoothstep(0.55, 0.8, m)) + vec3f(17.0, 8.6, 3.7) * smoothstep(0.86, 1.0, m); }
-fn raining() -> f32 { return 1.0 - smoothstep(0.35, 0.80, morning()); }
 // The city beyond the railway: three rows of towers, their lit windows, a red lamp on the tall ones; w is how much they hide.
-fn towers(way: vec3f, low: vec3f, day: f32) -> vec4f {
+fn towers(way: vec3f, low: vec3f) -> vec4f {
   let up = way.y / max(length(way.xz), 1e-4); if (up < 0.0 || up > 0.5) { return vec4f(0); }
   let turn = atan2(way.x, abs(way.z)) + select(0.0, 9.0, way.z < 0.0); var c = vec4f(0);
   for (var row = 0; row < 3; row++) {
     let far = 1.0 - f32(row) * 0.4; let wide = 0.050 + 0.022 * f32(row); let at = turn / wide + f32(row) * 17.37; let n = floor(at); let id = hash3(vec3i(i32(n), row, 77));
     let slim = 0.5 - 0.30 * part(id, 1u) * part(id, 1u); let off = at - n - 0.5; let r = part(id, 2u);
-    var tall = (0.13 + 0.07 * far + 0.24 * r * r) * select(1.0, 0.5, way.z < 0.0); // lower where the sun comes up
+    var tall = (0.13 + 0.07 * far + 0.24 * r * r) * select(1.0, 0.5, way.z < 0.0);
     if (up > tall * 0.82) { tall *= step(abs(off), slim * 0.62); }
-    if (abs(off) > slim || up > tall) { let lamp = vec2f(off * wide, up - tall - 0.002); if (r > 0.6) { c += vec4f(vec3f(5.0, 0.20, 0.10) * exp(-dot(lamp, lamp) * 2.5e5) * (1.0 - day), 0); } continue; }
+    if (abs(off) > slim || up > tall) { let lamp = vec2f(off * wide, up - tall - 0.002); if (r > 0.6) { c += vec4f(vec3f(5.0, 0.20, 0.10) * exp(-dot(lamp, lamp) * 2.5e5), 0); } continue; }
     let grid = vec2f(off * wide / 0.0056, up / 0.0088); let cell = floor(grid); let pane = abs(fract(grid) - 0.5); let one = hash3(vec3i(vec2i(cell), i32(id & 4095u)));
     let lit = step(part(one, 1u), 0.12 + 0.34 * part(id, 3u)) * smoothstep(0.40, 0.30, pane.x) * smoothstep(0.36, 0.26, pane.y);
     let glow = mix(vec3f(1.0, 0.62, 0.30), vec3f(0.55, 0.80, 1.0), step(0.72, part(one, 2u))) * (0.35 + 1.1 * part(one, 3u) * part(one, 3u));
-    let body = mix(vec3f(0.013, 0.014, 0.024), low * mix(0.9, 0.80, day), 0.25 + 0.5 * far) + vec3f(0.050, 0.030, 0.034) * exp(-up * 9.0) * (1.0 - day);
-    c = vec4f(body + glow * lit * (1.0 - 0.45 * far) * (1.0 - day), 1);
+    let body = mix(vec3f(0.013, 0.014, 0.024), low * 0.9, 0.25 + 0.5 * far) + vec3f(0.050, 0.030, 0.034) * exp(-up * 9.0);
+    c = vec4f(body + glow * lit * (1.0 - 0.45 * far), 1);
   }
   return c;
 }
 fn sky(way: vec3f, sun: vec3f) -> vec3f {
-  let day = smoothstep(0.80, 1.0, morning()); let on = towers(way, open_sky(vec3f(way.x, max(way.y, 0.02), way.z)), day);
+  let on = towers(way, open_sky(vec3f(way.x, max(way.y, 0.02), way.z)));
   return mix(open_sky(way), vec3f(0), on.w) + on.rgb;
 }
 fn open_sky(way: vec3f) -> vec3f {
-  let up = max(way.y, 0.0); let m = morning(); let blue = smoothstep(0.0, 0.75, m); let day = smoothstep(0.80, 1.0, m);
-  let toward = clamp(0.5 + 0.5 * dot(normalize(way.xz + vec2f(1e-4)), vec2f(0.05, -1.0)), 0.0, 1.0); let low = exp(-up * 5.0);
+  let up = max(way.y, 0.0);
+  let low = exp(-up * 5.0);
   let cloud = grain_on(vec3f(way.xz / (up + 0.22) * vec2f(0.10, 0.045), 0.3), vec3f(1), 0.0).a + 0.5 * grain_on(vec3f(way.xz / (up + 0.22) * vec2f(0.31, 0.12), 0.8), vec3f(1), 0.0).a;
   var c = mix(vec3f(0.030, 0.034, 0.060), vec3f(0.006, 0.010, 0.026), pow(up, 0.4)) * (0.7 + 1.2 * (cloud + 0.5)) + vec3f(0.060, 0.034, 0.040) * low * (0.6 + 1.2 * max(cloud + 0.3, 0.0)); // the city's own light on its low clouds
-  if (m > 0.0) {
-    let open = smoothstep(0.02, 0.25, way.y) * smoothstep(0.3, 0.7, m) * (1.0 - day) * smoothstep(0.08, -0.08, cloud); // stars where the clouds part, until it is light
-    let cell = floor(way * 190.0); let star = hash3(vec3i(cell)); let off = fract(way * 190.0) - 0.5;
-    if ((star & 255u) == 7u) { c += open * vec3f(0.8, 0.9, 1.0) * (0.4 + 1.4 * part(star, 3u)) * smoothstep(0.30, 0.05, length(off)); }
-    c = mix(c, mix(vec3f(0.030, 0.085, 0.27), vec3f(0.12, 0.17, 0.38), low) + vec3f(0.95, 0.26, 0.12) * pow(toward, 3.0) * low * blue * 0.55 + vec3f(0.30, 0.10, 0.16) * max(cloud, 0.0) * pow(toward, 2.0) * blue, blue);
-    let high = mix(vec3f(0.42, 0.72, 1.35), vec3f(2.3, 1.75, 1.55), low) + vec3f(9.0, 3.9, 1.3) * pow(toward, 8.0) * exp(-up * 7.0);
-    c = mix(c, mix(high, vec3f(3.4, 1.9, 1.35) * (0.6 + 1.6 * pow(toward, 4.0)), smoothstep(-0.02, 0.20, cloud) * 0.75 * smoothstep(0.03, 0.2, way.y)), day);
-  }
   return c;
 }
 
@@ -386,8 +369,8 @@ fn bright(h: u32) -> vec3f {
 fn tube(d: f32, colour: vec3f) -> vec3f { return mix(colour, vec3f(1), 0.55 * (1.0 - smoothstep(0.0, 0.16, d))) * (1.0 - smoothstep(0.14, 0.24, d)) * 9.0 + colour * exp(-d * 2.4) * 0.8; }
 
 fn home_colour(h: House) -> vec3f { return array<vec4f, 5>(vec4f(0.26, 0.27, 0.29, 0), vec4f(0.33, 0.15, 0.11, 0), vec4f(0.17, 0.23, 0.27, 0), vec4f(0.36, 0.33, 0.30, 0), vec4f(0.18, 0.19, 0.17, 0))[(h.id >> 9u) & 3u].rgb; }
-fn window_light(id: u32) -> vec3f { // most are dark, until people wake
-  let much = part(id, 3u); let awake = 0.42 + 0.42 * smoothstep(0.1, 0.8, morning()); if (much > awake) { return vec3f(0); }
+fn window_light(id: u32) -> vec3f { // most are dark
+  const awake = 0.42; let much = part(id, 3u); if (much > awake) { return vec3f(0); }
   return smoothstep(awake, awake - 0.02, much) * mix(vec3f(1.0, 0.56, 0.24), vec3f(0.75, 0.88, 1.0), step(0.34, much)) * (0.35 + 1.1 * part(id, 4u));
 }
 // What is behind a shop's glass, by the word on its board: 0.1 books, 0.4 a place to eat, 0.7 goods on shelves; 2 a coffee house, 3 a cinema's hall, 4 radios and screens, 5 a bar.

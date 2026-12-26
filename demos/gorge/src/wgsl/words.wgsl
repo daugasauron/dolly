@@ -1,7 +1,7 @@
-// Words over the picture: letters from a table of distances to their edges, strokes with round ends, and flat grounds. What is dark behind all of them
+// Words over the picture: letters from a table of distances to their edges, and strokes with round ends. What is dark behind all of them
 // comes first, or one letter's ground would lie on another's ink.
 struct Told { size: vec2f, much: f32, wide: f32, count: u32 }
-struct Mark { ends: vec4f, letter: f32, strong: f32, white: f32, high: f32 } // LETTER: which one, its foot at ENDS.xy and its em HIGH; -1 a stroke, -2 a ground
+struct Mark { ends: vec4f, letter: f32, strong: f32, none: f32, high: f32 } // LETTER: which one, its foot at ENDS.xy and its em HIGH; -1 a stroke
 @group(0) @binding(0) var<uniform> told: Told;
 @group(0) @binding(1) var<storage, read> marks: array<Mark>;
 @group(0) @binding(2) var letters: texture_2d<f32>;
@@ -16,9 +16,7 @@ struct Ink { @builtin(position) at: vec4f, @location(0) here: vec2f, @location(1
 }
 @fragment fn ink(in: Ink) -> @location(0) vec4f {
   let m = marks[in.n]; let much = told.much * m.strong; var line = 0.0; var dark = 0.0;
-  if (m.letter == -2.0) {
-    let out = max(max(m.ends.xy - in.here, in.here - m.ends.zw), vec2f(0)); dark = select(0.0, 1.0, out.x + out.y <= 0.0);
-  } else if (m.letter == -1.0) {
+  if (m.letter == -1.0) {
     let l = m.ends.zw - m.ends.xy; let q = in.here - m.ends.xy;
     let d = length(q - l * clamp(dot(q, l) / max(dot(l, l), 1e-4), 0.0, 1.0)) - told.wide;
     line = clamp(0.5 - d, 0.0, 1.0); dark = 0.72 * pow(1.0 - smoothstep(-told.wide, told.wide * 4.0 + 4.0, d), 1.5);
@@ -28,5 +26,5 @@ struct Ink { @builtin(position) at: vec4f, @location(0) here: vec2f, @location(1
     let d = (textureSampleLevel(letters, smoothly, (cell + t) / vec2f(640, 408), 0.0).r * 255.0 - 128.0) / 16.0; // texels inside
     line = clamp(0.5 + (d + 0.25) * texel, 0.0, 1.0); dark = 0.8 * smoothstep(-6.5, 0.5, d);
   }
-  return select(vec4f(mix(vec3f(1.0, 0.80, 0.24), vec3f(0.94, 0.92, 0.86), m.white), 1.0) * line, vec4f(0, 0, 0, dark), in.ground == 1u) * much;
+  return select(vec4f(vec3f(1.0, 0.80, 0.24), 1.0) * line, vec4f(0, 0, 0, dark), in.ground == 1u) * much;
 }

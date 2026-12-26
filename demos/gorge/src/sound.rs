@@ -24,18 +24,17 @@ struct Heard { age: f32, long: f32, pitch: f32, ears: [f32; 2], phase: f32 }
 pub struct Sound {
     seed: u32, time: f32, next_raven: f32, wind: [Band; 4], crunch: [Band; 2], throat: [Band; 2],
     drops: Vec<Heard>, ravens: Vec<Heard>, step: Option<Heard>, walked: f32, last: V3, foot: f32,
-    /// How far the rain has stopped.
-    pub dry: f32, /** How much of a roof is over one, 0 to 1. */ pub roof: f32, under: f32, rain: [Band; 4], deep: [Band; 2], heard: [f32; 6],
-    /// A bell that is to be heard from there: a dark lantern calls. And the bells that ring.
-    /** Rock that moves under a hand, 0 to 1. */ pub pulled: f32, grind: f32, grit: [Band; 4], pub call: Option<V3>, /** A car's motor: where, and how fast it goes. */ pub motor: Option<(V3, f32)>, /** A train: where, and how fast it goes. */ pub train: Option<(V3, f32)>, rumble: [Band; 2], rolled: f32, hum: [f32; 3], next_call: f32, bells: Vec<Heard>,
+    /// How hard it rains, 0 to 1.
+    pub hard: f32, /** How much of a roof is over one, 0 to 1. */ pub roof: f32, under: f32, rain: [Band; 4], deep: [Band; 2], heard: [f32; 6],
+    /** A car's motor: where, and how fast it goes. */ pub motor: Option<(V3, f32)>, /** A train: where, and how fast it goes. */ pub train: Option<(V3, f32)>, rumble: [Band; 2], rolled: f32, hum: [f32; 3],
     hoots: Vec<Heard>, next_owl: f32,
     echo: [Vec<f32>; 4], at: usize, dull: [f32; 4],
 }
 impl Default for Sound {
     fn default() -> Self {
         // The walls' distances there and back, in samples.
-        Sound { seed: 9, time: 0.0, next_raven: 4.0, wind: Default::default(), crunch: Default::default(), throat: Default::default(), drops: vec![], ravens: vec![], step: None, walked: 0.0, last: [0.0; 3], foot: 1.0, dry: 0.0, roof: 0.0, under: 0.0, rain: Default::default(), deep: Default::default(), heard: [0.0; 6],
-            pulled: 0.0, grind: 0.0, grit: Default::default(), call: None, motor: None, train: None, rumble: Default::default(), rolled: 0.0, hum: [0.0; 3], next_call: 1.0, bells: vec![], hoots: vec![], next_owl: 5.0,
+        Sound { seed: 9, time: 0.0, next_raven: 4.0, wind: Default::default(), crunch: Default::default(), throat: Default::default(), drops: vec![], ravens: vec![], step: None, walked: 0.0, last: [0.0; 3], foot: 1.0, hard: 1.0, roof: 0.0, under: 0.0, rain: Default::default(), deep: Default::default(), heard: [0.0; 6],
+            motor: None, train: None, rumble: Default::default(), rolled: 0.0, hum: [0.0; 3], hoots: vec![], next_owl: 5.0,
             echo: [3203, 4691, 7307, 10531].map(|n| vec![0.0; n]), at: 0, dull: [0.0; 4] }
     }
 }
@@ -45,20 +44,10 @@ impl Sound {
         let side = (to[0].atan2(to[2]) - yaw).sin();
         [(0.5 - 0.42 * side).sqrt(), (0.5 + 0.42 * side).sqrt()]
     }
-    /// A lantern takes fire, the N-th: three notes that rise; all of them at the LAST.
-    pub fn chime(&mut self, n: usize, last: bool) {
-        const NOTES: [f32; 10] = [392.0, 440.0, 523.3, 587.3, 659.3, 784.0, 880.0, 1046.5, 1174.7, 1318.5];
-        for k in 0..if last { 8 } else { 3 } { self.bells.push(Heard { age: -(k as f32) * 0.13, long: if last { 4.5 } else { 2.8 }, pitch: NOTES[(n.min(4) * (1 - last as usize) + k).min(9)], ears: [0.075, 0.075], phase: 0.0 }); }
-        self.next_call = self.time + if last { 5.0 } else { 2.5 };
-    }
     /// A flock takes off THERE: its wings clap.
     pub fn clap(&mut self, there: V3, eye: V3, yaw: f32) {
         let to: V3 = std::array::from_fn(|i| there[i] - eye[i]); let loud = 0.05 / (1.0 + (to[0].hypot(to[2]) / 8.0).powi(2));
         for _ in 0..90 { let (when, pitch) = (self.random().powi(2) * 2.4, 260.0 + 420.0 * self.random()); let ears = Self::ears(yaw, to).map(|e| e * loud * (1.0 - when * 0.35)); self.drops.push(Heard { age: -when, long: 0.035, pitch, ears, phase: 0.0 }); }
-    }
-    /// The minster's great bells, for as long as one needs to the door.
-    pub fn peal(&mut self) {
-        for k in 0..36 { let n = k % 4; let side = [0.35, 0.65, 0.45, 0.55][n]; self.bells.push(Heard { age: -1.5 - k as f32 * 0.62 - 0.05 * (k % 3) as f32, long: 6.0, pitch: [293.7, 261.6, 220.0, 174.6][n], ears: [0.085 * (1.0f32 - side).sqrt(), 0.085 * side.sqrt()], phase: 0.0 }); }
     }
     /// The next stretch, left and right by turns, for ears at EYE that look along YAW; MUCH is how much of canyon, street, reef, forest, cavern and minster is heard.
     pub fn fill(&mut self, out: &mut [f32], eye: V3, yaw: f32, much: [f32; 6]) {
@@ -73,11 +62,6 @@ impl Sound {
         let to: V3 = std::array::from_fn(|i| POOL[i] - eye[i]);
         let off = (to[0].hypot(to[2]) - 7.0).max(0.0);
         let (near, pool) = (1.0 / (1.0 + (off / 4.0).powi(2)), Self::ears(yaw, to));
-        if let Some(p) = self.call.filter(|_| self.time > self.next_call) {
-            let to: V3 = std::array::from_fn(|i| p[i] - eye[i]); let far = to[0].hypot(to[2]); self.next_call = self.time + 1.1 + (far * 0.05).min(1.4); // the nearer, the oftener
-            let loud = 0.018 + 0.10 / (1.0 + (far / 7.0).powi(2)); let behind = 1.0 - 0.3 * (0.5 - 0.5 * (to[0].atan2(to[2]) - yaw).cos());
-            self.bells.push(Heard { age: 0.0, long: 1.8, pitch: 1174.7, ears: Self::ears(yaw, to).map(|e| e * loud * behind), phase: 0.0 });
-        }
         let motor = self.motor.map_or([0.0; 2], |(at, speed)| { let to: V3 = std::array::from_fn(|i| at[i] - eye[i]); let far = to[0].hypot(to[2]); Self::ears(yaw, to).map(|e| e * (0.10 + 0.012 * speed) * much[1] / (1.0 + (far / 6.0).powi(2))) });
         let train = self.train.map_or([0.0; 2], |(at, _)| { let to: V3 = std::array::from_fn(|i| at[i] - eye[i]); let far = to[0].hypot(to[2]); Self::ears(yaw, to).map(|e| e * 0.9 * much[1] / (1.0 + (far / 26.0).powi(2))) });
         // Open sky over the court, a throat of rock before it.
@@ -85,7 +69,7 @@ impl Sound {
         for pair in out.chunks_exact_mut(2) {
             self.time += 1.0 / RATE;
             for (h, m) in self.heard.iter_mut().zip(much) { *h += (m - *h) * 0.00004; } // a new world comes in over half a second
-            let [canyon, street, reef, forest, cavern, minster] = self.heard; let street = street * (1.0 - 0.93 * self.dry);
+            let [canyon, street, reef, forest, cavern, minster] = self.heard; let street = street * self.hard;
             let t = self.time;
             let (a, b) = (self.random() - 0.5, self.random() - 0.5);
             let gust = 0.5 + 0.3 * (t * 0.23).sin() * (t * 0.071 + 1.0).sin() + 0.2 * (t * 0.61 + 2.0).sin() * (t * 0.17).sin();
@@ -94,10 +78,6 @@ impl Sound {
             let mut ears = [(self.wind[0].of(a, pitch, 3.0) + self.wind[1].of(a, pitch * 2.7, 6.0) * 0.25) * loud, (self.wind[2].of(b, pitch * 1.08, 3.0) + self.wind[3].of(b, pitch * 2.9, 6.0) * 0.25) * loud];
             let mut sent = 0.0;
             self.under += (self.roof - self.under) * 0.0001; let (hiss, drum) = (1.0 - 0.80 * self.under, 1.0 + 0.9 * self.under);
-            // Rock on rock: a deep rumble one feels more than hears, and grit that catches and gives.
-            self.grind += (self.pulled - self.grind) * if self.pulled > self.grind { 0.0006 } else { 0.00012 };
-            if self.grind > 0.001 { let catch = 0.55 + 0.45 * ((t * 31.0).sin() * (t * 12.7).sin() + (t * 5.3).sin()).clamp(-1.0, 1.0); let k = self.grind;
-                for (e, (n, x)) in ears.iter_mut().zip([(0, a), (2, b)]) { *e += k * (1.1 * self.grit[n].of(x, 58.0, 1.4) + 0.16 * catch * self.grit[n + 1].of(x, 410.0, 1.1)); } }
             // Rain: a hiss, the gutters' lower murmur, and drops close by. The sea: a rumble, bubbles that rise, and shrimps' small cracks.
             for (e, (n, x)) in ears.iter_mut().zip([(0, a), (2, b)]) { *e += street * (0.050 * hiss * self.rain[n].of(x, 5200.0, 0.8) + 0.10 * drum * self.rain[n + 1].of(x, 620.0 - 260.0 * self.under, 1.2)); }
             let swell = 0.7 + 0.3 * (t * 0.5).sin(); if reef > 0.001 { ears[0] += reef * 0.9 * swell * self.deep[0].of(a, 75.0, 1.0); ears[1] += reef * 0.9 * swell * self.deep[1].of(b, 82.0, 1.0); }
@@ -135,13 +115,6 @@ impl Sound {
                 ears[0] += v * d.ears[0]; ears[1] += v * d.ears[1]; sent += v * d.ears[0] * 0.3;
             }
             self.drops.retain(|d| d.age < d.long);
-            for b in &mut self.bells {
-                b.age += 1.0 / RATE; if b.age < 0.0 { continue; }
-                b.phase += b.pitch / RATE;
-                let v = [(1.0, 1.0, 1.0), (2.76, 0.35, 2.2), (5.40, 0.16, 4.5)].iter().map(|(k, much, fades)| (b.phase * k * TAU).sin() * much * (-b.age / b.long * 5.0 * fades).exp()).sum::<f32>() * (b.age * 700.0).min(1.0);
-                ears[0] += v * b.ears[0]; ears[1] += v * b.ears[1]; sent += v * b.ears[0] * 0.3;
-            }
-            self.bells.retain(|b| b.age < b.long);
             if let Some(s) = &mut self.step {
                 s.age += 1.0 / RATE;
                 // The heel, then the sole.

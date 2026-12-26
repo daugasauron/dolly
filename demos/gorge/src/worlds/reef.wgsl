@@ -1,5 +1,4 @@
-// A coral reef under fifteen metres of clear water, and what is left of a ship. This file is the whole world: change it while
-// you swim in it and it is made again, and the light with it. Lines with an at sign are for the engine.
+// A coral reef under fifteen metres of clear water, and what is left of a ship. This file is the whole world. Lines with an at sign are for the engine.
 //@ sun 0.5 0.98
 //@ walk 12 128
 //@ gaze 5 4 139 from 108
@@ -9,12 +8,6 @@
 //@ thing rod 10.94 -0.21 130.77 15.64 3.14 134.54 thick 0.08 colour 0.13 0.10 0.06 rough 0.9
 //@ from 2.85 2.98 20 0 2.6 2.95
 //@ gate canyon -4.5 4.0 150 0 5.8 4.1
-//@ light 2.75 36
-//@ light 5.2 54
-//@ light 0.4 74
-//@ light 4.4 95
-//@ light -4.5 116
-//@ light 2.6 131
 const SUN = vec3f(9.0, 11.2, 10.4); // what the water leaves of it
 const HAZE = vec3f(0.09, 0.55, 1.0);
 const DAWN = vec3f(0.05, 0.42, 0.72); // the picture shown while all this is compiled
@@ -47,7 +40,7 @@ fn beam(p: vec3f, wide: f32) -> f32 { // the surface's point the sun came throug
 }
 fn haze(p: vec3f, drift: f32) -> f32 { // more where a beam goes through: wide ones, and dark between
   let s = sunward(); let at = p.xz + s.xz / max(s.y, 0.2) * (TOP - p.y); let shaft = caustic(at * 0.42 + 7.0, now() * 0.5);
-  return 0.017 * (0.7 + 0.6 * drift) * (0.25 + 2.6 * (1.0 + 1.6 * burning()) * shaft * shaft);
+  return 0.017 * (0.7 + 0.6 * drift) * (0.25 + 6.76 * shaft * shaft);
 }
 // How the surface slopes: waves of eight lengths, those left out that are too small to see from FAR away.
 fn waves(at: vec2f, far: f32) -> vec2f {
@@ -150,7 +143,7 @@ fn corals(p: vec3f, ground: f32) -> vec3f { // how far, what it is, and how far 
     let at = (vec2f(c) + 0.25 + 0.5 * vec2f(part(id, 20u), part(id, 21u))) * CELL; let flat = length(p.xz - at);
     if (flat > 1.7) { if (flat - 1.2 < best.x) { best.x = flat - 1.2; } continue; }
     let under = floor_(at.x, at.y); let foot = under.x; if (under.y < 0.10 && part(id, 22u) > 0.05) { continue; }
-    if (lane(at.x, at.y) < 1.7 + 2.3 * (1.0 - smoothstep(42.0, 46.0, at.y))) { continue; } // and none in the whole width of the gate one comes in by, as far as the first lantern
+    if (lane(at.x, at.y) < 1.7 + 2.3 * (1.0 - smoothstep(42.0, 46.0, at.y))) { continue; } // and none in the whole width of the gate one comes in by, as far as one sees from it
     let low = 1.0 - smoothstep(1.6, 3.4, foot); // near the way it grows thicker, and there are more branches and fans than balls
     if (part(id, 24u) > 0.75 * low + 0.25 + 2.4 * noise(vec3f(at.x * 0.19, 9.0, at.y * 0.19)) + 0.25) { continue; } // gardens, and bare rock between
     let size = 0.50 + 0.80 * part(id, 23u); let which = mix(part(id, 1u), 0.18 + 0.82 * part(id, 1u), low);

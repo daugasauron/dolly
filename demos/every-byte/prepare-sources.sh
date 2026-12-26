@@ -4,7 +4,7 @@ if has_image every-byte-tape; then
 fi
 if has_image every-byte-build; then
   files=("demos/whitney/glyphs.c" "/tmp/every-byte/glyphs.c" "demos/mojo-terminal/terminal.c" "/tmp/every-byte/terminal.c")
-  for name in banner.c hands.c host.c {banner,every-byte,lots,plate,scene,slate,story}.mojo; do files+=("demos/every-byte/${name}" "/tmp/every-byte/${name}"); done
+  for name in banner.c hands.c host.c {banner,every-byte,lots,near,plate,scene,slate,story}.mojo; do files+=("demos/every-byte/${name}" "/tmp/every-byte/${name}"); done
   for name in ghostty keys mouse paint; do files+=("demos/mojo-terminal/${name}.mojo" "/tmp/every-byte/${name}.mojo"); done
   for name in __init__ draw scroll text window; do files+=("demos/whitney/whitney/${name}.mojo" "/tmp/every-byte/whitney/whitney/${name}.mojo"); done
   for name in __init__ compose compositor draws; do files+=("demos/aretha/aretha/${name}.mojo" "/tmp/every-byte/aretha/aretha/${name}.mojo"); done
