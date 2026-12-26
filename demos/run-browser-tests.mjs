@@ -60,6 +60,7 @@ const display = new Map([
   ["shakira/test/shakira-browser.mjs", both],
   ["rise/test/rise-browser.mjs", both],
   ["gravity/test/gravity-browser.mjs", both],
+  ["tina/test/draw-browser.mjs", both],
   ["world/test/sizes-browser.mjs", chrome],
   ["world/test/world-browser.mjs", chrome],
 ]);
