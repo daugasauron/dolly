@@ -46,7 +46,7 @@ README. Demos may use each other; the core never uses a demo.
 - [play](play/README.md): `play`, a video and music player in a window on cher, over FFmpeg's libraries, as a package.
 - [python](python/README.md): CPython and stock pip over the HTTP broker.
 - [rclone](rclone/README.md): rclone, which keeps a folder of the session in step with a folder a WebDAV server holds, as a package.
-- [rise](rise/README.md): Git, Lua and the city itself compiled in the tab, each a city whose houses rise as long as a compiler is busy with them.
+- [rise](rise/README.md): Git, Lua and four more compiled in the tab, each a city whose houses rise as long as a compiler is busy with them.
 - [rts](rts/README.md): Seven Kingdoms, a real-time strategy game.
 - [rust](rust/README.md): rustc and Cargo built inside Dolly, ripgrep and fd.
 - [sdl2](sdl2/README.md): SDL2 over the Dolly framebuffer.
