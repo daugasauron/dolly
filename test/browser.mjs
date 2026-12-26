@@ -370,7 +370,7 @@ export const answerable = page => page.evaluate(() => new Promise(resolve =>
   requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 550)))));
 
 export async function browserTest(label, { image = "default", server: serverOptions, timeout = 120_000, launch = {}, browsers } = {}, test) {
-  const asked = process.argv.slice(2);
+  const asked = process.argv.length > 2 ? process.argv.slice(2) : process.env.DOLLY_BROWSER ? [process.env.DOLLY_BROWSER] : [];
   // A test whose claim is not the browser's names the one that shows it (`browsers`); another runs it
   // only when it alone is asked for.
   const both = !asked.length || asked.includes("chromium") && asked.includes("firefox");
