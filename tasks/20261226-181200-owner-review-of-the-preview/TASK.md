@@ -43,3 +43,7 @@ put to another one, each answer with its model's name and speed. Agent 03 has it
 - The newer models (10 December: Gemma 4 12B, Ministral 3 8B, LFM3, Qwen3.5-9B, Qwen3.8-27B) and llama.cpp 1.1.1 are on main and in the release.
 - llama.cpp 1.2.0 is not: one commit on swarm/agents-llama-1.2 (8e39fcd04, 22 December), type-checked only, never built for Dolly.
 - Decided: the page ships the newest llama that passes here, and the newest models that work with it. Agent 03 has the engine; the models are being looked up.
+
+Looked up on 26 December (vendors' pages on Hugging Face): no small Qwen4 exists, only Qwen4-35B-A3B, smallest file 21.3 GB, too large for a tab.
+New for us are Granite 4.2 3B (IBM, 25 August, Apache 2.0, 2.24 GB) and MiniCPM5-15B-A2.5B (OpenBMB, December, Apache 2.0). Neither has run in Dolly.
+Waiting for the owner's yes, as large downloads on this PC are off: llama.cpp 1.2.0's source (about 40 MB) with its Dawn headers; Granite (2.24 GB) to try it.
