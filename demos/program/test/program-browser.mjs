@@ -51,7 +51,8 @@ for (const name of names) {
     await page.waitForFunction(() => ["ready", "failed"].includes(document.documentElement.dataset.dollyStatus), null, { timeout: 60_000 });
     while (!came && Date.now() - started < longest) {
       const onPage = await page.evaluate(() => __dolly.transport.graphicsActive());
-      const text = await page.evaluate(() => __dolly.visibleTerminalText());
+      // A program may take the page while the terminal is read.
+      const text = onPage ? "" : await page.evaluate(() => __dolly.visibleTerminalText()).catch(() => "");
       if (/could not be fetched/.test(text)) break;
       came = says[name] ? !onPage && says[name].test(text)
         : onPage && await drawn(page) > 8000; // More than the line that says it starts, which stands until its first picture.
