@@ -1246,6 +1246,7 @@ struct Hall(Movable):
         var i = self.find(id)
         if i < 0:
             return
+        var used = self.focused() == id
         self.past.forget(stage, id)
         self.cables.gone(id)
         var struck_x: Float32 = 0
@@ -1276,6 +1277,8 @@ struct Hall(Movable):
             if self.hands[n].id == id:
                 _ = self.hands.pop(n)
         self.front_here()
+        if used and self.focused() != 0 and len(self.hands) == 0:  # The one it hung before, not half of it.
+            self.look_at(self.find(self.focused()), straight=True)
 
     def focus(mut self, id: UInt64, see: Bool = True):
         """The window takes the keys and comes before those it hangs over; SEE: the eye turns until all of it is seen."""
@@ -2698,7 +2701,7 @@ struct Hall(Movable):
                 if abs(level - self.windows[i].wish.rise) < abs(self.windows[i].rise - self.windows[i].wish.rise):
                     self.windows[i].rise = level
             self.windows[i].has_place = True
-            if self.windows[i].wish.takes != 0 and not self.tall():  # It may be larger than the one before it.
+            if not self.windows[i].wish.waits and not self.tall():  # It may be larger than what hung there.
                 self.make_way(i, 1)
                 self.make_way(i, -1)
             return

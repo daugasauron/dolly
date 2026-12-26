@@ -395,6 +395,9 @@ def once(mut room: Room) raises:
     room.hall.wishes.clear()
     room.hall.windows[room.hall.find(91)].wish.posted = True
     room.hall.gone(91, room.stage)
+    room.settle()
+    middle = room.point(room.hall.focused(), 0, 0)
+    expect(middle[0] > Float32(room.hall.width) * 0.3 and middle[0] < Float32(room.hall.width) * 0.7, "the next one is in view")
     room.hall.awaits(String())
     expect(len(room.hall.windows) == windows and len(room.hall.wishes) == 0, "closed, it leaves nothing")
     # The wheel: over a window it is the window's, on its title too; beside the windows the eye goes nearer.
