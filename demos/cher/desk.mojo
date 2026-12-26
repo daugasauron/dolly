@@ -97,6 +97,7 @@ struct Window(Copyable, Movable):
     var full: Bool  # It takes the screen beside the bar: from its asking, until toggled.
     var cursor: String  # The pointer's shape over its pixels.
     var title: String
+    var opened_as: String  # Its first title, the bar's name for its workspace.
     var image: Int  # Its pixels in the compositor.
     var surface: UInt64  # Its surface, which its image is; 0 for its frame file.
     var title_mask: Int  # Its title's glyphs over its bar, (width + 2 * border) by the bar's height.
@@ -849,15 +850,16 @@ struct Desk(Movable):
             _ = self.raise_window(self.find(next))
             self.focus(next)
 
-    def grow(mut self, how: String) raises:
-        """The focused window wider, narrower, taller or shorter by a twentieth of the screen."""
+    def push(mut self, where: String) raises:
+        """The focused window's border moved to that side by a twentieth of the screen: a tile's with its neighbour,
+        whichever side of it that is on, else its right or lower one."""
         var at = self.find(self.focused)
         if at < 0 or self.bare(self.windows[at]):
             return
-        var across = how == "wider" or how == "narrower"
-        var more = how == "wider" or how == "taller"
+        var across = where == "left" or where == "right"
+        var more = where == "right" or where == "bottom"
         if self.tiled(self.focused):
-            self.tiles.grow(self.focused, across, WHOLE // 20 if more else -(WHOLE // 20))
+            self.tiles.push(self.focused, across, WHOLE // 20 if more else -(WHOLE // 20))
             self.lay(self.workspace)
             return
         var frame = self.frame(self.windows[at])
@@ -1115,6 +1117,20 @@ struct Desk(Movable):
                 found.insert(at, workspace)
         return found^
 
+    def name(self, workspace: Int) -> String:
+        """What the bar calls the workspace: its first window's program, or the one that it waits for."""
+        var first: UInt64 = 0
+        var name = String()
+        for w in self.windows:
+            if w.workspace == workspace and w.opened_as and not w.popup and not w.desktop and (first == 0 or w.id < first):
+                first = w.id
+                name = w.opened_as
+        if first == 0:
+            for wait in self.waits:
+                if wait.workspace == workspace:
+                    return wait.name
+        return name
+
     def begin(mut self):
         """What waits on the shown workspace started, if it has not been."""
         for i in range(len(self.waits)):
@@ -1362,6 +1378,7 @@ struct Desk(Movable):
         """A window's first title: the bar, a desktop, a popup, or a workspace its title is placed on."""
         self.windows[index].placed = True
         var title = self.windows[index].title
+        self.windows[index].opened_as = title
         if title == "bar":
             self.becomes_bar(index)
             return
@@ -1439,7 +1456,7 @@ struct Desk(Movable):
         var frame = self.cascaded(id)
         self.windows.append(
             Window(
-                id, x, y, change.width, change.height, change.fill, change.fill and not framed, change.cursor, change.title, image,
+                id, x, y, change.width, change.height, change.fill, change.fill and not framed, change.cursor, change.title, "", image,
                 change.surface, mask, True, False, self.workspace, False, False, False, False, Rect(0, 0, 0, 0), False, True, False, 1000,
                 (change.width, change.height), False,
             )

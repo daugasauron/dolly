@@ -207,14 +207,13 @@ struct Tiles(Movable):
         self.nodes = before^
         return False
 
-    def grow(mut self, id: UInt64, across: Bool, by: Int):
-        """The window's part of the nearest split that way larger by `by` of WHOLE, or smaller."""
+    def push(mut self, id: UInt64, across: Bool, by: Int):
+        """The border between the window and its neighbour that way moved right or down by `by` of WHOLE, or left or up."""
         var at = self.find(id)
         while at >= 0 and self.nodes[at].parent >= 0:
             var split = self.nodes[at].parent
             if self.nodes[split].across == across:
-                var more = by if self.nodes[split].first == at else -by
-                self.nodes[split].share = (self.nodes[split].share + more).clamp(LEAST, WHOLE - LEAST)
+                self.nodes[split].share = (self.nodes[split].share + by).clamp(LEAST, WHOLE - LEAST)
                 return
             at = split
 
