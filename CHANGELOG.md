@@ -19,22 +19,13 @@
   - `gravity`: a city made of the source of the physics engine that holds it up: a change is compiled, and the city answers.
   - `dominoes`: a hall of 6,952 dominoes and one push; or your own chain, or your name.
   - `every-byte`: this computer from inside: a command's programs stand on the bytes of its files, and what they pass on is seen to travel.
-  - `lantern`: a lantern whose coloured glass grows on the graphics card, beside its Mojo source to change and compile.
   - `gorge`: six worlds to walk through, made by the graphics card from one function each; none of their shapes is downloaded.
-  - `windfield`: a field of cut paper; draw a line over it, and the wind goes there.
-  - `bell`: a bell of bronze to shape in Blender, whose tones are reckoned from its form, and an abbey to hang it in.
-  - `furor`: an office where everything breaks, walls and all. Its machines are processes, and its cables are pipes.
-  - `draw-me`: say what to draw, and a language model in the tab writes six programs that draw it.
-  - `sleepers`: a walk over an island whose hills are asleep; gather lights, wake a giant and fly a ray to the lighthouse.
-  - `creature`: pull a beast of clay into shape, let it go, and it wades through a ruined church; its shape fits in a link.
   - `rise`: a city of its own code, and Lua or Git as a city whose houses rise while their files are compiled.
   - `shakira`: a house whose rooms hold your windows, with programs in them.
 - `tina-mojo`: draw triangles on the graphics card from a Mojo program, in a window or on the page; `man tina-mojo` begins
   with an example.
 - `pi-durable` gives an agent work that goes on after a crash or a closed tab, and `pi-roam` hands a running Pi session to
   tmux. `amy install` either.
-- `deep-hedger` is made anew: a day's option quotes turned back into the futures of the stock under which hedging costs what
-  they say.
 - The page's own dialogs (save, upload, a program's question for a device, the list of saves) share one look in Dolly's
   colours or your page's, and ask in place of the browser's prompts. The save dialog was black on dark in a page that
   set no text colour.

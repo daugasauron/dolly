@@ -72,7 +72,6 @@ boost-headers
 icu
 premake
 mojo
-deep-hedger
 sqlite
 jq
 xz
@@ -187,14 +186,5 @@ rise
 every-byte
 gravity
 gorge
-windfield
-bell
-bell-abbey
-furor
-sleepers
-creature
-creature-church
-draw-me
-lantern
 tina-mojo
 world

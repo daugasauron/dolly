@@ -59,7 +59,6 @@ cher-phone
 rust-build
 imgui-x11
 sdl2-mixer
-deep-hedger
 numpy
 scipy
 python-data
