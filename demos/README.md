@@ -5,6 +5,7 @@ Applications built on the core runtime and userspace. Each directory keeps its
 README. Demos may use each other; the core never uses a demo.
 
 - [bench](bench/README.md): the header the drawn demos in C++ share.
+- [bell](bell/README.md): a bell shaped in Blender, its tones reckoned from its whole body as it is struck.
 - [chromium](chromium/README.md): an attempt at Chromium, a component at a time: GN so far.
 - [classicube](classicube/README.md): ClassiCube, a block world.
 - [closed-source-agent](closed-source-agent/README.md): Claude Code, downloaded from npm into the session after a notice.

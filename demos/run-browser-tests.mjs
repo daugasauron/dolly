@@ -30,6 +30,7 @@ const longest = ["lean/test/lean-browser.mjs", "desktop/test/desktop-browser.mjs
 const both = "a GPU window on a hardware adapter, in Chrome and the installed Firefox";
 const chrome = "a GPU window on a hardware adapter, in Chrome";
 const display = new Map([
+  ["bell/test/bell-browser.mjs", both],
   ["blender/test/blender-gpu-browser.mjs", both],
   ["deckcraft/test/deckcraft-gpu-browser.mjs", chrome],
   ["deep-hedger/test/deep-hedger-browser.mjs", chrome],
