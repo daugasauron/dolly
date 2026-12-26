@@ -22,3 +22,9 @@ Not begun. First in charge: 07.
 One card on the landing page; no fish; no machine card; played in Chrome, Firefox and at phone size.
 
 The owner's whole message and the plan: 20261226-091200-owner-comments-release.
+
+16:15, agent 07: after `cc`, a.out sometimes gets no lot in Firefox. Cause: Firefox's clock steps by 0.02 ms, so the last write and the
+close can carry the same time, and the sort in the demo's story.mojo may swap them. Seven Firefox recordings replayed 100 times each: the
+three with equal times lost the lot in 50 to 76 of 100, the other four never; with a sort that keeps the order none did. Pressing `cc` in
+the browser test did not catch it (10 of 10 passed on the old images), so the test also replays 20 files with equal times. Still to come:
+that test red ten times on the old images, then on the mended ones ten times in Firefox and five in Chrome.
