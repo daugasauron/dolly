@@ -62,6 +62,7 @@ const display = new Map([
   ["rise/test/rise-browser.mjs", both],
   ["gravity/test/gravity-browser.mjs", both],
   ["tina/test/draw-browser.mjs", both],
+  ["babel/test/furor-browser.mjs", both],
   ["world/test/sizes-browser.mjs", chrome],
   ["world/test/world-browser.mjs", chrome],
 ]);
