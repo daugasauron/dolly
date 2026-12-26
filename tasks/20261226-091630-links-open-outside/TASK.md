@@ -1,0 +1,32 @@
+# Links in Pi GPUI open in a new browser tab, and the agent knows how to write them
+
+- STATUS: OPEN
+- PRIORITY: 330
+- TAGS: release,workspace,pi,href
+
+## The owner's words, 26 December 2026, about 09:16
+
+> One more thing, I want links from pi GPUI in the workspace to work using the new host module so they open in a new tab. The agent should know how to write links in the output such that they are clickable and works.
+
+## State, 26 December 2026
+
+Today a link in Pi GPUI opens in Ladybird if that is installed, else it is copied. `href@0` opens only links the page listed by name: no byte of the guest reaches the URL (AGENTS.md: no value of the userspace reaches a sink that loads a URL). An agent's links are the guest's own words, so the owner's wish needs an exception, as narrow as this:
+
+- A program sends an address (`POST https://href.dolly.invalid/`, the address as the body). The page parses it: http or https, no name or password in it, at most 2,048 bytes, not this computer (`localhost`, loopback: to a program that is Dolly itself) and not the page's own origin.
+- The page shows its own note with the site's name and the whole address. Only the person's click on that note opens it, in a new tab, `noopener noreferrer`. It takes no click in its first half second, and while it stands no other offer replaces it.
+- Only a page that says so gives this (an option of the embedding); the site does, for images that declare `href@0`.
+
+So it is two clicks: the link, then the page's note. A single click would let any program open any address, with whatever it wrote into it, whenever the person clicks anywhere.
+
+Around it:
+
+- `href URL` is a program any image can install; `href NAME` stays.
+- Pi GPUI asks `href` first, then Ladybird, then copies. A `localhost` link goes to Ladybird.
+- Pi's instructions say how to write a link: `[text](https://...)` for the web, `[name](/workspace/file)` for a file, and that a server started in Dolly is seen in Dolly only.
+- AGENTS.md, docs/browser-boundary.md and docs/embedding.md say the exception.
+
+## Done when
+
+In the workspace on the landing page, in Chrome and Firefox and by finger: an agent's answer with a web link and a file link; the first opens in a new tab after the note, the second in a file tab. The perimeter test sends wrong addresses and gets no note.
+
+The owner's whole message and the plan: 20261226-091200-owner-comments-release.

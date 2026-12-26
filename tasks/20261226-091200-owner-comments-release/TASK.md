@@ -27,6 +27,7 @@
 | Deep hedger: numbers on the axes | 20261226-091209-hedger-axes | dh |
 | The office you can break: everything breaks, the walls too | 20261226-091210-office-breaks | 09 |
 | Landing page: the X11 desktop under Start | 20261226-091211-start-x11 | R4 |
+| Links in Pi GPUI open in a new browser tab (added about 09:16) | 20261226-091630-links-open-outside | the coordinator, then 02 |
 
 Not named by the owner and kept as decided before: the world made by 20 lines of C, the city built from the code that holds it up, the evening hall of dominoes, Git being compiled.
 
