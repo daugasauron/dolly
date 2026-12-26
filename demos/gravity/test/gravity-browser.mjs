@@ -58,9 +58,9 @@ for (const browser of browsers) await demoTest("gravity", { image: "gravity", we
     await turn(phone ? -40 : -60);
     const stands = await look(), place = [0.5, 0.42];
     await press(await at(place)); await delay(1200); await shot("struck");
+    assert(!await held(), "a click took the pointer");
     const struck = await look(), there = apart(stands, struck, place, 0.1), elsewhere = apart(stands, struck, [0.1, 0.9], 0.1);
     assert(there > 6 && there > 3 * elsewhere, `the shot broke nothing where it was aimed: ${there.toFixed(1)} there, ${elsewhere.toFixed(1)} elsewhere`);
-    assert(!await held(), "a click took the pointer");
     await delay(16_000); await shot("stands-again");
     const again = apart(stands, await look(), place, 0.1);
     assert(again < there / 2, `the city did not stand again: ${again.toFixed(1)} of ${there.toFixed(1)}`);
