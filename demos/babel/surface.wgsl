@@ -1,7 +1,7 @@
 // What things are made of, and the light that falls on them; before light.wgsl and room.wgsl, which say what word(i) of the grid is.
 const PLAIN = 0u; const WALL = 1u; const CARPET = 2u; const OAK = 3u; const DARK_PLASTIC = 4u; const MONITOR = 5u; const PAINTED = 6u; const GLASS = 7u;
 const TILE = 8u; const SLAT = 9u; const MUG = 10u; const KEYS = 11u; const FABRIC = 12u; const HAND = 13u; const STEEL = 14u; const ASH = 15u; const GRIP = 16u;
-const PANEL = 17u; const SHIRT = 18u; const STUD = 19u; const RED = 20u; const LEAF = 21u; const SHEET = 22u; const BOOK = 23u; const LACQUER = 24u; const BRICKS = 33u;
+const PANEL = 17u; const SHIRT = 18u; const STUD = 19u; const RED = 20u; const LEAF = 21u; const SHEET = 22u; const BOOK = 23u; const LACQUER = 24u; const BRICKS = 33u; const CONCRETE = 34u;
 const CABLE = 29u; const DOTS = 30u; const DESK = 31u; const PLATE = 32u; const DRAWING = 25u; const BOARD = 26u; const CLOCK = 27u; const POSTER = 28u;
 struct Surface { colour: vec3f, glow: vec3f, rough: f32, shine: f32, normal: vec3f }
 fn lamp_on(k: i32, at: vec3f, n: vec3f) -> vec3f { // A small panel that looks down; w of its place how wide it is.
@@ -201,6 +201,15 @@ fn surface(thing: Thing, cell: Cell, p: vec3f, n: vec3f, kind: u32, uv: vec2f, d
         s.rough = 1.0; s.shine = 0.0; s.normal = normalize(n + (vec3f(noise(p * 60.0), noise(p * 60.0 + 9.0), noise(p * 60.0 + 18.0)) - 0.5) * 0.7 * max(detail, 0.3));
       }
     }
+    case CONCRETE: { // Cast in boards; where it is broken, stones in it, and the ends of its steel.
+      if (broken) {
+        let stone = noise(p * 44.0); let big = smoothstep(0.60, 0.68, noise(p * 21.0 + 3.0)); s.colour = mix(vec3f(0.34, 0.33, 0.31) * (0.6 + 0.6 * noise(p * 120.0)), mix(vec3f(0.24, 0.22, 0.21), vec3f(0.52, 0.47, 0.41), hash(u32(i32(floor(stone * 9.0)) + 40))), big);
+        let along = select(p.x, p.z, abs(n.x) > abs(n.z)); let bar = vec2f(fract(along / 0.16) - 0.5, fract((p.y - 3.15) / 0.11) - 0.5) * vec2f(0.16, 0.11);
+        if (abs(n.y) < 0.5 && thing.axis == 1u && p.y > 3.0) { s.colour = mix(s.colour, vec3f(0.30, 0.12, 0.05), 1.0 - smoothstep(0.007, 0.010, length(bar))); }
+        s.rough = 1.0; s.shine = 0.0; s.normal = normalize(n + (vec3f(stone, noise(p * 60.0), noise(p * 60.0 + 9.0)) - 0.5) * 1.1);
+      } else if (p.y > 3.0) { let plank = floor(p.z / 0.14); s.colour *= 0.80 + 0.22 * hash(u32(i32(plank) + 700)) + 0.22 * noise(p * vec3f(5.0, 5.0, 60.0)); s.colour *= 1.0 - 0.35 * step(0.95, abs(fract(p.z / 0.14) - 0.5) * 2.0); s.rough = 1.0; s.shine = 0.0; }
+      else if (fine) { s.colour *= 0.94 + 0.10 * noise(p * 5.0); }
+    }
     case CARPET: {
       if (broken || n.y < 0.5) { let g = noise(p * 38.0); s.colour = vec3f(0.33, 0.32, 0.30) * (0.55 + 0.4 * g + 0.5 * step(0.72, noise(p * 95.0))); s.rough = 1.0; s.shine = 0.0; s.normal = normalize(n + (vec3f(g, noise(p * 60.0), noise(p * 60.0 + 9.0)) - 0.5) * 0.9); return s; }
       let tile = floor(p.xz * 2.0); let f = fract(p.xz * 2.0);
@@ -333,7 +342,7 @@ fn traced(from_: vec3f, way: vec3f, steps: i32) -> vec4f { // What comes along W
     if (next.x < next.y && next.x < next.z) { c.x += s.x; t = next.x; next.x += each.x; side = 0; }
     else if (next.y < next.z) { c.y += s.y; t = next.y; next.y += each.y; side = 1; }
     else { c.z += s.z; t = next.z; next.z += each.z; side = 2; }
-    if (!within(c)) { return vec4f(select(vec3f(0.012), outside(way), c.y >= 0 && c.y < i32(world.size.y)), t * world.grid.w); } // Out through a wall.
+    if (!within(c)) { return vec4f(select(vec3f(0.012), outside(way), c.y >= 0 && (c.y < i32(world.size.y) || world.hole.w > 0.5)), t * world.grid.w); } // Out through a wall.
     let i = at_cell(c);
     if (word(i) == 0u) { continue; }
     // The sides that look at the ray, each by how much it does.

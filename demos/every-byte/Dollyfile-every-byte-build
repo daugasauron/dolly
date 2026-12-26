@@ -30,9 +30,6 @@ SLOP CWD /tmp/every-byte cc -O2 -c hands.c -o hands.o
 SLOP CWD /tmp/every-byte cc -O2 -c -I /usr/lib/ghostty-vt terminal.c -o terminal.o
 SLOP CWD /tmp/every-byte mojo build -I aretha -I tina -I whitney -I . every-byte.mojo -Xlinker glyphs.o -Xlinker host.o -Xlinker hands.o -Xlinker terminal.o \
   -Xlinker -ltina -Xlinker -ldolly-touch -Xlinker /usr/lib/ghostty-vt/libghostty-vt.a -Xlinker --strip-all -o /usr/bin/every-byte
-# Its kernel with ifs and loops: as Mojo prints it, it runs many times slower on a card.
-SLOP CWD /tmp/every-byte cc -O2 plain.c -o plain
-SLOP /tmp/every-byte/plain /usr/bin/every-byte
 # The program whose letters one pulls. Its glass is glass.c, built by Zig's clang as tape.wasm is (README.md).
 SOURCE /dist/static/every-byte/glass.wasm 6d4525c62bcfa41df9e96c60285b904bc15dca1bd20af48bd0bd82c940dc6d98 /tmp/every-byte/glass.wasm
 SLOP CWD /tmp/every-byte cc -O2 banner.c -o /usr/bin/banner

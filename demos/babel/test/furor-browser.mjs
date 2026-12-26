@@ -1,4 +1,4 @@
-// [DOLLY_BROWSER=firefox] node demos/babel/test/furor-browser.mjs [wall|ball|piano|storeys]: on this machine's GPU, in a window on DISPLAY: the first blow finds the screen, a bell brings a piano, and it all goes back.
+// [DOLLY_BROWSER=firefox] node demos/babel/test/furor-browser.mjs [wall|ball|post|piano|storeys]: on this machine's GPU, in a window on DISPLAY: the first blow finds the screen, a bell brings a piano, and it all goes back.
 import assert from "node:assert/strict";
 import { browsers } from "../../browsers.mjs";
 import { delay, demoTest, shellPrompt } from "../../browser.mjs";
@@ -6,7 +6,7 @@ import { patient } from "./patient.mjs";
 
 const [browser] = browsers, part = process.argv[2], plays = name => !part || part === name;
 const launch = browser === "firefox" ? { "dom.webgpu.allow-present-without-readback": false } : undefined;
-await demoTest("furor", { image: "furor", webgpu: "window", browser, launch, timeout: 420_000 }, async ({ open }) => {
+await demoTest("furor", { image: "furor", webgpu: "window", browser, launch, timeout: 600_000 }, async ({ open }) => {
   const session = await open({ prompt: null, viewport: { width: 1280, height: 720 } }), { page } = session, { run, shows } = patient(session);
   await delay(8000), await page.keyboard.press("q"), await shows(shellPrompt);
   const play = async (how, flags = "") => {
@@ -44,6 +44,15 @@ await demoTest("furor", { image: "furor", webgpu: "window", browser, launch, tim
     assert(once.cells > rest + 300, `${once.cells} cells after the ball came, ${rest} at first`);
     const twice = await play(async () => { await page.mouse.click(640, 360), await delay(4000), await page.mouse.move(400, 360, { steps: 10 }), await page.mouse.down(), await delay(1500), await page.mouse.up(), await delay(1500), await page.keyboard.press("r"), await delay(9000); });
     assert.equal(twice.cells, rest, "the walls stand again");
+  }
+  if (plays("post")) {
+    // Held on the post in the wall at his right, the ball strikes it till it gives, and the slab over it comes down.
+    const at_post = async (x = 1040) => { await page.mouse.click(640, 360), await delay(4000), await page.mouse.move(x, 360, { steps: 16 }), await delay(300), await page.mouse.down(), await delay(6000), await page.mouse.up(), await delay(2500); };
+    const gone = async () => Number((await shows(/(\d+) posts gone/))[1]);
+    const fell = await play(() => at_post()); assert.equal(await gone(), 1, "the post gives way"), assert(fell.cells > rest + 1000, `${fell.cells} cells after the slab came down, ${rest} at first`);
+    await play(() => at_post(384)); assert((await gone()) >= 1, "the post in the corner beside the window gives way");
+    const stands = await play(async () => { await at_post(), await page.keyboard.press("r"), await delay(12_000); });
+    assert.equal(await gone(), 0, "the post stands again"), assert.equal(stands.cells, rest, "slab and walls are whole");
   }
   if (plays("piano")) {
     const rung = await play(async () => { await page.keyboard.press("7"), await delay(900), await strike(), await delay(3500); });

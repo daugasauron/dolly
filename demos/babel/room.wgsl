@@ -171,7 +171,7 @@ struct Placed { @builtin(position) clip: vec4f, @location(0) at: vec3f, @locatio
 @fragment fn sky_light(p: Placed) -> @location(0) vec4f { 
   let way = normalize(p.at); let e = world.eye.xyz; // Where it leaves the storey: through a wall, there is the town.
   let gone = (select(vec2f(-4.2, -5.8), vec2f(6.0, 3.2), way.xz > vec2f(0)) - e.xz) / way.xz; let t = min(gone.x, gone.y); let y = e.y + way.y * t;
-  return vec4f(select(shaft(world.eye.xyz, way), outside(way), y > -0.05 && y < 3.1 && world.eye.y > -0.5 && !past(world.eye.xyz + way * t)), 60.0);
+  return vec4f(select(shaft(world.eye.xyz, way), outside(way), y > -0.05 && (y < 3.1 || world.hole.w > 0.5) && world.eye.y > -0.5 && !past(world.eye.xyz + way * t)), 60.0);
 }
 // Bits fly by a formula of the time alone, so that they come back when it runs backwards.
 @vertex fn bit(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> Placed {

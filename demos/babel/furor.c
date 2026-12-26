@@ -398,8 +398,10 @@ static void *step_beside(void *unused) {
 }
 static int step_done(void) { pthread_mutex_lock(&step_.lock); const int is = step_.done; pthread_mutex_unlock(&step_.lock); return is; }
 /* What stands in the way of a ball of half a ton gives, whatever it is made of; no contact is waited for. */
+static int post_struck(int i, vec at, vec v); static void frame_step(void);
 static void opens_wall(int q) {
   const solid *b = &solids[balls[q]]; const vec v = balls[q] == crane_ball() && length_of(ball_had[q]) < 1.2f ? scale(crane_wants(), 4) : ball_had[q], at = add(b->at, scale(v, 1.5f / RATE)); const float r = cells[b->cells[0]].top.y, fast = length_of(v), hard = fminf(3, 0.5f * fast); int came = 0, went = 0;
+  for (int i = 0; i < 7; i++) { const vec o = at3(posts[i][0] - at.x, 0, posts[i][1] - at.z); if (length_of(o) < r + 0.20f && dot(o, v) > 0 && post_struck(i, at, v)) went = 1, came += 40; }
   if (at.y < r + 0.06f) for (int i = 0; i < solid_count; i++) { const solid *s = &solids[i]; if (s->held && s->count && cells[s->cells[0]].material == PILE && hypotf(cells[s->cells[0]].middle.x - at.x, cells[s->cells[0]].middle.z - at.z) < 0.35f) tear_off(i, add(scale(v, 0.3f), at3(0, 1.5f, 0))); }
   for (int body = 0, all = solid_count; body < all; body++) {
     int met[10], many = 0; if (!solids[body].held || !solids[body].count || cells[solids[body].cells[0]].material == PILE) continue;
@@ -414,7 +416,7 @@ static void opens_wall(int q) {
 }
 static void start_step(void) { /* The tool has done its part. */
   const double t = now();
-  air_and_water(), pipes_run(), crane_on();
+  air_and_water(), pipes_run(), crane_on(), frame_step();
   for (int i = 0; i < ball_count; i++) ball_had[i] = from3(b3Body_GetLinearVelocity(solids[balls[i]].id));
   step_.awake = b3World_GetAwakeBodyCount(world), much_falls = step_.awake > MUCH, step_.steps = 1 + (step_.awake > TWICE), physics_time += now() - t;
   if ((step_.beside = step_.apart && step_.awake > 150 && step_.took > (quick || step_.steps == 2 ? 0.007 : 0.03))) pthread_mutex_lock(&step_.lock), step_.done = 0, step_.goes = step_.flies = 1, pthread_cond_broadcast(&step_.turn), pthread_mutex_unlock(&step_.lock);
@@ -506,7 +508,7 @@ static void land_step(void) { /* What comes of it. */
     }
   }
   for (int i = 0; i < ball_count; i++) if (ball_goes[i] > 0) { 
-    solid *s = &solids[balls[i]]; const vec v = scale(ball_had[i], 0.985f); ball_goes[i] -= step_.steps; const vec on = add(was_at[balls[i]], scale(v, (float)step_.steps / RATE)); int post = 0; for (int k = 0; k < 7; k++) post |= hypotf(on.x - posts[k][0], on.z - posts[k][1]) < cells[s->cells[0]].top.y + 0.13f;
+    solid *s = &solids[balls[i]]; const vec v = scale(ball_had[i], 0.985f); ball_goes[i] -= step_.steps; const vec on = add(was_at[balls[i]], scale(v, (float)step_.steps / RATE)); int post = 0; for (int k = 0; k < 7; k++) post |= !frame_[k].gone && hypotf(on.x - posts[k][0], on.z - posts[k][1]) < cells[s->cells[0]].top.y + 0.13f;
     if (post) { ball_goes[i] = 0; continue; }
     s->at = on;
     b3Body_SetTransform(s->id, b3(s->at), b3Body_GetRotation(s->id)), b3Body_SetLinearVelocity(s->id, b3(v)), trace_solid(balls[i]);
@@ -656,8 +658,9 @@ static void tell_parts(int pictures) {
 }
 static void build_all(int threads);
 #include "fall.h"
+#include "frame.h"
 static void build_all(int threads) {
-  crumbs = 1, opened = pianos = 0, fall.steps = fall.count = fall.landed = 0;
+  crumbs = 1, opened = pianos = 0, fall.steps = fall.landed = 0, frame_new();
   if (step_now) b3DestroyWorld(world);
   for (int i = 0; i < cell_count; i++) free(cells[i].h);
   for (int i = 0; i < solid_count; i++) free(solids[i].cells), free(solids[i].bonds);
@@ -964,7 +967,7 @@ int main(int argc, char **argv) {
     set(8, eye.x, eye.y, eye.z, (float)time), set(9, right.x, right.y, right.z, wide), set(10, up.x, up.y, up.z, high), set(11, back.x, back.y, back.z, warms ? 1 : small_one ? 6 : 2);
     set(13, width, height, mode == PLAYS ? passed : passed * 0.2f, frames - room_since), set(15, grid_size[0], grid_size[1], grid_size[2], places_used), set(17, probes[0], probes[1], probes[2], small_one ? 24 : 40);
     set(18, puff_count_, learns, small_one ? 14 : 26, 0.62f * fall.lid * fall.lid), set(19, shown, 0, RATE, mode == GOES_BACK ? 3.5f : 1.5f), set(252, wet_at.x, wet_at.z, wet_since, 0);
-    set(253, fall.drop, 0.05f + fminf(0.03f, 0.02f * fall.dark), 0, late), set(254, HOLE.x, HOLE.z, fall.storey ? 1.15f : 0, 0);
+    set(253, fall.drop, 0.05f + fminf(0.03f, 0.02f * fall.dark), 0, late), set(254, HOLE.x, HOLE.z, fall.storey ? 1.15f : 0, !fall.storey);
     memcpy(words[28], puffs_, sizeof puffs_), puff_count_ = 0;
     upload(world_buffer, 0, words, sizeof words), upload(mark_buffer, 0, marks, mark_count * sizeof *marks); if (!dark) send_all();
     /* What stands still keeps its shadow and its light; what moves is lit anew in every other picture. */
@@ -1006,8 +1009,8 @@ int main(int argc, char **argv) {
   if (talks && in_ruin.pictures) fprintf(stderr, "in the ruin: %.0f pictures, %.1f ms each, %.1f of them the program's own, %.0f %% over 33 ms, the longest %.0f; %.0f steps, %.1f ms each; %.2f MB a picture in %.1f calls\n", in_ruin.pictures, in_ruin.time * 1e3 / in_ruin.pictures,
     in_ruin.own * 1e3 / in_ruin.pictures, in_ruin.over * 1e2 / in_ruin.pictures, in_ruin.longest * 1e3, in_ruin.steps, in_ruin.stepped * 1e3 / fmax(1, in_ruin.steps), in_ruin.sent / 1e6 / in_ruin.pictures, in_ruin.calls / in_ruin.pictures);
   if (talks) fprintf(stderr, "  start: asked for %.2f s, the room %.2f s later, then the shaders %.2f s, the rest %.2f s, the first picture %.2f s\n", asked_at - starts_at, room_at - asked_at, shaders_at - room_at, began - shaders_at, first_took);
-  fprintf(stderr, "furor: %ux%u, %u frames in %.1f s, the longest %.0f ms, %.1f ms a frame after blows; %d steps, %.2f ms each; %d blows, %d cells, %d bodies, %d corners, %d places, %d fell apart in falling, %d storeys down\n",
-    width, height, frames, now() - began, longest * 1e3, slow_sum * 1e3 / fmax(1, slow_count), step_now, physics_time * 1e3 / fmax(1, step_now), blows_, cell_count, solid_count, corners_used + MOST_CORNERS - glass_from, places_used, fell_apart, fall.storey);
+  fprintf(stderr, "furor: %ux%u, %u frames in %.1f s, the longest %.0f ms, %.1f ms a frame after blows; %d steps, %.2f ms each; %d blows, %d cells, %d bodies, %d corners, %d places, %d fell apart in falling, %d posts gone, %d storeys down\n",
+    width, height, frames, now() - began, longest * 1e3, slow_sum * 1e3 / fmax(1, slow_count), step_now, physics_time * 1e3 / fmax(1, step_now), blows_, cell_count, solid_count, corners_used + MOST_CORNERS - glass_from, places_used, fell_apart, posts_gone(), fall.storey);
   if (file) save(file, width, height);
   return 0;
 }
