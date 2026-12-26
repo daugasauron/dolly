@@ -13,7 +13,7 @@ that word's six likeliest go on from there. Earlier choices go on running below,
 `/draw-me/`. The model is fetched when its button is pressed, which says how large it is and where from, never before. Until then, and in a browser without WebGPU, the words of
 an earlier run (`recorded`, which its first line says) go through the same compiler, and the same pictures move.
 
-The model, Qwen3.5-0.8B (Apache-2.0, 580 MB), is no package of the site. `draw-me-fetch` ([`fetch.slop`](fetch.slop)) has the
+The model, Qwen3.5-0.8B (Apache-2.0, 580 MB), is no package of the site. `draw-me-fetch` ([`fetch.slop`](../local-llm/fetch.slop)) has the
 browser fetch it from a pinned revision on Hugging Face, as `/local` does (../local-llm): through `http@0` under the page's
 policy, with `curl`, kept only if its SHA-256 is right. Address, sum and size are the line `models` in `Dollyfile-draw-me`. A
 break is continued from where it stopped. As with `/local`, the file belongs to the session: a new visit fetches it anew. If

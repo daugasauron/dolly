@@ -184,6 +184,7 @@ jumping-jack-build
 play
 rise
 every-byte
+chat
 gravity
 gorge
 tina-mojo

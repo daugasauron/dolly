@@ -5,6 +5,6 @@ if has_image draw-me-build; then
 fi
 if has_image draw-me; then
   copy_static demos/draw-me/recorded draw-me/recorded
-  copy_static demos/draw-me/fetch.slop draw-me/fetch.slop
+  copy_static demos/local-llm/fetch.slop draw-me/fetch.slop
   copy_static demos/local-llm/licenses/Qwen-LICENSE draw-me/Qwen-LICENSE
 fi

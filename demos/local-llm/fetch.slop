@@ -1,5 +1,5 @@
 #!/bin/slop
-# draw-me-fetch URL SHA256 FILE: FILE from URL through http@0, written as it arrives to FILE.part and kept only if its SHA-256
+# URL SHA256 FILE: FILE from URL through http@0, written as it arrives to FILE.part and kept only if its SHA-256
 # is right. A break is continued from where it stopped, here three times, then whenever this runs again. The last line says why it failed.
 url=$1 sha=$2 to=$3 part=$3.part
 host=${url#*//}

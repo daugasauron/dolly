@@ -152,10 +152,10 @@ which saves memory.
 ## Limits
 
 - Needs HTTPS or localhost and a WebGPU adapter; there is no CPU-only path.
-  Firefox settles each GPU wait on a 100 ms timer
-  ([bug 1870699](https://bugzilla.mozilla.org/show_bug.cgi?id=1870699)), and a
-  token waits twice, so it generates about 5 tokens/s where Chrome generates
-  25-80.
+- The table's Firefox speeds are of older versions, which settled each GPU wait on a 100 ms timer
+  ([bug 1870699](https://bugzilla.mozilla.org/show_bug.cgi?id=1870699)). Firefox 162.0.1 is as fast as Chrome:
+  Qwen3.5-2B wrote 21-24 tokens/s in it and 19-27 in Chrome, both on a computer busy with builds
+  (26 December 2026, [chat](../chat/README.md)).
 - `gpu@0` gives what the device gives: weights, KV cache and scratch together
   fit the card or the engine ends with "out of GPU memory". Qwen3.5-4B Q8_0
   (4.48 GB, `qwen3.5-4b-q8`) loads at 16,384 tokens of context in 5.9 GB of an RTX
