@@ -30,7 +30,7 @@ async function runWorker({ memory, processInterface, ...configuration }) {
         if (data.type === "finished") resolve();
         else if (data.type !== "started") reject(new Error(data.message ?? `unexpected process message: ${data.type}`));
       };
-      worker.postMessage({ type: "configure", pid: 1, control: new SharedArrayBuffer(controlBytes), clockOrigin: performance.timeOrigin,
+      worker.postMessage({ type: "configure", pid: 1, processors: 1, control: new SharedArrayBuffer(controlBytes), clockOrigin: performance.timeOrigin,
         local: [], memory: { initial: BigInt(memory.buffer.byteLength / 65536), maximum: 262144n }, port: channel.port1,
         mailbox: 65536, gateModule, kernelMemory, ...configuration,
         processInterface: { ...processInterface, exports: exportIndex(processInterface.exports) } }, [channel.port1]);
