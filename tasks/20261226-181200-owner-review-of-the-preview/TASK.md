@@ -124,3 +124,7 @@ All images but Lean and Codex are built; cher, workspace, Pi GPUI, landing image
 - (22:27) "Remove slopshare.dev from startpage and favorites in all versions of ladybird. Keep the other ones. ladybird.org should always be the startpage."
   On `swarm/ladybird-start`: the page's own, cher's and the house's, the X11 desktop's. Eight favourites are left. Source tests 574 of 574; images and
   browser tests with R4.
+- (22:30) "Yes remove from netsurf as well, but low prio." NetSurf's first page in cher, its built-in home page and the Windows one's. Not started.
+- (22:31) "Whats the eta for a new iteration of the landing page?" → 9600 switched at 22:37: programs start without cher (page `program`), pi-roam and
+  pi-durable, rise 9701, gorge 9477, every-byte 9554, code city 9625. Still through cher: Pi GPUI, Padu, Donna, adele, Blender, GPicView.
+  GPicView alone on the page ends with "null function", four times of four; in cher it opens.
