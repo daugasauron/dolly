@@ -4,6 +4,7 @@
 // Usage: [SHOTS=DIRECTORY] [DOLLY_BROWSER=firefox] [WIDTH=1280 HEIGHT=800 | PHONE=1] node demos/mariah/test/mariah-browser.mjs
 import assert from "node:assert/strict";
 import { delay, demoTest } from "../../browser.mjs";
+import { phone as phoneFingers } from "../../../test/browser.mjs";
 
 const shots = process.env.SHOTS, phone = process.env.PHONE === "1", firefox = process.env.DOLLY_BROWSER === "firefox";
 const size = phone ? { width: 390, height: 844 } : { width: Number(process.env.WIDTH ?? 1280), height: Number(process.env.HEIGHT ?? 800) };
@@ -31,13 +32,11 @@ await demoTest("mariah", { image: "editor", webgpu: "window", timeout: 280_000, 
   console.log(`the first picture: ${since()}`);
   await delay(1500); await shot("open");
   if (phone) {
-    if (!firefox) { // Playwright drags a finger in Chrome alone.
-      const cdp = await page.context().newCDPSession(page), finger = (type, x, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y, id: 1 }] });
-      await finger("touchStart", 200, 600);
-      for (let y = 600; y > 250; y -= 25) { await finger("touchMove", 200, y); await delay(16); }
-      await finger("touchEnd"); await delay(1500); await shot("scrolled");
-    }
-    const tap = async (x, y, wait = 500) => { await page.touchscreen.tap(x, y); await delay(wait); };
+    const { fingers, tap: touch } = await phoneFingers(firefox ? "firefox" : "chromium", page);
+    await fingers("touchStart", [[200, 600]]);
+    for (let y = 600; y > 250; y -= 25) { await fingers("touchMove", [[200, y]]); await delay(16); }
+    await fingers("touchEnd", [[200, 250]]); await delay(1500); await shot("scrolled");
+    const tap = async (x, y, wait = 500) => { await touch([x, y]); await delay(wait); };
     // The bar's eight buttons share its width.
     const button = name => tap(4 + (size.width - 36) / 16 + ["Files", "Open", "Save", "Undo", "Redo", "Find", "New", "More"].indexOf(name) * (size.width + 4 - 8) / 8, 26);
     await button("Files"); await shot("files");
