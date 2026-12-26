@@ -209,7 +209,8 @@ FILE /usr/share/cher/run
         exec gridcraft Documents/sales.xlsx ;;
       writer)
         test -n "$2" && exec wordcraft "$2"
-        test -e Documents/handbook.docx || wordcraft-cli run --template sample --save Documents/handbook.docx
+        # In the font that WordCraft brings: over a document that asks for one that is not here it lays an offer to fetch it.
+        test -e Documents/handbook.docx || wordcraft-cli run --template sample --cmd 'design.themeFonts={"heading":"Source Sans 3"}' --save Documents/handbook.docx
         exec wordcraft Documents/handbook.docx ;;
       slides)
         test -n "$2" && exec deckcraft "$2"
