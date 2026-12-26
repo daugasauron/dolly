@@ -34,12 +34,12 @@ const parameters=['temperature','top_p','top_k','min_p','repeat_penalty','presen
 const limits=new Set(['maxTokens']);
 // A small model answers from its prompt: a session that starts on a local model is told this
 // machine's facts and the commands on PATH in place of the general guidance, and the short skills in
-// place of the long one. All hold for the session: Qwen's template refuses a later system message.
+// place of the long `dolly`. All hold for the session: Qwen's template refuses a later system message.
 const guidance=readFileSync(`${folder}/SYSTEM.md`,'utf8');
 const commands=()=>[...new Set(process.env.PATH.split(':').flatMap(directory=>{try{return readdirSync(directory);}catch{return [];}}))].sort().join(', ');
-// What a newcomer can try; each worked with the recommended model (test/try-examples.mjs).
-const examples=['Write a C program that prints the first 20 prime numbers, and run it.','What can I do with this computer?',
-  'Make a dinner plan for the week and show it to me as a page.','Draw the Mandelbrot set with characters, in C, and show me what it prints.'];
+// What a newcomer can try; each worked with the recommended model.
+const examples=['What can I do with this computer?','Make a dinner plan for the week and show it to me as a page.',
+  'Write a C program that prints a multiplication table, and run it.','Write a short story into a file and count its words.'];
 // What Linux calls by another name, for a model that tries that one.
 const instead={gcc:'cc',clang:'cc','g++':'c++','clang++':'c++',node:'janis',python3:'amy install python first',pip3:'amy install python first'};
 const ownWords='Write my own';
@@ -75,7 +75,7 @@ export default function(pi) {
     localCommands??=local(ctx) && commands();
     if(!localCommands)return;
     event.systemPromptOptions.customPrompt=guidance.replace('{commands}',localCommands);
-    event.systemPromptOptions.skills=event.systemPromptOptions.skills.filter(skill=>skill.filePath.startsWith(folder));
+    event.systemPromptOptions.skills=event.systemPromptOptions.skills.filter(skill=>skill.name!=='dolly');
   });
   // A prompt before its model is here: the choice comes first, and the words stay in the editor.
   pi.on('input',(event,ctx)=>{
@@ -91,6 +91,8 @@ export default function(pi) {
   pi.on('tool_result',event=>{
     if(!localCommands || event.toolName!=='bash')return;
     const output=event.content.map(part=>part.text??'').join('');
+    // One that expects output takes silence for success and makes the output up.
+    if(!event.isError && /^\s*(\(no output\))?\s*$/.test(output))return {content:[{type:'text',text:'(It printed nothing. A program that should print something is wrong: find out why.)'}]};
     const missing=[...new Set([...output.matchAll(/slop: (\S+): command not found/g)].map(match=>match[1]))];
     if(missing.length)return {content:[...event.content,{type:'text',text:'\n'+missing.map(name=>instead[name]?`${name}: not here, use ${instead[name]}.`
       :`${name}: not installed here. Your prompt lists the installed commands; amy list shows the packages, amy install NAME installs one.`).join('\n')}]};

@@ -9,7 +9,7 @@ if has_image llama; then
 fi
 if has_image pi-llm; then
   mkdir -p "${static_dir}/llama"
-  printf '%s\n' "${DOLLY_LLAMACPP_VERSION}" > "${static_dir}/llama/llama.cpp-version"
+  (source demos/local-llm/source-pins.sh; echo "${DOLLY_LLAMACPP_VERSION}") > "${static_dir}/llama/llama.cpp-version"
   node scripts/build-source-tar.mjs "${static_dir}/llama/provider.tar" \
     demos/local-llm/client.mjs /usr/lib/dolly-llm/client.mjs \
     demos/local-llm/model.mjs /usr/lib/dolly-llm/model.mjs \
