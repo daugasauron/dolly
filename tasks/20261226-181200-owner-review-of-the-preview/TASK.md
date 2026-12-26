@@ -63,3 +63,8 @@ City of its own code 9615 and the models page 9618 are with the owner; both merg
 
 20:10: Lean ends between 22:20 and about 01:05 (lean-std took 2.25 times its record on the busy PC). cher, Pi GPUI, the workspace and the landing
 page are built beside it, not after it. The tap for the keyboard (8) needs the page: next version, 20261226-201100.
+
+20:35: the preview on 9600 has the new house (search, WordCraft's fonts), cher, workspace with the mended Pi GPUI, rise (the wheel zooms over the code too)
+and the simple city; page of 002b33779, looked at in PC and phone size. Opened in Chrome here; the tests of cher, the landing image and the workspace are
+still to run. The models page (9618) follows when its two model packages are built. Six worlds: the half-second stop before each gate is the next world being
+made; a second process does it now, being built (9454). The disk fell to 16.1 GB at 20:27 and the builds paused for two minutes; 31 GB after clearing.
