@@ -232,8 +232,8 @@ for (const browser of browsers) for (const adapter of process.env.ONLY === "cpu"
   await ended;
   const last = await text();
   assert.deepEqual(reports, [`app started ${first}`, `app ${first} ended 0`, `again started ${second}`, `again ${second} ended 0`]);
-  assert.match(last, /NONE-LEFT/, last);
-  assert.doesNotMatch(last, /NO-HREF/, "the package brings what its links open with");
+  assert.match(last, /^NONE-LEFT$/m, last);
+  assert.doesNotMatch(last, /^NO-HREF$/m, "the package brings what its links open with");
   console.log(`${name}: ${last.match(/FRAMES \d.*/)?.[0]}`);
 });
 provider.close();
