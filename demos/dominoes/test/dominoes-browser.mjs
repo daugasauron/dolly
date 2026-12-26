@@ -72,8 +72,6 @@ for (const browser of browsers) await demoTest("dominoes", { image: "dominoes", 
   const [lie, all, ownLie, own] = (await text()).match(/(\d+) of (\d+) lie, (\d+) of (\d+)/).slice(1).map(Number);
   assert.ok(own > 4 && own === rowed && all === 6952 + own && ownLie === own, `${ownLie} of one's own ${own} lie`);
   assert.ok(lie > all - 40, `${lie} of ${all} lie`);
-  const heard = await heardAudio(page);
-  assert.ok(Math.min(...heard) > 0.01, `the evening was heard at ${heard}`);
 
   // Sizes: its first picture fills one packet to the GPU, about, so where that is cut hangs on a few pixels (1098x650 ended it).
   for (const [width, height] of [[320, 240], [333, 251], [390, 844], [641, 401], [1024, 768], [1098, 648], [1098, 650], [1099, 651], [1366, 768], [1599, 899], [1920, 1080]]) {
@@ -92,4 +90,6 @@ for (const browser of browsers) await demoTest("dominoes", { image: "dominoes", 
   assert.equal(dragged.status, null, "it ended while the edge was dragged");
   await keyboard.press("F10");
   assert.equal(await dragged.done, 0);
+  const heard = await heardAudio(page);
+  assert.ok(Math.min(...heard) > 0.01, `the evening was heard at ${heard}`);
 });
