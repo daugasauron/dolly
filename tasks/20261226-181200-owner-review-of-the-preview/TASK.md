@@ -102,3 +102,7 @@ All images but Lean and Codex are built; cher, workspace, Pi GPUI, landing image
 - (about 21:45) "Also, "a city of it's own code".. it should not TAKE over the mouse, now I can't click on anything. I jsut want to be able to control the camera
   by holding right click. Also, gravity is not interesting, the cannon that shot a ball was better. Do something like that but a bit more inventive, it should
   still be extremely simple." With agent 10 on `swarm/city-cannon`.
+- (about 21:49) "Geany is nice but it's too simple. I want something like zed as well. Keep geany as is. Yes codex should open in a terminal. Nothing should pull in
+  those extra stuff unless it needs it. I feel you threw everything into cher, I do NOT want that, cher/workspace stuff and some demos really need it but other
+  stuff should be as simple and small as possible." **Rule: a program or demo carries only what it needs; cher only where windows are the point.** 28 tiles of the
+  landing ran in cher. With agent 01 on `swarm/plain-programs`: one small image that runs the named program alone; rise and Every byte are looked at too.
