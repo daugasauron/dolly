@@ -53,12 +53,12 @@ static struct {
   int span_count, span_room;
   trouble troubles[TROUBLES];
   int trouble_count;
-  int record;
+  int record;               /* of the build that runs, 0 for none */
   char held[1 << 16];
   size_t held_count;
-  bool building, unknown, self; /* self: its houses are functions, those that draw it */
+  bool building;
   double began, ended, heard; /* the last act's time */
-  int status, planned, done, builds;
+  int status, planned, done;
 } town;
 
 static double clock_now(void) {
@@ -299,6 +299,35 @@ static void closes(job *j, int depth, double when) {
 /* What the loop shows of an act: a header read, a house begun or done. */
 static void (*happened)(char what, int from, int to, int lane);
 
+/* A build begins; the fires are out until a compiler finds them again. */
+static void begins(double when) {
+  town.building = true, town.began = town.heard = when, town.done = town.status = town.trouble_count = town.span_count = 0;
+  memset(town.jobs, 0, sizeof(town.jobs));
+  for (int i = 0; i < town.count; ++i) if (town.houses[i].state == FAILED) town.houses[i].state = town.houses[i].kind == HEADER ? STANDS : WAITS;
+}
+
+/* It has ended: what no compiler came to stands as it did. */
+static void ends_with(int status, double when) {
+  town.building = false, town.ended = when, town.status = status;
+  for (int i = 0; i < town.count; ++i) {
+    house *h = &town.houses[i];
+    if (h->state == WAITS || h->state == BUILDS) h->state = h->seconds > 0 ? STANDS : LOT;
+    if (h->state == LOT && !status && h->kind != PROGRAM) h->state = GARDEN;
+  }
+}
+
+/* Every house comes down, and is up again when a compiler has been at it. */
+static void falls(void) {
+  town.planned = 0;
+  for (int i = 0; i < town.count; ++i) {
+    house *h = &town.houses[i];
+    if (h->kind == SOURCE && h->state != LOT && h->state != GARDEN) h->state = WAITS, ++town.planned;
+    else if (h->state != GARDEN) h->state = LOT;
+    forget_reads(h);
+  }
+  for (int i = 0; i < town.count; ++i) town.houses[i].seconds = 0;
+}
+
 static void take_line(char *line) {
   int at = 0, id = 0;
   double when = 0;
@@ -306,24 +335,8 @@ static void take_line(char *line) {
   if (sscanf(line + 1, " %lf%n", &when, &at) != 1) return;
   char *rest = line + 1 + at + (line[1 + at] == ' ');
   town.heard = when;
-  if (what == 'R' || (what == 'B' && !town.building)) { /* or a compiler that somebody started by itself */
-    town.building = true, town.began = when, town.done = town.status = 0, town.trouble_count = 0, town.span_count = 0, ++town.builds;
-    memset(town.jobs, 0, sizeof(town.jobs));
-    if (what == 'R') { /* Fires are out until a compiler finds them again. */
-      for (int i = 0; i < town.count; ++i) if (town.houses[i].state == FAILED) town.houses[i].state = town.houses[i].kind == HEADER ? STANDS : WAITS;
-      return;
-    }
-    town.planned = 0;
-  }
-  if (what == 'Q') {
-    town.building = false, town.ended = when, town.status = atoi(rest);
-    for (int i = 0; i < town.count; ++i) {
-      house *h = &town.houses[i];
-      if (h->state == WAITS || h->state == BUILDS) h->state = h->shown > 0.5f && h->kind != PROGRAM ? STANDS : h->seconds > 0 ? STANDS : LOT;
-      if (h->state == LOT && !town.status) h->state = GARDEN;
-    }
-    return;
-  }
+  if (what == 'R') { begins(when); return; }
+  if (what == 'Q') { ends_with(atoi(rest), when); return; }
   id = (int)strtol(rest, &rest, 10);
   while (*rest == ' ') ++rest;
   job *j = job_of(id);
@@ -333,7 +346,7 @@ static void take_line(char *line) {
     if (!j || !path) return;
     int file = file_at(path), lane = 0;
     if (what == 'L') file = add_program(path);
-    if (file < 0) { town.unknown = true; return; }
+    if (file < 0) return;
     for (bool taken = true; taken; lane += taken) {
       taken = false;
       for (int i = 0; i < JOBS; ++i) taken |= town.jobs[i].id && town.jobs[i].lane == lane;
@@ -368,7 +381,6 @@ static void take_line(char *line) {
     if (!path) path = rest + (*rest == ' ');
     int file = file_at(path);
     if (file < 0 && *path == '/') file = add_outside(path);
-    if (file < 0) town.unknown = true;
     /* Between, a level may be missing where Clang names a file once only. */
     while (j->depth < depth - 1) j->open[++j->depth] = -1, j->since[j->depth] = when;
     ++j->depth, j->open[j->depth] = file, j->since[j->depth] = when, j->last = when;
@@ -401,16 +413,14 @@ static void take_line(char *line) {
   }
 }
 
-static bool take_record(void) {
-  bool any = false;
-  for (ssize_t got; (got = read(town.record, town.held + town.held_count, sizeof(town.held) - 1 - town.held_count)) > 0;) {
-    town.held_count += (size_t)got, town.held[town.held_count] = 0, any = true;
+static void take_record(void) {
+  for (ssize_t got; town.record > 0 && (got = read(town.record, town.held + town.held_count, sizeof(town.held) - 1 - town.held_count)) > 0;) {
+    town.held_count += (size_t)got, town.held[town.held_count] = 0;
     char *line = town.held;
     for (char *end; (end = strchr(line, '\n')); line = end + 1) *end = 0, take_line(line);
     town.held_count = strlen(line);
     memmove(town.held, line, town.held_count);
   }
-  return any;
 }
 
 static bool reads(const house *source, int header) {

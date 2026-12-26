@@ -1,5 +1,9 @@
 [
-{"name": "Dolly's rise", "use": "rise: a program being built, seen as a city", "licence": "MIT", "repository": "https://github.com/daugasauron/dolly", "sources": ["dist/static/rise/source.tar", "dist/static/rise/projects.tar", "dist/static/rise/seen.c"]},
+{"name": "Dolly's rise", "use": "rise: a program being built, seen as a city", "licence": "MIT", "repository": "https://github.com/daugasauron/dolly", "sources": ["dist/static/rise/source.tar", "dist/static/rise/seen.c"]},
 {"name": "Git, for rise", "use": "Git's sources, built in rise, with a makefile of Dolly's", "licence": "GPL-2.0-only", "repository": "https://github.com/git/git", "pins": ["GIT"], "sources": ["dist/static/rise/git.tar"]},
-{"name": "Lua, for rise", "use": "Lua's sources, built in rise", "licence": "MIT", "repository": "https://www.lua.org/", "pins": ["LUA55"], "sources": ["dist/static/rise/lua.tar.gz"]}
+{"name": "Lua, for rise", "use": "Lua's sources, built in rise", "licence": "MIT", "repository": "https://www.lua.org/", "pins": ["LUA55"], "sources": ["dist/static/rise/lua.tar.gz"]},
+{"name": "QuickJS-ng, for rise", "use": "QuickJS's sources, built in rise, with a makefile of Dolly's", "licence": "MIT", "repository": "https://github.com/quickjs-ng/quickjs", "pins": ["QUICKJS"], "sources": ["dist/static/rise/quickjs.tar"]},
+{"name": "Ninja, for rise", "use": "Ninja's sources, built in rise, with a makefile of Dolly's", "licence": "Apache-2.0 AND BSD-2-Clause AND MIT", "repository": "https://github.com/ninja-build/ninja", "pins": ["NINJA"], "sources": ["dist/static/rise/ninja.tar"]},
+{"name": "Zstandard, for rise", "use": "zstd's sources, built in rise, with a makefile of Dolly's", "licence": "BSD-3-Clause OR GPL-2.0-only", "repository": "https://github.com/facebook/zstd", "pins": ["ZSTD"], "sources": ["dist/static/rise/zstd.tar"]},
+{"name": "jq, for rise", "use": "jq's sources with Oniguruma and decNumber, built in rise, with a makefile of Dolly's", "licence": "MIT AND BSD-2-Clause AND ICU", "repository": "https://github.com/jqlang/jq", "pins": ["JQ"], "sources": ["dist/static/rise/jq.tar"]}
 ]

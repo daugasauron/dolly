@@ -254,11 +254,11 @@ static int card(const char *shaders) {
   return dolly_gpu_close(&gpu), 0;
 }
 
-typedef struct { int in, out; bool asked; uint32_t size[3]; } card_; /* asked: its answer is still to come; of which size the last picture was */
-static card_ the_card = {.in = -1, .out = -1}; /* the one that draws */
+/* The process that draws. ready: it has taken the shaders; asked: an answer is still to come; of which size the last picture was. */
+static struct { int in, out; bool ready, asked; uint32_t size[3]; } the_card = {.in = -1, .out = -1};
 static const char *own_name;
 
-static bool card_starts(card_ *card, const char *shaders) {
+static bool card_starts(const char *shaders) {
   int to[2], from[2];
   if (pipe2(to, O_CLOEXEC) < 0 || pipe2(from, O_CLOEXEC) < 0) return false;
   posix_spawn_file_actions_t actions;
@@ -267,6 +267,6 @@ static bool card_starts(card_ *card, const char *shaders) {
   pid_t child;
   const int failed = posix_spawnp(&child, own_name, &actions, NULL, (char *[]){(char *)own_name, "-card", (char *)shaders, NULL}, environ);
   posix_spawn_file_actions_destroy(&actions);
-  close(to[0]), close(from[1]), *card = (card_){.out = to[1], .in = from[0]};
+  close(to[0]), close(from[1]), the_card.out = to[1], the_card.in = from[0], the_card.ready = the_card.asked = false;
   return !failed;
 }
