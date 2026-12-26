@@ -26,8 +26,8 @@ await demoTest("mariah", { image: "editor", webgpu: "window", timeout: 280_000, 
   let n = 10;
   const shot = async what => { if (shots) await page.screenshot({ path: `${shots}/mariah-${firefox ? "firefox-" : ""}${phone ? "phone" : "pc"}-${++n}-${what}.png` }); console.log(`${what}: ${since()}`); };
   const presents = () => page.evaluate(() => globalThis.__dolly?.gpu?.stats?.presents ?? 0);
-  const drawn = async more => page.waitForFunction(least => (globalThis.__dolly?.gpu?.stats?.presents ?? 0) >= least, await presents() + more, { timeout: 20_000, polling: 20 });
-  await page.waitForFunction(() => globalThis.__dolly?.gpu?.stats?.presents > 1, null, { timeout: 200_000, polling: 20 });
+  // The display itself: the count of presents reaches the page only with what is drawn after them.
+  await page.waitForFunction(() => document.querySelector("#gpu-display")?.parentElement.hidden === false, null, { timeout: 200_000, polling: 20 });
   console.log(`the first picture: ${since()}`);
   await delay(1500); await shot("open");
   if (phone) {

@@ -18,6 +18,10 @@ INSTALL /demos/mariah/Dollyfile-mariah 376fb830f65f2412697af3ec64949142c9a95b752
 SOURCE /dist/static/mariah/source.tar 2d56cff072f53d60f482a5782d3a18efef9f8b0ddaa5e65cd4ba19ddadbfcbd4 /tmp/mariah.tar
 SLOP tar -xf /tmp/mariah.tar -C / && rm /tmp/mariah.tar
 FOLDER /workspace
+# The window is the whole page; cher's leader isn't a key one writes with.
+FILE /home/dolly/.config/cher/keys
+    leader C-`
+    windows full
 FILE /etc/dolly/init.slop
     export DOLLY_WINDOWS=/dev/win
     cher &
