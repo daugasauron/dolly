@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.12 (2026-12-23)
+## 0.1.12 (2026-12-27)
 
 - Security: an `HTTP` row that ends in a path, such as `/wiki/*`, could admit a request for another path of
   the same server when that is a Java server such as Tomcat, which Jira and Confluence run on. Fixed for
