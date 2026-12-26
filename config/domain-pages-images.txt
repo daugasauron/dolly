@@ -119,7 +119,6 @@ npm
 ocaml
 pi-desktop
 pi-durable
-pi-roam
 classicube-game
 netsurf
 geany

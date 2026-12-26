@@ -13,7 +13,6 @@ Dolly's files, processes and HTTP broker.
 - `pi-minimal`: Pi with a shell, POSIX tools and curl, on the fewest host modules.
 - `pi-runtime`: Reusable Pi and Janis runtime.
 - `pi-durable`: an agent whose work outlives its process; no code mode, SQLite, large images.
-- `pi-roam`: `/roam` in Pi hands its session to tmux in this tab, not to another device.
 
 Open `/pi-agent/`; build with `npm run image -- pi-agent`. Leave Pi with
 `/exit` or Ctrl+D. In another image, `amy install pi-dolly` brings the agent
@@ -43,8 +42,6 @@ as pi-agent has it, `amy install pi` Pi alone.
 - [`pi-durable REQUEST`](durable/pi-durable.mjs) gives the folder's agent work; after its process was
   ended by a signal, a closed tab or a crash, `pi-durable` alone goes on with what was left. `pi-durable`
   is a library: the command is ours, on its harness with Pi's models, accounts and default model.
-- [pi-roam](https://github.com/w-winter/dot314) is one extension, unchanged: after `/roam [NAME]`, Ctrl+B d
-  leaves the session working, and `tmux -L pi attach` comes back to it.
 - [`settings.json`](settings.json) keeps Pi's regular TUI: fullscreen mode
   captures the mouse, taking selection and copy from Dolly's terminal. It
   names no model: the provider's catalog changes under any default.
@@ -70,8 +67,6 @@ as pi-agent has it, `amy install pi` Pi alone.
 - OAuth logins depend on the provider's CORS; there is no callback listener.
 - pi-durable has no code mode and sends pictures at their own size, or refuses one too large, for the
   same reason; it keeps its sessions as JSONL, since its SQLite storage needs `node:sqlite`.
-- pi-roam's tmux server lives in this Dolly: no other device attaches to it, and Tailscale, which it starts
-  on macOS, has no part here.
 - No PTY: run `nvim` from Slop, not from Pi's shell tool.
 
 Test: `npm run test:demos -- pi` ([`test/`](test/)).

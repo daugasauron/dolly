@@ -25,8 +25,7 @@
   - `shakira`: a house whose rooms hold your windows, with programs in them.
 - `tina-mojo`: draw triangles on the graphics card from a Mojo program, in a window or on the page; `man tina-mojo` begins
   with an example.
-- `pi-durable` gives an agent work that goes on after a crash or a closed tab, and `pi-roam` hands a running Pi session to
-  tmux. `amy install` either.
+- `pi-durable` gives an agent work that goes on after a crash or a closed tab. `amy install pi-durable`.
 - The page's own dialogs (save, upload, a program's question for a device, the list of saves) share one look in Dolly's
   colours or your page's, and ask in place of the browser's prompts. The save dialog was black on dark in a page that
   set no text colour.
