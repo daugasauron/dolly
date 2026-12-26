@@ -3,6 +3,8 @@ use crate::things::Thing;
 use crate::gate::Place;
 use crate::maths::*;
 use crate::world::{probe_size, volume_size, Made, World, LOW, V3, VOXEL};
+use std::cell::Cell;
+use std::sync::Mutex;
 use wgpu::*;
 
 /// How much of it a device can take, and how much of it is worth its time.
@@ -58,6 +60,8 @@ pub fn heeds_room(device: &Device) {
 }
 /// How hard it rains, 0 to 1: now more, now less.
 pub fn rain(time: f32) -> f32 { 0.72 + 0.18 * (time * 0.13).sin() + 0.10 * (time * 0.31 + 1.0).sin() }
+/// Whether there is a refusal nobody has asked for yet.
+pub fn refusing() -> bool { REFUSED.load(std::sync::atomic::Ordering::Relaxed) }
 /// Whether the card has refused memory since this was last asked.
 pub fn refused(device: &Device) -> bool {
     if !REFUSED.load(std::sync::atomic::Ordering::Relaxed) { return false; }
@@ -159,18 +163,17 @@ fn entry(binding: u32, visibility: ShaderStages, b: B) -> BindGroupLayoutEntry {
 }
 pub type Item<'a> = (u32, B, BindingResource<'a>);
 pub struct Pass { pub pipe: ComputePipeline, pub group: BindGroup }
-// Passes of one name and module differ in what they are bound to, not in their program: it is made once, and kept for every size of the picture until another world is made.
-thread_local! { static MADE: std::cell::RefCell<Vec<(ShaderModule, String, BindGroupLayout, ComputePipeline)>> = const { std::cell::RefCell::new(vec![]) }; }
 impl Pass {
     pub fn new(device: &Device, module: &ShaderModule, name: &str, items: &[Item]) -> Pass {
-        if let Some((layout, pipe)) = MADE.with_borrow(|made| made.iter().find(|m| m.0 == *module && m.1 == name).map(|m| (m.2.clone(), m.3.clone()))) {
+        if let Some((layout, pipe)) = PROGRAMS.lock().unwrap().iter().find(|m| m.0 == *module && m.1 == name).map(|m| (m.2.clone(), m.3.clone())) {
             let entries: Vec<_> = items.iter().map(|(n, _, r)| BindGroupEntry { binding: *n, resource: r.clone() }).collect();
             return Pass { pipe, group: device.create_bind_group(&BindGroupDescriptor { label: None, layout: &layout, entries: &entries }) };
         }
         let (bound, group) = grouped(device, ShaderStages::COMPUTE, items);
         let layout = device.create_pipeline_layout(&PipelineLayoutDescriptor { label: Some(name), bind_group_layouts: &[Some(&bound)], ..Default::default() });
+        waits_its_turn();
         let pipe = device.create_compute_pipeline(&ComputePipelineDescriptor { label: Some(name), layout: Some(&layout), module, entry_point: Some(name), compilation_options: Default::default(), cache: None });
-        MADE.with_borrow_mut(|made| made.push((module.clone(), name.into(), bound, pipe.clone())));
+        PROGRAMS.lock().unwrap().push((module.clone(), name.into(), bound, pipe.clone()));
         Pass { pipe, group }
     }
     pub fn run(&self, pass: &mut ComputePass, x: u32, y: u32, z: u32) {
@@ -204,25 +207,33 @@ const STAGES: [&str; 8] = ["cull and draw", "again", "shadows", "probes", "air",
 
 /// What a renderer has on the card, in the order it was made, so that the next one from other sources takes it over.
 #[derive(Default)]
-pub struct Kept { buffers: Vec<Buffer>, textures: Vec<Texture>, at: [usize; 2], modules: Vec<(String, ShaderModule)>, pub bytes: u64 }
+pub struct Kept { buffers: Vec<Buffer>, textures: Vec<Texture>, at: [usize; 2], pub bytes: u64 }
+// Every shader text and every program made of one, once, for all worlds and both renderers: a picture of another size, or a world one comes to again, compiles nothing.
+static TEXTS: Mutex<Vec<(String, ShaderModule)>> = Mutex::new(vec![]);
+static PROGRAMS: Mutex<Vec<(ShaderModule, String, BindGroupLayout, ComputePipeline)>> = Mutex::new(vec![]);
+thread_local! { static SPREAD: Cell<bool> = const { Cell::new(false) }; }
+/// From now on this thread asks the card for one thing at a time, so that the pictures drawn meanwhile wait for one and not for all.
+pub fn spreads() { SPREAD.set(true); }
+fn waits_its_turn() { if SPREAD.get() { std::thread::sleep(std::time::Duration::from_millis(20)); } }
+/// The shader TEXT, compiled once.
+pub fn module(device: &Device, text: String) -> ShaderModule {
+    if let Some((_, module)) = TEXTS.lock().unwrap().iter().find(|m| m.0 == text) { return module.clone(); }
+    waits_its_turn();
+    let module = device.create_shader_module(ShaderModuleDescriptor { label: None, source: ShaderSource::Wgsl(text.as_str().into()) });
+    TEXTS.lock().unwrap().push((text, module.clone()));
+    module
+}
 impl Kept {
     pub fn buffer(&mut self, device: &Device, size: u64, usage: BufferUsages) -> Buffer {
         self.bytes += size;
         self.at[0] += 1;
-        if self.buffers.len() < self.at[0] { self.buffers.push(device.create_buffer(&BufferDescriptor { label: None, size, usage, mapped_at_creation: false })); }
+        if self.buffers.len() < self.at[0] { if size > 16 << 20 { waits_its_turn(); } self.buffers.push(device.create_buffer(&BufferDescriptor { label: None, size, usage, mapped_at_creation: false })); }
         self.buffers[self.at[0] - 1].clone()
     }
     pub fn texture(&mut self, make: impl FnOnce() -> Texture) -> Texture {
         self.at[1] += 1;
         if self.textures.len() < self.at[1] { self.textures.push(make()); }
         self.textures[self.at[1] - 1].clone()
-    }
-    /// The shader TEXT, compiled once.
-    pub fn module(&mut self, device: &Device, text: String) -> ShaderModule {
-        if let Some((_, module)) = self.modules.iter().find(|m| m.0 == text) { return module.clone(); }
-        let module = device.create_shader_module(ShaderModuleDescriptor { label: None, source: ShaderSource::Wgsl(text.as_str().into()) });
-        self.modules.push((text, module.clone()));
-        module
     }
     fn again(mut self) -> Kept { self.at = [0; 2]; self.bytes = 0; self }
 }
@@ -282,13 +293,12 @@ impl Renderer {
         new
     }
     fn with(device: Device, queue: Queue, format: TextureFormat, settings: Settings, sources: &Sources, timed: bool, mut kept: Kept) -> Renderer {
-        MADE.with_borrow_mut(Vec::clear);
         // What is uploaded goes first: it takes packets of its own, and between the programs it would part them into two lots, the second made only after the first.
         let noise = kept.texture(|| make_noise(&device, &queue));
         let signs = whole(&kept.texture(|| {
             let t = texture(&device, [2048, 1152, 1], 1, TextureFormat::R8Unorm, TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST, false); fill(&queue, &t, 0, [2048, 1152, 1], 1, include_bytes!("signs.bin")); t
         }));
-        let mut source = |text: String| kept.module(&device, text);
+        let source = |text: String| module(&device, text);
         let common = include_str!("wgsl/common.wgsl");
         let modules = vec![
             source([common, include_str!("wgsl/cull.wgsl")].concat()), source(include_str!("wgsl/draw.wgsl").into()), source(include_str!("wgsl/pyramid.wgsl").into()),
@@ -317,7 +327,7 @@ impl Renderer {
         let draw_entries: Vec<_> = [B::Uniform, B::Read, B::Read, B::Read].iter().enumerate().map(|(n, b)| entry(n as u32, ShaderStages::VERTEX, *b)).collect();
         let draw_layout = device.create_bind_group_layout(&BindGroupLayoutDescriptor { label: None, entries: &draw_entries });
         let draw_layout = device.create_pipeline_layout(&PipelineLayoutDescriptor { label: None, bind_group_layouts: &[Some(&draw_layout)], ..Default::default() });
-        let raster = |name: &str, layout: &PipelineLayout, module: &ShaderModule, vertex: &str, fragment: Option<&str>, format: Option<TextureFormat>, depth: bool| { let targets = [format.map(|format| ColorTargetState { format, blend: None, write_mask: ColorWrites::ALL })]; device.create_render_pipeline(&RenderPipelineDescriptor {
+        let raster = |name: &str, layout: &PipelineLayout, module: &ShaderModule, vertex: &str, fragment: Option<&str>, format: Option<TextureFormat>, depth: bool| { waits_its_turn(); let targets = [format.map(|format| ColorTargetState { format, blend: None, write_mask: ColorWrites::ALL })]; device.create_render_pipeline(&RenderPipelineDescriptor {
             label: Some(name), layout: Some(layout),
             vertex: VertexState { module, entry_point: Some(vertex), compilation_options: Default::default(), buffers: &[] },
             primitive: PrimitiveState { cull_mode: (fragment.is_some() && depth).then_some(Face::Back), ..Default::default() },
@@ -331,7 +341,7 @@ impl Renderer {
         let life_entries = [B::Uniform, B::Uniform, B::Read, B::Tex3, B::Sampler, B::Tex3, B::Tex3, B::Tex3].iter().enumerate().map(|(n, b)| entry(n as u32, ShaderStages::VERTEX_FRAGMENT, *b)).collect::<Vec<_>>();
         let life_layout = device.create_bind_group_layout(&BindGroupLayoutDescriptor { label: None, entries: &life_entries });
         let living = device.create_pipeline_layout(&PipelineLayoutDescriptor { label: None, bind_group_layouts: &[Some(&life_layout)], ..Default::default() });
-        let alive = |vertex: &str, fragment: Option<(&str, TextureFormat, Option<BlendState>)>| { let targets = [fragment.map(|(_, format, blend)| ColorTargetState { format, blend, write_mask: ColorWrites::ALL })]; device.create_render_pipeline(&RenderPipelineDescriptor {
+        let alive = |vertex: &str, fragment: Option<(&str, TextureFormat, Option<BlendState>)>| { waits_its_turn(); let targets = [fragment.map(|(_, format, blend)| ColorTargetState { format, blend, write_mask: ColorWrites::ALL })]; device.create_render_pipeline(&RenderPipelineDescriptor {
             label: Some(vertex), layout: Some(&living),
             vertex: VertexState { module: &modules[8], entry_point: Some(vertex), compilation_options: Default::default(), buffers: &[] }, primitive: Default::default(),
             depth_stencil: Some(DepthStencilState { format: TextureFormat::Depth32Float, depth_write_enabled: Some(vertex != "flying"), depth_compare: Some(CompareFunction::Greater), stencil: Default::default(), bias: Default::default() }),
@@ -342,12 +352,12 @@ impl Renderer {
         let tufts = empty(TUFTS as u64 * 16, BufferUsages::STORAGE | BufferUsages::COPY_DST);
         let calls = empty(12 * 16, BufferUsages::STORAGE | BufferUsages::INDIRECT | BufferUsages::COPY_DST);
         let trees = (sources.site.trees[0] > 0).then(|| {
-            let module = device.create_shader_module(ShaderModuleDescriptor { label: Some("trees"), source: ShaderSource::Wgsl(sources.with(false, &format!("const TREES = vec2i({}, {}); const BOUGHS = vec3u({});\n{}", sources.site.trees[0], sources.site.trees[1], settings.boughs.map(|b| b.to_string()).join(", "), include_str!("wgsl/trees.wgsl"))).into()) });
-            let drawn = [("bough_surface", Some(TextureFormat::Rgba8Unorm)), ("bough_shadow", None)].map(|(name, format)| device.create_render_pipeline(&RenderPipelineDescriptor {
+            let module = module(&device, sources.with(false, &format!("const TREES = vec2i({}, {}); const BOUGHS = vec3u({});\n{}", sources.site.trees[0], sources.site.trees[1], settings.boughs.map(|b| b.to_string()).join(", "), include_str!("wgsl/trees.wgsl"))));
+            let drawn = [("bough_surface", Some(TextureFormat::Rgba8Unorm)), ("bough_shadow", None)].map(|(name, format)| { waits_its_turn(); device.create_render_pipeline(&RenderPipelineDescriptor {
                 label: Some(name), layout: Some(&living), vertex: VertexState { module: &module, entry_point: Some("bough"), compilation_options: Default::default(), buffers: &[] }, primitive: Default::default(),
                 depth_stencil: Some(DepthStencilState { format: TextureFormat::Depth32Float, depth_write_enabled: Some(true), depth_compare: Some(CompareFunction::Greater), stencil: Default::default(), bias: Default::default() }),
                 multisample: Default::default(), multiview_mask: None, cache: None,
-                fragment: Some(FragmentState { module: &module, entry_point: Some(name), compilation_options: Default::default(), targets: format.map(|f| Some(f.into())).as_slice() }) }));
+                fragment: Some(FragmentState { module: &module, entry_point: Some(name), compilation_options: Default::default(), targets: format.map(|f| Some(f.into())).as_slice() }) }) });
             (drawn, Pass::new(&device, &module, "pick", &[(0, B::Uniform, frame.as_entire_binding()), (8, B::Write, tufts.as_entire_binding()), (9, B::Write, calls.as_entire_binding())]), calls)
         });
         let things = empty(crate::things::MOST as u64 * 80, BufferUsages::STORAGE | BufferUsages::COPY_DST);
@@ -355,12 +365,12 @@ impl Renderer {
         let thing_entries: Vec<_> = [B::Uniform, B::Uniform, B::Read].iter().enumerate().map(|(n, b)| entry(n as u32, ShaderStages::VERTEX_FRAGMENT, *b)).collect();
         let thing_layout = device.create_bind_group_layout(&BindGroupLayoutDescriptor { label: None, entries: &thing_entries });
         let thing_layout = device.create_pipeline_layout(&PipelineLayoutDescriptor { label: None, bind_group_layouts: &[Some(&thing_layout)], ..Default::default() });
-        let thing_pipes = [("thing", Some(TextureFormat::Rgba8Unorm)), ("thing_shade", None)].map(|(name, format)| device.create_render_pipeline(&RenderPipelineDescriptor {
+        let thing_pipes = [("thing", Some(TextureFormat::Rgba8Unorm)), ("thing_shade", None)].map(|(name, format)| { waits_its_turn(); device.create_render_pipeline(&RenderPipelineDescriptor {
             label: Some(name), layout: Some(&thing_layout), vertex: VertexState { module: &modules[9], entry_point: Some("box"), compilation_options: Default::default(), buffers: &[] },
             primitive: PrimitiveState { cull_mode: Some(Face::Back), ..Default::default() }, // the far sides, so that the eye may be inside the box
             depth_stencil: Some(DepthStencilState { format: TextureFormat::Depth32Float, depth_write_enabled: Some(true), depth_compare: Some(CompareFunction::Greater), stencil: Default::default(), bias: Default::default() }),
             multisample: Default::default(), multiview_mask: None, cache: None,
-            fragment: Some(FragmentState { module: &modules[9], entry_point: Some(name), compilation_options: Default::default(), targets: format.map(|f| Some(f.into())).as_slice() }) }));
+            fragment: Some(FragmentState { module: &modules[9], entry_point: Some(name), compilation_options: Default::default(), targets: format.map(|f| Some(f.into())).as_slice() }) }) });
         let show_entries: Vec<_> = [B::Uniform, B::Tex2, B::Sampler, B::Tex2, B::Read].iter().enumerate().map(|(n, b)| entry(n as u32, ShaderStages::FRAGMENT, *b)).collect();
         let show_layout = device.create_bind_group_layout(&BindGroupLayoutDescriptor { label: None, entries: &show_entries });
         let show_layout = device.create_pipeline_layout(&PipelineLayoutDescriptor { label: None, bind_group_layouts: &[Some(&show_layout)], ..Default::default() });
@@ -478,7 +488,7 @@ impl Renderer {
         let measure = Pass::new(d, &m[7], "measure", &[frame.clone(), (1, B::Tex2, tex(&down[5])), (6, B::Write, self.meter.as_entire_binding())]);
         let show = [0, 1].map(|k| grouped(d, ShaderStages::FRAGMENT, &[frame.clone(), (1, B::Tex2, tex(&past[k])), (2, B::Sampler, smoothly.clone()), (3, B::Tex2, tex(&up[0])), (4, B::Read, self.meter.as_entire_binding())]).1);
         let pack = self.hand.as_ref().map(|(picture, buffer)| {
-            let module = d.create_shader_module(ShaderModuleDescriptor { label: Some("hand"), source: ShaderSource::Wgsl(concat!(include_str!("wgsl/common.wgsl"), include_str!("wgsl/hand.wgsl")).into()) });
+            let module = module(d, concat!(include_str!("wgsl/common.wgsl"), include_str!("wgsl/hand.wgsl")).into());
             Pass::new(d, &module, "hand", &[frame.clone(), (1, B::Tex2, tex(picture)), (2, B::Depth, tex(&depth)), (3, B::Write, buffer.as_entire_binding())])
         });
         Sized_ { drawn, shown, past, depth, surface, colour, pyramid: [pw, ph, mips], pyramid_view, views, first, next, breathe, gather, shade, mirror, polish, resolve, halve, widen, measure, pack, show, glow }
@@ -558,8 +568,8 @@ impl Renderer {
         // While the sun moves the probes forget sooner, so that the light keeps up with it.
         let moved = (0..3).map(|i| (camera.sun[i] - self.light_from[i]).abs()).sum::<f32>() > 1e-4;
         self.light_from = camera.sun;
-        // A new world gathers three times the light for its first pictures, or its walls would be patchy while one looks at them.
-        let probes = if self.age < 150 && self.settings.probes_a_frame > 8192 { self.settings.probes_a_frame * 3 } else if self.site.traced && self.rounds > 20.0 { self.settings.probes_a_frame / 2 } else { self.settings.probes_a_frame }; let probes = (probes >> self.less).max(512); // and where the light has come to rest, half of it is enough
+        // A new world gathers three times the light for its first pictures, or its walls would be patchy while one looks at them; not where it is seen through a gate, from afar and beside another.
+        let probes = if self.age < 150 && camera.gate == NO_GATE && self.settings.probes_a_frame > 8192 { self.settings.probes_a_frame * 3 } else if self.site.traced && self.rounds > 20.0 { self.settings.probes_a_frame / 2 } else { self.settings.probes_a_frame }; let probes = (probes >> self.less).max(512); // and where the light has come to rest, half of it is enough
         self.rounds = if moved { 0.0 } else { self.rounds + 0.15 * probes as f32 / self.settings.probes_a_frame as f32 }; // about as many times as every probe had its turn
         self.keep = (1.0 - 2.0 / (2.0 + self.rounds)).clamp(0.6, self.site.steady);
         let n = volume_size();
@@ -792,6 +802,7 @@ impl Renderer {
     /// From now on there is no other program or world to give it to.
     pub fn keep(&mut self) { (self.hand, self.sized) = (None, None); }
     pub fn handed(&self) -> Option<&Buffer> { self.hand.as_ref().map(|h| &h.1) }
+    pub fn shown(&self) -> [u32; 2] { self.sized.as_ref().map_or([0; 2], |s| s.shown) }
     pub fn made(&self) -> Made { self.world.counts }
     /// Whether there is something to see.
     pub fn begun(&self) -> bool { self.world.begun() }

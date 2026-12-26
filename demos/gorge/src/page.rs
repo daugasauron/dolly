@@ -141,6 +141,9 @@ impl Says {
     fn numbers(&self, text: String) { let _ = std::fs::write(format!("{}/numbers", self.folder), text); }
 }
 
+/// Blocks of the next world a picture, at most, while one walks in this one: 2 ms of an RTX 5070 where a block is cheap, and never so many where it isn't.
+const PACE_MOST: u32 = 8192;
+
 /// How sharp a picture is drawn: as many points as the card has time for.
 struct Quality {
     scale: f32, fixed: bool, slow: f32, clock: bool, /** Half of what is shown, at least, on a card that is no phone's and not slow. */ large: bool,
@@ -242,14 +245,15 @@ pub fn run() {
     } };
     let (mut settings, size) = finds_room(Some(whole), &mut window, &mut hands, &mut words); shown = size;
     let made = |settings: Settings, sources: &Sources| Renderer::new(device.clone(), queue.clone(), format, settings, sources, clock);
-    let mut r = made(settings, &sources);
+    let mut r = made(settings, &sources); if !settings.alone { r.hand_over(shown); } // from the start, or the picture would be made anew on the way to the gate
     let mut q = Quality { scale: number("GORGE_SCALE").unwrap_or(if settings.alone { 0.5 } else { 0.67 }), fixed: setting("GORGE_SCALE").is_some(), slow: number("GORGE_SLOW").unwrap_or(1.0), clock, large: limits.max_storage_buffer_binding_size as u64 >= 1 << 30, frames: 0, since: started, taken: vec![], busy: 0.0, costs: vec![], pause: 1.0, asked: started };
     r.fit(q.drawn(shown), shown);
     let _ = device.poll(PollType::wait_indefinitely());
     println!("the shaders after {:.2} s", started.elapsed().as_secs_f32());
     let dawns = |sources: &Sources, alone: bool| sources.site.gate.filter(|_| alone && !sources.site.traced).map(|(next, _)| Sources::of(next).dawn()); // the light behind a gate where the next world is made only when one goes there
     let mut gate = Gate::new(&device, format); gate.light = dawns(&sources, settings.alone);
-    let mut beyond: Option<Beyond> = None; let mut ahead: Option<crate::ahead::Ahead> = None;
+    let mut beyond: Option<Beyond> = None; let mut coming: Option<(usize, std::thread::JoinHandle<Beyond>)> = None; // the world behind the gate, and the one a thread still asks the card for
+    let mut most = PACE_MOST; // blocks a picture has shown to have time for beside the next world: what was too much is remembered let mut ahead: Option<crate::ahead::Ahead> = None;
     let mut me: Option<Walker> = None; let mut begins = Some(from); // nowhere until there is ground; then where the first picture was taken
     let mut onward: Option<(usize, Option<Walker>)> = None; let mut leaves = false; // a world to be made in this one's place, and where one is in it if not at its gate; whether its picture is there already
     let mut asked: Option<Instant> = None; // when N was pressed
@@ -263,8 +267,9 @@ pub fn run() {
         let lapse = last.elapsed().as_secs_f32(); last = Instant::now(); let dt = even.step(lapse).min(0.25);
         hands.read(input, touch, shown);
         // The card has refused memory: one world at a time from now on, or this one anew with less of everything, and one stands where one stood.
-        if crate::render::refused(&device) {
-            if beyond.take().is_some() { // it was refused for the second one, or for the picture given to it
+        if crate::render::refusing() {
+            let second = coming.take().map(|c| c.1.join()).is_some() | beyond.take().is_some(); let _ = crate::render::refused(&device);
+            if second { // it was refused for the second one, or for the picture given to it
                 r.keep(); settings.alone = true; gate.light = dawns(&sources, true); println!("the card has no memory for a second world: one at a time from now on");
                 if asked.take().is_some() { r.world.pace = 8192; hands.pressed.push("KeyN".into()); }
             } else {
@@ -272,7 +277,7 @@ pub fn run() {
                 (settings, shown) = finds_room(settings.smaller(), &mut window, &mut hands, &mut words); if !q.fixed { q.scale = 0.5; }
                 println!("the card has no memory for this: a world of {} m triangles from now on, in {}", settings.cell, if settings.part > 1 { "half the picture" } else { "the whole picture" });
                 still = Some(opening(&sources, shown)); veil = VEIL; opens(&mut words, still.as_ref().unwrap(), shown, &hands);
-                r = made(settings, &sources); whole_at = None; stood = 0.0; q.costs.clear();
+                r = made(settings, &sources); if !settings.alone { r.hand_over(shown); } whole_at = None; stood = 0.0; q.costs.clear();
             }
             continue;
         }
@@ -324,26 +329,30 @@ pub fn run() {
         // The next world is made for whoever goes toward it, or has looked round this one for a minute: first its programs, by another process, then itself, behind the gate.
         let next = sources.site.gate.map(|g| g.0); let before = match (&me, sources.site.gate) { (Some(me), Some(g)) => g.1.before(me.body.eye()).abs(), _ => 1e3 };
         stood += if whole_at.is_some() { dt } else { 0.0 };
-        if let Some(next) = next.filter(|n| whole_at.is_some() && (asked.is_some() || stood > 60.0 || before < 24.0) && ahead.as_ref().is_none_or(|a| a.over() && a.world != *n)) {
+        if let Some(next) = next.filter(|n| whole_at.is_some() && (asked.is_some() || stood > if settings.alone { 60.0 } else { 2.0 } || before < 24.0) && ahead.as_ref().is_none_or(|a| a.over() && a.world != *n)) {
             drop(ahead.take()); ahead = Some(crate::ahead::Ahead::begin(next, settings, format, shown));
         }
         if let Some(next) = next.filter(|n| !settings.alone && r.world.standing() && ahead.as_ref().is_some_and(|a| a.world == *n && a.over())) {
-            if beyond.as_ref().is_none_or(|b| b.world != next) {
-                let start = Instant::now(); let new = Sources::of(next);
-                match &mut beyond {
-                    Some(b) => { b.r.other(&new); b.sources = new; b.world = next; }
-                    None if !settings.fits(&device, shown) => { settings.alone = true; r.keep(); gate.light = dawns(&sources, true); println!("the card has no memory for a second world: one at a time"); continue; }
-                    None => { r.hand_over(shown); let mut there = made(settings, &new); there.hand_over(shown); there.world.pace = 4096; beyond = Some(Beyond { world: next, r: there, sources: new }); }
-                }
-                println!("{} behind the gate, asked for in {:.2} s", WORLDS[next].0, start.elapsed().as_secs_f32());
+            if coming.is_none() && beyond.as_ref().is_none_or(|b| b.world != next) {
+                let (old, new, settings, drawn) = (beyond.take(), Sources::of(next), settings, q.drawn(shown)); let (device, queue) = (device.clone(), queue.clone());
+                coming = Some((next, std::thread::spawn(move || {
+                    crate::render::spreads(); let start = Instant::now();
+                    let mut there = match old { Some(mut b) => { b.r.other(&new); b.r } None => Renderer::new(device, queue, format, settings, &new, clock) };
+                    if there.handed().is_none() { there.hand_over(shown); } there.fit(drawn, shown); there.world.pace = 256;
+                    println!("{} behind the gate, asked for in {:.2} s", WORLDS[next].0, start.elapsed().as_secs_f32()); Beyond { world: next, r: there, sources: new }
+                })));
             }
-            // While nobody waits for it, it is made in what time the pictures leave; for one who does, as fast as ten pictures a second allow, and this world waits.
-            let waits = asked.is_some() || before < 8.0; if asked.is_some() { r.world.pace = 0; }
-            if let Some(b) = beyond.as_mut().filter(|b| !b.r.world.ready()) {
+            if let Some((_, asks)) = coming.take_if(|c| c.1.is_finished()) { let mut b = asks.join().expect("the next world"); if b.r.shown() != shown { b.r.hand_over(shown); } beyond = Some(b); most = PACE_MOST; }
+            // It is made in what time the pictures leave. A block takes seventeen times longer in one world than in another: the pace rises until a picture comes late, and from then on stays below that.
+            // For one who stands before the gate it goes faster, and for one who asked, as fast as ten pictures a second allow, while this world waits.
+            let waits = before < 4.0; if asked.is_some() { r.world.pace = 0; }
+            if let Some(b) = beyond.as_mut().filter(|b| b.world == next && !b.r.world.ready()) {
                 if let Some(from) = b.r.site.from { b.r.world.stand = from.at; }
-                let (slowest, least, most) = if waits { (0.09, 32768, 65535) } else { (0.022, 2048, 32768) };
-                b.r.world.pace = if lapse < slowest { b.r.world.pace * 5 / 4 } else { b.r.world.pace * 3 / 4 }.clamp(least, most);
-                for _ in 0..if waits { 2 } else { 1 } { b.r.world.grow(&device, &queue, false); }
+                let pace = b.r.world.pace;
+                b.r.world.pace = if asked.is_some() { if lapse < 0.09 { pace * 5 / 4 } else { pace * 3 / 4 }.clamp(32768, 65535) }
+                    else if waits { if lapse < 0.03 { pace * 5 / 4 } else { pace * 3 / 4 }.clamp(2048, 32768) }
+                    else if lapse < 0.02 { most = (most + most / 1024 + 1).min(PACE_MOST); (pace + pace / 16 + 1).min(most) } else { most = (pace * 3 / 4).max(256); (pace / 2).max(256) };
+                for _ in 0..if asked.is_some() { 2 } else { 1 } { b.r.world.grow(&device, &queue, false); }
                 if b.r.world.ready() { println!("{} stands behind the gate", WORLDS[next].0); }
             }
         }

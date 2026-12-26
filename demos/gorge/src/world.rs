@@ -64,7 +64,7 @@ impl World {
         let block_list = empty(BLOCKS as u64 * 8, store);
         let volume = kept.texture(|| crate::render::texture(device, v.map(|n| n as u32), 1, TextureFormat::R8Snorm, TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST, true));
         let source = sources.with(false, &[&constants(), include_str!("wgsl/build.wgsl")].concat());
-        let module = kept.module(device, source);
+        let module = crate::render::module(device, source);
         let tool = |name: &str, used: &[u32]| {
             let all: [Item; 9] = [(0, B::Uniform, job.as_entire_binding()), (1, B::Write, made.as_entire_binding()), (2, B::Write, chunk_list.as_entire_binding()), (3, B::Write, block_list.as_entire_binding()),
                 (4, B::Write, clusters.as_entire_binding()), (5, B::Write, vertices.as_entire_binding()), (6, B::Write, quads.as_entire_binding()), (7, B::Write, volume_bytes.as_entire_binding()), (8, B::Write, open.as_entire_binding())];
