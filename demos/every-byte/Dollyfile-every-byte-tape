@@ -1,0 +1,18 @@
+DOLLY 8
+PACKAGE every-byte-tape
+REQUIRES HOST runtime@0
+
+# taped writes a program of Dolly anew so that it tapes its calls of the kernel (demos/every-byte). tape.wasm is tape.c, built
+# by Zig's clang (demos/every-byte/README.md): Dolly's own cc links whole programs only.
+FROM /Dollyfile-system-build d4c1931ad75222edbccb91ddebb27885f415283ad3768da4441b46d18572cc93
+REQUIRES HEADER libc
+REQUIRES TOOL c++
+SOURCE /dist/static/every-byte/taped.cpp c8830fe170d26455dd20e608aa18290b978c6a81c77745466759794e181b0661 /tmp/taped.cpp
+SOURCE /dist/static/every-byte/tape.wasm 866922b6a351c21c3f17b00ac9f648c43f0e839aa57b135a3dc45ae1a0c84226 /usr/lib/every-byte/tape.wasm
+SOURCE /dist/static/every-byte/tape-all.sh 4d634cede9ef000179991d98fb0618058febb171675be4de3998f847efb75964 /usr/lib/every-byte/tape-all.sh
+SLOP c++ -std=c++20 -O2 /tmp/taped.cpp -o /usr/bin/taped
+EXPORTS TOOL taped
+FOLDER /usr/lib/every-byte
+FILE /usr/share/man/cat1/taped.1
+    taped TAPE.wasm PROGRAM...: each program is written anew, in its place: from then on it writes each call it makes of the
+    kernel, with its times and first bytes, into a file in /tape, where that folder is.

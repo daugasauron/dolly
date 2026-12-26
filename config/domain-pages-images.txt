@@ -179,6 +179,7 @@ snow-globe-build
 jumping-jack-build
 play
 rise
+every-byte
 gravity
 gorge
 windfield
