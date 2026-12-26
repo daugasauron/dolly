@@ -54,7 +54,7 @@ await demoTest("furor", { image: "furor", webgpu: "window", browser, launch, tim
     // Until then the wall shows its last picture, and the film running backwards moves things before it: so it has to move five times in a row.
     const moves = async () => { const seen = await dots(), later = new Map((await delay(500), await dots())); return seen.length > 20_000 && seen.filter(([at, green]) => Math.abs((later.get(at) ?? 0) - green) > 40).length > 2_000; };
     const { told } = await play(async () => {
-      await page.mouse.click(640, 360), await delay(900), await page.keyboard.press("Enter"), await delay(1500), await typed("kill $(grep 'g amber' /proc/processes | cut -d ' ' -f 1)"), await page.keyboard.press("Tab"), await delay(900);
+      await page.keyboard.press("4"), await delay(900), await page.mouse.click(640, 360), await delay(900), await page.keyboard.press("Enter"), await delay(1500), await typed("kill $(grep 'g amber' /proc/processes | cut -d ' ' -f 1)"), await page.keyboard.press("Tab"), await delay(900);
       await page.keyboard.press("7"), await delay(900), await strike(), await delay(3500), await page.keyboard.press("r");
       const from = Date.now(); for (let row = 0; row < 5; row = await moves() ? row + 1 : 0) assert(Date.now() - from < 60_000, "the wall stands still a minute after R");
       await delay(8000);
@@ -71,9 +71,9 @@ await demoTest("furor", { image: "furor", webgpu: "window", browser, launch, tim
     assert.deepEqual([whole.storeys, whole.blows], [1, 0]), assert.equal(whole.cells, rest, "the lower office is put back");
   }
   if (plays("wall")) {
-    // At the desk another program goes into a machine; one killed there bursts its machine, and the one that writes to it dies of its pipe.
+    // The saw in the hand: the first press with the ball's remote would break the desk. There another program goes into a machine; one killed there bursts its machine, and the one that writes to it dies of its pipe.
     const { told } = await play(async () => {
-      await page.mouse.click(640, 360), await delay(900), await page.keyboard.press("Enter"), await delay(1500);
+      await page.keyboard.press("4"), await delay(900), await page.mouse.click(640, 360), await delay(900), await page.keyboard.press("Enter"), await delay(1500);
       await typed("echo cat > right"), await typed("kill $(grep 'g cat' /proc/processes | cut -d ' ' -f 1)"), await delay(3000), await page.keyboard.press("Tab"), await delay(900);
     }, "-v");
     assert.match(told, /cat has ended with 143/), assert.match(told, /flight has ended with 141/);
