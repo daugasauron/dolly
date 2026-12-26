@@ -18,20 +18,22 @@ world is downloaded.
 - `gorge`: a canyon of 62 million triangles, made and drawn on the graphics card.
 - `gorge-build`: the renderer, compiled inside Dolly by Cargo.
 
+It walks by itself, through every gate, until somebody takes over: a key, a click or a finger, from where one stands. Twenty seconds after the last key, or at
+once when Escape gives the mouse back, it goes on.
+
 Walk by W, A, S, D and look by the mouse, which a click gives to the program and Escape takes back; Shift runs, the arrows
-walk and turn, N goes to the next world, Ctrl+C leaves. By fingers the left thumb walks and, further out, runs, and the right one looks.
+walk and turn, Space stops the walk and starts it, N goes to the next world, Ctrl+C leaves. By fingers the left thumb walks and, further out, runs, and the right one looks.
 
 `src/walk.rs` is who walks: steps of 1/120 s whatever the rate of the pictures, along whatever stands in the way at any slant, up what is no higher than 0.6 m,
 slower the steeper. Straight at a wall one goes along it. The field is no distance there: round everything with a cheap bound it is a hand's breadth in the open, so only where it
 ends is it trusted. `gorge walks`, natively, sends a hundred through each world, at 6 to 144 pictures a second, and fails if one gets into the rock, or
-where none can leave. Run it after every change to a `field`.
+where none can leave. It also lets the walk that goes by itself (`src/guide.rs`) through all six worlds and from a hundred places in each. Run it after every change to a `field`.
 
 What stands and walks about in a world is a line of its file each (`//@ thing person 5.4 1.0 103 yaw 0.1 walk 1.2`, `src/things.rs`).
 
 Each world has a gate into the next: an arch of the railway in the street opens on the reef, an
 arch of the reef on the canyon, the temple's door on the forest, a tunnel in the ice on the
-cavern, whose far end is the minster's, and that one's west door on the street. The world behind it is made while one walks, and is drawn where the gate is seen; nothing is waited
-for. `//@ from` says where one comes into a world, `//@ gate WORLD` where one leaves it (`src/gate.rs`).
+cavern, whose far end is the minster's, and that one's west door on the street. The world behind it is made while one walks, a little in each picture, and is drawn where the gate is seen. `//@ from` says where one comes into a world, `//@ gate WORLD` where one leaves it (`src/gate.rs`).
 
 A world is one file in `src/worlds`, with a few `//@` lines for the engine (the water's
 height, the sun, the walk, rain) and these functions:
