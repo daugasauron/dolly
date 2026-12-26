@@ -33,16 +33,7 @@ SLOP awk -F '|' '$1 == "terminal" || /^#/ { next } $1 == "emacs-gtk" { print $1 
     if (sub(/^\/usr\/share\/cher\/run term /, "", $5)) how = "terminal"; \
     if (sub(/^\/usr\/share\/cher\/run tool /, "", $5)) { how = "tool"; gsub(/"/, "", $5) } \
     print $1 "|" $2 "|" how "|" $5 }' /usr/share/program/list | sed 's|/usr/share/cher/|/usr/share/program/|' > /tmp/list
-# Pi's two packages, which cher does not list.
-SLOP printf '%s\n' \
-    "pi-roam|pi-roam|terminal|pi -e /usr/share/program/roam-keys.js" \
-    'pi-durable|pi-durable|tool|An agent that goes on after a crash: pi-durable "your request" starts it, and pi-durable alone goes on. Without an account, type pi first, then /login.' \
-    >> /tmp/list
 SLOP ! grep -E 'cher|Xsdl|xorg' /tmp/list && cat /tmp/list > /usr/share/program/list
-# Above Pi's field: Pi clears what the terminal showed before it.
-FILE /usr/share/program/roam-keys.js
-    export default pi => pi.on("session_start", (_event, { ui }) => ui.setWidget("roam-keys", [
-      "/roam leaves Pi working; Ctrl+B then D steps out; tmux -L pi attach comes back. No account yet: /login"]));
 # What it starts them with (a first document, a first page) is cher's too.
 SLOP sed 's|/usr/share/cher|/usr/share/program|g;s|/tmp/cher|/tmp/program|g;s|/usr/share/amy-categories|/usr/share/program|;s| in cher/| here/|g' /usr/share/program/run > /tmp/run && cat /tmp/run > /usr/share/program/run
 SLOP sed 's|NetSurf in cher|NetSurf here|;s|in a window of cher|in this page|' /usr/share/program/start.html > /tmp/start.html && cat /tmp/start.html > /usr/share/program/start.html
