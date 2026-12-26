@@ -39,6 +39,7 @@ const display = new Map([
   ["desktop/test/desktop-clipboard-browser.mjs", both],
   ["desktop/test/desktop-gpu-window-browser.mjs", both],
   ["godot/test/godot-gpu-browser.mjs", both],
+  ["gorge/test/gorge-gpu-browser.mjs", chrome],
   ["gridcraft/test/gridcraft-gpu-browser.mjs", chrome],
   ["home-planner/test/home-planner-browser.mjs", chrome],
   ["local-llm/test/local-llm-browser.mjs", both],
