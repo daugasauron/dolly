@@ -66,6 +66,7 @@ const display = new Map([
   ["shakira/test/shakira-browser.mjs", both],
   ["rise/test/rise-browser.mjs", both],
   ["every-byte/test/every-byte-browser.mjs", both],
+  ["every-byte/test/every-byte-terminal-browser.mjs", both],
   ["chat/test/chat-browser.mjs", both],
   ["gravity/test/gravity-browser.mjs", both],
   ["tina/test/draw-browser.mjs", both],

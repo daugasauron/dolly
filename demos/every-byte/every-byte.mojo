@@ -11,7 +11,7 @@ from std.time import perf_counter_ns
 from aretha import Draw, Rect
 from tina import CLOSE, DROPPED, FRAME, KEY, MOVE, POINTER, POLL_IN, PRESS, RELEASE, RESIZE, SCROLL, SHOWN, TEXT, Ending, PollFd, Record, poll
 from tina.leases import BUTTON, CANCEL, DOWN, UP, Fingers, Touch
-from whitney.text import Atlas, Font, regular_font
+from whitney.text import Atlas, Font, default_atlas, regular_font
 from whitney.window import Window
 
 import plate as p
@@ -95,6 +95,7 @@ struct App(Movable):
     var large: Atlas
     var letter: Atlas
     var pixels: Int
+    var scale: Int  # The screen's, in thousandths.
     var tapes: String
     var piece: List[UInt8]
     var shown: Float64  # How far the command is shown, in shown seconds.
@@ -110,7 +111,7 @@ struct App(Movable):
     var signs: List[Rect]  # Where words stand over the plate.
     var screen: Rect  # The terminal's place, and the banner's letters'.
     var cells: Rect
-    var hold: Int  # What a press holds: 0 nothing, 1 the plate, 2 the strip, 3 a letter.
+    var hold: Int  # What a press holds: 0 nothing, 1 the plate, 2 the strip, 3 a letter, 4 the terminal.
     var held: Int  # Which letter, and what it was as it was taken.
     var held_as: Int
     var taken: Int  # When a letter was last pulled, 0: never.
@@ -143,9 +144,11 @@ struct App(Movable):
         self.scene = Scene(self.window.compositor.device)
         self.lots = Lots(self.window.compositor.device, files())
         self.story = s.Story()
-        self.slate = Slate(60, 12)
+        var letters = Atlas(font(17), self.window.compositor) if getenv("EVERY_BYTE_FONT") else default_atlas(self.window.compositor, 17)
+        self.slate = Slate(letters^, self.window.compositor, 60, 12)
         self.banner = Banner()
         self.pixels = 17
+        self.scale = 1000
         self.small = Atlas(font(17), self.window.compositor)
         self.large = Atlas(font(27), self.window.compositor)
         self.letter = Atlas(font(60), self.window.compositor)
@@ -358,10 +361,11 @@ struct App(Movable):
             var cell = self.cell()
             self.cells = Rect(edge, high - self.strip_high() - line * 9 // 2 - cell * 5 // 4, cell * LETTERS, cell * 5 // 4)
         else:
-            self.screen = Rect(edge, edge + self.large.font.line_height() + line, max(self.long("M") * self.slate.columns + line, wide // 3), line * (self.slate.rows + 1))
+            self.screen = Rect(edge, edge + self.large.font.line_height() + line, max(self.slate.width(self.slate.columns), wide // 3), line * (self.slate.rows + 1))
             var cell = self.cell()
             var left = self.screen.x + self.screen.width
             self.cells = Rect(left + (wide - left - cell * LETTERS) // 2, edge + self.large.font.line_height() + line, cell * LETTERS, cell * 5 // 4)
+        self.slate.place = Rect(self.screen.x, self.screen.y + line, self.screen.width, self.screen.height - line)
 
     def cell(self) -> Int:
         """How wide a letter to pull is."""
@@ -583,7 +587,6 @@ struct App(Movable):
             var at = self.scene.seen((Float64(lot.x) + Float64(lot.wide) / 2, 0.0, Float64(lot.z) + Float64(lot.deep) / 2))
             var text = String("a new file: ", lot.path, "  ", size_told(lot.size))
             self.sign(text, Int(at[0]), Int(at[1]), YELLOW, draws)
-        self.terminal(draws)
         self.letters(draws, now)
         # The programs that run, by name, and the lot one has touched.
         for i in range(len(self.story.bodies)):
@@ -623,6 +626,7 @@ struct App(Movable):
                 else:
                     self.write(one[0], place.x + 4, place.y, ink, draws)
                 words.append(place^)
+        self.terminal(draws)  # Over every word that passes.
         var begun = self.taken or self.commands
         var title = "Pull a letter." if not begun else "What runs, stands up."
         var told = "It is a byte of a program that runs." if not begun else "The ground is every byte of this computer. Type a command, or touch one."
@@ -670,25 +674,7 @@ struct App(Movable):
         var advance = self.long("M")
         var said = String(self.banner.line[byte = 0 : min(self.banner.line.byte_length(), max(r.width - line, 0) // advance)])
         self.write(said, r.x + line // 2, r.y, YELLOW, draws)
-        for row in range(self.slate.rows):
-            var run = String()
-            var from_ = 0
-            var ink = UInt32(0)
-            for column in range(self.slate.columns + 1):
-                var letter = UInt32(0)
-                var colour = ink
-                if column < self.slate.columns:
-                    letter = self.slate.cells[(row * self.slate.columns + column) * 3]
-                    colour = self.slate.cells[(row * self.slate.columns + column) * 3 + 1] if letter > 32 else ink
-                if column == self.slate.columns or colour != ink:
-                    if run.strip():
-                        self.write(run, r.x + line // 2 + from_ * advance, r.y + line + row * line, ink, draws)
-                    run = String()
-                    from_ = column
-                    ink = colour
-                run += chr(Int(letter)) if letter > 32 else " "
-        if self.slate.cursor >= 0 and (milliseconds() // 500) % 2 == 0:
-            draws.append(Draw.fill(Rect(r.x + line // 2 + (self.slate.cursor % self.slate.columns) * advance, r.y + line + (self.slate.cursor // self.slate.columns) * line, advance, line), YELLOW))
+        self.slate.paint(self.window.compositor, draws)
 
     def letters(mut self, mut draws: List[Draw], now: Int) raises:
         """The banner's letters, each a byte in its memory, to be pulled up or down."""
@@ -770,6 +756,7 @@ struct App(Movable):
             self.lots.send()
         if self.story.made and self.commands and not self.lots.pending():
             self.written()
+        self.slate.look()
         self.arrange()
         self.build()
         self.scene.draw(self.lots.map, self.window.compositor.screen, Float64(self.window.height()) / (70.0 if not self.tall() else 110.0), self.samples)
@@ -800,9 +787,9 @@ struct App(Movable):
         elif does == HOLD:
             self.playing = not self.playing
         elif self.waits_for_a_line():
-            self.slate.send(String("\x15", offered()[does]))
+            self.slate.send(String("\x05\x15", offered()[does]).as_bytes())
             self.given()
-            self.slate.send("\r")
+            self.slate.send("\r".as_bytes())
 
     def key(mut self, record: Record) raises:
         var code = String(record.code())
@@ -828,6 +815,20 @@ struct App(Movable):
         if value != Int(self.banner.letters[self.held]):
             self.banner.put(self.held, value, milliseconds())
             self.taken = milliseconds()
+
+    def pointed(mut self, record: Record) raises:
+        var x = Float64(record.x)
+        var y = Float64(record.y)
+        if record.action == PRESS and self.hold == 0 and self.slate.over(x, y):
+            self.hold = 4
+        if self.hold != 4:
+            self.pointer(record.action, x, y)
+            return
+        self.x = x
+        self.y = y
+        self.slate.pointer(record)
+        if record.action == RELEASE:
+            self.hold = 0
 
     def pointer(mut self, action: UInt32, x: Float64, y: Float64) raises:
         def on(place: Rect) {imm x, imm y} -> Bool:
@@ -892,7 +893,7 @@ struct App(Movable):
     def touch(mut self, touch: Touch) raises:
         """The first finger is the pointer; two bring the plate nearer; the page's own button is Ctrl+C."""
         if touch.phase == BUTTON:
-            self.slate.send("\x03")
+            self.slate.send("\x03".as_bytes())
             return
         var x = Float64(touch.x)
         var y = Float64(touch.y)
@@ -926,6 +927,15 @@ struct App(Movable):
             return
         if ended:
             self.finger = -1
+        if touch.phase == DOWN and self.slate.over(x, y):
+            self.hold = 4
+            self.slate.mouse.view.press(Int(y), Int(perf_counter_ns()))
+        if self.hold == 4:  # A finger on the terminal scrolls it.
+            self.slate.mouse.view.drag(Int(y), Int(perf_counter_ns()))
+            if ended:
+                self.slate.mouse.view.lift(self.scale, Int(perf_counter_ns()))
+                self.hold = 0
+            return
         self.pointer(PRESS if touch.phase == DOWN else (RELEASE if ended else MOVE), x, y)
 
     def sized(mut self, width: Int, height: Int, pixels: Int) raises:
@@ -933,12 +943,13 @@ struct App(Movable):
         if pixels != self.pixels:
             self.small.size(pixels)
             self.large.size(pixels * 8 // 5)
+            self.slate.size(self.window.compositor, pixels)
             self.pixels = pixels
         self.letter.size(self.cell() * 7 // 10)
         if height > width:
             self.slate.fit(min(max((width - self.line() * 7 // 3) // self.long("M"), 30), 60), 5)
         else:
-            self.slate.fit(46, 7)
+            self.slate.fit(min(max((width - self.cell() * LETTERS - self.line() * 4) // self.long("M"), 46), 64), 7)
 
     def tell(self) raises:
         """What is going on, for whoever asks at a shell."""
@@ -948,6 +959,7 @@ struct App(Movable):
             out += String("button ", button.does, " ", button.place.x + button.place.width // 2, " ", button.place.y + button.place.height // 2, "\n")
         for ref carry in self.story.carries:
             out += String("carry ", carry.kind, " ", self.story.bodies[carry.body].name, " ", "in " if carry.inward else "out ", carry.size, " ", self.story.things[carry.thing].name if carry.thing >= 0 else "signal", " ", self.story.shown_at(carry.from_), "\n")
+        out += String("eye ", self.turn_to, " ", self.near_to, "\n", self.slate.told())
         with open(String(STATE, "/state"), "w") as file:
             file.write(out)
 
@@ -964,7 +976,10 @@ def main() raises:
     var shown = True
     var told_at = 0
     var began = perf_counter_ns()
-    while not app.slate.ended:
+    while True:
+        if app.slate.ended:
+            app.given()
+            app.slate.again()
         var fds: List[PollFd] = [PollFd(app.window.descriptor(), POLL_IN, 0), PollFd(ending.descriptor(), POLL_IN, 0), app.slate.watched()]
         if app.fingers:
             fds.append(PollFd(app.fingers.value().records.fd, POLL_IN, 0))
@@ -988,12 +1003,15 @@ def main() raises:
                     app.paced(Float64(Int(perf_counter_ns() - began)) / 1e6)
                     began = perf_counter_ns()
                 elif record.type == RESIZE:
+                    app.scale = max(Int(record.scale()), 1000)
                     app.sized(Int(record.x), Int(record.y), max(Int(16 * record.scale() // 1000), min(Int(record.y) // 44, 42), 13))
                     waiting = False
                     if record.scale() >= 2000 and app.tall():  # A phone's screen.
                         app.with_fingers()
                 elif record.type == POINTER:
-                    app.pointer(record.action, Float64(record.x), Float64(record.y))
+                    app.pointed(record)
+                elif record.type == SCROLL and app.slate.over(app.x, app.y):
+                    app.slate.wheel(record)
                 elif record.type == SCROLL:
                     app.near_to = min(max(app.near_to * exp(Float64(Int(record.y)) / 30_000), 0.3), 1.15)
                 elif record.type == DROPPED:  # Releases may be among what was lost.
@@ -1006,7 +1024,7 @@ def main() raises:
                     var text = String(record.text())
                     if text.endswith("\r"):  # The page gives a command that was pressed before the plate was there.
                         app.given()
-                    app.slate.send(text)
+                    app.slate.send(text.as_bytes())
                 elif record.type == SHOWN:
                     shown = record.action == 1
                 elif record.type == CLOSE:
