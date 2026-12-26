@@ -1,8 +1,8 @@
 # gravity
 
 A city made of the source of [Box3D](https://github.com/erincatto/box3d), the physics engine that holds it up. Each brick bears 48 lines.
-A click shoots a ball at what is under the pointer. What it strikes falls apart into lines of its own source, which lie in the streets to be
-read; after a few quiet seconds they fly back, and the bricks type themselves up again.
+A click opens the code of the wall under the pointer; Space shoots a ball there (on a phone a tap, and a finger held). What it strikes falls apart into lines of its own source, which lie in the streets, each
+of them to be opened too; after a few quiet seconds they fly back, and the bricks type themselves up again.
 
 - `gravity`: the city.
 - `gravity-build`: the program, the sources and the engine built of them, as a package.

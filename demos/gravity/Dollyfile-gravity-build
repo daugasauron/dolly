@@ -30,7 +30,7 @@ REQUIRES TOOL mv
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/gravity/source.tar ab7f3b4b223dcce8c220b9c2341696640e139a5337b53c8cb59c1109949ca1bf /tmp/gravity.tar
+SOURCE /dist/static/gravity/source.tar f357fb5fe2a0bfedf13e70cb18a381d8d5aa79d2be321dcd0344d8cda9872838 /tmp/gravity.tar
 SLOP tar -xf /tmp/gravity.tar -C /
 SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/gravity/stb_truetype.h
 SLOP mkdir -p /usr/src/gravity/build/objects && make -s -j4 -C /usr/src/gravity/build -f engine.mk engine && rm -rf /usr/src/gravity/build/objects
@@ -45,8 +45,9 @@ FILE /usr/share/man/cat1/gravity.1
     gravity SOURCE BUILD: a city whose bricks are the lines of the engine that moves it, Box3D. SOURCE holds src, include and city.c,
     BUILD the engine.
     
-      a click, a tap         shoots a ball at what is there; the longer it is held, the larger the ball
+      a click, a tap         opens the code of the wall there, or of the line in the street; the sky closes it
+      Space, a finger held   shoots a ball at what is there; the longer it is held, the larger the ball
       the right button held, one finger dragged
                              looks around
-      W A S D, arrows        move; the wheel or two fingers come nearer
+      W A S D, arrows        move; the wheel or two fingers come nearer, or scroll the code
       Ctrl+C                 ends it

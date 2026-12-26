@@ -1,5 +1,5 @@
-// The city of its engine's source, on gpu@0 with a real adapter: a click breaks what is under the pointer, which is never locked, the city
-// stands whole again after a while, the right button (on a phone a finger) turns the eye, and pictures go on under twenty balls; SHOTS keeps them.
+// The city of its engine's source, on gpu@0 with a real adapter: a click opens the code of what is under the pointer, Space (on a phone a
+// finger held) breaks it, the pointer is never locked, the city stands whole again after a while, the right button (on a phone a finger) turns the eye, and pictures go on under twenty balls; SHOTS keeps them.
 // Usage: [SHOTS=DIRECTORY] [WIDTH=1600 HEIGHT=900 | PHONE=1] node demos/gravity/test/gravity-browser.mjs
 import assert from "node:assert/strict";
 import { browsers } from "../../browsers.mjs";
@@ -26,6 +26,10 @@ for (const browser of browsers) await demoTest("gravity", { image: "gravity", we
   };
   const shot = async what => { if (shots) await page.screenshot({ path: `${shots}/gravity-${browser}-${phone ? "phone" : "pc"}-${++n}-${what}.png` }); console.log(`${what}: ${since()}`); };
   const finger = phone && await hand(browser, page), press = point => phone ? finger.tap(point) : page.mouse.click(...point);
+  const shoot = async point => {
+    if (!phone) { await page.mouse.move(...point); return page.keyboard.press("Space"); }
+    await finger.fingers("touchStart", [point]); await delay(350); await finger.fingers("touchEnd", [point]);
+  };
   const box = async () => page.locator("#display").boundingBox();
   const presents = () => page.evaluate(() => __dolly.gpu.stats.presents);
   const pace = async what => {
@@ -57,20 +61,29 @@ for (const browser of browsers) await demoTest("gravity", { image: "gravity", we
     assert(apart(before, whole) > 4, "the eye did not turn");
     await turn(phone ? -40 : -60);
     const stands = await look(), place = [0.5, 0.42];
-    await press(await at(place)); await delay(1200); await shot("struck");
+    // The code covers the right of a wide page, the foot of a narrow one, and not where the city is read from.
+    const code = phone ? [0.5, 0.8] : [0.8, 0.5];
+    await press(await at(place)); await delay(900); await shot("read");
+    const read = await look();
+    assert(apart(stands, read, code, 0.15) > 6, "a press on a wall opened no code");
+    assert(apart(stands, read, [0.47, 0.42], 0.03) < 4, "a press on a wall broke something");
+    if (!phone) { await page.mouse.move(...await at(code)); await page.mouse.wheel(0, 360); await delay(600); assert(apart(read, await look(), code, 0.15) > 1, "the code did not scroll"); }
+    await press(await at([0.1, 0.06])); await delay(700);
+    assert(apart(stands, await look(), code, 0.15) < 4, "a press on the sky did not close the code");
+    await shoot(await at(place)); await delay(1200); await shot("struck");
     assert(!await held(), "a click took the pointer");
     const struck = await look(), there = apart(stands, struck, place, 0.1), elsewhere = apart(stands, struck, [0.1, 0.9], 0.1);
     assert(there > 6 && there > 3 * elsewhere, `the shot broke nothing where it was aimed: ${there.toFixed(1)} there, ${elsewhere.toFixed(1)} elsewhere`);
     await delay(16_000); await shot("stands-again");
     const again = apart(stands, await look(), place, 0.1);
     assert(again < there / 2, `the city did not stand again: ${again.toFixed(1)} of ${there.toFixed(1)}`);
-    for (let i = 0; i < 20; i++) { await press(await at([0.35 + i * 7 % 20 * 0.015, 0.32 + i * 3 % 10 * 0.025])); await delay(60); }
+    for (let i = 0; i < 20; i++) { await shoot(await at([0.35 + i * 7 % 20 * 0.015, 0.32 + i * 3 % 10 * 0.025])); await delay(60); }
     await pace("twenty balls"); await shot("twenty");
     assert(!await held(), "a click took the pointer");
     await delay(17_000); await shot("whole");
     if (!phone) {
       const near = await look();
-      await page.mouse.move(...await at([0.5, 0.45])); await page.mouse.down(); await delay(1500); await shot("held"); await page.mouse.up(); await delay(700); await shot("large");
+      await page.mouse.move(...await at([0.5, 0.45])); await page.keyboard.down("Space"); await delay(1500); await shot("held"); await page.keyboard.up("Space"); await delay(700); await shot("large");
       for (let i = 0; i < 6; i++) { await page.mouse.wheel(0, -120); await delay(80); }
       await delay(800); await shot("nearer");
       const wheeled = await look();

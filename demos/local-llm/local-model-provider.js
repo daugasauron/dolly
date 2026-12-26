@@ -274,6 +274,7 @@ export default function(pi) {
     engine.stop();await engine.exited;
     if(size>now && !await room(memoryOf(model,shaders,size)))return ctx.ui.notify(`Your graphics card has no room for that now: it needs ${memoryOf(model,shaders,size)} GB free.`,'warning');
     saveContext(model.id,size);
+    await reload(ctx,model.id);
     // Pi reads its compaction settings again only so.
     await ctx.reload();
   }

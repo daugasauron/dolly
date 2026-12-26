@@ -13,3 +13,6 @@ void gravity_hold(const float *at, float radius);
 void gravity_shoot(const float *from, const float *way, float radius);
 int gravity_moves(void);
 float gravity_meets(const float *o, const float *d);
+int gravity_line_at(const float *o, const float *d, int *line);
+const char *gravity_name(int which, int *count);
+const char *gravity_line(int which, int line, uint8_t *kinds, int most, int *comment);
