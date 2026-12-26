@@ -376,7 +376,7 @@ struct Story(Movable):
                     self.pipes.append(Pipe(self.from_))
         def earlier(a: Call, b: Call) {} -> Bool:
             return a.from_ < b.from_
-        sort(self.calls, earlier)
+        sort[stable=True](self.calls, earlier)  # A browser's clock gives several calls one time: a program's stay in their order.
         if self.from_ == 0 and self.calls:
             self.from_ = self.calls[0].from_
         var open_calls = Dict[Int, Int]()  # A tape's call that is said to have begun.
