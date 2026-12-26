@@ -62,11 +62,26 @@ the strip, and a record took 48 to 82 ms to the screen (medians of five phases) 
 So Firefox stops a Worker that presents a canvas while the page paints (which call holds it is not known). Every program's requests pass through that one Worker, so
 all of them wait.
 
-**Where it bites.** A page around Dolly that moves by itself in every frame, in Firefox. Whether any page of ours does so was not looked for.
+**Where it bites.** A page around Dolly that moves by itself in every frame, in Firefox. Of ours one thing does: the bar without a number (`page/look.mjs`,
+`dolly-ui-busy`) in the dialog of a session's first, named save. No animation runs during a start (32 starts looked at).
 
-**Ways** (none tried)
-1. The page around keeps still: no CSS animation beside a running program.
+| beside a wheel, Firefox, two phases each | drawn of 240 |
+|---|---|
+| nothing moving | 240, 240 |
+| the bar as it is (`background-position`) | 181, 177 |
+| the same moved by `transform` | 170, 201 |
+
+So a movement the compositor makes alone is no mend. Chrome without a window drew 236 to 240 in all of them.
+
+**Ways**
+1. The page around keeps still: no CSS animation beside a running program. For the bar: fewer steps a second (`steps()`), not tried.
 2. The canvas presented by another Worker than the one that answers requests. The page's side of `host/gpu`, no image rebuilt; a device can't be shared between Workers, so the picture would have to be copied. Large.
+
+## Firefox's slow start
+
+Starts of 7 to 30 s in Firefox beside a loaded PC. Four of 48 were caught with marks (6.9 to 7.7 s): `navigator.storage.getDirectory()` took 2.2 to 2.9 s in three,
+`createWritable()` up to 2.8 s in one. The release waits at most 5 s for the first (cc6dd5c18), and since `swarm/pack-store-beside` for no write at all: 24 starts each in turns,
+median 3.4 s and 2.8 s, worst 5.3 and 4.5. The starts of 17 to 30 s did not come again, so their cause is likely the same but not shown.
 
 ## Done when
 
