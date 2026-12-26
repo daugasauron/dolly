@@ -11,10 +11,13 @@ from finder import Finder
 from stage import Stage
 
 comptime DOING = "/tmp/shakira/doing"
+comptime SAID = "/tmp/shakira/said."  # What the line says of a package, for a window that waits for it.
 comptime BAR = 0
 comptime HINT = 1
 comptime MENU = 2
 comptime FINDER = 3
+comptime TELLS = 5000  # ms that the word at the pointer stands there, once it has rested so long:
+comptime RESTS = 500
 
 @fieldwise_init
 struct Item(Copyable, Movable):
@@ -39,6 +42,10 @@ struct Front(Movable):
     var since: Int  # ms, when a room was first gone into: the hints are for somebody new.
     var doing: List[String]  # What is being fetched, and how far it is (`look`).
     var looked: Int
+    var over_window: Int  # What the pointer is over, 1 a window, 0 the room, -1 anything else, and since when, ms.
+    var over_since: Int
+    var told_at: List[Int]  # When it was first said of the room, and of a window, what the wheel does there; 0 not yet.
+    var told_where: Tuple[Int, Int]
 
     def __init__(out self):
         self.icons = List[Tuple[String, List[Float32]]]()
@@ -58,6 +65,10 @@ struct Front(Movable):
         self.since = 0
         self.doing = List[String]()
         self.looked = 0
+        self.over_window = -1
+        self.over_since = 0
+        self.told_at = [0, 0]
+        self.told_where = (0, 0)
         var own: List[String] = [
             "programs 3 3 9 3 9 9 3 9 3 3 / 15 3 21 3 21 9 15 9 15 3 / 3 15 9 15 9 21 3 21 3 15 / 15 15 21 15 21 21 15 21 15 15",
             "house 2 12 12 3 22 12 / 5 10 5 21 19 21 19 10 / 10 21 10 15 14 15 14 21",
@@ -139,6 +150,8 @@ struct Front(Movable):
                     continue
                 with open(String(DOING, "/", name), "r") as f:
                     self.doing.append(told_by_amy(self.finder.called(String("bring ", name)), String(name), self.finder.megabytes(String(name)), f.read()))
+                with open(String(SAID, name), "w") as f:
+                    f.write(self.doing[len(self.doing) - 1])
         except:
             pass
         return True
@@ -221,7 +234,7 @@ struct Front(Movable):
 
         def button(mut board: Board, mut spots: List[Spot], x: Int, icon: List[Float32], text: String, says: String, lit: Bool, wide: Int, ink: UInt32) {imm} -> Int:
             var own = (side if icon else 0) + (text_width(size, text) if text else 0) + (pad // 2 if icon and text else 0)
-            var w = max(own + 2 * pad, wide)
+            var w = wide if wide > 0 else own + 2 * pad
             var hovered = len(spots) == over
             if hovered or lit:
                 board.fill(x, line, w, high - line, RAISED)
@@ -276,12 +289,18 @@ struct Front(Movable):
 
     def hints(mut self, hall: Hall) -> List[String]:
         """What is said over the bar: first what is, then what one may do."""
+        var waits = String("what you type waits for it")
         if len(self.doing) > 0:
-            return self.doing.copy()
+            var said = self.doing.copy()
+            if hall.catches:
+                said.append(waits)
+            return said^
         if self.finder.open:
             return []
+        if hall.missed:
+            return [hall.missed]
         if hall.awaited:
-            return [hall.awaited + " is starting"]
+            return [hall.awaited + " is starting", waits] if hall.catches else [hall.awaited + " is starting"]
         if hall.capture != 0:
             return ["it has the pointer", "Escape gives it back", "`  all keys"]
         if len(hall.windows) == 0:
@@ -299,17 +318,27 @@ struct Front(Movable):
                     return ["let go in a room", "beside the house: it comes out to you"]
             if hall.fingers:
                 return ["the house you sit in", "press a room: into it", "drag a window: room to room, or out to you"]
-            return ["the house you sit in", "click a room: into it", "drag a window: from room to room, or out to you", "wheel: out of the house"]
+            return ["the house you sit in", "click a room: into it", "drag a window: from room to room, or out to you", "scroll: out of the house"]
         if hall.out and hall.past.whole:
             return ["the house, " + ago(hall), "drag left or right: through its past", "a press: now again"]
         if hall.out:
             if hall.fingers and hall.above > 0:
                 return ["press a room to go in", "hold a window: carry it"]
-            return ["click a room to go in" if not hall.fingers else "press a room to go in", "drag a window into another room"]
+            return ["click a room to go in" if not hall.fingers else "press a room to go in", "or scroll: nearer" if not hall.fingers else "drag a window into another room"]
         if hall.past.open != 0:
             if hall.past.count() == 0:
                 return ["this window has shown nothing else yet", "a press closes this"]
             return ["this window, " + ago(hall), "drag left or right: through its past", "a press closes it"]
+        # How one moves comes first, each until it has been done, and only then the cable.
+        var moves = List[String]()
+        if not hall.did_scroll:
+            moves.append("scroll over a window: what is in it" if not hall.fingers else "one finger in a window: what is in it")
+        if not hall.did_wheel:
+            moves.append("scroll beside a window: nearer, farther" if not hall.fingers else "two fingers: nearer, farther")
+        if not hall.did_look:
+            moves.append("drag beside a window: look round" if not hall.fingers else "one finger beside it: look round")
+        if len(moves) > 0:
+            return moves^
         if self.since == 0:
             self.since = hall.now
         if hall.now - self.since > 150_000:
@@ -318,18 +347,31 @@ struct Front(Movable):
             for rope in hall.cables.ropes:
                 if hall.cables.loose(rope):
                     return ["pull the cable out of a window, and let go beside it" if not hall.fingers else "pull at the cable, let go below"]
-        var lines = List[String]()
-        if not hall.did_look:
-            lines.append("drag beside a window: look round, all the way" if not hall.fingers else "drag beside a window: look round")
-        if not hall.did_wheel:
-            lines.append("wheel there: nearer, farther, out" if not hall.fingers else "two fingers: nearer, farther")
-        if not hall.fingers and len(lines) > 0:
-            lines.append("`  all keys")
-            lines.insert(0, "a room all round you")
-        return lines^
+        return [] if hall.fingers else ["`  all keys"]
+
+    def word(mut self, hall: Hall) -> String:
+        """What the wheel does where the pointer rests, or two fingers there: once over a window and once beside them, at the pointer itself."""
+        var over = -1
+        if not hall.out and hall.gone_out == 0 and hall.trip == 0 and not hall.doll.held and hall.past.open == 0 and len(self.menu) == 0 and not self.finder.open:
+            if len(hall.hands) == 0 and self.hover[0] < 0 and not hall.awaited and not hall.missed and hall.capture == 0 and hall.pointer_y > 0:
+                over = 1 if hall.over[0] != 0 and not hall.wheel_goes() else 0
+        if over != self.over_window:
+            self.over_window = over
+            self.over_since = hall.now
+        if over < 0:
+            return String()
+        if self.told_at[over] == 0 and hall.now - self.over_since > RESTS and not (hall.did_scroll if over == 1 else hall.did_wheel):
+            self.told_at[over] = hall.now
+            self.told_where = (Int(hall.pointer_x), Int(hall.pointer_y))
+        if self.told_at[over] == 0 or hall.now - self.told_at[over] > TELLS:
+            return String()
+        if hall.fingers:
+            return "one finger: this window's own. Two: nearer, farther" if over == 1 else "drag: look round. Two fingers: nearer, farther"
+        return "scroll: moves what is in this window" if over == 1 else "scroll here, beside the windows: nearer, farther"
 
     def draw_hint(mut self, mut stage: Stage, hall: Hall) raises -> Bool:
-        var lines = self.hints(hall)
+        var word = self.word(hall)
+        var lines = [word] if word else self.hints(hall)
         if len(lines) == 0:
             return self.hide(stage, HINT)
         var key = String(stage.width, " ", stage.height, " ", hall.fingers, " ", hall.bar_high)
@@ -366,7 +408,13 @@ struct Front(Movable):
             _ = board.text(pad + (wide - rows[row]) // 2 + places[n][1], row * high + high // 8, size, lines[n], YELLOW if n == 0 else INK)
         var w = board.width
         var h = board.height
-        self.shown(stage, HINT, board^, (stage.width - w) // 2, stage.height - hall.bar_high - h - hall.css(8))
+        var x = (stage.width - w) // 2
+        var y = stage.height - hall.bar_high - h - hall.css(8)
+        if word:
+            x = (self.told_where[0] + hall.css(16)).clamp(0, stage.width - w)
+            var under = self.told_where[1] + hall.css(22)
+            y = under if under < y and not hall.fingers else max(self.told_where[1] - h - hall.css(48), 0)
+        self.shown(stage, HINT, board^, x, y)
         return True
 
     def draw_menu(mut self, mut stage: Stage, hall: Hall) raises -> Bool:
@@ -440,7 +488,7 @@ def leader_keys() -> List[Item]:
         Item("a room", "", "1-6"), Item("the next room", "", ", ."), Item("with this window", "", "< >"),
         Item("the window beside", "", "hjkl"), Item("the window before", "next", "Tab"), Item("straight before you", "straight", "c"),
         Item("large, or as it was", "large", "f"), Item("put away", "away", "d"), Item("close", "close", "q"),
-        Item("tidy the room", "tidy", "r"), Item("onto a wall", "wall", "u"), Item("onto the terrace", "terrace", "x"), Item("its past", "past", "p"),
+        Item("another one like it", "another", "a"), Item("tidy the room", "tidy", "r"), Item("onto a wall", "wall", "u"), Item("onto the terrace", "terrace", "x"), Item("its past", "past", "p"),
         Item("into another program", "pipe", "|"),
         Item("glass or paper", "glass", "g"), Item("evening or night", "day", "e"), Item("larger letters", "larger", "+"),
         Item("smaller letters", "smaller", "-"), Item("types `", "", "'"),
@@ -482,11 +530,15 @@ def told_by_amy(called: String, package: String, listed: Tuple[Float64, Float64]
     var total = listed[0] if listed[0] > 0 else unpacked
     if before + got == 0 and total > 0:  # amy says nothing while it downloads: no number that stands still.
         return String(name, " is fetched: ", Int(total + 0.5), " MB")
+    if unpacked > 0 and before + got >= unpacked * 0.99:  # All of it is here; now its files are written.
+        return String(name, ", installing")
     return String(name, ", ", Int((before + got) / unpacked * total + 0.5), " of ", Int(total + 0.5), " MB") if total > 0 else String(name, " is asked for")
 
 
 def part_of(said: String) -> Float32:
     """How much of a fetch has come, from what is said of it: `Galculator, 9 of 13 MB`."""
+    if said.endswith(", installing"):
+        return 1
     var words = said.split(" ")
     for n in range(1, len(words) - 2):
         if words[n] == "of" and words[n + 2] == "MB":

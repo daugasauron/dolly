@@ -11,6 +11,7 @@ from front import part_of, told_by_amy
 from hall import Hall
 
 comptime COMING = "/tmp/shakira/coming/"
+comptime EDITOR = "/tmp/shakira/early/nvim"  # There until the editor is here: it comes before what nobody pressed.
 comptime HERE = "/etc/dolly/files/"  # A file for each package that is installed.
 comptime NOT_YET = ", not open yet"
 comptime AGAIN = ", press: again"
@@ -44,6 +45,7 @@ struct Need(Copyable, Movable):
 struct Supply(Movable):
     var needs: List[Need]
     var sizes: Dict[String, Float64]  # Megabytes that a package fetches.
+    var stops: String  # The commands' words of /etc/shakira/stops.
     var here: List[String]
     var coming: String  # The package being fetched,
     var said: String  # and what amy has said of it.
@@ -56,6 +58,7 @@ struct Supply(Movable):
     def __init__(out self):
         self.needs = List[Need]()
         self.sizes = Dict[String, Float64]()
+        self.stops = text_of("/etc/shakira/stops")
         self.here = List[String]()
         self.coming = String()
         self.said = String()
@@ -115,8 +118,10 @@ struct Supply(Movable):
     def next(self, hall: Hall) -> String:
         """The package to fetch now."""
         var next = String()
-        var best = (PRESSED + 1 if hall.now - self.since < STAYS else NOBODY, 0)
+        var best = (PRESSED + 1 if hall.now - self.since < STAYS or exists(EDITOR) else NOBODY, 0)
         for wish in hall.wishes:
+            if wish.waits and not hall.rests():
+                continue
             if wish.lacks and not wish.poster and wish.lacks not in self.failed:
                 var rank = (self.rank(hall, wish.lacks), self.need(wish.command))
                 if rank[0] < best[0] or (rank[0] == best[0] and rank[1] < best[1]):
@@ -136,7 +141,7 @@ struct Supply(Movable):
                     wish.posted = True
                     hall.one_due(wish.room)
                 self.again(wish.lacks)
-                hall.wishes.insert(1 if len(hall.wishes) > 0 and hall.wishes[0].began > 0 else 0, wish^)
+                hall.ask(wish^)
                 break
         hall.pressed = 0
 
@@ -154,6 +159,11 @@ struct Supply(Movable):
             self.since = hall.now
         for n in range(len(hall.wishes)):
             hall.wishes[n].lacks = self.lacks(hall.wishes[n].command)
+            var stops = False
+            for word in hall.wishes[n].command.split():
+                for stopping in self.stops.split():
+                    stops = stops or word == stopping
+            hall.wishes[n].stops = stops
 
     def step(mut self, mut hall: Hall, busy: Bool) -> String:
         """What to start now, if anything. BUSY: somebody's own fetch (/etc/shakira/bring) has the way."""
