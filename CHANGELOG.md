@@ -19,6 +19,7 @@
   - `gravity`: a city made of the source of the physics engine that holds it up: a change is compiled, and the city answers.
   - `dominoes`: a hall of 6,952 dominoes and one push; or your own chain, or your name.
   - `lantern`: a lantern whose coloured glass grows on the graphics card, beside its Mojo source to change and compile.
+  - `windfield`: a field of cut paper; draw a line over it, and the wind goes there.
   - `bell`: a bell of bronze to shape in Blender, whose tones are reckoned from its form, and an abbey to hang it in.
   - `rise`: a city of its own code, and Lua or Git as a city whose houses rise while their files are compiled.
   - `shakira`: a house whose rooms hold your windows, with programs in them.

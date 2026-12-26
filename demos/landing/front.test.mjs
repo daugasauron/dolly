@@ -13,7 +13,7 @@ const tiles = new Set([read("Dollyfile-landing-home"), read("../desktop/Dollyfil
 
 // Cards whose images are still to be merged for this release (tasks/20261225-083000-landing-page); packaging stops
 // at such a card. Empty before a release's freeze.
-const awaited = new Set(["every-byte-land", "furor", "gorge", "windfield"]);
+const awaited = new Set(["every-byte-land", "furor", "gorge"]);
 
 test("every window opens an image the site has, or a tile of the landing", () => {
   const images = new Set(read("../../config/domain-pages-images.txt").split(/\s+/));
