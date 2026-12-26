@@ -11,8 +11,8 @@ const windows = [...page.matchAll(/<a [^>]*href="\.\/([^"/#]+)\/(?:#([^"]*))?"[^
 const tiles = new Set([read("Dollyfile-landing-home"), read("../desktop/Dollyfile-amy-categories")]
   .flatMap(recipe => [...recipe.matchAll(/^    (\S+) \| /gm)].map(match => match[1])));
 
-// Cards whose images are still to be merged for this release (tasks/20261225-083000-landing-page); packaging leaves
-// such a card out with a line in its report. Empty before a release's freeze.
+// Cards whose images are still to be merged for this release (tasks/20261225-083000-landing-page); packaging stops
+// at such a card. Empty before a release's freeze.
 const awaited = new Set(["bell", "every-byte-land", "furor", "gorge", "windfield"]);
 
 test("every window opens an image the site has, or a tile of the landing", () => {
