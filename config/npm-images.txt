@@ -17,6 +17,7 @@ dolly-docs
 libdolly-download
 janis
 janis-install
+npm
 quickjs
 sbase
 gzip

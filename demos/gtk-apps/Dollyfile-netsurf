@@ -42,7 +42,7 @@ SLOP gzip -dc /tmp/netsurf-gtk.tar.gz | tar -xf - -C /
 FILE /tmp/netsurf/dolly-config.h
     #define _ALIGNED __attribute__((aligned))
     #define NETSURF_UA_FORMAT_STRING "Mozilla/5.0 (%s) NetSurf/%d.%d"
-    #define NETSURF_HOMEPAGE "https://slopshare.dev/"
+    #define NETSURF_HOMEPAGE "about:welcome"
     #define NETSURF_BUILTIN_LOG_FILTER "level:WARNING"
     #define NETSURF_BUILTIN_VERBOSE_FILTER "level:VERBOSE"
     #define GTK_RESPATH "/usr/share/netsurf/"
@@ -122,7 +122,7 @@ FILE /usr/share/man/cat1/netsurf-gtk.1
     netsurf-gtk: NetSurf 3.11, a web browser, built inside Dolly from
     upstream's sources, for an X server (the desktop starts one).
     
-      netsurf-gtk              its home page, https://slopshare.dev/
+      netsurf-gtk              its welcome page
       netsurf-gtk URL          that address
       netsurf-gtk site:/       the landing page of the site this Dolly is from
     
