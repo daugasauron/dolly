@@ -6,7 +6,8 @@
 // separated by spaces) and an HTTP policy and relays other than the site's
 // (data-http-policy, data-http-relays: JSON, as boot() takes them; docs/http.md). The links out
 // of the page that href@0 offers by name are the site's (data-links, a JSON object of
-// NAME: { href, text }, each href a path of the site or a whole URL). With data-ask-before-leaving the
+// NAME: { href, text }, each href a path of the site or a whole URL); an address a program gives is
+// offered too. With data-ask-before-leaving the
 // browser asks before the page is left without a save; after the first, snapshot@0 asks for later changes.
 import { isolated } from "./isolation.mjs";
 
@@ -36,7 +37,7 @@ if (ready) {
     const named = /^#([a-z0-9-]{1,48})$/.exec(location.hash)?.[1];
     options = { image, mode, files: named ? { "/tmp/opened-with": named } : {}, loadSession: loadSession === "true", records: json(imageRecords), images: assets.href, site: assets.href,
       named: modules?.split(" "), http: { policy: json(httpPolicy), relays: json(httpRelays) },
-      links: Object.fromEntries(Object.entries(json(links) ?? {}).map(([name, { href, text }]) => [name, { href: new URL(href, assets).href, text }])) };
+      openLinks: true, links: Object.fromEntries(Object.entries(json(links) ?? {}).map(([name, { href, text }]) => [name, { href: new URL(href, assets).href, text }])) };
     ({ bootRoute } = await import("./site.mjs"));
   } catch (error) {
     failed(`Dolly failed to load.\n${error instanceof Error ? error.stack ?? error.message : String(error)}`);

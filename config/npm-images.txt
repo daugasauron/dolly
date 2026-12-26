@@ -12,6 +12,7 @@ pi
 secretenv
 html
 transfer
+href
 dolly-docs
 libdolly-download
 janis

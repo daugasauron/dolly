@@ -131,6 +131,28 @@ async function hostileLinks(submit, page, origin) {
   assert.equal(page.context().pages().length, tabs);
   await page.locator("#href-offer").getByRole("button", { name: "Dismiss" }).click();
   assert.equal(await offer(), null);
+  // An address of the guest's own: none but a web address elsewhere is offered, whole and as text, and
+  // neither a click too early nor an Enter opens it.
+  const give = address => submit(`curl -sSf --data-binary '${address}' ${service}/`);
+  for (const address of ["javascript:alert(1)", "data:text/html,x", "blob:https://example.com/x", "file:///etc/passwd", "/docs/",
+    "http://localhost:8000/", "http://127.1/", "http://[::1]/", "http://2130706433/", "https://user:word@example.com/", `${origin}/docs/`,
+    `https://example.com/${"x".repeat(2048)}`]) {
+    assert.notEqual(await give(address), 0, address);
+  }
+  assert.equal(await offer(), null);
+  assert.equal(await give("https://example.com/<img src=x>?a=\"b#c"), 0);
+  const whole = "https://example.com/%3Cimg%20src=x%3E?a=%22b#c";
+  assert.equal(await offer(), whole);
+  assert.equal(await page.locator("#href-offer a").textContent(), "Open example.com in a new tab ↗");
+  assert.equal((await page.locator("#href-offer span").textContent()).trim(), whole);
+  assert.equal(await page.locator("#href-offer img").count(), 0);
+  await page.keyboard.press("Enter");
+  assert.equal(await offer(), null);
+  assert.equal(await give("https://example.com/"), 0);
+  await page.evaluate(() => document.querySelector("#href-offer a").click());
+  assert.equal(await offer(), "https://example.com/", "a click in the note's first half second does nothing");
+  assert.equal(page.context().pages().length, tabs);
+  await page.locator("#href-offer").getByRole("button", { name: "Dismiss" }).click();
 }
 
 await browserTest("perimeter, http@0", { image: "system", timeout: 900_000, launch,

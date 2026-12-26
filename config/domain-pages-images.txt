@@ -49,6 +49,7 @@ make
 gnu-config
 zig
 transfer
+href
 session-recover
 libuv
 lua

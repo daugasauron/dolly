@@ -32,4 +32,4 @@ a window of `/dev/win` under `cher`, with no X, Wayland or WebGPU library in the
 
 - No updates from the app: it is no bundle its updater knows, and `amy` brings Pi and its extensions.
 - No file manager and no system editor: the buttons for them are absent, and a file opens in the app's own view.
-- A link opens in a browser that is installed (`amy install ladybird-whitney`); without one it is copied.
+- A web link opens in a new tab of the browser Dolly runs in, after a click on the page's note, where the image declares `href@0` and the page allows it (`openLinks`). Otherwise, and for a server inside Dolly, it opens in an installed browser (`amy install ladybird-whitney`); without one it is copied.

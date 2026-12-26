@@ -331,6 +331,7 @@ recipes build on, or a `PACKAGE` recipes and sessions install
 - `gnu-config`: `config.guess` and `config.sub` that know Dolly, for a `./configure`.
 - `zig`: `zig` with its standard library; it emits C that the `cc` package compiles.
 - `transfer`: `download` and `upload`, the page's file exchange.
+- `href`: a link out of the page, which the page offers in a new tab.
 - `clip`: `clip`, which copies its standard input to the page's clipboard.
 - `html`: `html`, which shows an HTML page or form in a popup and prints what is sent.
 - `libdolly-http`: the `http@0` module's header and client library; `curl` installs it.
