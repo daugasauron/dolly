@@ -86,6 +86,8 @@
   page you don't see, and close tabs you don't trust before you answer one.
 - cyndi: known: two Stops pressed while Python still starts, just after the page opens, end Python. The next run starts it
   again, without what it held.
+- Padu: known: it gives Pi 10 seconds to start, which a busy computer can exceed, and then says "Could not initialize Pi:
+  get_state timed out". Send the prompt again; if that one fails too, once more. The folder need not be opened again.
 - The house over the sea: known: what is typed right after `Edit`, before the editor has opened, works the viewer
   instead: it can open the file manager and a second editor on the same file. Wait until the editor shows the text.
 - Programs behave more as on Linux, which can surprise one that relied on the difference: a name in `/dev`
