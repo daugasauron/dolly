@@ -45,3 +45,8 @@ Asked for on 25 December: the text editor (mariah) is in round/unlock since 0690
 
 
 Also made elsewhere and taken as they are: demos/sleepers/shaders/*.webgpu.cache, Godot's own translations of the shaders, taken out of a session. After the release: let the recipe make them inside Dolly. Without them the first picture has a gap of about 5 s instead of 2 to 3.
+
+## 26 December, 18:12: Codex is built after Lean
+
+Codex took 18.5 GB at its peak last time and does not fit beside Lean. The catalog's run leaves it out; codex and codex-agent are built after
+Lean, and the freeze stops if any image of the whole list is missing. Both stay in the release.
