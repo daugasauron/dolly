@@ -26,11 +26,11 @@ REQUIRES TOOL sed
 SOURCE /dist/static/bench/bench.hpp 65bff5663de27ff51a2591b19286e09639ff7d70805039ab48c54635b4c2abf2 /tmp/draw-me/bench.hpp
 SOURCE /dist/static/bench/compute.hpp b04bc7bc634b15cca6b1ebbb7145e2988b6b5904faa92c751fb6dc7006cec14d /tmp/draw-me/compute.hpp
 SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/draw-me/stb_truetype.h
-SOURCE /dist/static/draw-me/main.cpp 57a18b662c19270769cdae2679f8614c6803f8230b8f858568eeeea11f907c74 /tmp/draw-me/main.cpp
+SOURCE /dist/static/draw-me/main.cpp 1002d5d220eaec9c34fab2fe89f5128c8288081ba0bdcb32fbfbf735d3883ba2 /tmp/draw-me/main.cpp
 SOURCE /dist/static/draw-me/pictures.hpp e311453c8ebc8376b824fc2fda63213ad1557ba219cc26310137eed73a7b81c8 /tmp/draw-me/pictures.hpp
 SOURCE /dist/static/draw-me/processors.hpp 780a855e175521ef4f359790a26797546ccebbe81b4e96310576c0cf4e9a245a /tmp/draw-me/processors.hpp
 SOURCE /dist/static/draw-me/processors.sed fa4aba3d9db1bdae765f5b28518135be5fd5337e729fa55123d3895dd12228bd /tmp/draw-me/processors.sed
-SOURCE /dist/static/draw-me/things.wgsl cc66f7c8eaa584ec2d32b48500f0c5c6e03b43e1c0eff62aee80780ffcac4a5d /usr/share/draw-me/things.wgsl
+SOURCE /dist/static/draw-me/things.wgsl a84bc921e86408b6353221953e08b17dbe3fa29475a5c06f8a1972113fd659b7 /usr/share/draw-me/things.wgsl
 SOURCE /dist/static/draw-me/things.cpp 3bd05b870c08b93bb53b8b979c38a9dea2cad882a9b25cb27596bc0a17fdfd14 /usr/share/draw-me/things.cpp
 SOURCE /dist/static/draw-me/things.h d5bba9f3c2639a2af44f1898643edb726b31a4582a1f75b185e099220d7f50b1 /usr/share/draw-me/things.h
 SOURCE /dist/static/draw-me/ask.txt 15447867c2aa409fcceef480d174f8b956198c97e83b2c713f2856d65c70dfb0 /usr/share/draw-me/ask.txt

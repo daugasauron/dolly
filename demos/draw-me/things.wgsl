@@ -69,7 +69,7 @@ fn cloudy(x: f32, y: f32, parts: i32) -> f32 {
 }
 // What makes this picture's place its own: the same for the same wish.
 fn own(k: i32, low: f32, high: f32) -> f32 { return low + (high - low) * dice(i32(S.number), k); }
-fn daylight() -> vec3f { return mixed(rgb(S.top), rgb(S.low), 0.6) * 0.9 + vec3f(0.10, 0.11, 0.14); }
+fn daylight() -> vec3f { return (mixed(rgb(S.top), rgb(S.low), 0.6) * 0.9 + vec3f(0.10, 0.11, 0.14)) * (1.0 + 0.5 * ramp(0.6, 0.85, S.dark)); } // eyes get used to a night
 fn standing(y: f32) -> f32 { return S.horizon + (0.95 - S.horizon) * (0.08 + 0.80 * y); }
 fn flicker(i: i32) -> f32 { return 0.85 + 0.3 * noise(S.time * 6.0, f32(i) * 9.0); }
 fn firesize(size: f32) -> f32 { return 0.35 + 0.75 * size; }

@@ -20,7 +20,7 @@ INSTALL /Dollyfile-curl 50ea4de78f2973c0b695f3cd8b6c28226b701776cee1f2b9dfe84193
 INSTALL /Dollyfile-cc ff5aec1c92b386eeb4f883872c6e859447f2ffaabb2d9649f71d6c258ac01b53
 INSTALL /demos/cher/Dollyfile-cher-build 1c6092c37c1ee281e08dc0e28498f422d2ad4bc7342e740034ad8e757abfb173
 INSTALL /demos/draw-me/Dollyfile-draw-me-model ed0d80bbd71cbaedc0d18747ff51331f878315e018a52f73260cf5f767edaeec
-INSTALL /demos/draw-me/Dollyfile-draw-me-build ab4391e0bc88aaf8ace9604a914a590dada32b7fc34c933d0cdcd0e25fbe2a6e
+INSTALL /demos/draw-me/Dollyfile-draw-me-build a91af2665d8176f1e30e1a6a954c6c77d9ce1080ede9279d9238f78da8ebc425
 REQUIRES TOOL foreground
 REQUIRES TOOL solo
 REQUIRES TOOL c++

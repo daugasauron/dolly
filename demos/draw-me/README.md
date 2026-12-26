@@ -34,7 +34,8 @@ first of them stands free, nothing covers it, and it is about a quarter of the h
 
 A name nobody drew, such as `dragon(`, is a question to the model, `looks.txt`: how does such an animal look? "green, four
 legs, long neck, wings, long tail". Those words stand under the line, and `animal(` in `things.wgsl`, written by hand, puts an
-animal together from them; until they come its shadow waits. Of twenty animals asked for, about eleven are known without the
+animal together from them; until they come its shadow waits. A camel's hump, which the model may forget, is added
+by hand, and the line says so. Of twenty animals asked for, about eleven are known without the
 words; the others look like what the words say, such as a unicorn without legs. What the model calls no animal stays undrawn.
 
 `ask.txt` is all the model is told; snow, rain, sun, moon and stars are left out of it where the wish speaks against them. A line the compiler

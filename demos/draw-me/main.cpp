@@ -70,12 +70,16 @@ struct Looks {
   std::map<std::string, std::string> known; std::vector<std::string> wanted, asked; std::string header; // asked: what the person's words name, as a program calls it; header: things.h
   bool draws(const std::string &name) const { const auto it = known.find(name); return it != known.end() && it->second != "-"; }
   void want(const std::string &name) { known[name] = "", wanted.push_back(name); }
-  std::string defines(const std::string &code) const { std::string out; for (auto &[name, words] : known) if (words != "-" && code.find(name + "(") != std::string::npos) out += "#define " + name + "(...) (" + (isAsked(name) ? "asked(\"animal\"), " : "") + "animalAs(\"" + words + "\", ##__VA_ARGS__))\n";
+  std::string defines(const std::string &code) const { std::string out; for (auto &[name, words] : known) if (words != "-" && code.find(name + "(") != std::string::npos) out += "#define " + name + "(...) (" + (isAsked(name) ? "asked(\"animal\"), " : "") + "animalAs(\"" + words + (forgets(name, words) ? ", hump" : "") + "\", ##__VA_ARGS__))\n";
     for (auto &name : asked) if (header.find("void " + name + "(") != std::string::npos) out += "#define " + name + "(...) (asked(\"" + name + "\"), " + name + "(__VA_ARGS__))\n"; return out; }
   bool isAsked(const std::string &name) const { return std::find(asked.begin(), asked.end(), name) != asked.end(); }
+  // A camel is not known without its hump, and the model forgets it: added here, and the page says so.
+  static bool forgets(const std::string &name, const std::string &words) { return (name == "camel" || name == "dromedary") && words.find("hump") == std::string::npos; }
+  // Asked what a night looks like, the model describes an animal: a time of the day is none.
+  static bool isTime(const std::string &name) { return std::string(" night day dawn morning noon evening dusk sunset sunrise midnight twilight ").find(" " + name + " ") != std::string::npos; }
   // What stands under the line that calls NAME.
   std::string told(const std::string &line) const {
-    for (auto &[name, words] : known) if (words != "-") if (const size_t at = line.find(name + "("); at != std::string::npos && (at == 0 || !isalpha((unsigned char)line[at - 1]))) return words.empty() ? "// asking the model how " + a(name) + " looks" : "// its words for " + a(name) + ": " + words + ". Drawn from them by hand-written code."; return "";
+    for (auto &[name, words] : known) if (words != "-") if (const size_t at = line.find(name + "("); at != std::string::npos && (at == 0 || !isalpha((unsigned char)line[at - 1]))) return words.empty() ? "// asking the model how " + a(name) + " looks" : "// its words for " + a(name) + ": " + words + (forgets(name, words) ? ". The hump was added by hand" : "") + ". Drawn from them by hand-written code."; return "";
   }
   static std::string a(const std::string &name) { return (name.back() == 's' ? "" : strchr("aeiou", name[0]) ? "an " : "a ") + name; }
 };
@@ -147,9 +151,9 @@ struct World {
       if (cc.code == 0) { next = std::make_unique<Program>(); if (next->start(building, name)) next->ask(t); else next.reset(); }
       else {
         std::istringstream in(cc.got); int line = 0; std::string why = "it does not compile"; for (std::string said; !line && std::getline(in, said);) if (const size_t at = said.find("error: "); at != std::string::npos) { why = said.substr(at + 7); if (sscanf(said.c_str(), "picture:%d:", &line) != 1) break; }
-        const std::string name = missing(why); if (line > 1 && !name.empty() && !looks.known.count(name) && text(words.size()).find(name + "(") != std::string::npos) looks.want(name);
+        const std::string name = missing(why); if (line > 1 && !name.empty() && !looks.known.count(name) && text(words.size()).find(name + "(") != std::string::npos) Looks::isTime(name) ? (void)(looks.known[name] = "-") : looks.want(name);
         if (looks.draws(name) && readFile(building + ".cpp").find("#define " + name + "(") == std::string::npos) again = true;
-        else if (line > 1 && struck.size() < 8 && struck.insert({line, name.empty() ? "the compiler refuses this" : "nothing here draws " + Looks::a(name) + " yet"}).second) again = true; else if (whole) trouble = why;
+        else if (line > 1 && struck.size() < 8 && struck.insert({line, name.empty() ? "the compiler refuses this" : Looks::isTime(name) ? "only sky() draws " + Looks::a(name) : "nothing here draws " + Looks::a(name) + " yet"}).second) again = true; else if (whole) trouble = why;
       }
     }
     const bool waited = drawable && scene.animalCount > 0 && scene.animals[1].w < 0; if (next && next->answered(scene)) { if (waited && scene.animals[1].w >= 0) scene.rose = (float)t; return drawable = true, runs = std::move(next), true; }
