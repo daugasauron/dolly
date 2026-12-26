@@ -29,3 +29,8 @@ if has_image shakira-film; then
   mkdir -p "${static_dir}/shakira"
   cp demos/shakira/film.mp4 "${static_dir}/shakira/film.mp4"
 fi
+if has_image agents-repo; then
+  mkdir -p "${static_dir}/shakira"
+  git archive --format=tar --prefix=usr/src/dolly/ edf8418461f71e88d8ab90ee2785e11343e07170 -- . ':!tasks' ':!demos/home-planner' \
+    ':!*.jpg' ':!*.png' ':!*.gz' ':!*.pdf' | gzip -n9 > "${static_dir}/shakira/repo.tar.gz"
+fi

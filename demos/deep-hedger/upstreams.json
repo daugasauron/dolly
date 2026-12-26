@@ -1,3 +1,0 @@
-[
-{"name": "Dolly's hedger", "use": "hedger: an option chain turned back into the stock's futures, with whitney's, aretha's and tina's sources", "licence": "MIT", "repository": "https://github.com/daugasauron/dolly", "sources": ["dist/static/hedger/source.tar", "dist/static/hedger/chains.tar"]}
-]

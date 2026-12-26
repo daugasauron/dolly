@@ -24,4 +24,4 @@ takes them away. Above the floor one goes faster, the higher the faster.
 `main.cpp` the hand, the walk and the picture, `room.wgsl` its shaders. A stone that lies becomes part of the floor, so only
 the front costs time.
 
-Sound is `struck.c` (demos/struck). `emmintrin.h` and `patience.h` are babel's (demos/babel): Box3D's SSE2 on WebAssembly's vectors.
+Sound is `struck.c` (demos/struck). `emmintrin.h` and `patience.h` are Box3D's SSE2 on WebAssembly's vectors.

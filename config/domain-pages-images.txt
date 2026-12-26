@@ -176,10 +176,7 @@ nvim
 dominoes
 shakira
 shakira-film
-sweep-build
 agents-repo
-snow-globe-build
-jumping-jack-build
 play
 rise
 every-byte

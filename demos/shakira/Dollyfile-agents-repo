@@ -1,0 +1,14 @@
+DOLLY 8
+PACKAGE agents-repo
+REQUIRES HOST runtime@0
+
+# Dolly's own repository as it was on 24 December 2026: a project to open in the house's editor.
+FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
+REQUIRES TOOL tar
+REQUIRES TOOL gzip
+REQUIRES TOOL rm
+
+SOURCE /dist/static/shakira/repo.tar.gz 3fd1eacb9c1ed1eca2f8f7a5802858d0154bc580e7a32001a277605794078dbb /tmp/repo.tar.gz
+SLOP gzip -dc /tmp/repo.tar.gz | tar -xf - -C /
+SLOP rm /tmp/repo.tar.gz
+FOLDER /usr/src/dolly

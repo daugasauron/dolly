@@ -30,13 +30,9 @@ const longest = ["lean/test/lean-browser.mjs", "desktop/test/desktop-browser.mjs
 const both = "a GPU window on a hardware adapter, in Chrome and the installed Firefox";
 const chrome = "a GPU window on a hardware adapter, in Chrome";
 const display = new Map([
-  ["bell/test/bell-browser.mjs", both],
-  ["windfield/test/windfield-browser.mjs", both],
   ["blender/test/blender-gpu-browser.mjs", both],
-  ["creature/test/creature-browser.mjs", both],
   ["craft/test/kept-gpu-browser.mjs", both],
   ["deckcraft/test/deckcraft-gpu-browser.mjs", chrome],
-  ["deep-hedger/test/deep-hedger-browser.mjs", chrome],
   ["desktop/test/desktop-category-apps-browser.mjs", chrome],
   ["desktop/test/desktop-clipboard-browser.mjs", both],
   ["desktop/test/desktop-gpu-window-browser.mjs", both],
@@ -55,8 +51,6 @@ const display = new Map([
   ["cher/test/solo-resize-browser.mjs", both],
   ["landing/test/landing-gpu-browser.mjs", both],
   ["sdl2/test/sdl2-turn-browser.mjs", both],
-  ["draw-me/test/draw-me-browser.mjs", both],
-  ["sleepers/test/sleepers-browser.mjs", both],
   ["whitney/test/whitney-gpu-browser.mjs", chrome],
   ["wordcraft/test/wordcraft-gpu-browser.mjs", both],
   ["xonotic/test/xonotic-browser.mjs", both],
@@ -70,7 +64,6 @@ const display = new Map([
   ["chat/test/chat-browser.mjs", both],
   ["gravity/test/gravity-browser.mjs", both],
   ["tina/test/draw-browser.mjs", both],
-  ["babel/test/furor-browser.mjs", both],
   ["world/test/sizes-browser.mjs", chrome],
   ["world/test/world-browser.mjs", both],
 ]);
