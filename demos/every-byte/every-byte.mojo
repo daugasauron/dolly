@@ -9,6 +9,7 @@ from std.os.path import exists, getsize
 from std.time import perf_counter_ns
 
 from aretha import Draw, Rect
+from aretha.draws import FILL
 from tina import CLOSE, DROPPED, FRAME, KEY, MOVE, POINTER, POLL_IN, PRESS, RELEASE, RESIZE, SCROLL, SHOWN, TEXT, Ending, PollFd, Record, poll
 from tina.leases import BUTTON, CANCEL, DOWN, UP, Fingers, Touch
 from whitney.text import Atlas, Font, default_atlas, regular_font
@@ -43,6 +44,7 @@ comptime RISES = 0.5  # Shown seconds in which a program stands up, or lies down
 comptime LONGEST = 9.0  # A command goes by in no more seconds.
 comptime FLIES = 1.1  # How long a beam is on its way, and how long its light stays.
 comptime FADES = 1.1
+comptime SOLID = 512  # Pixels, the side of a mask that covers everything.
 comptime TAU = 6.283185307179586
 
 
@@ -115,6 +117,8 @@ struct App(Movable):
     var off: Tuple[Float64, Float64]  # The place looked at, from the first view's,
     var held_at: Optional[Tuple[Float64, Float64]]  # and the pixel whose place stays there on the way.
     var aside: Tuple[Float64, Float64]  # What is left of the way from beside a file to its nearest byte.
+    var panels: Float64  # How far the letters' plate, the title and the commands are there: the bytes have the picture from near.
+    var solid: Int
     var bytes: Near
     var buttons: List[Button]
     var strip: Rect
@@ -176,6 +180,10 @@ struct App(Movable):
         self.off = (0.0, 0.0)
         self.held_at = None
         self.aside = (0.0, 0.0)
+        self.panels = 1
+        self.solid = self.window.compositor.mask(SOLID, SOLID)
+        var solid = List[UInt8](length=SOLID * SOLID, fill=255)
+        self.window.compositor.write_mask(self.solid, solid.unsafe_ptr().as_imm())
         self.bytes = Near()
         self.bytes.shapes(self.window.compositor.device, self.lots, font(p.SHAPE_TALL))
         self.buttons = List[Button]()
@@ -416,6 +424,7 @@ struct App(Movable):
         var eye: P = (middle[0] + sin(turn) * cos(lean) * away, middle[1] + sin(lean) * away, middle[2] + cos(turn) * cos(lean) * away)
         var lift = (150.0 if not self.commands else 100.0) if not self.tall() else (70.0 if not self.commands else 30.0)
         self.scene.stands = smooth((self.near - 0.12) / 0.28)
+        self.panels = smooth((self.near - 0.2) / 0.35)
         self.scene.closest = min(self.near, 1.0)
         self.scene.look(eye, (middle[0], middle[1] + lift * self.near, middle[2]), tall, wide, high)
         self.scene.put(p.OPEN, smooth((0.8 - self.near) / 0.3))
@@ -474,7 +483,7 @@ struct App(Movable):
         """The pixel whose byte is told: the pointer's, or where the plate is free."""
         def on(place: Rect) {imm self} -> Bool:
             return self.x >= Float64(place.x) and self.x < Float64(place.x + place.width) and self.y >= Float64(place.y) and self.y < Float64(place.y + place.height)
-        if self.x <= 0 or self.by_finger or on(self.screen) or on(self.cells) or self.y >= Float64(self.strip.y):
+        if self.x <= 0 or self.by_finger or on(self.screen) or (self.panels > 0.5 and on(self.cells)) or self.y >= Float64(self.strip.y):
             return (Float64(self.window.width()) / 2, Float64(self.window.height()) * 0.62)
         return (self.x, self.y)
 
@@ -684,7 +693,10 @@ struct App(Movable):
             var at = self.scene.seen((Float64(lot.x) + Float64(lot.wide) / 2, 0.0, Float64(lot.z) + Float64(lot.deep) / 2))
             var text = String("a new file: ", lot.path, "  ", size_told(lot.size))
             self.sign(text, Int(at[0]), Int(at[1]), YELLOW, draws)
-        self.letters(draws, now)
+        if self.panels > 0:
+            var first = len(draws)
+            self.letters(draws, now)
+            self.fade(draws, first)
         # The programs that run, by name, and the lot one has touched.
         for i in range(len(self.story.bodies)):
             if stands_there and self.there(i) > 0.5:
@@ -724,6 +736,11 @@ struct App(Movable):
                     self.write(one[0], place.x + 4, place.y, ink, draws)
                 words.append(place^)
         self.terminal(draws)  # Over every word that passes.
+        self.strip = Rect(0, high, 0, 0)
+        if self.panels <= 0:
+            self.label(draws)
+            return
+        var first = len(draws)
         var begun = self.taken or self.commands
         var title = "Pull a letter." if not begun else "What runs, stands up."
         var told = "It is a byte of a program that runs." if not begun else "The ground is every byte of this computer. Type a command, or touch one."
@@ -738,16 +755,8 @@ struct App(Movable):
         self.write(told, edge if self.tall() else after + line, edge + (self.large.font.line_height() if self.tall() else self.large.font.line_height() - line - 2), PALE, draws)
         # Commands, and the time once one has run.
         var y = high - line * 5 // 2
-        self.strip = Rect(0, high, 0, 0)
         if self.commands:
             y = self.time(draws) - line * 2
-        var byte = self.named()
-        if byte:  # Whose byte that is.
-            ref lot = self.lots.lots[byte.value().lot]
-            var text = String(lot.path[byte = lot.path.rfind("/") + 1 if self.tall() else 0 :], "  byte ", byte.value().at, " of ", lot.size)
-            var place = Rect(edge, self.cells.y - line * 7 // 4 if self.tall() else y - line * 2, self.long(text) + line, line * 5 // 4)
-            draws.append(Draw.fill(place, DARK))
-            self.write(text, place.x + line // 2, place.y + line // 8, PALE, draws)
         var x = edge
         var texts = offered()
         for i in range(len(texts)):
@@ -757,6 +766,42 @@ struct App(Movable):
             x = self.button(text, i, x, y, draws)
         if self.commands and self.story.lasts() > 0:
             _ = self.button("Again" if self.shown >= self.story.lasts() else ("Hold" if self.playing else "Go on"), AGAIN if self.shown >= self.story.lasts() else HOLD, x, y, draws)
+        self.fade(draws, first)
+        if self.panels <= 0.5:  # Too faint to be meant.
+            self.buttons.clear()
+            self.strip = Rect(0, high, 0, 0)
+
+    def fade(self, mut draws: List[Draw], first: Int):
+        """What is drawn from there on is as faint as the panels are. A fill hides what is under it however faint, so it goes through a mask."""
+        if self.panels >= 1:
+            return
+        var drawn = List[Draw]()
+        while len(draws) > first:
+            var draw = draws.pop()
+            var alpha = UInt32(Int(Float64(Int(draw.colour >> 24)) * self.panels))
+            var colour = (draw.colour & 0xFFFFFF) | alpha << 24
+            if draw.kind != FILL:
+                draw.colour = colour
+                drawn.append(draw)
+                continue
+            var r = draw.rect()
+            for y in range(0, r.height, SOLID):
+                for x in range(0, r.width, SOLID):
+                    drawn.append(Draw.mask(Rect(r.x + x, r.y + y, min(SOLID, r.width - x), min(SOLID, r.height - y)), self.solid, colour))
+        while drawn:
+            draws.append(drawn.pop())
+
+    def label(mut self, mut draws: List[Draw]) raises:
+        """Whose byte it is that is marked."""
+        var byte = self.named()
+        if not byte:
+            return
+        var line = self.line()
+        ref lot = self.lots.lots[byte.value().lot]
+        var text = String(lot.path[byte = lot.path.rfind("/") + 1 if self.tall() else 0 :], "  byte ", byte.value().at, " of ", lot.size)
+        var place = Rect(self.screen.x, self.window.height() - line * 2, self.long(text) + line, line * 5 // 4)
+        draws.append(Draw.fill(place, DARK))
+        self.write(text, place.x + line // 2, place.y + line // 8, PALE, draws)
 
     def button(mut self, text: String, does: Int, x: Int, y: Int, mut draws: List[Draw]) raises -> Int:
         var line = self.line()
@@ -953,7 +998,7 @@ struct App(Movable):
                 if on(button.place):
                     self.act(button.does)
                     return
-            if on(self.cells):
+            if self.panels > 0.5 and on(self.cells):
                 self.hold = 3
                 self.held = min(max((Int(x) - self.cells.x) * LETTERS // self.cells.width, 0), LETTERS - 1)
                 self.held_as = Int(self.banner.letters[self.held])
