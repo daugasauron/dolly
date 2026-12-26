@@ -342,7 +342,7 @@ export function worker({ send, runtimeBase, abi, service, configuration }) {
     },
     async supervisor(kernel) {
       return supervisor ??= await DollyProcessSupervisor.create(kernel, memory, processFiles, abi, service, threadProvider, processModules,
-        workers.create);
+        workers.create, processors);
     },
     start({ kernel }) {
       terminal = new TerminalMailbox(memory.buffer, Number(kernel.dolly_terminal_mailbox_address()));

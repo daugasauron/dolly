@@ -72,6 +72,8 @@
 - The example company's services escape the author of a comment and refuse requests from another site's page.
 - Chrome: a program could fail to start, "could not allocate memory", when many were started at once. It now waits
   up to 5 seconds for the memory of programs that have just ended.
+- Chrome with little memory for the page, as on a computer of about 6 GB: a program with threads could end the whole page
+  as it started, 6 times in 30 where we forced it, also in 0.1.11. Its memory now leaves room for its threads.
 - A browser without a GPU is reported to the program that asks for one, no longer at every start.
   The note goes at the first press anywhere, and the press reaches the program below it. `Ctrl+Shift+F` shows it
   again, with the way to enable WebGPU.
