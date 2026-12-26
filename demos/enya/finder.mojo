@@ -318,7 +318,7 @@ struct Finder(Movable):
         for ref file in self.files:
             self.entries.append(file.copy())
         for ref row in self.guide:
-            if row.group and (self.entries[len(self.entries) - 1].kind != HEADING or self.entries[len(self.entries) - 1].name != row.group):
+            if row.group and (len(self.entries) == 0 or self.entries[len(self.entries) - 1].kind != HEADING or self.entries[len(self.entries) - 1].name != row.group):
                 self.entries.append(Entry(HEADING, row.group, String(), String(), String(), String(), 0, 0, False, False, String(), False, String()))
 
     def row(self, package: String) -> Row:
