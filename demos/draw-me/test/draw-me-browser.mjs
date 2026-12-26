@@ -1,16 +1,17 @@
 // Draw me: the recording's words are compiled here and its six pictures move; a wish typed at once waits; with the model on the graphics card six
 // answers are written at once, every picture is a program of its own, and a touch on one goes on from there in six ways.
-// Usage: node demos/draw-me/test/draw-me-browser.mjs [chromium|firefox] [recording], on the display DISPLAY names; pictures go to build/draw-me-*.png
+// Usage: [DOLLY_BROWSER=firefox] node demos/draw-me/test/draw-me-browser.mjs [recording], on the display DISPLAY names; pictures go to build/draw-me-*.png
 import assert from "node:assert/strict";
 import { delay, demoTest } from "../../browser.mjs";
+import { browsers } from "../../browsers.mjs";
 import { handle } from "../play.mjs";
 import { publisher } from "./publisher.mjs";
 
 // The model's file must be on this machine: MODEL names it, else .cache has it. Nothing here asks Hugging Face for it.
 const sum = "fb044e93939a70469c905781334f5de1e6c8b608ced6cbc8c9249bd4127d9526";
-const stand = process.argv[3] === "recording" ? undefined : await publisher(process.env.MODEL ?? `.cache/Qwen3.5-0.8B-${sum}.gguf`, 200e6);
+const stand = process.argv[2] === "recording" ? undefined : await publisher(process.env.MODEL ?? `.cache/Qwen3.5-0.8B-${sum}.gguf`, 200e6);
 
-const browser = process.argv[2] ?? "chromium", recordingAlone = process.argv[3] === "recording";
+const [browser] = browsers, recordingAlone = process.argv[2] === "recording";
 await demoTest("draw-me", { image: "draw-me", webgpu: "window", browser, timeout: 285_000, server: { handle } }, async ({ open }) => {
   const viewport = { width: 1280, height: 800 }, { page } = await open({ prompt: null, path: "/draw-me/", viewport });
   const shot = name => page.screenshot({ path: `build/draw-me-${browser}-${name}.png` });

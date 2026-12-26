@@ -46,5 +46,5 @@ an animal, such as a rocket, is struck out and not drawn. The place is the model
 house by the sea stands in the night in 4 of 6. Snow that nobody asked for came once. How fast it is on a phone, and whether
 a phone holds the model, is not measured.
 
-`test/draw-me-browser.mjs [chromium|firefox] [recording]` tests it, `recording` without a graphics card. The session's
+`test/draw-me-browser.mjs [recording]` tests it in both browsers, `recording` without a graphics card. The session's
 own lines are in `/tmp/draw-me/session`; such a file, with a first line that says what it is, is a recording.
