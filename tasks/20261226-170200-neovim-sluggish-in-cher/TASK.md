@@ -94,3 +94,23 @@ No card at all, two busy processors, 2560x1600, two plays: typing 33 / 45 and 31
 24 / 34 and 21 / 36. A browser without WebGPU gets this path, so it may fit the owner's computer better. Where that time goes is measured next.
 
 The very large file: probably Neovim's own colouring. Native Neovim on this PC needs 51 ms a letter in it, 0.5 ms with colours off.
+
+## Where the time goes without a card, 26 December, 17:53 (agent 01)
+
+Chrome, no card, 2560x1600, all processors, one play. Processor time per key, ms; threads overlap, so columns do not add up:
+
+| | shell, a letter | j, no scroll | j that scrolls | a wheel step |
+|---|---|---|---|---|
+| key to first picture | 21 | 26 | 54 | 57 |
+| main Worker (kernel, picture to the page) | 14.5 | 25.7 | 29.0 | 51.7 |
+| cher | 3.2 | 6.1 | 11.3 | 23.4 |
+| terminal | 0.8 | 1.8 | 10.2 | 24.8 |
+| Neovim, both programs | - | 3.2 | 4.3 | 9.0 |
+
+Two causes, by the code and not yet proven by a mend; both in the core, so for the next core round:
+1. A scroll writes the moved window again as a file, about 15 MB, and libc writes 16 KB a call: about 930 calls.
+2. The page takes every picture whole: 4 million pixels copied for one changed line, about 6 ms a picture.
+Written down in work/swarm/needs/01-a-write-goes-in-small-pieces.md. Neovim itself in cher takes 1.2 ms for j and 5.2 for a letter.
+
+State: Neovim is not at fault. With a graphics card nothing to mend; with a software card or none, cher is slow at scrolling, and 0.1.12 does
+not change that. Open: which computer and browser the owner had; Pi GPUI on both pages with a software card.
