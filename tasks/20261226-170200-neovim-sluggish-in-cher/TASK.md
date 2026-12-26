@@ -44,3 +44,22 @@ picture handed to the graphics card, middle / 95 %, ms:
 One wheel step is drawn in about four pictures, the last after 72 / 138 ms in Chrome and 67 / 135 in Firefox. Held keys do not pile up. So on
 this PC Neovim is not sluggish, and nothing here explains what the owner felt. Not in these numbers: the time from the card to the screen.
 Next: two processors with a high-density screen in both browsers, then Chrome without a graphics card; the owner is asked which computer it was.
+
+## A slowed computer and no graphics card, 26 December, 17:36 (agent 01)
+
+One play each, load about 50, from the key to the first new picture, middle / 95 %, ms. "Slowed": two processors shared with busy loops,
+2560x1600, this PC's card (Chrome was only 1.5 to 1.7 times slower in a plain loop, a shell loop in the Firefox play about 3 times).
+"No card": Chrome with --disable-gpu, 1280x800, no busy loops; cher then draws on the processor, and no notice was on the picture after 16 s.
+
+| | Firefox, slowed | Chrome, slowed | Chrome, no card |
+|---|---|---|---|
+| shell, typing | 11 / 15 | 10 / 18 | 14 / 23 |
+| Neovim, j | 16 / 23 | 16 / 24 | 21 / 30 |
+| Neovim, Ctrl-d | 19 / 26 | 17 / 33 | 15 / 28 |
+| Neovim, typing | 24 / 35 | 21 / 29 | 18 / 27 |
+| Neovim, one wheel step | 32 / 59 | 33 / 52 | 30 / 49 |
+
+First slow case: a file of 50,966 lines, Chrome slowed. The letter comes after 20 / 29 ms, the last picture of each key only after 149 / 168
+(34 / 57 in the file of 2,998 lines); with a letter held, 22 pictures a second. Suspected, not proven: Neovim colours the file again after
+each letter. Next: Chrome's software card (cher takes any card the browser offers and does not switch to its own drawing), no card on the
+slowed setting, the split of one key.
