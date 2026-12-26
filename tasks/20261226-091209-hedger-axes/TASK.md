@@ -14,6 +14,12 @@ Not begun. First in charge: dh.
 
 A few quiet numbers at the axes, and the exact values at the point under the mouse or finger. The simplicity stays.
 
+## 26 December, 10:00: written, on http://127.0.0.1:9523/hedger-saved/
+
+Always there, small: each date's lowest and highest strike with today's stock price between them, and the top price of each picture in the last row. At the pointer a thin line to each axis with the exact value: day and stock (dollars and percent), strike and volatility, stock and option price. Played in Chrome and Firefox at PC size and by finger at phone size in Chrome; the hedger's own test passes in both browsers. On a phone the numbers stayed after the finger was lifted; mended in 629b64314, last play pending.
+
+For the release: `fix/hedger-axes` 56b852f6b, the same files under demos/deep-hedger. Not yet built there.
+
 ## Done when
 
 Pictures at PC and phone size; every number is the model's own.
