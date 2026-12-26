@@ -7,7 +7,7 @@ export { DOLLY_UPLOAD_ABI_DIGEST as digest } from "./abi.mjs";
 // reads it and writes it into the mailbox. The user's Cancel reaches the
 // Worker, and the Worker's end of a transfer closes the dialog. A file dropped on
 // the page needs no picker (drop.mjs).
-export function browser({ mount, keyboard, indicators, send }) {
+export function browser({ mount, keyboard, indicators, answersOnlyWhenStill, send }) {
   let controller = null;
   const drops = pageDrops({ mount, keyboard, indicators, send });
   return {
@@ -19,7 +19,7 @@ export function browser({ mount, keyboard, indicators, send }) {
           controller = null;
           send({ type: "upload-cancel" });
         }, { once: true });
-        return chooseUploadFile(mount, current);
+        return chooseUploadFile(mount, current, answersOnlyWhenStill);
       },
       "upload-progress"({ sent, size }) { showUploadProgress(sent, size); },
       "upload-close"() {

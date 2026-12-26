@@ -1,6 +1,6 @@
 import { buildLog } from "./build-log.mjs";
 import { question } from "./question.mjs";
-import { adoptLook, asking } from "./look.mjs";
+import { adoptLook, answersOnlyWhenStill, asking } from "./look.mjs";
 import { refuseDrops } from "./file-drops.mjs";
 import { holdIndicators, indicatorCorner, showIndicators } from "./page-indicators.mjs";
 import { hostRegistry } from "../host/modules.mjs";
@@ -220,7 +220,7 @@ export async function run(mount, { images, records, modules, site, http, imageBu
     host = await registry.createHost("browser", selected.enabled ?? selected.required, {
       send: (message, transfers = []) => runtimeWorker.postMessage(message, transfers),
       resources: { mount, canvas, keyboard, applicationBase: imageBase, site: site && new URL(site), imageBuilder, imageDefinition, memory, links,
-        network, claimsKey: event => asking() || network.claimsKey(event), showStatus, fatal, question: (...values) => question({ mount, keyboard }, ...values),
+        network, claimsKey: event => asking() || network.claimsKey(event), showStatus, fatal, question: (...values) => question({ mount, keyboard }, ...values), answersOnlyWhenStill,
         indicators: { hold: holdIndicators, show: showIndicators, corner: name => indicatorCorner(mount, name) } },
       configuration: selected.configuration,
     });
