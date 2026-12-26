@@ -25,6 +25,7 @@ FILE /usr/share/amy/guide
     ladybird|app|A web browser|internet www chrome firefox safari||
     netsurf|app|A small, quick web browser|internet www chrome firefox safari||
     emacs-gtk|app|A text editor that is a world of its own|write notes||
+    mariah|app|Edit text and code: colours, tabs, the folder beside it|text editor ide code notepad write notes vscode sublime||
     mousepad|app|A simple text editor|notepad write notes||
     geany|app|A text editor for programs, with their outline|ide code||
     cyndi|app|Python in cells, for data and charts|jupyter notebook||
