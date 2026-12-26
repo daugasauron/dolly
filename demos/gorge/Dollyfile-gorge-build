@@ -8,7 +8,7 @@ REQUIRES HOST gpu@0
 REQUIRES HOST audio@0
 REQUIRES HOST threads@0
 
-# gorge, a canyon the graphics card makes and draws, compiled by Cargo from its sources here and
+# gorge, six worlds the graphics card makes and draws, compiled by Cargo from its sources here and
 # its pinned crates, offline; wgpu runs on gpu@0 (demos/craft).
 FROM /demos/rust/Dollyfile-rust-build a17c9a2400f181a446c0da9450367ea0706ebc1bfd1468f9347b2f5a5a96bcc4
 USE /Dollyfile-libdolly-gpu 251ccf6777a13084f02e69f40b85d2a75a1b96d94e4751486615abf61305221b
@@ -17,7 +17,6 @@ USE /Dollyfile-libdolly-input f23f89e80b1d63075ca9f12628a945ee7e1dda2140446d38a0
 USE /Dollyfile-libdolly-touch 6f9f8422f5184057793279f406aecaa5b8f7e663ffcea0e5cd96317415e39653
 USE /Dollyfile-libdolly-audio f09f9f30a42453a940a0649f36e87310657f5e6766f98b23d9514afb56cab8b9
 REQUIRES TOOL cargo
-REQUIRES TOOL cc
 REQUIRES TOOL gzip
 REQUIRES TOOL tar
 REQUIRES TOOL mkdir
@@ -27,37 +26,16 @@ SOURCE /dist/static/gorge/sources.tar.gz 639aa75699c71dd0e69d596bda70d40f0a187ed
 SLOP gzip -dc /tmp/gorge.tar.gz | tar -xf - -C /
 SLOP rm /tmp/gorge.tar.gz
 SLOP CWD /tmp/gorge-sources/gorge CARGO_PROFILE_RELEASE_PANIC=abort CARGO_PROFILE_RELEASE_DEBUG=0 cargo build -j 4 --offline --release --target-dir /tmp/gorge-build
-SLOP mkdir -p /usr/share/gorge
 SLOP cp /tmp/gorge-build/release/gorge /usr/bin/gorge
-SLOP CWD /tmp/gorge-sources/gorge/src cp worlds/canyon.wgsl worlds/city.wgsl worlds/reef.wgsl worlds/snow.wgsl worlds/cave.wgsl worlds/minster.wgsl things/gorge.h things/throw.c things/processes /usr/share/gorge
-SLOP cc -O2 /usr/share/gorge/throw.c -o /usr/bin/throw -lm
 SLOP rm -rf /tmp/gorge-sources /tmp/gorge-build
 EXPORTS TOOL gorge
-EXPORTS TOOL throw
 FILE /usr/bin/gorge
-FILE /usr/bin/throw
-FOLDER /usr/share/gorge
 FOLDER /usr/share/licenses/gorge
 FILE /usr/share/man/cat1/gorge.1
-    gorge [canyon | city | reef]: walk through a world the graphics card makes from one file and draws
+    gorge [canyon | city | reef | snow | cave | minster]: walk through worlds the graphics card makes and draws
     
-      W A S D, Shift    walk, run; the left thumb on a phone
-      mouse, arrows     look; the right thumb
-      [ ] - =           move the sun; on a phone, a finger along the top of the screen
-      N                 the next world
-      T                 be shown round
-      Q                 leave
-    
-    Things are lines of ~/gorge/things.txt, read again when it changes:
-      echo 'lantern on 60 1' >> ~/gorge/things.txt    60 metres along the way, 1 to its right
-      echo 'crate 0.5 1.6 58' >> ~/gorge/things.txt   at x, y (up), z (along)
-    lamp lantern crate stone bicycle person umbrella candles chandelier ball block pill drum cone ring; rod X Y Z X Y Z;
-    sign, whose line ends in: text WHAT IT SAYS.
-    Then, as wanted: size S or X Y Z, yaw A, colour NAME or R G B, glow, rough, mirror, round, thick, walk SPEED.
-    What walks goes up and down the way, round what stands there.
-      /usr/share/gorge/processes 40 &                 a lantern for each process that runs, before one who stands at 40
-      throw 400 16                                    a program that moves hundreds (throw.c, gorge.h)
-    
-    A world is a file in ~/gorge: canyon.wgsl, city.wgsl, reef.wgsl, snow.wgsl, cave.wgsl, minster.wgsl (as they came: /usr/share/gorge). Save it while it runs
-    and the world is made again around you. What is wrong with it is in ~/gorge/errors, and how fast it goes in
-    ~/gorge/numbers.
+      mouse             look round, once a click has given it the cursor; Escape takes it back; the right thumb on a phone
+      W A S D, Shift    walk, run; the left thumb
+      arrows            walk and turn, without a mouse
+      N                 the next world, which is also behind each one's gate
+      Ctrl+C            leave

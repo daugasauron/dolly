@@ -1,6 +1,4 @@
 //! The renderer: what the card is asked to do each frame. The card itself decides what is drawn.
-use crate::hold::Hold;
-use crate::laws::{IN_FRAME, Laws, ROWS, Reader};
 use crate::things::Thing;
 use crate::gate::Place;
 use crate::maths::*;
@@ -58,6 +56,8 @@ pub fn heeds_room(device: &Device) {
         error => panic!("wgpu error: {error}"),
     }));
 }
+/// How much of the night is over so long after one has come: a minute of it, then the rain stops and the sun comes up.
+fn morning(since: f32) -> f32 { let t = ((since - 60.0) / 75.0).clamp(0.0, 1.0); t * t * (3.0 - 2.0 * t) }
 /// Whether the card has refused memory since this was last asked.
 pub fn refused(device: &Device) -> bool {
     if !REFUSED.load(std::sync::atomic::Ordering::Relaxed) { return false; }
@@ -81,9 +81,7 @@ pub fn fetched(device: &Device, buffer: &Buffer) -> Vec<u8> {
 #[derive(Clone, Copy, Debug)]
 pub struct Site { pub water: f32, pub sun: [f32; 2], pub walk: [f32; 2], pub aside: i32, pub shown: i32, pub gaze: [f32; 3], pub gaze_from: f32, pub grass_from: f32, pub birds: u32, pub shoal: Option<[f32; 2]>, pub rain: bool, pub traced: bool, /** Which picture of its own it opens with: none, the street's, or the temple's. */ pub opens: usize, pub glances: bool, pub taxi: Option<[f32; 2]>, /** One that comes the other way: X, from Z, to Z. */ pub car: Option<[f32; 3]>, pub pigeons: [Option<[f32; 2]>; 4], /** Trains across the way: how high, and at what Z. */ pub trains: [Option<[f32; 2]>; 2], pub dawn: Option<[f32; 2]>, /** Cells of the field its trees stand in, across and along; none where it has no trees. */ pub trees: [u32; 2], pub lift: f32, pub bloom: f32, pub rich: f32, pub snow: bool, pub prints: [f32; 2], pub steady: f32, pub key: f32,
     /// Where one comes in, and the world one goes to with where the way there is.
-    pub from: Option<Place>, pub gate: Option<(usize, Place)>,
-    /// Where its dark lanterns stand, how many; and whether its gate is a door that opens only when all of them burn.
-    pub lights: [[f32; 2]; 8], pub light_count: usize, pub door: bool }
+    pub from: Option<Place>, pub gate: Option<(usize, Place)> }
 impl Site {
     /// How many pixels each way share a mirrored ray.
     pub fn cell(&self) -> u32 { if self.traced { 2 } else { 1 } }
@@ -98,49 +96,31 @@ impl Site {
         let get = |name: &str, n: usize, or: f32| words(name).and_then(|w| w.get(n).copied()).unwrap_or(or);
         Site { water: get("water", 0, -1e3), sun: [get("sun", 0, 2.6), get("sun", 1, 0.95)], walk: [get("walk", 0, 8.0), get("walk", 1, 118.0)], aside: (get("walk", 2, 30.0) * 10.0) as i32, shown: (get("walk", 3, get("walk", 2, 30.0)) * 10.0) as i32, gaze: [0, 1, 2].map(|n| get("gaze", n, 0.0)), gaze_from: get("gaze", 3, 1e3),
             grass_from: get("grass", 0, 1e3), birds: get("birds", 0, get("fish", 0, 0.0)) as u32, shoal: words("fish").map(|_| [get("fish", 1, 4.0), get("fish", 2, 60.0)]), rain: words("rain").is_some(), traced: words("traced").is_some(), opens: words("traced").is_some() as usize, glances: words("glances").is_some(), pigeons: { let mut all = places(text, "//@ pigeons "); std::array::from_fn(|_| all.next()) }, trains: { let mut all = places(text, "//@ train "); std::array::from_fn(|_| all.next()) }, taxi: words("taxi").map(|_| [get("taxi", 0, 0.0), get("taxi", 1, 20.0)]), car: words("car").map(|_| [get("car", 0, 0.0), get("car", 1, 100.0), get("car", 2, 0.0)]), dawn: words("dawn").map(|_| [get("dawn", 0, 0.0), get("dawn", 1, 0.2)]), trees: [get("trees", 0, 0.0) as u32, get("trees", 1, 0.0) as u32], lift: get("lift", 0, 2.0), bloom: get("bloom", 0, 0.055), rich: get("rich", 0, 1.0), snow: words("snow").is_some(), steady: get("steady", 0, 0.94), prints: [get("prints", 0, 1.0), get("prints", 1, 0.0)], key: get("key", 0, 0.15),
-            from: words("from ").and_then(|n| place(&n)), gate: to.zip(words("gate ").and_then(|n| place(&n))),
-            lights: { let all: Vec<[f32; 2]> = text.lines().filter_map(|l| { let mut n = l.strip_prefix("//@ light ")?.split_whitespace().map(|w| w.parse().ok()); Some([n.next()??, n.next()??]) }).collect(); std::array::from_fn(|i| all.get(i).copied().unwrap_or_default()) },
-            light_count: text.lines().filter(|l| l.starts_with("//@ light ")).count().min(8), door: text.lines().any(|l| l.trim_end() == "//@ door") }
+            from: words("from ").and_then(|n| place(&n)), gate: to.zip(words("gate ").and_then(|n| place(&n))) }
     }
 }
 /// The shaders: a world, which is one file of the user's or one this was built with, and the engine's own.
 fn places<'a>(text: &'a str, line: &'a str) -> impl Iterator<Item = [f32; 2]> + 'a { text.lines().filter_map(move |l| { let mut n = l.strip_prefix(line)?.split_whitespace().map(|w| w.parse().ok()); Some([n.next()??, n.next()??]) }) }
-pub struct Sources { pub site: Site, pub laws: Laws, pub world: String, file: String, time: Option<std::time::SystemTime> }
+pub struct Sources { pub site: Site, pub world: &'static str }
 pub const WORLDS: [(&str, &str); 6] = [("canyon", include_str!("worlds/canyon.wgsl")), ("city", include_str!("worlds/city.wgsl")), ("reef", include_str!("worlds/reef.wgsl")), ("snow", include_str!("worlds/snow.wgsl")), ("cave", include_str!("worlds/cave.wgsl")), ("minster", include_str!("worlds/minster.wgsl"))];
 impl Sources {
-    fn time(file: &str) -> Option<std::time::SystemTime> { std::fs::metadata(file).and_then(|m| m.modified()).ok() }
-    /// FOLDER/WORLD.wgsl, else the world built in by that name.
-    pub fn read(folder: &str, world: &str) -> Sources {
-        let file = format!("{folder}/{world}.wgsl");
-        let own = WORLDS.iter().find(|w| w.0 == world).unwrap_or(&WORLDS[0]).1;
-        let time = Self::time(&file);
-        let world = std::fs::read_to_string(&file).unwrap_or(own.to_string());
-        Sources { site: Site::of(&world), laws: Laws::of(&world), world, file, time }
-    }
+    pub fn of(world: usize) -> Sources { let world = WORLDS[world].1; Sources { site: Site::of(world), world } }
     fn things(&self) -> String { self.world.lines().filter_map(|l| l.strip_prefix("//@ thing ")).collect::<Vec<_>>().join("\n") }
     /// The colour of its light, as its own file says it.
     pub fn dawn(&self) -> [f32; 3] {
         let mut n = self.world.split_once("const DAWN = vec3f(").map_or("", |d| d.1).split([',', ')']).map(|v| v.trim().parse().unwrap_or(0.5));
         std::array::from_fn(|_| n.next().unwrap_or(0.5))
     }
-    /// The world's own file with its numbers as LAWS has them now. What stands here is known, and is not read again.
-    pub fn write(&mut self, laws: &Laws) { let _ = std::fs::write(&self.file, laws.source(&self.world)); self.time = Self::time(&self.file); }
-    /// The file is as it is now.
-    pub fn seen(&mut self) { self.time = Self::time(&self.file); }
-    pub fn changed(&self) -> bool { self.time != Self::time(&self.file) }
     /// COMMON, the world, and PART that uses it; NEAR where the picture is drawn, whose fine grain is real.
     pub fn with(&self, near: bool, part: &str) -> String { self.with_rays(near, false, part) }
-    /// Without a picture, for one who has the world's numbers elsewhere than in the frame.
-    pub fn bare(&self, reader: Reader, part: &str) -> String { self.for_reader(reader, false, false, part) }
     /// The same; COARSE where its mirrors look through the coarse field alone, as on a phone: the exact rays took the card's compiler ten seconds.
-    pub fn with_rays(&self, near: bool, coarse: bool, part: &str) -> String { self.for_reader(Reader::Frame, near, coarse, part) }
-    fn for_reader(&self, reader: Reader, near: bool, coarse: bool, part: &str) -> String {
+    pub fn with_rays(&self, near: bool, coarse: bool, part: &str) -> String {
         let s = &self.site;
         let said = format!("const WATER = {:?}; const KEY = {:?}; const RAIN = {}; const SNOW = {}; const PRINTS = vec2f({:?}, {:?}); const FISH = {}; const SHOAL = vec2f({:?}, {:?});\n", s.water, s.key, s.rain, s.snow, s.prints[0], s.prints[1], s.shoal.is_some(), s.shoal.unwrap_or_default()[0], s.shoal.unwrap_or_default()[1]);
         let said = format!("{said}const TRACED = {}; const GLANCES = {}; const LIFT = {:?}; const BLOOM = {:?}; const RICH = {:?};\n{}", s.traced, s.glances, s.lift, s.bloom, s.rich, s.cells());
         let part = &if near { format!("{part}\n{}", if s.traced { [if coarse { include_str!("wgsl/glance.wgsl") } else { include_str!("wgsl/strike.wgsl") }, include_str!("wgsl/taxi.wgsl")].concat() } else { ["fn of_car(on: Matter, p: vec3f, q: vec3f, way: vec3f, look: u32, wide: f32) -> Matter { return on; }\nfn in_train(at: vec2f, n: i32) -> vec3f { return vec3f(0); }\n", if s.glances { include_str!("wgsl/glance.wgsl") } else { "fn struck(p: vec3f, way: vec3f, soft: f32, leaves: f32) -> vec4f { return vec4f(-1.0); }\n" }].concat() }) } else { part.to_string() };
-        let kept = [("fn shining(", "fn shining() -> vec3f { return SUN; }\n"), ("fn raining(", "fn raining() -> f32 { return 1.0 - burning(); }\n")].iter().filter(|(name, _)| !self.world.contains(name)).map(|k| k.1).collect::<String>();
-        [include_str!("wgsl/common.wgsl"), &said, &kept, if near { "" } else { include_str!("wgsl/far.wgsl") }, include_str!("wgsl/kit.wgsl"), &self.laws.text(reader), "\n", part].concat()
+        let kept = [("fn shining(", "fn shining() -> vec3f { return SUN; }\n"), ("fn raining(", "fn raining() -> f32 { return 1.0; }\n")].iter().filter(|(name, _)| !self.world.contains(name)).map(|k| k.1).collect::<String>();
+        [include_str!("wgsl/common.wgsl"), &said, &kept, if near { "" } else { include_str!("wgsl/far.wgsl") }, include_str!("wgsl/kit.wgsl"), self.world, "\n", part].concat()
     }
 }
 
@@ -247,8 +227,6 @@ impl Kept {
         self.modules.push((text, module.clone()));
         module
     }
-    /// The same programs, and nothing else.
-    pub fn programs(&self) -> Kept { Kept { modules: self.modules.clone(), ..Default::default() } }
     fn again(mut self) -> Kept { self.at = [0; 2]; self.bytes = 0; self }
 }
 pub fn texture(device: &Device, size: [u32; 3], mips: u32, format: TextureFormat, usage: TextureUsages, three: bool) -> Texture {
@@ -276,11 +254,8 @@ pub struct Renderer {
     modules: Vec<ShaderModule>,
     frame: Buffer, work: Buffer, list: Buffer, seen: Buffer, indices: Buffer, meter: Buffer, strain: Buffer,
     tufts: Buffer, tuft_count: u32, planting: Option<Planting>, grass: RenderPipeline, grass_shadow: RenderPipeline, flying: RenderPipeline, trees: Option<([RenderPipeline; 2], Pass, Buffer)>, life_layout: BindGroupLayout,
-    things: Buffer, looks: Buffer, own: String, pub lit: u32, burning_all: (f32, f32), /** How much of the night is over, 0 to 1, in a world that has a dawn. */ pub morning: f32, pub taxi: Option<crate::taxi::Taxi>, pub other: Option<crate::taxi::Taxi>, pub pigeons: crate::pigeons::Pigeons, pub trains: Vec<crate::train::Train>, last_time: f32, said: String, given: Vec<Thing>, walkers: crate::things::Walkers, moving: Vec<Thing>, standing: Vec<Thing>, thing_count: u32,
-    /// Paper lanterns that rise: how many, from around where, and since when.
-    pub rising: Option<(u32, V3, f32)>, sky: u32,
-    /// Whether the eye carries a lamp, and how many others burn.
-    pub lamp: bool, burning: u32,
+    things: Buffer, looks: Buffer, own: String, /** How much of the night is over, 0 to 1, in a world that has a dawn. */ pub morning: f32, pub taxi: Option<crate::taxi::Taxi>, pub other: Option<crate::taxi::Taxi>, pub pigeons: crate::pigeons::Pigeons, pub trains: Vec<crate::train::Train>, last_time: f32, since: Option<f32>, walkers: crate::things::Walkers, moving: Vec<Thing>, standing: Vec<Thing>, thing_count: u32,
+    burning: u32,
     /// Where it set its last foot, and how many it has set.
     trod: V3, steps: u32, thing_pipes: [RenderPipeline; 2],
     solid: RenderPipeline, shadow_pipe: RenderPipeline, show_pipe: RenderPipeline,
@@ -288,8 +263,7 @@ pub struct Renderer {
     probe_size: [u32; 3], probe_views: Vec<TextureView>, sunlight: Pass, trace: Pass, light_out: Pass,
     air_slices: [TextureView; 2], air_sum: TextureView, noise: TextureView, signs: TextureView, hollow: TextureView,
     smoothly: Sampler, again: Sampler, compare: Sampler,
-    sized: Option<Sized_>, feeler: Option<crate::hold::Feeler>, /** The picture of the other size, while a hand pulls, and how the small worlds are seen in it. */ spare: Option<(Sized_, [Vec<View>; 2])>,
-    pub hold: Option<Hold>, /** A small world stands in for the full one, which is being made. */ pub stands_in: bool, filling: bool, /** How many pictures long the number has stayed; how new the rock in the picture is, 1 as it changes. */ calm: u32, fresh: f32, /** Small worlds made so far. */ turned: u32, /** Pictures since this world is drawn, whatever their size. */ age: u32, /** Somebody has pressed already: the hand comes before the rest of the world. */ pub wanted: bool, /** What the last picture did beside drawing, to say why it took long. */ pub did: String, /** The card has the times of a picture and not said them yet. */ telling: Option<std::sync::Arc<std::sync::atomic::AtomicU32>>, /** In how many pictures they are fetched. */ telling_in: u32, /** How many parts of a small world are made in a frame; how many pictures long it is not tried with one more, and how long after the next late one. */ pub quick: u32, pub careful: [u32; 2],
+    sized: Option<Sized_>, /** Pictures since this world is drawn, whatever their size. */ age: u32, /** What the last picture did beside drawing, to say why it took long. */ pub did: String, /** The card has the times of a picture and not said them yet. */ telling: Option<std::sync::Arc<std::sync::atomic::AtomicU32>>, /** In how many pictures they are fetched. */ telling_in: u32,
     hand: Option<(TextureView, Buffer)>, // the picture, and it with its depth for another program
     number: u32, /** Whether the time of day is on its way. */ dawning: bool, last: M4, last_cascades: [M4; 3], light_from: V3, keep: f32, rounds: f32,
     pub world: World, pub site: Site, kept: Kept,
@@ -328,7 +302,7 @@ impl Renderer {
         let world = World::new(&device, &settings, sources, &mut kept);
         let mut empty = |size: u64, usage| kept.buffer(&device, size, usage);
         let count = settings.clusters as u64;
-        let frame = empty(IN_FRAME + ROWS as u64 * 16, BufferUsages::UNIFORM | BufferUsages::COPY_DST);
+        let frame = empty(544, BufferUsages::UNIFORM | BufferUsages::COPY_DST);
         let work = empty(96, BufferUsages::STORAGE | BufferUsages::INDIRECT | BufferUsages::COPY_SRC);
         let list = empty(65536 * 8, BufferUsages::STORAGE);
         let seen = empty(count * 4, BufferUsages::STORAGE);
@@ -414,7 +388,6 @@ impl Renderer {
         let sunlight = Pass::new(&device, &modules[3], "sunlight", &[&base[..], &[(12, f, tex(&probe_views[3]))]].concat());
         let trace = Pass::new(&device, &modules[3], "trace", &[&base[..], &[(3, B::Read, world.open.as_entire_binding()), (4, B::Write, light.as_entire_binding()),
             (5, B::Tex3, tex(&probe_views[0])), (6, B::Tex3, tex(&probe_views[1])), (7, B::Tex3, tex(&probe_views[2])), (8, B::Tex3, tex(&probe_views[3]))]].concat());
-        let feeler = crate::hold::Feeler::new(&device, sources);
         let light_out = Pass::new(&device, &modules[3], "show", &[base[0].clone(), (3, B::Read, world.open.as_entire_binding()), (4, B::Write, light.as_entire_binding()),
             (9, f, tex(&probe_views[0])), (10, f, tex(&probe_views[1])), (11, f, tex(&probe_views[2]))]);
         let mut air = || whole(&kept.texture(|| texture(&device, AIR, 1, HDR, TextureUsages::TEXTURE_BINDING | TextureUsages::STORAGE_BINDING, true)));
@@ -427,9 +400,8 @@ impl Renderer {
         let period = queue.get_timestamp_period();
         let (air_slices, air_sum) = ([air(), air()], air());
         let bytes = kept.bytes;
-        let numbers = sources.laws.numbers(); world.told(&queue, &numbers); queue.write_buffer(&frame, IN_FRAME, bytemuck::cast_slice(&numbers));
-        Renderer { air_slices, air_sum, kept, device, queue, format, settings, modules, frame, work, list, seen, indices, meter, strain, tufts, trees, tuft_count: 0, planting: None, things, looks, own: sources.things(), lit: 0, burning_all: (0.0, 0.0), morning: 0.0, taxi: sources.site.taxi.map(|[x, z]| crate::taxi::Taxi::new(x, z, 1.0)), other: sources.site.car.map(|[x, z, _]| crate::taxi::Taxi::new(x, z, -1.0)), last_time: 0.0, trains: sources.site.trains.into_iter().flatten().enumerate().map(|(n, at)| crate::train::Train::new(at, n)).collect(), pigeons: crate::pigeons::Pigeons::new(sources.site.pigeons.into_iter().flatten().collect()), said: String::new(), given: vec![], walkers: Default::default(), moving: vec![], standing: vec![], thing_count: 0, rising: None, sky: 0, lamp: false, burning: 0, trod: [0.0; 3], steps: 0, thing_pipes, grass, grass_shadow, flying, life_layout, solid, shadow_pipe, show_pipe, shadow_layers, shadow_map,
-            probe_size, probe_views, sunlight, trace, light_out, noise, signs, hollow: field.clone(), smoothly, again, compare, sized: None, spare: None, feeler: Some(feeler), hold: None, stands_in: false, filling: false, turned: 0, age: 0, wanted: false, did: String::new(), telling: None, telling_in: 0, quick: 1, careful: [0, 40], calm: 0, fresh: 0.0, hand: None, number: 0, dawning: false, last: [0.0; 16], last_cascades: [[0.0; 16]; 3], world, site: sources.site, light_from: [0.0; 3], keep: 0.0, rounds: 0.0, lod_pixels: 1.3, less: 0, queries, period, tally, measuring: false, spent: [0.0; 3], bytes }
+        Renderer { air_slices, air_sum, kept, device, queue, format, settings, modules, frame, work, list, seen, indices, meter, strain, tufts, trees, tuft_count: 0, planting: None, things, looks, own: sources.things(), morning: 0.0, taxi: sources.site.taxi.map(|[x, z]| crate::taxi::Taxi::new(x, z, 1.0)), other: sources.site.car.map(|[x, z, _]| crate::taxi::Taxi::new(x, z, -1.0)), last_time: 0.0, since: None, trains: sources.site.trains.into_iter().flatten().enumerate().map(|(n, at)| crate::train::Train::new(at, n)).collect(), pigeons: crate::pigeons::Pigeons::new(sources.site.pigeons.into_iter().flatten().collect()), walkers: Default::default(), moving: vec![], standing: vec![], thing_count: 0, burning: 0, trod: [0.0; 3], steps: 0, thing_pipes, grass, grass_shadow, flying, life_layout, solid, shadow_pipe, show_pipe, shadow_layers, shadow_map,
+            probe_size, probe_views, sunlight, trace, light_out, noise, signs, hollow: field.clone(), smoothly, again, compare, sized: None, age: 0, did: String::new(), telling: None, telling_in: 0, hand: None, number: 0, dawning: false, last: [0.0; 16], last_cascades: [[0.0; 16]; 3], world, site: sources.site, light_from: [0.0; 3], keep: 0.0, rounds: 0.0, lod_pixels: 1.3, less: 0, queries, period, tally, measuring: false, spent: [0.0; 3], bytes }
     }
 
     /// A world's five views: the eye's two and the sun's three.
@@ -518,23 +490,16 @@ impl Renderer {
     /// Everything a picture of that size takes. Before the first wait for the card its programs are made along with the world's, all beside each other.
     pub fn fit(&mut self, drawn: [u32; 2], shown: [u32; 2]) {
         if self.sized.as_ref().is_none_or(|s| s.drawn != drawn || s.shown != shown) {
-            let old = self.sized.take(); let past = old.as_ref().filter(|s| s.shown == shown).map(|s| s.past.clone()); if past.is_none() { self.number = 0; } let (new, views) = match self.spare.take().filter(|s| s.0.drawn == drawn && s.0.shown == shown && past.is_some()) { Some(s) => { self.did += "other size, "; s } None => { self.did += "new size, "; (self.size(drawn, shown, past), [vec![], vec![]]) } };
-            self.sized = Some(new); let Some(mut h) = self.hold.take() else { return }; let views = if views[0].is_empty() { self.hold_views(&h) } else { views };
-            let before = h.seen_by(views); self.spare = old.filter(|s| s.shown == shown && (!self.settings.alone || self.stands_in || h.grip.is_some())).map(|s| (s, before)); self.hold = Some(h);
+            let past = self.sized.take().filter(|s| s.shown == shown).map(|s| s.past); if past.is_none() { self.number = 0; }
+            self.did += "new size, "; self.sized = Some(self.size(drawn, shown, past));
         }
-    }
-    /// The picture a moving hand is drawn in, made before it moves. Whether that was still to do.
-    pub fn prepare(&mut self, drawn: [u32; 2], shown: [u32; 2]) -> bool {
-        if self.settings.alone || self.spare.as_ref().is_some_and(|s| s.0.drawn == drawn && s.0.shown == shown) || self.sized.as_ref().is_none_or(|s| s.drawn == drawn || s.shown != shown) { return false; }
-        let Some(h) = &self.hold else { return false }; let new = self.size(drawn, shown, self.sized.as_ref().map(|s| s.past.clone())); let views = h.worlds().each_ref().map(|w| self.views(w, &new.pyramid_view)); self.spare = Some((new, views)); self.did += "size ahead, "; true
     }
     /// Draws the picture in OUT, SHOWN in size, from one of DRAWN pixels.
     pub fn draw(&mut self, camera: &Camera, out: Option<(&TextureView, Option<&crate::words::Words>)>, drawn: [u32; 2], shown: [u32; 2]) {
         let camera = &Camera { sun: self.site.sun_at(self.morning, camera.sun), ..*camera };
         self.fit(drawn, shown);
-        self.world.stand = std::array::from_fn(|i| camera.eye[i] + [camera.axes[2][0], 0.0, camera.axes[2][2]][i] * 10.0); let free = self.hold.as_ref().is_none_or(|h| h.grip.is_none());
-        if free && (self.filling || self.hold.as_ref().is_some_and(|h| h.making())) { self.follow(); } else if free && !(self.wanted && self.world.begun()) { if !self.world.ready() { self.did += "world, "; } self.world.grow(&self.device, &self.queue, false); }
-        if self.stands_in && free && self.world.ready() { self.stands_in = false; self.planting = Some(Planting::new()); if let Some(h) = &mut self.hold { h.rest(); } if self.settings.alone { self.spare = None; } }
+        self.world.stand = std::array::from_fn(|i| camera.eye[i] + [camera.axes[2][0], 0.0, camera.axes[2][2]][i] * 10.0);
+        if !self.world.ready() { self.did += "world, "; self.world.grow(&self.device, &self.queue, false); }
         if self.tuft_count == 0 && self.planting.is_none() && self.world.standing() { self.planting = Some(Planting::new()); }
         if let Some(mut p) = self.planting.take() {
             let start = std::time::Instant::now(); let mut done = self.plant(&mut p, 500);
@@ -546,13 +511,9 @@ impl Renderer {
         let begun = std::time::Instant::now();
         let people = crate::things::people(self.moving.iter().chain(&self.standing), camera.eye);
         self.queue.write_buffer(&self.looks, (513 + crate::things::LIGHTS as u64 * 2) * 16, bytemuck::cast_slice(&people));
-        // The lamp at arm's length, so that its pool of light lies where one looks; nearer when rock is before one.
-        let held = |far: f32| -> V3 { std::array::from_fn(|i| camera.eye[i] + camera.axes[0][i] * 0.35 + camera.axes[2][i] * far - [0.0, 0.25, 0.0][i]) };
-        let hand = [1.3, 0.8, 0.25].map(held).into_iter().find(|&p| self.world.away(p) > 0.3).unwrap_or(held(0.0));
         let taxi = if self.taxi.is_some() { crate::taxi::LAMPS as u32 } else { 0 };
         if self.world.standing() { if let Some(taxi) = &mut self.taxi {
-            let dark: Vec<V3> = self.site.lights[..self.site.light_count].iter().enumerate().filter(|(n, _)| self.lit >> n & 1 == 0).map(|(_, l)| [l[0], 0.0, l[1]]).collect();
-            taxi.go((camera.time - self.last_time).clamp(0.0, 0.1), &dark, camera.eye, |p| self.world.floor(p));
+            taxi.come((camera.time - self.last_time).clamp(0.0, 0.1), self.site.walk[1], camera.eye, camera.axes[2][2], |p| self.world.floor(p));
             let mut lamps = taxi.lamps(); let mut at = [0.0, -100.0, 0.0, 0.0f32];
             if let (Some(car), Some([_, _, end])) = (&mut self.other, self.site.car) {
                 car.come((camera.time - self.last_time).clamp(0.0, 0.1), end, camera.eye, camera.axes[2][2], |p| self.world.floor(p));
@@ -572,16 +533,11 @@ impl Renderer {
         }
         self.last_time = camera.time;
         let at = self.taxi.as_ref().map_or([0.0, -100.0, 0.0], |t| t.at); // where the car stands, for what is drawn on it and in it
-        self.queue.write_buffer(&self.looks, 512 * 16, bytemuck::cast_slice(&[(self.burning + taxi + self.lamp as u32) as f32, at[0], at[1], at[2]]));
+        self.queue.write_buffer(&self.looks, 512 * 16, bytemuck::cast_slice(&[(self.burning + taxi) as f32, at[0], at[1], at[2]]));
         self.tread(camera.eye);
-        if self.lamp { self.queue.write_buffer(&self.looks, (513 + (self.burning + taxi) as u64 * 2) * 16, { let much = (self.world.away(hand) / 1.2).clamp(0.2, 1.0); bytemuck::cast_slice(&[hand[0], hand[1], hand[2], 0.12, 40.0 * much, 15.0 * much, 3.6 * much, 0.0f32]) }); }
         if !self.moving.is_empty() {
             self.walkers.go(camera.time, self.site.walk, camera.eye, &self.world, &mut self.moving);
             self.queue.write_buffer(&self.things, 0, bytemuck::cast_slice(&self.moving));
-        }
-        if let Some((count, from, since)) = self.rising {
-            let up = crate::things::rising(count.min(crate::things::MOST as u32 - self.thing_count), from, camera.time - since); self.sky = up.len() as u32;
-            if !up.is_empty() { self.queue.write_buffer(&self.things, self.thing_count as u64 * 80, bytemuck::cast_slice(&up)); }
         }
         let s = self.sized.as_ref().unwrap();
         let handed = out.is_none();
@@ -607,7 +563,7 @@ impl Renderer {
         let moved = (0..3).map(|i| (camera.sun[i] - self.light_from[i]).abs()).sum::<f32>() > 1e-4;
         self.light_from = camera.sun;
         // A new world gathers three times the light for its first pictures, or its walls would be patchy while one looks at them.
-        let probes = if self.age < 150 && self.settings.probes_a_frame > 8192 { self.settings.probes_a_frame * 3 } else if self.stands_in { self.settings.probes_a_frame * 2 } else if self.site.traced && !self.dawning && self.rounds > 20.0 { self.settings.probes_a_frame / 2 } else { self.settings.probes_a_frame }; let probes = (probes >> self.less).max(512); // and where the light has come to rest, half of it is enough
+        let probes = if self.age < 150 && self.settings.probes_a_frame > 8192 { self.settings.probes_a_frame * 3 } else if self.site.traced && !self.dawning && self.rounds > 20.0 { self.settings.probes_a_frame / 2 } else { self.settings.probes_a_frame }; let probes = (probes >> self.less).max(512); // and where the light has come to rest, half of it is enough
         self.rounds = if moved { 0.0 } else { self.rounds + 0.15 * probes as f32 / self.settings.probes_a_frame as f32 }; // about as many times as every probe had its turn
         self.keep = (1.0 - 2.0 / (2.0 + self.rounds)).clamp(0.6, self.site.steady);
         let n = volume_size();
@@ -622,17 +578,11 @@ impl Renderer {
         for c in &self.last_cascades { f.extend(c); }
         f.extend([CASCADES[0], CASCADES[1], CASCADES[2], side]);
         f.extend(camera.gate);
-        let all = self.site.light_count > 0 && self.lit.count_ones() as usize >= self.site.light_count as usize;
-        if self.site.dawn.is_some() { // a part of the way with each lantern, the rest with the last
-            let part = self.lit.count_ones() as f32 / self.site.light_count.max(1) as f32; let to = if all { 1.0 } else { part.powf(0.75) * 0.90 }; // each step is to be seen: blue, less rain, stars
-            self.dawning = (to - self.morning).abs() > 1e-3;
-            self.morning += (to - self.morning).clamp(0.0, 0.07 * (camera.time - self.burning_all.1).clamp(0.0, 0.1));
-        }
-        self.burning_all = (if all { (self.burning_all.0 + (camera.time - self.burning_all.1).clamp(0.0, 0.1) / 5.0).min(1.0) } else { 0.0 }, camera.time);
-        f.extend([self.burning_all.0, self.morning, 0.0, self.fresh]); self.fresh *= 0.6;
+        if self.site.dawn.is_some() { let to = morning(camera.time - *self.since.get_or_insert(camera.time)); self.dawning = to != self.morning; self.morning = to; }
+        f.extend([0.0, self.morning, 0.0, 0.0]);
         self.queue.write_buffer(&self.frame, 0, bytemuck::cast_slice(&f));
         self.last = still;
-        let quick = self.hold.as_ref().and_then(|h| h.shown()); let (views, world) = quick.map_or((&s.views, &self.world), |(v, w)| (v, w));
+        let (views, world) = (&s.views, &self.world);
         for (i, view) in views.iter().enumerate() {
             let (matrix, kind) = if i < 2 { (shaken, i as u32) } else { (self.last_cascades[i - 2], 2) };
             self.queue.write_buffer(&view.uniform, 0, bytemuck::cast_slice(&matrix));
@@ -684,9 +634,9 @@ impl Renderer {
                 p.set_pipeline(&pipes[colour.is_none() as usize]); p.set_bind_group(0, &v.life, &[]);
                 for n in 0..3 { p.draw_indirect(calls, (list * 3 + n) * 16); }
             }
-            if self.thing_count + self.sky > 0 && !first {
+            if self.thing_count > 0 && !first {
                 p.set_pipeline(&self.thing_pipes[colour.is_none() as usize]); p.set_bind_group(0, &v.things, &[]);
-                p.draw(0..36, 0..self.thing_count + self.sky);
+                p.draw(0..36, 0..self.thing_count);
             }
         };
         choose(&mut e, &views[0], false); expand(&mut e, &views[0]);
@@ -754,7 +704,6 @@ impl Renderer {
         let written = begun.elapsed().as_secs_f32();
         self.queue.submit([e.finish()]);
         self.spent = [told, written - told, begun.elapsed().as_secs_f32() - written].map(|s| s * 1000.0);
-        if let Some(h) = &mut self.hold { h.drawn(); }
         self.number += 1; self.age += 1;
     }
     /// SOME more tries at where things grow; whether all are made.
@@ -795,37 +744,20 @@ impl Renderer {
         if chance < if shore { 0.8 } else if above > 0.1 { 0.012 } else { 0.0 } { return Some([x, y - 0.05, z, if shore { 0.55 + 0.75 * size } else { 0.16 + 0.24 * size }]); }
         None
     }
-    #[cfg(not(target_arch = "wasm64"))]
-    pub fn walking(&self) -> String { self.walkers.all.iter().map(|w| format!("{:.2} {:.2}", w.at[0], w.at[2])).collect::<Vec<_>>().join(" | ") }
-    /// What was placed in the world one left goes along.
-    pub fn hand_things(&mut self, left: &mut Renderer) { (self.said, self.given) = (std::mem::take(&mut left.said), std::mem::take(&mut left.given)); self.place(); left.place(); }
-    /// The things another program placed, from now on.
     /// The eye is there now: where a foot has come down it leaves a print.
     pub fn tread(&mut self, eye: V3) {
         let (dx, dz) = (eye[0] - self.trod[0], eye[2] - self.trod[2]); let far = dx.hypot(dz);
         if far > 2.5 { self.trod = eye; } else if far > 0.66 {
-            let (n, side) = (self.steps as usize % crate::things::PRINTS, if self.steps % 2 == 0 { 0.10 } else { -0.10 }); self.trod = eye; self.turned += 1;
+            let (n, side) = (self.steps as usize % crate::things::PRINTS, if self.steps % 2 == 0 { 0.10 } else { -0.10 }); self.trod = eye;
             self.queue.write_buffer(&self.looks, (513 + (crate::things::LIGHTS * 2 + crate::things::PEOPLE + n) as u64) * 16, bytemuck::cast_slice(&[eye[0] + dz / far * side, eye[2] - dx / far * side, dx.atan2(dz), 1.0f32]));
         }
     }
-    pub fn put(&mut self, given: Vec<Thing>) { self.given = given; self.place(); }
-    /// Those that lines of text place, from now on; what is wrong with the lines.
-    pub fn say(&mut self, lines: String) -> String { self.said = lines; self.place() }
-    /// Where the lanterns are that one can light: their flames.
-    pub fn lights(&self) -> Vec<V3> { self.site.lights[..self.site.light_count].iter().map(|l| [l[0], self.world.floor([l[0], 2.4, l[1]]) + 1.3, l[1]]).collect() }
-    /// From now on those of LIT burn, a bit for each.
-    pub fn light(&mut self, lit: u32) { self.lit = lit; self.place(); }
     /// What moves by itself and is no walker: the cars, the trains and the pigeons.
     fn led(&self) -> Vec<Thing> { self.taxi.iter().chain(&self.other).flat_map(|t| t.things()).chain(self.trains.iter().flat_map(|t| t.things())).chain(self.pigeons.things()).collect() }
-    /// Where the lines leave the ground to the world, they need one that stands.
-    fn place(&mut self) -> String {
-        if !self.world.standing() { return String::new(); }
-        let (way, ground) = (|z: f32| self.world.way(0.0, z), |p: V3| self.world.floor(p));
-        let (mut things, _) = crate::things::told(&self.own, &way, &ground);
-        let (said, wrong) = crate::things::told(&self.said, &way, &ground);
-        let lights: String = self.lights().iter().enumerate().map(|(n, p)| format!("lantern {} {} {} {}\n", p[0], p[1], p[2], if self.lit >> n & 1 == 1 { "size 0.34 glow 14" } else { "size 0.34 colour 0.5 0.16 0.05 glow 0.16" })).collect();
-        things.extend(crate::things::told(&lights, &way, &ground).0); things.extend(said); things.extend(&self.given);
-        things.truncate(crate::things::MOST);
+    /// What its file places, once there is ground to stand on.
+    fn place(&mut self) {
+        if !self.world.standing() { return; }
+        let mut things = crate::things::told(&self.own, &|z| self.world.way(0.0, z), &|p| self.world.floor(p));
         self.walkers.found(&mut things);
         let walking: usize = self.walkers.all.iter().map(|w| w.held()).sum(); let cars = self.led(); let moving = walking + cars.len();
         things.splice(walking..walking, cars);
@@ -835,74 +767,15 @@ impl Renderer {
         self.moving = things[..moving].to_vec();
         self.queue.write_buffer(&self.looks, 0, bytemuck::cast_slice(&looks));
         if !things.is_empty() { self.queue.write_buffer(&self.things, 0, bytemuck::cast_slice(&things)); }
-        wrong
     }
-    /// Whether a hand can be put to this world.
-    pub fn handy(&mut self, sources: &Sources) -> bool {
-        if !self.world.begun() || self.sized.is_none() { return self.hold.is_some(); }
-        if self.hold.is_none() { let feeler = self.feeler.take().unwrap_or_else(|| crate::hold::Feeler::new(&self.device, sources)); self.hold = Some(Hold::new(&self.device, &self.settings, sources, &self.kept, feeler)); } true
-    }
-    /// Whether one who looks along WAY has something to take hold of, as soon as `look` knows it.
-    pub fn sees(&self, eye: V3, way: V3) -> Option<bool> { self.hold.as_ref()?.sees(eye, way) }
-    /// The number stays, and all that is near is made as fine as a small world goes.
-    pub fn settled(&self) -> bool { self.calm > 12 && !self.filling && self.hold.as_ref().is_some_and(|h| !h.making()) }
-    /// Whether there is something to see: this world, or a small one in its place.
-    pub fn begun(&self) -> bool { self.world.begun() || self.stands_in || self.hold.as_ref().is_some_and(|h| h.making()) }
-    pub fn grasp(&mut self, eye: V3, way: V3) -> bool { self.calm = 0; let Some(h) = &mut self.hold else { return false }; h.grasp(&self.device, &self.queue, eye, way) }
-    /// The rock held is to be at TO: once a frame. Whether its number is another one now.
-    pub fn pull(&mut self, to: V3, stands: V3) -> bool {
-        let Some(h) = &mut self.hold else { return false };
-        if h.making() || self.filling { self.follow(); return false; }
-        let moved = h.pull(&self.device, &self.queue, to, stands); self.calm = if moved { 0 } else { self.calm + 1 };
-        // Once the number stays, all that is near is made as fine as a small world goes.
-        if moved { self.make_small(stands, true); } else if self.calm == 12 && self.hold.as_ref().is_some_and(|h| h.rough()) { self.make_small(stands, false); } moved
-    }
-    /// A picture came in time or LATE: one more part of a small world in the next, or a single one, and longer until more are tried again.
-    pub fn came(&mut self, late: bool) {
-        let [wait, next] = &mut self.careful;
-        if late && self.quick > 1 { self.quick = 1; *wait = *next; *next = (*next * 2).min(1000); } else if *wait > 0 { *wait -= 1; } else if !late { self.quick = (self.quick + 1).min(4); *wait = 4; }
-    }
-    fn hold_views(&self, h: &Hold) -> [Vec<View>; 2] { let seen = &self.sized.as_ref().unwrap().pyramid_view; h.worlds().each_ref().map(|w| self.views(w, seen)) }
-    /// What one who looks along WAY would take hold of, once the card has said it: its number, and what it is called.
-    pub fn look(&mut self, eye: V3, way: V3) -> Option<(String, String)> {
-        let h = self.hold.as_mut()?; let n = h.look(&self.device, &self.queue, eye, way)?.which[0]; let law = &h.laws.all[n]; Some((law.of.clone(), crate::laws::written(law.now)))
-    }
-    /// The world as its numbers are now: a small one, a part or more a frame.
-    pub fn obey(&mut self, stands: V3) { self.make_small(stands, false); }
-    fn make_small(&mut self, stands: V3, rough: bool) {
-        let Some(mut h) = self.hold.take() else { return };
-        if h.blind() { let views = self.hold_views(&h); h.seen_by(views); }
-        h.begin(&self.queue, stands, rough); self.hold = Some(h); self.follow();
-    }
-    /// The next parts of it, as many as the card is quick for; with the last it is seen and the shaders go by its numbers, and then the light and the feet do.
-    fn follow(&mut self) { for _ in 0..self.quick {
-        if std::mem::take(&mut self.filling) { self.did += "light field, "; self.world.fill(&self.device, &self.queue); return; }
-        if let Some(part) = self.hold.as_ref().and_then(|h| h.part()) { self.did += &format!("part {part}, "); }
-        let Some(numbers) = self.hold.as_mut().and_then(|h| h.make(&self.device, &self.queue)) else { continue };
-        self.world.told(&self.queue, &numbers); self.queue.write_buffer(&self.frame, IN_FRAME, bytemuck::cast_slice(&numbers));
-        self.stands_in = true; self.rounds = 0.0; self.fresh = 1.0; self.turned += 1;
-        // The light follows at every third step: a picture more for the rock at the others.
-        self.filling = self.turned % 3 == 0 || self.hold.as_ref().is_some_and(|h| !h.rough());
-    } }
-    /// What was changed last is as it was before.
-    pub fn back(&mut self, stands: V3) -> bool {
-        if !self.hold.as_mut().is_some_and(|h| h.grip.is_none() && h.back()) { return false; }
-        self.obey(stands); self.let_go(); true
-    }
-    /// The hand is open: the full world is made as it is now.
-    pub fn let_go(&mut self) -> Option<usize> { let h = self.hold.as_mut()?; let n = h.let_go(); if n.is_some() || self.stands_in { self.world.pace = self.world.pace.min(6144); self.world.anew(); } else { h.leave(); } n }
-    /// Made anew from other sources, or what is wrong with them.
-    pub fn try_sources(&mut self, sources: &Sources) -> Result<(), String> {
-        let scope = self.device.push_error_scope(ErrorFilter::Validation);
+    /// Another world in this one's place.
+    pub fn other(&mut self, sources: &Sources) {
         let kept = std::mem::take(&mut self.kept).again();
         let mut new = Renderer::with(self.device.clone(), self.queue.clone(), self.format, self.settings, sources, self.queries.is_some(), kept);
         if let Some((drawn, shown)) = self.sized.take().filter(|_| self.hand.is_none()).map(|s| (s.drawn, s.shown)) { new.fit(drawn, shown); } // its programs beside the others, in the old picture's place
-        if let Some(error) = pollster::block_on(scope.pop()) { self.kept = new.kept; self.kept.modules.truncate(24); return Err(error.to_string()); }
-        (new.lod_pixels, new.less) = (self.lod_pixels, self.less);
-        new.hand = self.hand.take();
-        new.measuring = self.measuring; (new.said, new.given) = (std::mem::take(&mut self.said), std::mem::take(&mut self.given)); new.queue.write_buffer(&new.looks, 0, &[0; 16 * (513 + crate::things::LIGHTS * 2 + crate::things::PEOPLE + crate::things::PRINTS)]);
+        (new.lod_pixels, new.less, new.hand) = (self.lod_pixels, self.less, self.hand.take());
+        new.queue.write_buffer(&new.looks, 0, &[0; 16 * (513 + crate::things::LIGHTS * 2 + crate::things::PEOPLE + crate::things::PRINTS)]);
         *self = new;
-        Ok(())
     }
     /// The triangles the last measured frame drew for the eye and for the sun.
     pub fn drawn(&self) -> [u32; 2] {
@@ -925,6 +798,8 @@ impl Renderer {
     pub fn keep(&mut self) { (self.hand, self.sized) = (None, None); }
     pub fn handed(&self) -> Option<&Buffer> { self.hand.as_ref().map(|h| &h.1) }
     pub fn made(&self) -> Made { self.world.counts }
+    /// Whether there is something to see.
+    pub fn begun(&self) -> bool { self.world.begun() }
     /// The picture just drawn was measured: its times are asked for, and nobody waits. Whether the card has a clock.
     pub fn ask_times(&mut self) -> bool {
         let Some((_, _, read)) = &self.queries else { return false }; let done = std::sync::Arc::new(std::sync::atomic::AtomicU32::new(0));
@@ -955,7 +830,7 @@ pub struct Opening { pipe: RenderPipeline, picture: Option<BindGroup> }
 impl Opening {
 pub fn new(device: &Device, queue: &Queue, format: TextureFormat, sources: &Sources, shown: [u32; 2]) -> Opening {
     let size = format!("const SHOWN = vec2f({}, {});\n", shown[0], shown[1]);
-    let text = if sources.site.opens > 0 { size + include_str!("wgsl/taken.wgsl") } else { sources.bare(Reader::Nobody, &(size + include_str!("wgsl/opening.wgsl"))) };
+    let text = if sources.site.opens > 0 { size + include_str!("wgsl/taken.wgsl") } else { sources.with(false, &(size + include_str!("wgsl/opening.wgsl"))) };
     let module = device.create_shader_module(ShaderModuleDescriptor { label: None, source: ShaderSource::Wgsl(text.into()) });
     let wide = shown[0] > shown[1]; let size = match (sources.site.opens, wide) { (1, true) => [640u32, 360], (1, false) => [270, 584], (_, true) => [640, 480], _ => [400, 600] };
     let picture = match sources.site.opens { 0 => None, 1 => Some(if wide { &include_bytes!("opening-wide.bin")[..] } else { &include_bytes!("opening-tall.bin")[..] }), _ => Some(if wide { &include_bytes!("temple-wide.bin")[..] } else { &include_bytes!("temple-tall.bin")[..] }) }.map(|p| (p, size));

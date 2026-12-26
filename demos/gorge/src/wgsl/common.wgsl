@@ -12,8 +12,7 @@ struct Frame {
   shadow: array<mat4x4f, 3>,
   reach: vec4f,      // each cascade's half width; the shadow map's side
   gate: vec4f,       // nothing nearer than this plane is drawn for the eye
-  state: vec4f,      // how far the world has gone over, some seconds long, to what it is with all lanterns lit; last, how new the rock is
-  k: array<vec4f, 1024>, // the numbers of the world's source its field is made with (laws.rs)
+  state: vec4f,      // how far the night is over, in its second
 }
 const PI = 3.14159265;
 fn scatter(p: vec2u) -> u32 {

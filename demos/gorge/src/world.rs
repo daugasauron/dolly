@@ -1,5 +1,4 @@
 //! The world: made on the card from src/wgsl/field.wgsl, coarse first, a part a frame.
-use crate::laws::{IN_JOB, ROWS, Reader};
 use crate::render::{Item, Kept, Pass, Settings, Sources, B};
 use std::sync::{Arc, atomic::{AtomicBool, Ordering}};
 use wgpu::*;
@@ -28,11 +27,6 @@ enum Reading { Volume, Counts }
 /// The finer levels are made in rings round where one stands: their outer edges in metres.
 const STEPS: [f32; 11] = [0.0, 0.01, 0.06, 0.075, 0.10, 0.16, 0.27, 0.31, 0.42, 0.61, 1.0]; // what is made before each step, of an average world
 const RINGS: [f32; 4] = [12.0, 28.0, 60.0, 1e9];
-/// Of a small world, how far each level is made: where the hand rests, and while it moves.
-const HAND: [[f32; 4]; 2] = [[0.0, 12.0, 28.0, 1e9], [0.0, 7.0, 18.0, 1e9]];
-/// What each is made in: a level, from how far to how far. Each part costs the card about the same.
-pub const PARTS: [&[(u32, f32, f32, u32)]; 2] = [&[(3, 0.0, 1e9, 1), (3, 0.0, 1e9, 2), (2, 0.0, 20.0, 1), (2, 0.0, 20.0, 2), (2, 20.0, 28.0, 0), (1, 0.0, 8.5, 1), (1, 0.0, 8.5, 2), (1, 8.5, 12.0, 0)], &[(3, 0.0, 1e9, 1), (3, 0.0, 1e9, 2), (2, 0.0, 18.0, 1), (2, 0.0, 18.0, 2), (1, 0.0, 7.0, 1), (1, 0.0, 7.0, 2)]];
-
 pub struct World {
     pub clusters: Buffer, pub vertices: Buffer, pub quads: Buffer, pub made: Buffer, pub open: Buffer, pub volume: Texture,
     pub finest: u32, pub counts: Made,
@@ -40,11 +34,9 @@ pub struct World {
     pub stand: V3, pub near: [f32; 4],
     /// How far to each side of x = 0 its way may lie, in tenths of a metre.
     aside: i32,
-    /// A small one, made whole at every step of a hand: its fine level is one ring.
-    pub hand: bool, /** Made in less, for a hand that moves. */ pub rough: bool,
     /// Blocks meshed in a frame: the caller's to raise and lower by the time they take.
     pub pace: u32,
-    job: Buffer, volume_bytes: Buffer, read: Buffer, read_volume: Buffer, groups: Buffer,
+    job: Buffer, volume_bytes: Buffer, read: Buffer, read_volume: Buffer,
     tools: Tools, pub settings: Settings, stage: Stage, field: Vec<i8>, /** What the card was asked and has not said yet, and whether that is still of use. */ asked_in: u32, asked: Option<(Arc<AtomicBool>, bool)>, reading: Reading,
 }
 
@@ -64,15 +56,14 @@ impl World {
         let quads = empty(settings.quads as u64 * 4, store);
         let made = empty(32, store | BufferUsages::COPY_SRC | BufferUsages::COPY_DST);
         let open = empty(probes * 4 + 4, store);
-        let groups = empty(12, BufferUsages::INDIRECT | BufferUsages::COPY_DST);
-        let job = empty(IN_JOB + ROWS as u64 * 16, BufferUsages::UNIFORM | BufferUsages::COPY_DST);
+        let job = empty(112, BufferUsages::UNIFORM | BufferUsages::COPY_DST);
         let volume_bytes = empty((256 * v[1] * v[2]) as u64, store | BufferUsages::COPY_SRC);
         let read = empty(32, BufferUsages::MAP_READ | BufferUsages::COPY_DST);
         let read_volume = empty((256 * v[1] * v[2]) as u64, BufferUsages::MAP_READ | BufferUsages::COPY_DST);
         let chunk_list = empty(32768 * 4, store);
         let block_list = empty(BLOCKS as u64 * 8, store);
         let volume = kept.texture(|| crate::render::texture(device, v.map(|n| n as u32), 1, TextureFormat::R8Snorm, TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST, true));
-        let source = sources.bare(Reader::Job, &[&constants(), include_str!("wgsl/build.wgsl")].concat());
+        let source = sources.with(false, &[&constants(), include_str!("wgsl/build.wgsl")].concat());
         let module = kept.module(device, source);
         let tool = |name: &str, used: &[u32]| {
             let all: [Item; 9] = [(0, B::Uniform, job.as_entire_binding()), (1, B::Write, made.as_entire_binding()), (2, B::Write, chunk_list.as_entire_binding()), (3, B::Write, block_list.as_entire_binding()),
@@ -81,12 +72,10 @@ impl World {
         };
         let tools = Tools { clear: tool("clear", &[1]), chunks: tool("choose_chunks", &[0, 1, 2]), blocks: tool("choose_blocks", &[0, 1, 2, 3]), mesh: tool("mesh", &[0, 1, 3, 4, 5, 6]),
             fill: tool("fill", &[0, 7]), find: tool("find_open", &[0, 1, 8]), count: tool("count_open", &[1, 8]) };
-        World { clusters, vertices, quads, made, open, volume, finest: LEVELS - 1, stand: [0.0, 1.6, 20.0], near: [0.0; 4], hand: false, rough: false, aside: sources.site.shown, counts: Made::default(), pace: 4096, job, volume_bytes, read, read_volume, groups, tools, settings: *settings, stage: Stage::Field, asked_in: 0, asked: None, reading: Reading::Counts, field: vec![] }
+        World { clusters, vertices, quads, made, open, volume, finest: LEVELS - 1, stand: [0.0, 1.6, 20.0], near: [0.0; 4], aside: sources.site.shown, counts: Made::default(), pace: 4096, job, volume_bytes, read, read_volume, tools, settings: *settings, stage: Stage::Field, asked_in: 0, asked: None, reading: Reading::Counts, field: vec![] }
     }
     /// Whether there is ground to stand on.
     pub fn standing(&self) -> bool { !self.field.is_empty() }
-    /// The coarse field, a signed byte a cell, in rows of 256.
-    pub fn field(&self) -> &[i8] { &self.field }
     /// Whether all of it can be drawn, however coarse.
     pub fn begun(&self) -> bool { !matches!(self.stage, Stage::Field) && !matches!(self.stage, Stage::Choose(l, _) | Stage::Mesh(l, ..) | Stage::Made(l, _) if l == LEVELS - 1) }
     pub fn ready(&self) -> bool { self.stage == Stage::Done }
@@ -103,24 +92,12 @@ impl World {
         let v = volume_size().map(|n| n as u32);
         let s = &self.settings;
         queue.write_buffer(&self.job, 0, bytemuck::cast_slice(&[cell.to_bits(), level, 0, 0, chunks[0], chunks[1], chunks[2], first, v[0], v[1], v[2], VOXEL.to_bits(), BLOCKS, s.clusters, s.vertices, s.quads, s.probe.to_bits(), 1331, 4, 0,
-            self.near[0].to_bits(), self.near[1].to_bits(), self.near[2].to_bits(), if self.hand { PARTS[self.rough as usize][ring].1 } else if ring == 0 { 0.0 } else { RINGS[ring - 1] }.to_bits(), if self.hand { PARTS[self.rough as usize][ring].2 } else if level > 1 { 1e9 } else { RINGS[ring] }.to_bits(), if self.hand { PARTS[self.rough as usize][ring].3 } else { 0 }, 0, 0]));
+            self.near[0].to_bits(), self.near[1].to_bits(), self.near[2].to_bits(), if ring == 0 { 0.0 } else { RINGS[ring - 1] }.to_bits(), if level > 1 { 1e9 } else { RINGS[ring] }.to_bits(), 0, 0, 0]));
     }
     /// Whether it needs more than the settings give it.
     pub fn over(&self) -> bool { let (c, s) = (&self.counts, &self.settings); c.clusters > s.clusters || c.vertices > s.vertices || c.quads > s.quads }
-    /// The numbers of its source: what is made from now on is made with them.
-    pub fn told(&self, queue: &Queue, numbers: &[f32]) { queue.write_buffer(&self.job, IN_JOB, bytemuck::cast_slice(numbers)); }
-    /// All of it once more, a part a frame.
-    pub fn anew(&mut self) { self.stage = Stage::Field; if let Some(a) = &mut self.asked { a.1 = false; } }
-    /// The coarse field alone and which probes lie in the open, for the light: the feet have it when all is made anew.
-    pub fn fill(&self, device: &Device, queue: &Queue) {
-        let v = volume_size().map(|n| n as u32); queue.write_buffer(&self.made, 0, &[0; 32]); self.tell(queue, 0, 0, 0);
-        let mut e = device.create_command_encoder(&Default::default()); self.measure(&mut e);
-        e.copy_buffer_to_texture(TexelCopyBufferInfo { buffer: &self.volume_bytes, layout: TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(256), rows_per_image: Some(v[1]) } }, self.volume.as_image_copy(), self.volume.size());
-        queue.submit([e.finish()]);
-    }
     /// How far round where it was begun each level is made.
     pub fn rings(&self) -> [f32; 4] {
-        if self.hand { return HAND[self.rough as usize]; }
         std::array::from_fn(|l| if l as u32 >= self.finest { 1e9 } else if l as u32 + 1 == self.finest { self.near[3] } else { 0.0 })
     }
     fn measure(&self, e: &mut CommandEncoder) {
@@ -129,26 +106,6 @@ impl World {
         let probes = probe_size(self.settings.probe).iter().product::<u32>();
         self.tools.find.run(&mut p, probes.min(65536) / 64, probes.div_ceil(65536), 1);
         self.tools.count.run(&mut p, 1, 1, 1);
-    }
-    /// A small one is made anew round STAND, a part at a time from the coarsest, and nobody waits for the card.
-    pub fn begin(&mut self, queue: &Queue, stand: V3, numbers: &[f32]) {
-        self.told(queue, numbers); queue.write_buffer(&self.made, 0, &[0; 32]); queue.write_buffer(&self.groups, 0, bytemuck::cast_slice(&[0u32, 1, 1]));
-        self.near = [stand[0], stand[1], stand[2], 0.0]; self.stage = Stage::Done;
-    }
-    pub fn part_of_it(&self, device: &Device, queue: &Queue, part: usize) {
-        self.tell(queue, PARTS[self.rough as usize][part].0, part, 0);
-        let mut e = device.create_command_encoder(&Default::default());
-        { let mut p = e.begin_compute_pass(&Default::default()); self.tools.clear.run(&mut p, 1, 1, 1); self.tools.chunks.run(&mut p, 512, 1, 1); }
-        // The card itself says how many: no more than 65535, or it leaves them all out.
-        for (count, tool) in [(24, &self.tools.blocks), (4, &self.tools.mesh)] {
-            e.copy_buffer_to_buffer(&self.made, count, &self.groups, 0, 4);
-            let mut p = e.begin_compute_pass(&Default::default()); p.set_pipeline(&tool.pipe); p.set_bind_group(0, &tool.group, &[]); p.dispatch_workgroups_indirect(&self.groups, 0);
-        }
-        queue.submit([e.finish()]);
-    }
-    pub fn count(&self, device: &Device, queue: &Queue) -> Made {
-        let mut e = device.create_command_encoder(&Default::default()); e.copy_buffer_to_buffer(&self.made, 0, &self.read, 0, 32); queue.submit([e.finish()]);
-        bytemuck::pod_read_unaligned(&crate::render::fetched(device, &self.read))
     }
     /// The next part of the work.
     pub fn grow(&mut self, device: &Device, queue: &Queue, waits: bool) {

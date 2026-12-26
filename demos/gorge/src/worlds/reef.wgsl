@@ -9,12 +9,6 @@
 //@ thing rod 10.94 -0.21 130.77 15.64 3.14 134.54 thick 0.08 colour 0.13 0.10 0.06 rough 0.9
 //@ from 2.85 2.98 20 0 2.6 2.95
 //@ gate canyon -4.5 4.0 150 0 5.8 4.1
-//@ light 2.75 36
-//@ light 5.2 54
-//@ light 0.4 74
-//@ light 4.4 95
-//@ light -4.5 116
-//@ light 2.6 131
 const SUN = vec3f(9.0, 11.2, 10.4); // what the water leaves of it
 const HAZE = vec3f(0.09, 0.55, 1.0);
 const DAWN = vec3f(0.05, 0.42, 0.72); // the picture shown while all this is compiled
@@ -47,7 +41,7 @@ fn beam(p: vec3f, wide: f32) -> f32 { // the surface's point the sun came throug
 }
 fn haze(p: vec3f, drift: f32) -> f32 { // more where a beam goes through: wide ones, and dark between
   let s = sunward(); let at = p.xz + s.xz / max(s.y, 0.2) * (TOP - p.y); let shaft = caustic(at * 0.42 + 7.0, now() * 0.5);
-  return 0.017 * (0.7 + 0.6 * drift) * (0.25 + 2.6 * (1.0 + 1.6 * burning()) * shaft * shaft);
+  return 0.017 * (0.7 + 0.6 * drift) * (0.25 + 6.76 * shaft * shaft);
 }
 // How the surface slopes: waves of eight lengths, those left out that are too small to see from FAR away.
 fn waves(at: vec2f, far: f32) -> vec2f {

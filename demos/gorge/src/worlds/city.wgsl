@@ -46,10 +46,6 @@
 //@ thing bicycle 6.75 0.65 146.2 yaw 0.02
 //@ from 0 3.9 22 0 1.7 3.9
 //@ gate reef 0 2.93 157.6 0 2.6 2.95
-//@ light -0.4 36
-//@ light 4.9 60
-//@ light -5.3 82
-//@ light 5.3 107
 const SUN = vec3f(0.035, 0.045, 0.07); // the moon, behind the clouds
 const HAZE = vec3f(1.0, 1.0, 1.05);
 const DAWN = vec3f(0.34, 0.16, 0.42); // the picture shown while all this is compiled

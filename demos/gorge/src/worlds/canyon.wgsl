@@ -10,12 +10,6 @@
 //@ prints 0.55 1
 //@ from 0 3.9 102 0 1.7 3.9
 //@ gate snow 0 5.0 137.4 0 1.7 3.9
-//@ light -8.0 112
-//@ light 9.0 120
-//@ light -10.0 130
-//@ light 5.0 128
-//@ light -9.0 84
-//@ door
 const SUN = vec3f(14.0, 11.6, 8.6);
 const HAZE = vec3f(1.0, 0.94, 0.86);
 const DAWN = vec3f(1.0, 0.50, 0.22); // the picture shown while all this is compiled

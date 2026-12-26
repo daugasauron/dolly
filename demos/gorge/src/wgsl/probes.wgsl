@@ -61,7 +61,7 @@ fn beside(p: vec3f) -> bool { return any(p.xz < frame.low.xz) || any(p.xz > fram
     let d = distance_at(p);
     if (d < 0.2) { p += slope_at(p) * (0.25 - d); }
   }
-  const RAYS = 24u; burnt = frame.state.x; dawned = frame.state.y;
+  const RAYS = 24u; dawned = frame.state.y;
   var r = vec4f(0); var g = vec4f(0); var b = vec4f(0);
   let size = frame.volume.xyz * frame.volume.w;
   for (var i = 0u; i < RAYS; i++) {

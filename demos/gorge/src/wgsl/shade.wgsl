@@ -27,7 +27,6 @@
 fn lettered(at: vec2f, wide: f32) -> f32 { return (textureSampleLevel(signs, smoothly, at / vec2f(2048.0, 1152.0), 0.0).r * 255.0 - 128.0) / 16.0; }
 fn sunward() -> vec3f { return frame.sun.xyz; }
 fn now() -> f32 { return frame.eye.w; }
-fn burning() -> f32 { return frame.state.x; }
 fn morning() -> f32 { return frame.state.y; }
 fn viewer() -> vec3f { return frame.eye.xyz; }
 const AIR = vec3f(160, 90, 64);

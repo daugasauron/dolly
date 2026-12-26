@@ -6,11 +6,6 @@
 //@ steady 0.997
 //@ from 0 3.9 18 0 1.7 3.9
 //@ gate city 0 4.0 146.5 0 1.7 3.9
-//@ light 7.4 32
-//@ light -7.6 51
-//@ light 7.6 77
-//@ light -7.4 96
-//@ light 2.3 126
 //@ thing chandelier 0 6.3 22.4
 //@ thing chandelier 0 6.3 35.2
 //@ thing chandelier 0 6.3 48.0
@@ -74,7 +69,7 @@ const AISLE = 10.0; // from the middle to the outer walls
 const FIRST = 11.0; const LAST = 145.0; // the end walls
 fn haze(p: vec3f, drift: f32) -> f32 {
   let x = abs(p.x); if (x > 11.0 || (x > 5.6 && p.y > 9.3) || p.y > 18.4 || p.z > LAST) { return 0.0; } // the air outside is clear
-  return 0.0095 * (1.0 + 0.6 * burning()) * (0.45 + 1.1 * drift) * (0.6 + 0.5 * exp(-max(p.y, 0.0) * 0.15));
+  return 0.0152 * (0.45 + 1.1 * drift) * (0.6 + 0.5 * exp(-max(p.y, 0.0) * 0.15));
 }
 fn along(z: f32) -> f32 { return (fract(z / BAY) - 0.5) * BAY; } // from the middle of a bay
 // A pointed opening: half as wide as HALF, its sides upright to HIGH, two arcs above.

@@ -7,46 +7,33 @@ world is downloaded.
 - `canyon`: a gorge with a temple cut in its end, after the Treasury at Petra; 62 million triangles.
 - `city`: a street at night in the rain, lit by nothing but its own signs, lanterns and windows; 62 million. What its wet road and its
   glass mirror is traced: a ray for every fourth pixel goes through the world's own field, and `polish.wgsl` shares what
-  they met among their neighbours and the frames before. A taxi waits by the next dark lantern. With each of the four
-  lanterns the night goes on: the sky turns blue, the rain lets up, stars come out, the sun rises. Trains come and go on the arches at both ends. The signs' letters are distances, made
+  they met among their neighbours and the frames before. After a minute the rain lets up and the sun rises. A taxi, another car
+  and trains come and go. The signs' letters are distances, made
   from Noto Sans JP Bold; the letters over the picture are Iosevka Term's, also as distances (both SIL Open Font License).
 - `reef`: corals, shoals and a wreck under sixteen metres of water, the sun in moving beams, through two arches; 56 million.
 - `snow`: a forest of pines at night, a frozen lake and a hut, under northern lights that move.
-- `cave`: a cavern under the mountain, lit by crystals, by what lives in it and by one hole in its roof, which opens when all its lanterns burn.
+- `cave`: a cavern under the mountain, lit by crystals, by what lives in it and by one hole in its roof.
 - `minster`: a church of stone in the morning; the sun's light takes the colours of the glass it comes through.
 
 - `gorge`: a canyon of 62 million triangles, made and drawn on the graphics card.
 - `gorge-build`: the renderer, compiled inside Dolly by Cargo.
 
-Each world has four to six dark lanterns. When all of them burn the world changes: the rain stops, the northern lights grow, a door opens. A bell rings from the nearest one; whoever comes near a lantern lights it. The
-door of the temple opens when all of the canyon's burn, and paper lanterns rise where a world's last one was lit.
-Lanterns, a door: `//@ light X Z`, `//@ door`.
+Walk by W, A, S, D and look by the mouse, which a click gives to the program and Escape takes back; Shift runs, the arrows
+walk and turn, N goes to the next world, Ctrl+C leaves. By fingers the left thumb walks and, further out, runs, and the right one looks.
 
-Walk by W, A, S, D and the mouse. By fingers: the left thumb walks and, further out, runs, the right one looks round, a tap goes where it points, and four buttons at the top are the lamp, the hints, the next world and, tapped twice, the way out. Who lights no lantern for ten seconds is shown by a sign where the nearest dark one is. Shift runs, F is a lamp in the hand, H says the keys again. N goes to the next world, T back to the tour, Q leaves for the shell.
-`[` and `]` turn the sun; the bounced light follows it.
+`src/walk.rs` is who walks: steps of 1/120 s whatever the rate of the pictures, along whatever stands in the way at any slant, up what is no higher than half a
+metre. The field is no distance there: round everything with a cheap bound it is a hand's breadth in the open, so only where it
+ends is it trusted. `gorge walks`, natively, sends a hundred through each world, at 6 to 144 pictures a second, and fails if one gets into the rock, or
+where none can leave. Run it after every change to a `field`.
 
-Things are placed by lines of text, in a world's file (`//@ thing ...`) or in `~/gorge/things.txt`, which any program or
-person may write: `lantern on 60 1` stands 60 metres along the way, a metre to its right (`man gorge` has the words). What
-moves is written as 80 bytes a thing into `~/gorge/things`, whole or not at all; `here` tells where the eye is and `field` how
-far the rock is, so that a program can let things fall on it (`src/things/gorge.h`, `throw.c`, which is there as `throw`). `processes` keeps a lantern
-for each process of the machine the world runs in, and a lit sign for each file a compiler works on.
+What stands and walks about in a world is a line of its file each (`//@ thing person 5.4 1.0 103 yaw 0.1 walk 1.2`, `src/things.rs`).
 
 Each world has a gate into the next: an arch of the railway in the street opens on the reef, an
 arch of the reef on the canyon, the temple's door on the forest, a tunnel in the ice on the
 cavern, whose far end is the minster's, and that one's west door on the street. The world behind it is made while one walks, and is drawn where the gate is seen; nothing is waited
 for. `//@ from` says where one comes into a world, `//@ gate WORLD` where one leaves it (`src/gate.rs`).
 
-Whatever lies in the middle of the picture says which number put it there. Hold the mouse button on any wall, rock or house and pull it toward you, or push it away (a finger rests on it for a moment first). The card tries every
-number of the world's own source, some 400 in the canyon, a little less and a little more, and finds which of them put that place there; the line is
-shown with its number, and as the hand moves the number is worked out that brings the place along. The world is made
-again with it for every third picture or so: a small one round the hand, the full one when it is let go. The change is written into
-`~/gorge/WORLD.wgsl`. The wheel or X takes another of the numbers that move the place, Z takes the last change back. The other way round it is the same: change
-nothing but numbers in that file and the world obeys without compiling (`src/laws.rs`, `src/hold.rs`, `src/wgsl/feel.wgsl`). The exponent of a `pow` stays in the source.
-A number that is a constant of its own at the top of the file (`const CLIFF = 134.0; // the rock wall the temple is cut in`) is offered first, with its comment. The hand is there as soon as the
-world stands at its coarsest; a press before that is kept, with how far the hand went, and answered then (`src/wish.rs`).
-
-The worlds lie in `~/gorge`. Save one while it runs and it is made again around you; what is wrong with it is in
-`~/gorge/errors`, what a frame costs in `~/gorge/numbers`. A world's file has a few `//@` lines for the engine (the water's
+A world is one file in `src/worlds`, with a few `//@` lines for the engine (the water's
 height, the sun, the walk, rain) and these functions:
 
 | | |
@@ -57,8 +44,8 @@ height, the sun, the walk, rain) and these functions:
 | `matter(p, face, kind, wear, way, far, wide)` | what the eye sees: colour, face, roughness, glow |
 | `sky(way, sun)`, `haze(p, drift)` | above, and in between |
 
-`npm run image -- gorge` builds it. `src/still.rs` draws the same canyon natively, without a window, for comparison:
-`cargo run --release -- OUT.png 2560 1440`.
+`npm run image -- gorge` builds it. `src/still.rs` draws the same worlds natively, without a window:
+`cargo run --release -- OUT.png canyon at=0,104 look=0,0.1`.
 
 A phone gets the same program with less room: a canvas narrower than 500 CSS pixels, or small limits, takes a coarser
 set, about 16 million triangles in place of 73 million.
@@ -87,4 +74,5 @@ picture. On a phone's settings one world takes 431 MB at 1600x900 and 634 at 256
 is about 210. Counted in Chrome at every texture and buffer made and destroyed (25 December 2026); the snow's next world was not
 finished in time when it was read, its two last numbers are the others'.
 
-`node demos/gorge/test/gorge-gpu-browser.mjs memory` measures the table, `full` plays on a card that refuses.
+`node demos/gorge/test/gorge-gpu-browser.mjs` walks in the browser and checks where that leads; `memory` measures the table, `full` plays on a card that
+refuses, `times` tells how even the pictures come. `GORGE_SAYS=FOLDER gorge` writes where one is in every picture and what it costs.

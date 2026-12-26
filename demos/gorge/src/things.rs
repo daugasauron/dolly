@@ -1,4 +1,4 @@
-//! What another program places in the world: it writes ~/gorge/things (lib/gorge.h), and reads ~/gorge/here and ~/gorge/field.
+//! What stands and walks about in a world, as its file places it.
 use crate::world::V3;
 
 #[repr(C)]
@@ -21,39 +21,11 @@ fn bar(a: V3, b: V3, thick: f32, like: Thing) -> Thing {
     let q = if u[1] < -0.9999 { [1.0, 0.0, 0.0, 0.0] } else { let w = 1.0 + u[1]; let l = (w * w + u[2] * u[2] + u[0] * u[0]).sqrt(); [u[2] / l, 0.0, -u[0] / l, w / l] };
     Thing { at: std::array::from_fn(|i| (a[i] + b[i]) * 0.5), shape: 2, half: [thick, long * 0.5 + thick, thick], turn: q, ..like }
 }
-/// The strokes of a letter as one bends a tube: corners on a field 2 wide and 4 high, a blank between strokes.
-pub fn strokes(c: char) -> &'static str {
-    match c.to_ascii_uppercase() {
-        'A' => "0003142320 0222", 'B' => "0004142312211000 0212", 'C' => "24140403011020", 'D' => "00041423211000", 'E' => "24040020 0212", 'F' => "240400 0212", 'G' => "2414040301102022 2212",
-        'H' => "0004 2024 0222", 'I' => "1014", 'J' => "2421100001", 'K' => "0004 240220", 'L' => "040020", 'M' => "0004122420", 'N' => "00042024", 'O' => "01031423211001", 'P' => "000414231202",
-        'Q' => "01031423211001 1120", 'R' => "000414231202 1220", 'S' => "241403122110 1000", 'T' => "0424 1410", 'U' => "040110202124", 'V' => "041024", 'W' => "0400122024", 'X' => "0024 0420", 'Y' => "041224 1210", 'Z' => "04240020",
-        '0' => "0004242000", '1' => "031410", '2' => "042422020020", '3' => "04242000 0222", '4' => "040222 2420", '5' => "240402222000", '6' => "240400202202", '7' => "042410", '8' => "0004242000 0222", '9' => "2024040222",
-        ',' => "1110", '.' => "1011", '-' => "0222", '_' => "0020", '/' => "0024", ':' => "1112 1314", '+' => "0222 1113", '=' => "0121 0323", _ => "",
-    }
-}
-/// COUNT paper lanterns let go around FROM, TIME seconds later: one after another they leave the ground and drift up, and begin again far above.
-pub fn rising(count: u32, from: V3, time: f32) -> Vec<Thing> {
-    (0..count).filter_map(|i| {
-        let part = |k: u32| { let mut h = (i * 7 + k).wrapping_mul(0x9e37_79b1); h ^= h >> 15; h = h.wrapping_mul(0x2c1b_3c6d); h ^= h >> 13; (h & 0xffff) as f32 / 65535.0 };
-        let age = time - i as f32 * 0.11 - part(1) * 2.0; if age < 0.0 { return None; }
-        let (turn, far, pace) = (part(2) * 6.283, 6.0 + 22.0 * part(3).sqrt(), 0.7 + 0.6 * part(4)); let up = (age * pace) % 46.0;
-        let (x, z) = (turn.sin() * far * 0.7, turn.cos() * far + 8.0); let away = (5.0 / x.hypot(z).max(0.1)).max(1.0); // none beside one's face
-        let at = [from[0] + x * away + 0.5 * (age * 0.4 + turn).sin() + up * 0.05, from[1] - 1.2 + up, from[2] + z * away + 0.5 * (age * 0.31 + far).sin()];
-        let size = (up * 0.8).min(1.0) * ((46.0 - up) * 0.25).min(1.0) * (0.8 + 0.5 * part(5));
-        Some(Thing { at, shape: 3, half: [0.21 * size, 0.29 * size, 0.21 * size], round: 0.6, turn: yawed(age * 0.2 + turn), look: 252 + i % 4, ..Default::default() })
-    }).collect()
-}
-/// What lines of text place, one thing each; WHERE tells the middle of the way and its ground at so many metres along it,
-/// GROUND how high one stands under a place. What cannot be read is told by its line. (README.md has the words.)
-pub fn told(text: &str, way: &dyn Fn(f32) -> V3, ground: &dyn Fn(V3) -> f32) -> (Vec<Thing>, String) {
-    let (mut all, mut wrong) = (vec![], String::new());
-    for (line, l) in text.lines().enumerate() {
-        let words: Vec<&str> = l.split_whitespace().collect();
-        if words.is_empty() || l.starts_with('#') { continue; }
-        if one(&words, way, ground, &mut all).is_none() { wrong += &format!("line {}: {l}\n", line + 1); }
-        if all.len() >= MOST { break; }
-    }
-    (all, wrong)
+/// What lines of text place, one thing each; WAY tells the middle of the way and its ground at so many metres along it, GROUND how high one stands under a place.
+pub fn told(text: &str, way: &dyn Fn(f32) -> V3, ground: &dyn Fn(V3) -> f32) -> Vec<Thing> {
+    let mut all = vec![];
+    for line in text.lines() { one(&line.split_whitespace().collect::<Vec<_>>(), way, ground, &mut all).unwrap_or_else(|| panic!("a thing nobody knows: {line}")); }
+    all
 }
 fn one(words: &[&str], way: &dyn Fn(f32) -> V3, ground: &dyn Fn(V3) -> f32, all: &mut Vec<Thing>) -> Option<()> {
     let name = words[0];
@@ -62,25 +34,19 @@ fn one(words: &[&str], way: &dyn Fn(f32) -> V3, ground: &dyn Fn(V3) -> f32, all:
         else { ([number(1)?, number(2)?, number(3)?], false, 4) };
     let plain = Thing { turn: [0.0, 0.0, 0.0, 1.0], rough: 0.6, mirror: 0.04, colour: [0.5; 3], half: [0.25; 3], ..Default::default() };
     let mut t = match name {
-        "lamp" => Thing { half: [0.11; 3], glow: 9.0, colour: [1.0, 0.55, 0.2], ..plain },
-        "lantern" => Thing { round: 1.0, half: [0.10, 0.13, 0.10], glow: 12.0, colour: [1.0, 0.55, 0.2], ..plain },
-        "crate" => Thing { shape: 1, half: [0.35; 3], round: 0.02, colour: [0.34, 0.21, 0.11], rough: 0.8, ..plain },
-        "stone" => Thing { half: [0.32, 0.2, 0.26], colour: [0.33, 0.30, 0.27], rough: 0.85, ..plain },
         "rod" => Thing { half: [0.02; 3], colour: [0.05; 3], rough: 0.4, mirror: 0.1, ..plain },
         "bicycle" => Thing { half: [0.3, 0.52, 0.9], colour: [0.03, 0.05, 0.045], rough: 0.35, mirror: 0.12, ..plain },
         "person" => Thing { shape: 6, half: [0.42, 0.9, 0.42], colour: [0.05, 0.05, 0.065], rough: 0.82, ..plain },
-        "sign" => Thing { half: [0.07; 3], glow: 5.0, colour: [1.0, 0.55, 0.2], ..plain },
         "umbrella" => Thing { shape: 7, half: [0.95, 1.4, 0.95], colour: [0.62, 0.03, 0.03], rough: 0.35, ..plain },
         "chandelier" | "candles" => plain,
         _ => Thing { shape: SHAPES.iter().position(|s| *s == name)? as u32, ..plain },
     };
-    let mut end = at; let mut says = String::new();
+    let mut end = at;
     if name == "rod" { end = [number(4)?, number(5)?, number(6)?]; i = 7; }
     let (mut yaw, mut sized) = (0.0, false);
     while i < words.len() {
         let three = || Some([number(i + 1)?, number(i + 2)?, number(i + 3)?]);
         match words[i] {
-            "text" => { says = words[i + 1..].join(" "); i = words.len(); }
             "size" => { sized = true; if let Some(s) = three() { t.half = s.map(|v| v * 0.5); i += 3; } else { let k = number(i + 1)? * 0.5 / t.half[1]; t.half = t.half.map(|v| v * k); i += 1; } }
             "yaw" => { yaw = number(i + 1)?; i += 1; }
             "colour" | "color" => { if let Some(c) = three() { t.colour = c; i += 3; } else { let n = words.get(i + 1)?; t.colour = COLOURS.iter().find(|c| c.0 == *n)?.1; i += 1; } }
@@ -90,7 +56,7 @@ fn one(words: &[&str], way: &dyn Fn(f32) -> V3, ground: &dyn Fn(V3) -> f32, all:
         i += 1;
     }
     let _ = sized; t.turn = yawed(yaw); t.half = t.half.map(|v| v.clamp(0.002, 20.0));
-    if stands && name == "sign" { at[1] += 1.68; } else if stands && name != "lantern" { at[1] += if name == "umbrella" { t.half[1] * 0.9 / 1.4 } else { t.half[1] }; }
+    if stands { at[1] += if name == "umbrella" { t.half[1] * 0.9 / 1.4 } else { t.half[1] }; }
     t.at = at;
     match name {
         "rod" => all.push(bar(at, end, t.half[0], t)),
@@ -102,23 +68,6 @@ fn one(words: &[&str], way: &dyn Fn(f32) -> V3, ground: &dyn Fn(V3) -> f32, all:
             for k in 0..many { let a = k as f32 * 6.2832 / many as f32; let high = 0.05 + 0.05 * (k as f32 * 2.7 + at[2]).sin().abs(); let (x, z) = (at[0] + wide * 0.97 * a.cos(), at[2] + wide * 0.97 * a.sin()); let foot = at[1] + 0.03;
                 all.push(Thing { shape: 3, at: [x, foot, z], half: [0.042, 0.008, 0.042], ..iron }); all.push(Thing { shape: 3, at: [x, foot + high, z], half: [0.016, high, 0.016], round: 0.004, colour: [0.80, 0.70, 0.52], glow: 0.25, ..plain });
                 all.push(Thing { at: [x, foot + 2.0 * high + 0.030, z], half: [0.009, 0.026, 0.009], colour: [1.0, 0.56, 0.18], glow: 26.0, ..plain }); }
-        }
-        "lantern" => { // on a post, 1.3 metres up
-            let k = t.half[1] / 0.13; let dark = Thing { colour: [0.04; 3], glow: 0.0, rough: 0.4, mirror: 0.1, ..plain };
-            let foot = if stands { at[1] } else { at[1] - 1.3 * k };
-            t.at[1] = foot + 1.3 * k; all.push(t);
-            all.push(bar([at[0], foot - 0.05, at[2]], [at[0], foot + 1.16 * k, at[2]], 0.022 * k, dark));
-            all.push(Thing { at: [at[0], foot + 0.02 * k, at[2]], shape: 3, half: [0.13 * k, 0.03 * k, 0.13 * k], round: 0.01, ..dark });
-            for y in [1.17, 1.43] { all.push(Thing { at: [at[0], foot + y * k, at[2]], shape: 3, half: [0.075 * k, 0.014 * k, 0.075 * k], ..dark }); }
-        }
-        "sign" => { // what it says, as lit tubes on a dark board, to be read by one who looks along z; half a letter's height is its size
-            let k = t.half[1] / 2.0; let (s, c) = yaw.sin_cos(); let count = says.chars().count().min(40) as f32; let wide = (count * 3.2 - 1.2) * k;
-            let put = |x: f32, y: f32, z: f32| -> V3 { [at[0] + c * x + s * z, at[1] + y, at[2] + c * z - s * x] };
-            all.push(Thing { at: put(0.0, 0.0, 0.03), shape: 1, half: [wide * 0.5 + 1.2 * k, 3.2 * k, 0.012], round: 0.01, turn: yawed(yaw), colour: [0.02; 3], glow: 0.0, rough: 0.4, mirror: 0.06, ..plain });
-            for (n, letter) in says.chars().take(40).enumerate() { for stroke in strokes(letter).split_whitespace() {
-                let corners: Vec<V3> = stroke.as_bytes().chunks_exact(2).map(|p| put((n as f32 * 3.2 + (p[0] - b'0') as f32) * k - wide * 0.5, ((p[1] - b'0') as f32 - 2.0) * k, 0.0)).collect();
-                for w in corners.windows(2) { all.push(bar(w[0], w[1], 0.22 * k, t)); }
-            } }
         }
         "bicycle" => { // wheels, frame, bar, saddle: Y is the middle of its height
             let (s, c) = yaw.sin_cos(); let k = t.half[1] / 0.52;
@@ -217,12 +166,11 @@ pub fn looks(things: &mut [Thing]) -> Vec<[f32; 4]> {
     for t in things.iter_mut() {
         let byte = |v: f32| (v.clamp(0.0, 1.0) * 31.0) as u8;
         let key = [byte(t.colour[0]), byte(t.colour[1]), byte(t.colour[2]), byte(t.rough), byte(t.mirror), (t.glow.max(0.0) + 1.0).log2().mul_add(16.0, 0.0) as u8];
-        let new = known.len().min(226) as u32; // past 227 the last look serves; one is a train's glass, twenty are people's and a car's, four the rising lanterns'
+        let new = known.len().min(226) as u32; // past 227 the last look serves; one is a train's glass, twenty are people's and a car's
         t.look = *known.entry(key).or_insert(new);
         told[t.look as usize * 2] = [t.colour[0], t.colour[1], t.colour[2], t.glow];
         told[t.look as usize * 2 + 1] = [t.rough, t.mirror, 0.0, 0.0];
     }
-    for n in 0..4 { told[(252 + n) * 2] = [1.0, 0.30 + 0.05 * n as f32, 0.07, 1.5 + 0.3 * n as f32]; told[(252 + n) * 2 + 1] = [0.8, 0.04, 0.0, 0.0]; }
     // Of people: brown hair, darker, grey, a hat's felt; skin, hair, trousers, shoes; a car's plate; a scarf; a car's dark orange glass, and lips. Then its glass, tyres, chrome, head and tail lights, brakes, blinkers, and what is black on it.
     let own = [([0.10, 0.052, 0.026], 0.0, 0.5, 0.05), ([0.030, 0.022, 0.018], 0.0, 0.5, 0.05), ([0.30, 0.29, 0.28], 0.0, 0.5, 0.05), ([0.045, 0.040, 0.034], 0.0, 0.85, 0.04), ([0.42, 0.24, 0.16], 0.0, 0.55, 0.04), ([0.020, 0.014, 0.011], 0.0, 0.45, 0.05), ([0.035, 0.038, 0.050], 0.0, 0.82, 0.04), ([0.022, 0.017, 0.014], 0.0, 0.25, 0.05), ([0.75, 0.76, 0.74], 0.0, 0.35, 0.05), ([0.36, 0.05, 0.045], 0.0, 0.8, 0.04), ([0.42, 0.13, 0.01], 0.0, 0.12, 0.06), ([0.30, 0.10, 0.085], 0.0, 0.4, 0.05),
         ([0.012, 0.014, 0.016], 0.0, 0.05, 0.07), ([0.018, 0.018, 0.019], 0.0, 0.8, 0.04), ([0.62, 0.63, 0.65], 0.0, 0.24, 0.7), ([1.0, 0.92, 0.74], 26.0, 0.1, 0.06), ([0.9, 0.02, 0.015], 1.6, 0.12, 0.06), ([1.0, 0.03, 0.02], 11.0, 0.12, 0.06), ([1.0, 0.36, 0.03], 14.0, 0.12, 0.06), ([0.012, 0.012, 0.013], 0.0, 0.35, 0.05)];
@@ -232,7 +180,7 @@ pub fn looks(things: &mut [Thing]) -> Vec<[f32; 4]> {
     told[227 * 2] = [0.02, 0.02, 0.02, 0.0]; told[227 * 2 + 1] = [0.1, 0.05, 0.0, 0.0];
     let mut lamps: Vec<(f32, &Thing)> = things.iter().filter(|t| t.glow > 0.0).map(|t| (2.5 * t.glow * t.half[0] * t.half[1].max(t.half[2]), t)).collect();
     lamps.sort_by(|a, b| b.0.total_cmp(&a.0));
-    lamps.truncate(LIGHTS - 1 - crate::taxi::LAMPS); // one is the hand's own
+    lamps.truncate(LIGHTS - crate::taxi::LAMPS);
     lamps.retain(|l| l.0 > 0.02); // a sign's tubes light too little to count
     told[512][0] = lamps.len() as f32;
     for (i, (much, t)) in lamps.iter().enumerate() {
@@ -242,46 +190,3 @@ pub fn looks(things: &mut [Thing]) -> Vec<[f32; 4]> {
     told
 }
 
-#[cfg(target_arch = "wasm64")]
-pub struct Shared { things: std::fs::File, here: std::fs::File, folder: String, bytes: Vec<u8>, turn: u32, world: u32, pub torn: u32, lines: (String, Option<std::time::SystemTime>) }
-#[cfg(target_arch = "wasm64")]
-impl Shared {
-    pub fn open(folder: &str) -> Option<Shared> {
-        let open = |name: &str| std::fs::OpenOptions::new().read(true).write(true).create(true).open(format!("{folder}/{name}")).ok();
-        Some(Shared { things: open("things")?, here: open("here")?, folder: folder.into(), bytes: vec![], turn: 0, world: 0, torn: 0, lines: (format!("{folder}/things.txt"), None) })
-    }
-    /// The things as they are now, where their file says that they changed.
-    pub fn read(&mut self) -> Option<Vec<Thing>> {
-        use std::os::unix::fs::FileExt;
-        // The writer raises the third number before it writes and the second after: where they differ it is at it.
-        let head = |file: &std::fs::File| { let mut head = [0u32; 4]; let n = file.read_at(bytemuck::cast_slice_mut(&mut head), 0).unwrap_or(0); if n < 16 { [0; 4] } else { head } };
-        let before = head(&self.things);
-        if before[1] == self.turn || before[1] != before[2] { return None; }
-        self.bytes.resize((before[0] as usize).min(MOST) * 80, 0);
-        let got = self.things.read_at(&mut self.bytes, 16).unwrap_or(0) / 80;
-        if head(&self.things) != before { self.torn += 1; return None; }
-        self.turn = before[1];
-        Some(self.bytes.chunks_exact(80).take(got).map(bytemuck::pod_read_unaligned).collect())
-    }
-    /// The lines of ~/gorge/things.txt, where they changed.
-    pub fn lines(&mut self) -> Option<String> {
-        let time = std::fs::metadata(&self.lines.0).and_then(|m| m.modified()).ok();
-        if time == self.lines.1 { return None; }
-        self.lines.1 = time;
-        Some(std::fs::read_to_string(&self.lines.0).unwrap_or_default())
-    }
-    /// Where the eye is, for a program that throws from there.
-    pub fn tell(&mut self, eye: V3, yaw: f32, pitch: f32, sun: V3, time: f32) {
-        use std::os::unix::fs::FileExt;
-        let now = [eye[0], eye[1], eye[2], yaw, pitch, sun[0], sun[1], sun[2], time, f32::from_bits(self.world), 0.0, 0.0];
-        let _ = self.here.write_at(bytemuck::cast_slice(&now), 0);
-    }
-    /// How far the rock is everywhere: written once for each world.
-    pub fn stand(&mut self, field: &[i8]) {
-        let n = crate::world::volume_size();
-        let mut bytes: Vec<u8> = bytemuck::cast_slice(&[n[0] as u32, n[1] as u32, n[2] as u32, 256]).to_vec();
-        bytes.extend_from_slice(bytemuck::cast_slice(&[crate::world::LOW[0], crate::world::LOW[1], crate::world::LOW[2], crate::world::VOXEL]));
-        bytes.extend_from_slice(bytemuck::cast_slice(field));
-        if std::fs::write(format!("{}/field", self.folder), bytes).is_ok() { self.world += 1; }
-    }
-}

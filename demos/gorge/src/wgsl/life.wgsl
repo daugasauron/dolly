@@ -72,7 +72,7 @@ fn whale(v: u32, i: u32) -> Speck {
 }
 struct Speck { @builtin(position) at: vec4f, @location(0) corner: vec2f, @location(1) light: vec4f }
 @vertex fn flying(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> Speck {
-  burnt = frame.state.x; dawned = frame.state.y;
+  dawned = frame.state.y;
   if (i < MOTES && RAIN) {
     if (v > 5u || f32(i) >= f32(MOTES) * raining()) { // it stops as the night goes
       return Speck(vec4f(0, 0, -1, 1), vec2f(0), vec4f(0)); }

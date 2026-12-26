@@ -1,6 +1,6 @@
 // The world made on the card: chunks near a surface, their blocks near one, and each block's mesh by surface nets.
 struct Cluster { origin: vec3f, cell: f32, low: vec3f, vertex: u32, high: vec3f, quad: u32, axis: u32, counts: u32, level: u32, chunk: u32 }
-struct Job { cell: f32, level: u32, chunks: vec3u, first: u32, volume: vec3u, voxel: f32, most: vec4u, probe: f32, corners: u32, row: u32, near: vec4f, to: f32, every: u32, @align(16) @size(16384) k: array<vec4f, 1024> } // corners, row: 1331 and 4, told at run time so that no compiler writes the whole field out for every turn of a loop; most: blocks, clusters, vertices, quads
+struct Job { cell: f32, level: u32, chunks: vec3u, first: u32, volume: vec3u, voxel: f32, most: vec4u, probe: f32, corners: u32, row: u32, near: vec4f, to: f32 } // corners, row: 1331 and 4, told at run time so that no compiler writes the whole field out for every turn of a loop; most: blocks, clusters, vertices, quads
 struct Made { chunks: atomic<u32>, blocks: atomic<u32>, clusters: atomic<u32>, vertices: atomic<u32>, quads: atomic<u32>, triangles: atomic<u32>, rows: atomic<u32>, b: u32 } // rows: choose_blocks' workgroups, eight for a chunk
 
 @group(0) @binding(0) var<uniform> job: Job;
@@ -14,7 +14,7 @@ struct Made { chunks: atomic<u32>, blocks: atomic<u32>, clusters: atomic<u32>, v
 @group(0) @binding(8) var<storage, read_write> open: array<u32>;
 
 
-@compute @workgroup_size(1) fn clear() { atomicStore(&made.chunks, 0u); atomicStore(&made.blocks, 0u); atomicStore(&made.rows, 0u); }
+@compute @workgroup_size(1) fn clear() { atomicStore(&made.chunks, 0u); atomicStore(&made.blocks, 0u); }
 @compute @workgroup_size(64) fn choose_chunks(@builtin(global_invocation_id) id: vec3u) {
   let n = job.chunks;
   if (id.x >= n.x * n.y * n.z) { return; }
@@ -23,10 +23,8 @@ struct Made { chunks: atomic<u32>, blocks: atomic<u32>, clusters: atomic<u32>, v
   // What is nearest is made first: those so far, by the coarser chunk they are part of, from where one stood (near) as this level was begun.
   let low = LOW + vec3f(c >> vec3u(1u)) * side * 2.0; let away = length(max(max(low - job.near.xyz, job.near.xyz - low - side * 2.0), vec3f(0)));
   if (away < job.near.w || away >= job.to) { return; }
-  // Every one of them, or the half that lies like a board's white or black fields.
-  if (job.every > 0u && ((c.x + c.y + c.z) & 1u) != job.every - 1u) { return; }
   if (abs(field(LOW + (vec3f(c) + 0.5) * side)) > side * 0.8666 * STEEP) { return; }
-  atomicAdd(&made.rows, 8u); chunk_list[atomicAdd(&made.chunks, 1u)] = c.x | (c.y << 8u) | (c.z << 16u);
+  chunk_list[atomicAdd(&made.chunks, 1u)] = c.x | (c.y << 8u) | (c.z << 16u);
 }
 @compute @workgroup_size(64) fn choose_blocks(@builtin(global_invocation_id) id: vec3u, @builtin(workgroup_id) group: vec3u) {
   let n = group.x / 8u + group.y * 4096u;
