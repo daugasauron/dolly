@@ -10,7 +10,7 @@ buttons etc.", in the workspace.
 ## State, 26 December 2026
 
 Branch `swarm/mariah-unlock`: the program, its page `editor`, its place in cher's list, the workspace (`EDITOR=mariah`) and npm's list.
-Built and played on the base of 0.1.11, not yet with this round's Rust.
+Built and played on an older base, not yet with this round's Rust.
 
 Left for the next version:
 
