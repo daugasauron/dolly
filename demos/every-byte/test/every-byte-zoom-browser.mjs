@@ -9,7 +9,7 @@ import { until, windowSession } from "../../cher/test/windows.mjs";
 import { shell } from "../../landing/test/landing.mjs";
 
 const launch = { chromium: [], firefox: { "dom.webgpu.allow-present-without-readback": false } };
-const mark = [220, 192, 98], button = [42, 48, 52];
+const mark = [220, 192, 98], button = [52, 48, 42];
 
 for (const browser of browsers) await demoTest("every-byte's ground", { image: "system", webgpu: "window", browser, launch: launch[browser], timeout: 280_000 }, async ({ server, open }) => {
   const { page, submit } = await open({ ...await windowSession(server, ["every-byte-build", "every-byte-tape", "whitney-fonts"], ["console", "dso", "threads"]),
