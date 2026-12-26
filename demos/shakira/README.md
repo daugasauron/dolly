@@ -108,7 +108,6 @@ in `$HOME/.config/shakira/house`, are how the house was left; `/etc/shakira/hous
 - `shakira-apps`: the house's viewer (`view`), amy with pictures (`store`), and `box`.
 - `shakira`: the house, its six rooms furnished.
 - `shakira-film`: the film of the room of pictures.
-- `agents-repo`: Dolly's repository as it was on 24 December 2026, a project for the editor.
 
 The image holds what the first picture and the first programs need. The others are packages: while their pictures hang, the
 house fetches one after the other with amy, first what was pressed, then for the room one is in, then the rest

@@ -61,7 +61,6 @@ const display = new Map([
   ["every-byte/test/every-byte-browser.mjs", both],
   ["every-byte/test/every-byte-terminal-browser.mjs", both],
   ["every-byte/test/every-byte-zoom-browser.mjs", both],
-  ["chat/test/chat-browser.mjs", both],
   ["gravity/test/gravity-browser.mjs", both],
   ["tina/test/draw-browser.mjs", both],
   ["world/test/sizes-browser.mjs", chrome],

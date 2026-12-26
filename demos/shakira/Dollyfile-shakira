@@ -123,8 +123,8 @@ FILE /etc/dolly/shell
     exec /bin/slop
 FILE /etc/dolly/editor
     #!/bin/slop
-    cd /usr/src/dolly
-    NVIM_NOTTYFAST=1 nvim kernel/pty.c
+    cd /usr/src/gravity
+    NVIM_NOTTYFAST=1 nvim city.c
     exec /bin/slop
 FILE /etc/dolly/notes
     #!/bin/slop
@@ -156,7 +156,7 @@ FILE /etc/shakira/same
 # What the image does not hold: a command's word, the name of its picture, and the packages it needs; the smallest first, as they are fetched.
 FILE /etc/shakira/needs
     gravity city gravity-build
-    SHELL=/etc/dolly/editor editor nvim agents-repo
+    SHELL=/etc/dolly/editor editor nvim gravity-build
     SHELL=/etc/dolly/notes notes nvim
     /etc/shakira/land land world-build cc
     /etc/shakira/film film play shakira-film
@@ -223,7 +223,7 @@ FILE /etc/shakira/icons
     command 2 6 14 6 14 18 2 18 2 6 / 14 12 22 12 / 19 9 22 12 19 15
 # Megabytes that a package fetches, itself without what it needs.
 FILE /etc/shakira/sizes
-    adele 0.3 adwaita-icon-theme-legacy 2.2 agents-repo 4.9 airtime-godot 0.2 amy 0.1 amy-categories 0.2
+    adele 0.3 adwaita-icon-theme-legacy 2.2 airtime-godot 0.2 amy 0.1 amy-categories 0.2
     amy-gui 1.3 anykey 0.0 base64 0.1 bc 0.2 binaryen 3.7 blender 82.2
     boost-headers 15.4 box3d 0.6 brotli 0.4 bzip2 0.2 cargo 8.2 cbindgen 1.2
     cc 30.5 cher-apps 0.2 cher-build 0.7 cher-session 0.3 cimgui 0.7 classicube-agent 1.1

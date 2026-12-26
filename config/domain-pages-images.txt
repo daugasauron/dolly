@@ -6,6 +6,7 @@ typescript
 pi-agent
 pi-local
 lfm3
+qwen3.5-2b
 python
 numpy
 pandas
@@ -176,7 +177,6 @@ nvim
 dominoes
 shakira
 shakira-film
-agents-repo
 play
 rise
 every-byte

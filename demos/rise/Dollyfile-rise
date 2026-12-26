@@ -15,7 +15,7 @@ INSTALL /Dollyfile-core 814a3d89110fb893dcc7680be615f0cd91628c02cd1896a8d49a93fa
 INSTALL /Dollyfile-cc ff5aec1c92b386eeb4f883872c6e859447f2ffaabb2d9649f71d6c258ac01b53
 INSTALL /Dollyfile-posix eda4c39e4a1729a2f8ac1b8e3c54318ee57e150a3f90368d35cb1a4ccb49bdcf
 INSTALL /Dollyfile-zlib 7d9d20071a5f57276cac944616e7901267d9bc415fe4425beedf42ff7edf3085
-COPY /demos/cher/Dollyfile-cher-build 941e1fd1568b1d1edc8a5e340e94258f4548ddcd07170635c33d20e42c60b165 /usr/bin/solo /usr/bin/solo
+COPY /demos/cher/Dollyfile-cher-build 975854b7d9ac07382ae58726025808e258fbbfe5114db3d3d4582e2497f55759 /usr/bin/solo /usr/bin/solo
 INSTALL /demos/rise/Dollyfile-rise-build 4b5b007fd7251b54c266776ec55f1cec56c314bfc5d70939d8cfe7a3000347cb
 INSTALL /demos/rise/Dollyfile-rise-seen efb434c55a351e1564bc8d296f9f54091e2f5e4ed33c44625327bc03e216bc5c
 INSTALL /demos/rise/Dollyfile-rise-git d59768e351694091176f52006e788a55f439e45c9a39ccabd8475867a5629966

@@ -19,7 +19,6 @@ README. Demos may use each other; the core never uses a demo.
 - [emacs](emacs/README.md): GNU Emacs for the terminal, as a package.
 - [ffmpeg](ffmpeg/README.md): FFmpeg, `ffmpeg` and `ffprobe` with its libraries, built inside Dolly by its own configure, as a package.
 - [gamedev](gamedev/README.md): raylib, Box3D and Lua 5.5, as packages.
-- [chat](chat/README.md): language models on the visitor's graphics card, to try and to compare.
 - [every-byte](every-byte/README.md): the computer seen from inside: its files are the ground, running programs stand on it, and beams show what passes between them.
 - [ghostty-gtk](ghostty-gtk/README.md): Ghostty's GTK application on Dolly's X server: its window, its OpenGL renderer on Mesa and a shell.
 - [go](go/README.md): Go's toolchain, ported as `GOOS=dolly GOARCH=wasm64`, rebuilt inside Dolly from its seed; gofmt and esbuild.

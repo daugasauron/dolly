@@ -6,7 +6,7 @@ or remote fallback.
 
 ## Images
 
-- `pi-local`: Pi that opens with a choice of models for the visitor's graphics card. Requires WebGPU.
+- `pi-local`: Pi with a choice of models for the visitor's graphics card. Requires WebGPU.
 - `pi-llm`: Pi with a provider for models `dolly-llama` runs in the tab (`gpu@0`).
 - `llama-cpp`: llama.cpp's libraries with ggml's WebGPU backend; they need `gpu@0`.
 - `llama`: `dolly-llama`, serving a GGUF model over stdin and stdout on `gpu@0`.

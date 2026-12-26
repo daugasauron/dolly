@@ -33,7 +33,7 @@ test("every command of a use comes with the package", () => {
 
 // A package with a command or a library of its own that people may want and no row: write one, or name it here with those only others need.
 const inner = new Set(`
-  adwaita-icon-theme-legacy agents-repo amy amy-categories amy-gui amy-guide anykey boost-headers cbindgen cher-apps cher-build cher-session cimgui
+  adwaita-icon-theme-legacy amy amy-categories amy-gui amy-guide anykey boost-headers cbindgen cher-apps cher-build cher-session cimgui
   contourpy core cppy cycler desktop-file-utils desktop-wallpaper display dmenu dolly-docs dolly-window dollyfile dominoes-build enet enya et-xmlfile every-byte-build every-byte-tape
   fullscreen-bar ghostty-gtk glib glslang gmqcc gn gnu-config godot gorge-build gpu-window gravity-build gtk-runtime gtk4-check
   gtksourceview4 icewm icu imgui-sdl2 imgui-x11 janis-install kernel kiwisolver ladybird-js ladybird-whitney landing-home
