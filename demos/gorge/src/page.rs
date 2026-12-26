@@ -144,8 +144,6 @@ impl Says {
     fn numbers(&self, text: String) { let _ = std::fs::write(format!("{}/numbers", self.folder), text); }
 }
 
-/// Blocks of the next world a picture, at most, while one walks in this one: 2 ms of an RTX 5070 where a block is cheap, and never so many where it isn't.
-const PACE_MOST: u32 = 8192;
 
 /// How sharp a picture is drawn: as many points as the card has time for.
 struct Quality {
@@ -256,7 +254,7 @@ pub fn run() {
     let dawns = |sources: &Sources, alone: bool| sources.site.gate.filter(|_| alone && !sources.site.traced).map(|(next, _)| Sources::of(next).dawn()); // the light behind a gate where the next world is made only when one goes there
     let mut gate = Gate::new(&device, format); gate.light = dawns(&sources, settings.alone);
     let mut beyond: Option<Beyond> = None; let mut coming: Option<(usize, std::thread::JoinHandle<Beyond>)> = None; // the world behind the gate, and the one a thread still asks the card for
-    let mut most = PACE_MOST; // blocks a picture has shown to have time for beside the next world: what was too much is remembered
+    let (mut most, mut due) = (512u32, 0.0f32); // blocks of it a picture has time for, and in how many seconds it is to be whole
     let mut ahead: Option<crate::ahead::Ahead> = None;
     let mut me: Option<Walker> = None; let mut begins = Some(from); // nowhere until there is ground; then where the first picture was taken
     let mut guide = Guide::new(setting("GORGE_STANDS").is_none()); let (mut stops, mut wants) = (false, 0.0f32); // whether its key was pressed, and how fast one is to go, of a walk
@@ -332,7 +330,7 @@ pub fn run() {
             if let Some(place) = place.filter(|p| p.passed(was, me.body.eye())) {
                 if let Some(to) = beyond.as_ref().filter(|_| open).and_then(|b| b.r.site.from) {
                     let b = beyond.as_mut().unwrap(); me.through(&place, &to); std::mem::swap(&mut r, &mut b.r); std::mem::swap(&mut sources, &mut b.sources); std::mem::swap(&mut at_world, &mut b.world); stood = 0.0;
-                    guide.anew(); println!("through the gate into {}", WORLDS[at_world].0);
+                    guide.anew(); println!("{:.1} s: through the gate into {}", started.elapsed().as_secs_f32(), WORLDS[at_world].0);
                 } else if let Some((next, to)) = next.and_then(|n| Some((n, Sources::of(n).site.from?))) {
                     let mut there = *me; there.through(&place, &to); onward = Some((next, Some(there))); println!("through the gate into {}", WORLDS[next].0); continue;
                 }
@@ -354,18 +352,17 @@ pub fn run() {
                     println!("{} behind the gate, asked for in {:.2} s", WORLDS[next].0, start.elapsed().as_secs_f32()); Beyond { world: next, r: there, sources: new }
                 })));
             }
-            if let Some((_, asks)) = coming.take_if(|c| c.1.is_finished()) { let mut b = asks.join().expect("the next world"); if b.r.shown() != shown { b.r.hand_over(shown); } beyond = Some(b); most = PACE_MOST; }
-            // It is made in what time the pictures leave. A block takes seventeen times longer in one world than in another: the pace rises until a picture comes late, and from then on stays below that.
-            // For one who stands before the gate it goes faster, and for one who asked, as fast as ten pictures a second allow, while this world waits.
-            let waits = before < 4.0; if asked.is_some() { r.world.pace = 0; }
+            if let Some((_, asks)) = coming.take_if(|c| c.1.is_finished()) { let mut b = asks.join().expect("the next world"); if b.r.shown() != shown { b.r.hand_over(shown); } println!("{:.1} s: {} begins", started.elapsed().as_secs_f32(), WORLDS[next].0); beyond = Some(b); (most, due) = (512, 40.0); }
+            // It is made a little in each picture, evenly, so that it is whole a while before one can be at its gate. Only where that is short does a picture that comes late slow it down.
+            // For one who asked it goes as fast as ten pictures a second allow, while this world waits.
+            due = (due - dt).min(before / PACE - 8.0).max(1.5); most = if lapse < 0.045 { (most + most / 32).min(32768) } else { (most * 3 / 4).max(512) }; if asked.is_some() { r.world.pace = 0; }
             if let Some(b) = beyond.as_mut().filter(|b| b.world == next && !b.r.world.ready()) {
                 if let Some(from) = b.r.site.from { b.r.world.stand = from.at; } if b.r.world.standing() { guide.learns(b.world, &b.r.world, &b.r.site, 4); }
                 let pace = b.r.world.pace;
                 b.r.world.pace = if asked.is_some() { if lapse < 0.09 { pace * 5 / 4 } else { pace * 3 / 4 }.clamp(32768, 65535) }
-                    else if waits { if lapse < 0.03 { pace * 5 / 4 } else { pace * 3 / 4 }.clamp(512, 32768) }
-                    else if lapse < 0.02 { most = (most + most / 1024 + 1).min(PACE_MOST); (pace + pace / 16 + 1).min(most) } else { most = (pace * 3 / 4).max(256); (pace / 2).max(256) };
+                    else { b.r.world.blocks((1.0 - b.r.world.part()).max(0.05) * dt.min(0.034) / due).clamp(256, most) };
                 for _ in 0..if asked.is_some() { 2 } else { 1 } { b.r.world.grow(&device, &queue, false); }
-                if b.r.world.ready() { println!("{} stands behind the gate", WORLDS[next].0); }
+                if b.r.world.ready() { println!("{:.1} s: {} stands behind the gate, {before:.0} m ahead", started.elapsed().as_secs_f32(), WORLDS[next].0); }
             }
         }
         if !r.begun() { r.world.stand = me.map_or([0.0, 1.6, from + 10.0], |m| m.body.eye()); r.world.pace = 65535; r.world.grow(&device, &queue, true); continue; }

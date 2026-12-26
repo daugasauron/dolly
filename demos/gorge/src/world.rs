@@ -82,9 +82,16 @@ impl World {
     /// How much of it is made, 0 to 1: the finer the level and the wider the ring, the more there is to do.
     pub fn part(&self) -> f32 {
         let (level, ring, within) = match self.stage { Stage::Field => return 0.0, Stage::Done => return 1.0, Stage::Choose(l, r) => (l, r, 0.0), Stage::Made(l, r) => (l, r, 1.0), Stage::Mesh(l, r, first) => (l, r, first as f32 / self.counts.blocks.max(1) as f32) };
-        let step = if level > 1 { (LEVELS - 1 - level) as usize } else { 2 + (1 - level as usize) * RINGS.len() + ring };
+        let step = World::step(level, ring);
         STEPS[step] + (STEPS[step + 1] - STEPS[step]) * within.min(1.0)
     }
+
+    /// How many blocks of what is made now are PART of the whole work.
+    pub fn blocks(&self, part: f32) -> u32 {
+        let Stage::Mesh(level, ring, _) = self.stage else { return 0 }; let step = World::step(level, ring);
+        (part / (STEPS[step + 1] - STEPS[step]) * self.counts.blocks as f32) as u32
+    }
+    fn step(level: u32, ring: usize) -> usize { if level > 1 { (LEVELS - 1 - level) as usize } else { 2 + (1 - level as usize) * RINGS.len() + ring } }
 
     fn tell(&self, queue: &Queue, level: u32, ring: usize, first: u32) {
         let cell = self.settings.cell * (1 << level) as f32;

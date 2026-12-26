@@ -85,8 +85,8 @@ await demoTest(name, { image: "gorge", webgpu: "window", browser, timeout: 540_0
     await page.waitForFunction(() => globalThis.__dolly.transport.graphicsActive());
     const until = performance.now() + 220_000; for (let n = 0; performance.now() < until; n++) { await delay(Math.min(50_000, until - performance.now())); await picture(n); }
     await leave(); await going.done; await page.mouse.move(1, 1);
-    await run(`clear; awk '$2 != w { if (w) printf "%s %.0f s, stood %.2f s at z %.0f, longest %.0f ms at z %.0f, over 50 ms: %d\\n", w, $1 - b, m, mz, l * 1000, lz, n; w = $2; b = $1; m = l = n = 0; x = $3; z = $5; t = $1 } ($3 - x) ^ 2 + ($5 - z) ^ 2 > 0.01 { x = $3; z = $5; t = $1 } $1 > 6 { if ($1 - t > m) { m = $1 - t; mz = $5 } if ($8 > l) { l = $8; lz = $5 } if ($8 > 0.05) n++ } END { printf "%s %.0f s, stood %.2f s at z %.0f, longest %.0f ms at z %.0f, over 50 ms: %d\\n", w, $1 - b, m, mz, l * 1000, lz, n }' ${says}/track > ${says}/sum; cat ${says}/sum`);
-    const told = (await text()).split("\n").filter(line => line.includes(" stood ")); console.log(told.join("\n"));
+    await run(`clear; awk '$2 != w { if (w) printf "%s %.0f s, stood %.2f s at z %.0f, longest %.0f ms at z %.0f, over 50 ms: %d\\n", w, $1 - b, m, mz, l * 1000, lz, n; w = $2; b = $1; m = l = n = 0; x = $3; z = $5; t = $1 } ($3 - x) ^ 2 + ($5 - z) ^ 2 > 0.01 { x = $3; z = $5; t = $1 } $1 > 6 { if ($1 - t > m) { m = $1 - t; mz = $5 } if ($8 > l) { l = $8; lz = $5 } if ($8 > 0.05) n++ } END { printf "%s %.0f s, stood %.2f s at z %.0f, longest %.0f ms at z %.0f, over 50 ms: %d\\n", w, $1 - b, m, mz, l * 1000, lz, n }' ${says}/track > ${says}/sum; cat ${says}/sum; grep ' s: ' ${says}/told`);
+    const told = (await text()).split("\n").filter(line => line.includes(" stood ")); console.log((await text()).split("\n").filter(line => / stood | s: /.test(line) && !line.includes("awk")).join("\n"));
     assert.ok(told.length >= 5, "it goes from world to world"); for (const line of told) assert.ok(Number(line.match(/stood ([\d.]+)/)[1]) <= 1, line);
   }
   async function takes() {

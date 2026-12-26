@@ -58,7 +58,7 @@ impl Guide {
         for i in 0..2 { self.turns[i] = if watched { self.turns[i] + (QUICK * QUICK * lacks[i] - 2.0 * QUICK * self.turns[i]) * dt.min(0.1) } else { 0.0 }; }
         // It sets out once it sees where to, and comes slowly to a gate that is still shut.
         let ahead = if watched { (dx * look[0].sin() + dz * look[0].cos()) / far } else { 1.0 }; let much = if self.stride == 0.0 && ahead < 0.3 { 0.0 } else { 1.0 };
-        let much = much * till.map_or(1.0, |t| ((t - 1.0) / 14.0).clamp(0.0, 1.0));
+        let much = much * till.map_or(1.0, |t| ((t - 1.0) / 25.0).clamp(0.0, 1.0));
         self.stride += (much - self.stride).clamp(-1.5 * dt, 0.8 * dt); if much == 0.0 && self.stride < 0.01 { self.stood = 0.0; }
         ([dx / far * PACE * self.stride, dz / far * PACE * self.stride], self.turns.map(|t| t * dt))
     }
