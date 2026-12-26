@@ -75,6 +75,7 @@ static void arrow(int x, int y, int w, int h, int up, uint32_t rgb) {
 static struct { float at[3], yaw, pitch, away; } eye, to;
 static float right[3], up[3], ahead[3], place[3], focal;
 static int follows = 1;                   /* The whole city, turning slowly about it, until a hand takes the eye. */
+static float steps_back;                  /* Seconds in which no hand takes it: gravity was turned, and the eye goes to where it sees the city answer. */
 static int moved, taken;                  /* A hand has moved the eye; the page's cursor is ours. */
 static struct { int left, right, on, back; } keys;
 static float speed[2];
@@ -108,6 +109,7 @@ static void take(void) {
 }
 
 static void look(float dx, float dy) {
+  if (steps_back > 0) return;
   take();
   to.yaw -= dx * 0.0036f, to.pitch = fmaxf(-1.5f, fminf(1.5f, to.pitch + dy * 0.0036f));
 }
@@ -131,10 +133,11 @@ static void nearer(float steps) {
 static void move_eye(float dt) {
   const float want[2] = {(float)(keys.right - keys.left), (float)(keys.on - keys.back)};
   for (int k = 0; k < 2; k++) speed[k] += (want[k] * 15 - speed[k]) * (1 - expf(-dt * 9));
-  if (want[0] || want[1]) take();
+  steps_back -= dt;
+  if (steps_back <= 0 && (want[0] || want[1])) take();
   if (!follows && fabsf(speed[0]) + fabsf(speed[1]) > 0.02f) go(right, speed[0] * dt), go(ahead, speed[1] * dt);
   if (follows) follow(), to.yaw += 0.035f * dt, to.pitch = 0.24f;
-  const float part = 1 - expf(-dt * (!follows ? 16 : gravity_is_up() ? 4 : 1.6f));
+  const float part = 1 - expf(-dt * (!follows ? 16 : gravity_is_up() ? 4 : steps_back > 0 ? 3 : 1.6f));
   for (int k = 0; k < 3; k++) eye.at[k] += (to.at[k] - eye.at[k]) * part;
   eye.yaw += (to.yaw - eye.yaw) * part, eye.pitch += (to.pitch - eye.pitch) * part, eye.away += (to.away - eye.away) * part;
   frame_of();
@@ -157,12 +160,17 @@ static int within(float x, float y) {
   return x >= (float)button.x && y >= (float)button.y && x < (float)(button.x + button.w) && y < (float)(button.y + button.h);
 }
 
+static void press(void) {
+  turn_gravity();
+  follows = 1, steps_back = 1.8f;
+}
+
 /* PHASE 0 down, 1 moved, 2 up. Returns 1 where the city was clicked: its cursor is then to be taken. */
 int ui_pointer(int id, int phase, float x, float y) {
   int i = 0;
   while (i < hand_count && hands[i].id != id) i++;
   if (phase == 0) {
-    if (taken) { turn_gravity(); return 0; }
+    if (taken) { press(); return 0; }
     if (i == 2) return 0;
     if (!hand_count) went = 0, on_button = within(x, y);
     if (i == hand_count) hand_count++;
@@ -173,7 +181,7 @@ int ui_pointer(int id, int phase, float x, float y) {
   if (phase == 2) {
     hands[i] = hands[--hand_count];
     if (hand_count || went > 6 * scale) return 0;
-    if (on_button && within(x, y)) turn_gravity();
+    if (on_button && within(x, y)) press();
     return !on_button;
   }
   const float dx = x - hands[i].x, dy = y - hands[i].y;

@@ -25,7 +25,11 @@ for (const browser of browsers) await demoTest("gravity", { image: "gravity", we
   const finger = phone && await hand(browser, page), press = point => phone ? finger.tap(point) : page.mouse.click(...point);
   const box = async () => page.locator("#display").boundingBox();
   const presents = () => page.evaluate(() => __dolly.gpu.stats.presents);
-  const pace = async what => { const from = await presents(), at = performance.now(); await delay(3000); console.log(`${what}: ${((await presents() - from) / (performance.now() - at) * 1000).toFixed(0)} pictures a second`); };
+  const pace = async what => {
+    const from = await presents();
+    const beats = await page.evaluate(() => new Promise(done => { let n = 0; const end = performance.now() + 3000; const beat = now => now < end ? (n++, requestAnimationFrame(beat)) : done(n); requestAnimationFrame(beat); }));
+    console.log(`${what}: ${((await presents() - from) / 3).toFixed(0)} pictures a second, of the page's ${(beats / 3).toFixed(0)}`);
+  };
   const gravity = async () => { const { x, y, width, height } = await box(); await press([x + width / 2, y + height - (phone ? 50 : 56)]); };
   try {
     await page.waitForFunction(() => globalThis.__dolly?.gpu?.stats?.presents > 0, null, { timeout: 120_000, polling: 20 });
