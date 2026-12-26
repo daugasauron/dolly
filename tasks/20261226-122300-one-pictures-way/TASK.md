@@ -1,0 +1,75 @@
+# One picture's way from the wheel to the screen, and what holds it up
+
+- STATUS: OPEN
+- PRIORITY: 220
+- TAGS: gpu,performance,firefox
+
+## State, 26 December 2026
+
+Measured on the release's `gpu@0` (a queue for each program, 7c4c306ee). No mend: Dolly's pacing keeps every beat. What was taken for a lost beat is
+Chrome on a virtual display. One fault stands, in Firefox alone, beside a page that itself changes in every frame. mariah's own wheel on the release's
+images is not measured yet.
+
+## The way, each wait and who ends it
+
+| step | waits for | ended by |
+|---|---|---|
+| wheel in the page, into the input ring, to the manager, to the window | the process' poll | the kernel's Worker |
+| the program begins a drawing | FRAME since its last | the manager, `demos/cher/pace.mojo` |
+| each request to `gpu@0`: program, kernel's Worker, GPU Worker | the GPU Worker taking it (`Atomics.wait` in `host/gpu/bridge.mjs`) | the GPU Worker's event loop |
+| the manager composes and presents | a place among three frames (`frameRoom`, `host/gpu/worker.mjs`) | the card, and the kernel Worker's animation frame |
+| the manager says FRAME | at once if nothing is on its way, else the page's next animation frame, asked for each millisecond | `host/display/display.mjs` |
+| the canvas's picture on the screen | the browser's compositor | the browser |
+
+A beat could be lost where three frames are pending, and where FRAME comes after the page's frame has passed. Neither happened in these plays:
+nobody waited for a place, and all 240 records were drawn and presented one by one.
+
+## Measured
+
+A wheel record in every page frame (240), the smallest whitney window (one fill, its colour the number of records read), 1600x900, RTX 5070, load 24 to 33 beside
+the catalog. The bare page is the same browser and display without Dolly. The screen was read 120 times a second.
+
+**Chrome without a window** (`--headless=new --ozone-platform=headless --disable-vulkan-surface`), under `cher`, two phases: the page's frames 16.7 ms apart, 95% 17.3 and 17.1, worst 18.3 and 19.3;
+240 of 240 drawn and presented; the drawing 1 ms, the manager's present 1.9 ms after it began.
+
+**In a window on Xvfb**, medians in ms:
+
+| | page's frames apart | pictures on the screen apart | record to screen |
+|---|---|---|---|
+| Chrome, bare page: a strip of CSS colour | 29.4 | 33.2 | 83.7 |
+| Chrome, bare page: a Worker's WebGPU canvas | 16.8 | 33.4 | 56.8 |
+| Chrome, Dolly under `cher` | 16.5 | 33.3 | 59.7 |
+| Chrome, Dolly under `solo` | 16.5 | 33.4 | 71.2 |
+| Firefox, bare page: a Worker's WebGPU canvas | 17.0 | 16.7 | 41.0 |
+| Firefox, Dolly under `cher` | 17.1 | 16.7 | 28.5 |
+| Firefox, Dolly under `solo` | 17.0 | 16.8 | 38.3 |
+
+So Chrome on Xvfb shows about 30 pictures a second whatever draws them, and an "empty page at 16.7 ms" beside it proves nothing, since nothing on it changes. A program's frame times in Chrome
+are to be taken without a window, with the flags above. How Chrome does on a real screen is not measured here.
+
+**mariah's wheel**, the same flags, on the old `gpu@0` (one queue for all; three plays of 180 records): pictures 16.7 ms apart, 95% 33 to 50, worst 67 to 83; 137 to 142 of 180
+shown. GPUI's frame took 11 to 13 ms of the 16.7 at load 32. To be repeated on the catalog's image.
+
+## The fault: Firefox holds the GPU Worker while the page paints
+
+With the strip of CSS changing in each frame beside the wheel, Dolly's window in Firefox drew 152 to 206 of 240 records where it draws 238 to 240 without
+the strip, and a record took 48 to 82 ms to the screen (medians of five phases) against 26 to 40. In a sixth it stood still for up to 1.8 s.
+
+- The program's call reaches the kernel's Worker in 0.6 ms as always. The GPU Worker takes it 3.9 ms later (95% 13.5, worst 79) instead of 0.1.
+- In that phase the GPU Worker's thread was silent 174 times for more than 12 ms, 3.4 s of about 5, with none of our code running.
+- A bare page does the same: its Worker was silent once and 4 times without the strip, 38 and 50 times with it. It then loses a few pictures, but no program waits in it.
+
+So Firefox stops a Worker that presents a canvas while the page paints (which call holds it is not known). Every program's requests pass through that one Worker, so
+all of them wait.
+
+**Where it bites.** A page around Dolly that moves by itself in every frame, in Firefox. Whether any page of ours does so was not looked for.
+
+**Ways** (none tried)
+1. The page around keeps still: no CSS animation beside a running program.
+2. The canvas presented by another Worker than the one that answers requests. The page's side of `host/gpu`, no image rebuilt; a device can't be shared between Workers, so the picture would have to be copied. Large.
+
+## Done when
+
+mariah's and Pi GPUI's wheels are measured on the release's images with Chrome's flags above and in Firefox, and the strip beside a wheel in Firefox costs no more than the bare page loses.
+
+Again: `work/swarm/scratch-10/sweep/pace.sh`, `control.sh`, `pace.py`, `ops.py`, `took.py`; the marks and the tests are in `work/swarm/play-10-pace`.
