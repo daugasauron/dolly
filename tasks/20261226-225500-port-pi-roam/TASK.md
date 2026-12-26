@@ -27,3 +27,14 @@ Read on the web on 26 December, by a reader of GitHub's pages; to be checked aga
 3. The first step that shows something: the server up in Dolly and its page in Ladybird, with the stand-in model.
 
 Pi in Dolly is 1.10.0; 1.12.0 comes with this. Not for 0.1.11: nothing of it has been tried.
+
+## Read in the source, v1.12.0 (work/swarm/scratch-roam/up, 26 MB packed)
+
+- `apps/roam` is 51 MB unpacked, Durable 6 MB, Chord 18 MB. MIT.
+- It names node:sqlite (`DatabaseSync`) in 11 imports, which Janis lacks: that comes first. Then child_process, http, net (a socket of its own), vm, zlib,
+  async_hooks and one worker_threads.
+- Its page uses `window.navigation` (`src/api/v1/web/page-history.ts`, `route.ts`).
+- `packages/coding-agent/src/experimental/durable`, a screen of Pi's own on Durable that 1.0.3 had, is not in 1.12.0. So Durable is a library
+  and Roam is what shows it: pi-durable stays a package, and gets no tile until Roam runs or a demo of its own explains it.
+- The download passed the 15 MB cap of `work/swarm/fetch` (the server names no size). Closed the same evening with `ulimit -f`. The 200 MB for all are now
+  used up (213).
