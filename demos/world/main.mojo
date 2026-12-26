@@ -7,12 +7,9 @@ from std.sys import argv
 from std.time import perf_counter_ns
 
 from world_picture import Host, Picture
-from held import Leases
-from pace import Pace
-from tina import CONTROL, KEY, POINTER, POLL_IN, PRESS, RELEASE, RESIZE, PollFd, Record, poll
-from tina.leases import BUTTON, CANCEL, DOWN, UP, Display, Fingers, Touch
-from tina.pixels import Rect
-from tina.shown import OnDisplay
+from place import Place
+from tina import CONTROL, KEY, POINTER, PRESS, RELEASE, RESIZE, Record
+from tina.leases import BUTTON, CANCEL, DOWN, UP
 
 comptime SLOW: Float32 = 0.0185  # A picture's time, in seconds, over which fewer pixels are found.
 comptime FEW: Float32 = 0.5  # Of the screen's pixels a side: fewer only where 30 pictures a second need it.
@@ -118,16 +115,9 @@ def main() raises:
     _ = external_call["text_open", Int32]()
     if external_call["land_open", Int32](folder.unsafe_ptr()) == 0:
         raise Error("world: the land did not start")
-    var display = Display()
-    var shown = OnDisplay()
-    var leases = Leases()
-    var fingers: Optional[Fingers] = None
-    try:
-        fingers = Fingers()
-    except:
-        pass  # No fingers here.
-    var width = Int(display.surface.width)
-    var height = Int(display.surface.height)
+    var place = Place("Twenty lines of C", 960, 600)
+    var width = place.width
+    var height = place.height
     var scale: Float32 = 1
     if external_call["words_open", Int32](Int32(width), Int32(height), scale, land.unsafe_ptr()) == 0:
         raise Error("world: no land.c in " + String(argv()[1]))
@@ -135,26 +125,17 @@ def main() raises:
     picture.open(external_call["words_opening", Host]())
     # Twice: a program's first present is never seen (work/swarm/needs/10-first-present-unseen.md), and the next comes only after every kernel.
     for _ in range(2):
-        _ = shown.show(display, picture.device, picture.screen, width, height, [Rect(0, 0, width, height)])
-    var pace = Pace()
-    var records = List[Record]()
-    var touches = List[Touch]()
+        place.show(picture.device, picture.screen)
     var start = Int(perf_counter_ns())
     var last = start
     var buttoned = False
     var detail = Detail(picture.part)
     var least = picture.part
     while True:
-        var ready: List[PollFd] = [PollFd(leases.input.records.fd, POLL_IN, 0), PollFd(leases.ending.descriptor(), POLL_IN, 0)]
-        if fingers:
-            ready.append(PollFd(fingers.value().records.fd, POLL_IN, 0))
-        _ = poll(Span(ready), 1 if pace.owes() else 0)
-        if ready[1].revents & POLL_IN:
+        if not place.wait(1 if place.owes() else 0):
             return
-        if len(ready) > 2 and ready[2].revents & POLL_IN:
-            touches.clear()
-            _ = fingers.value().read(touches)
-            for touch in touches:
+        if place.touches:
+            for touch in place.touches:
                 if touch.phase == BUTTON:
                     var done = String("Escape\0")
                     external_call["words_key", NoneType](done.unsafe_ptr(), Int32(0))
@@ -162,12 +143,10 @@ def main() raises:
                     pointer(Int(touch.id) + 1, 0 if touch.phase == DOWN else (2 if touch.phase == UP or touch.phase == CANCEL else 1), Float32(touch.x), Float32(touch.y), touch.time)
                     if touch.phase == UP and not buttoned:
                         # Leaves the code. The page puts its Paste and Keyboard beside it, and gets shorter: never under a finger.
-                        fingers.value().buttons(["done"])
+                        place.page.value().fingers.value().buttons(["done"])
                         buttoned = True
-        if ready[0].revents & POLL_IN:
-            records.clear()
-            _ = leases.input.read(records)
-            for record in records:
+        if place.records:
+            for record in place.records:
                 if record.type == RESIZE:
                     if record.x > 0 and record.y > 0:
                         var by = max(Float32(Int(record.scale())) / 1000, Float32(1))
@@ -179,6 +158,7 @@ def main() raises:
                             detail = Detail(fitting(width, height, scale))
                             picture.resize(width, height, detail.part)
                             send(picture)
+                            place.resize(picture.device, width, height)
                 elif record.type == KEY:
                     if record.modifiers & CONTROL != 0 and record.action != RELEASE:
                         if record.key() == "c":
@@ -187,15 +167,14 @@ def main() raises:
                     else:
                         key(record)
                 elif record.type == POINTER:
-                    pointer(0, 0 if record.action == PRESS else (2 if record.action == RELEASE else 1), Float32(Int(record.x)), Float32(Int(record.y)), 0)
-        _ = pace.ready(display)
-        if pace.owes():
+                    pointer(Int(record.a), 0 if record.action == PRESS else (2 if record.action == RELEASE else 1), Float32(Int(record.x)), Float32(Int(record.y)), 0)
+        if place.owes():
             continue
         var now = Int(perf_counter_ns())
         var dt = Float32(Float64(now - last) / 1e9)
         last = now
         external_call["words_tick", NoneType](Float64(now - start) / 1e9, Float64(min(dt, Float32(0.05))))
-        if detail.after(dt):
+        if place.page and detail.after(dt):  # A window's pictures are its manager's to time.
             picture.resize(width, height, detail.part)
             send(picture)
             least = min(least, detail.part)
@@ -204,5 +183,4 @@ def main() raises:
         picture.bring(new_words)
         send(picture)
         picture.draw(new_words)
-        _ = shown.show(display, picture.device, picture.screen, width, height, [Rect(0, 0, width, height)])
-        _ = pace.presented(display)
+        place.show(picture.device, picture.screen)

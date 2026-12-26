@@ -5,7 +5,7 @@ if has_image gravity-build; then
   for name in city.c city.h; do files+=("demos/gravity/${name}" "/usr/src/gravity/${name}"); done
   for name in engine.mk functions.c ran.c ran.h; do files+=("demos/gravity/${name}" "/usr/src/gravity/build/${name}"); done
   files+=(demos/gravity/box3d-simd.c /usr/src/gravity/build/box3d-simd.c)
-  for name in gravity.mojo picture.mojo stone.mojo gravity.c gravity.h ui.c sound.c ui.h city.h; do files+=("demos/gravity/${name}" "/tmp/gravity/${name}"); done
+  for name in gravity.mojo place.mojo picture.mojo stone.mojo gravity.c gravity.h ui.c sound.c ui.h city.h; do files+=("demos/gravity/${name}" "/tmp/gravity/${name}"); done
   for name in space.mojo; do files+=("demos/sweep/${name}" "/tmp/gravity/${name}"); done
   for name in held.mojo pace.mojo text.c text.h; do files+=("demos/cher/${name}" "/tmp/gravity/${name}"); done
   files+=(demos/tina/tina /tmp/gravity/tina/tina)
