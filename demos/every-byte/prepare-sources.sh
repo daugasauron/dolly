@@ -1,9 +1,8 @@
 # Sourced by scripts/prepare-image-sources.sh.
 if has_image every-byte-tape; then
-  for name in taped.cpp tape.wasm tape-all.sh; do copy_static "demos/every-byte/${name}" "every-byte/${name}"; done
+  for name in taped.cpp tape.c glass.c tape-all.sh; do copy_static "demos/every-byte/${name}" "every-byte/${name}"; done
 fi
 if has_image every-byte-build; then
-  copy_static demos/every-byte/glass.wasm every-byte/glass.wasm
   files=("demos/whitney/glyphs.c" "/tmp/every-byte/glyphs.c" "demos/mojo-terminal/terminal.c" "/tmp/every-byte/terminal.c")
   for name in banner.c hands.c host.c {banner,every-byte,lots,plate,scene,slate,story}.mojo; do files+=("demos/every-byte/${name}" "/tmp/every-byte/${name}"); done
   for name in ghostty keys paint; do files+=("demos/mojo-terminal/${name}.mojo" "/tmp/every-byte/${name}.mojo"); done

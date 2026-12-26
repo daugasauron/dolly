@@ -10,7 +10,7 @@ FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9
 USE /demos/mojo/Dollyfile-max c8d674c85a22d46cd2857efa47ff745b5b36d1d86c0254685b22cf4e00a25055
 USE /demos/tina/Dollyfile-tina de393839168d73e2cdae0726e5afa9ac41ce252b8db6ed790397b0466d1d1aa0
 USE /Dollyfile-libdolly-touch 6f9f8422f5184057793279f406aecaa5b8f7e663ffcea0e5cd96317415e39653
-USE /demos/every-byte/Dollyfile-every-byte-tape 07ac9f0077bdef95f06a3a467be430da665099fd315083864f9d2456cea18659
+USE /demos/every-byte/Dollyfile-every-byte-tape 92ef6014962a69653a677f900dee1dd35a2249f0db78aefc1d46fc7cf8cee08b
 COPY /Dollyfile-ghostty-build 8e33428d9e8d2b9fec2e7027daacafc1345e9880522b178272fed7f18adad775 /usr/lib/libghostty-vt.a /usr/lib/ghostty-vt/libghostty-vt.a
 COPY /Dollyfile-ghostty-build 8e33428d9e8d2b9fec2e7027daacafc1345e9880522b178272fed7f18adad775 /usr/include/ghostty /usr/lib/ghostty-vt/ghostty
 COPY /Dollyfile-ghostty-build 8e33428d9e8d2b9fec2e7027daacafc1345e9880522b178272fed7f18adad775 /usr/share/licenses/ghostty /usr/share/licenses/every-byte/ghostty
@@ -30,10 +30,9 @@ SLOP CWD /tmp/every-byte cc -O2 -c hands.c -o hands.o
 SLOP CWD /tmp/every-byte cc -O2 -c -I /usr/lib/ghostty-vt terminal.c -o terminal.o
 SLOP CWD /tmp/every-byte mojo build -I aretha -I tina -I whitney -I . every-byte.mojo -Xlinker glyphs.o -Xlinker host.o -Xlinker hands.o -Xlinker terminal.o \
   -Xlinker -ltina -Xlinker -ldolly-touch -Xlinker /usr/lib/ghostty-vt/libghostty-vt.a -Xlinker --strip-all -o /usr/bin/every-byte
-# The program whose letters one pulls. Its glass is glass.c, built by Zig's clang as tape.wasm is (README.md).
-SOURCE /dist/static/every-byte/glass.wasm 6d4525c62bcfa41df9e96c60285b904bc15dca1bd20af48bd0bd82c940dc6d98 /tmp/every-byte/glass.wasm
+# The program whose letters one pulls.
 SLOP CWD /tmp/every-byte cc -O2 banner.c -o /usr/bin/banner
-SLOP taped /tmp/every-byte/glass.wasm /usr/bin/banner
+SLOP taped /usr/lib/every-byte/glass.wasm /usr/bin/banner
 SLOP rm -rf /tmp/every-byte /tmp/every-byte.tar /usr/lib/ghostty-vt
 FOLDER /usr/share/licenses/every-byte
 EXPORTS TOOL every-byte
