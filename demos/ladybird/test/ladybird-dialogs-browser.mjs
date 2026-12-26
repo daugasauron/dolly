@@ -15,7 +15,7 @@ for (const browser of browsers) await demoTest("ladybird's dialogs", { image: "s
   const { page, submit, text } = await open(await windowSession(server, ["ladybird-whitney", "whitney-fonts"], ["dso", "threads"]));
   const url = question => `${server.origin}/fixture/dialogs.html?${question}`;
   const ended = submit("export DOLLY_WINDOWS=/dev/win HOME=/tmp/lb; mkdir -p /tmp/lb; solo > /tmp/solo.out 2>&1 & s=$!; " +
-    `ladybird '${url(12000)}' '${url(14000)}' > /tmp/lb.out 2>&1; echo "LADYBIRD $?"; kill $s; cat /tmp/lb.out`);
+    `ladybird '${url(12000)}' '${url(14000)}' > /tmp/lb.out 2>&1; e=$?; kill $s; cat /tmp/lb.out; echo "LADYBIRD $e"`);
   ended.catch(() => {});
   await drawing(page, 0);
   const height = await page.evaluate(() => document.querySelector("#display").height);
