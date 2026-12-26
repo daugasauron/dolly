@@ -1,15 +1,16 @@
 // gorge on gpu@0, on a real adapter, in a window on the private X display DISPLAY names: one walks as a player does, and
 // where one gets is read from what the program says of every picture (GORGE_SAYS).
-// Usage: [DOLLY_BROWSER=firefox] node demos/gorge/test/gorge-gpu-browser.mjs [walk|stuck|mouse|fingers|lying|worlds|next|times|full|memory]
+// Usage: [DOLLY_BROWSER=firefox] node demos/gorge/test/gorge-gpu-browser.mjs [walk|stuck|escape|mouse|fingers|lying|worlds|next|times|full|memory]
 // walk: in the canyon by mouse and keys: an even pace, along rock that stands in the way, a key held as the window loses
 //   the keyboard, and through the temple's door. fingers (upright) and lying: by two thumbs on a phone of 390 by 844.
-// stuck: slantwise into the rock where one used to stand still. mouse: taken back after Escape ten times in every world, and
+// stuck: slantwise into the rock where one used to stand still, and every stand told. escape: by the screen's own key. mouse: taken back after Escape ten times in every world, and
 //   the look, which neither the taking nor a page that stands still for a while throws round.
 // worlds: ten seconds against whatever is there in each of the six. next: every world by the N key.
 // times: how fast each is drawn at 1280 by 720 while one stands and while one runs, the resolution left to itself.
 // full: as on a card on which other programs leave ever less room, and none; then with room again.
 // memory: what each world takes of the card at 1600 by 900 and at 2560 by 1440, alone and with the next one behind its gate.
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { browsers } from "../../browsers.mjs";
 import { delay, demoTest, shellPrompt } from "../../browser.mjs";
 
@@ -46,14 +47,14 @@ await demoTest(name, { image: "gorge", webgpu: "window", browser, timeout: 540_0
     let track = "";
     for (let from = 1; ; from += 24) {
       await run(`clear; sed -n '${from},${from + 23}p' ${says}/track`);
-      const lines = (await text()).split("\n").filter(line => /^\d+\.\d+ [a-z]+ (-?[\d.]+ ){5}[\d.]+$/.test(line.trim()));
+      const lines = (await text()).split("\n").filter(line => /^\d+\.\d+ [a-z]+ (-?[\d.]+ ){7}[\d.]+$/.test(line.trim()));
       track += `${lines.join("\n")}\n`;
       if (lines.length < 20) break;
     }
-    return track.trim().split("\n").map(line => { const [time, world, ...rest] = line.trim().split(" "), [x, y, z, yaw, pitch, lapse] = rest.map(Number); return { time: Number(time), world, x, y, z, yaw, pitch, lapse }; });
+    return track.trim().split("\n").map(line => { const [time, world, ...rest] = line.trim().split(" "), [x, y, z, yaw, pitch, lapse, near, wants] = rest.map(Number); return { time: Number(time), world, x, y, z, yaw, pitch, lapse, near, wants }; });
   };
   const pace = (track, from, to) => { const a = track.find(p => p.time >= from), b = track.findLast(p => p.time <= to); return Math.hypot(b.x - a.x, b.z - a.z) / (b.time - a.time); };
-  const parts = { walk, stuck, mouse, thumbs, worlds, next, times, full, memory };
+  const parts = { walk, stuck, escape, mouse, thumbs, worlds, next, times, full, memory };
   await parts[fingers ? "thumbs" : mode]();
   assert.deepEqual(errors.filter(error => mode !== "full" || !/the test's card is full|nvalid/.test(error)), []);
 
@@ -85,20 +86,38 @@ await demoTest(name, { image: "gorge", webgpu: "window", browser, timeout: 540_0
     assert.equal(through.at(-1).world, "snow");
   }
   async function stuck() {
+    const wrong = [];
     for (const from of [82, 91]) for (const turn of [160, -160, 320, -320]) {
       const track = await walked("canyon", `GORGE_FROM=${from}`, async () => {
         await delay(9_000); await page.mouse.click(width / 2, height / 2); await page.waitForFunction(() => document.pointerLockElement);
         for (let i = 1; i <= 20; i++) { await page.mouse.move(width / 2 + turn / 20 * i, height / 2); await delay(16); }
         await keys.down("w"); await delay(9_000); await keys.up("w");
+        await keys.down("s"); await delay(1_500); await keys.up("s"); // wherever that led, one turns away and is out
       });
-      // The longest it takes to get half a metre on, from the first step to the last.
-      const moves = track.filter((p, i) => i && Math.hypot(p.x - track[i - 1].x, p.z - track[i - 1].z) > 1e-3), last = moves.at(-1).time;
-      let held = 0;
-      for (const p of moves) { const on = track.find(q => q.time > p.time && Math.hypot(q.x - p.x, q.z - p.z) > 0.5); held = Math.max(held, (on?.time ?? last) - p.time); }
-      const way = pace(track, moves[0].time, last);
-      console.log(`from ${from}, turned ${turn}: ${way.toFixed(2)} m/s as the crow flies for ${(last - moves[0].time).toFixed(1)} s, half a metre took ${held.toFixed(1)} s at most, to ${track.at(-1).x} ${track.at(-1).z}`);
-      assert.ok(last - moves[0].time > 8 && held < 2, `one sticks: from ${from}, turned ${turn}`);
+      const walks = track.filter(p => p.wants), first = walks[0].time, back = walks.findIndex((p, i) => i && p.time - walks[i - 1].time > 0.02 + p.lapse * 2), there = back < 0 ? walks : walks.slice(0, back);
+      // Every stand of more than 0.3 s: from when to when, where, which way one looked, the field there and the slowest picture meanwhile.
+      const stands = [];
+      for (let i = 0; i < there.length;) { let j = i; while (j < there.length && Math.hypot(there[j].x - there[i].x, there[j].z - there[i].z) < 0.1) j++;
+        const a = there[i], b = there[Math.min(j, there.length - 1)]; if (b.time - a.time > 0.3) stands.push({ a, long: b.time - a.time, slowest: Math.max(...there.slice(i, j).map(p => p.lapse)) }); i = Math.max(j, i + 1); }
+      const end = there.at(-1), away = back < 0 ? 0 : Math.max(...walks.slice(back).map(p => Math.hypot(p.x - end.x, p.z - end.z))), longest = Math.max(0, ...stands.map(s => s.long)), sorted = there.map(p => p.lapse).sort((a, b) => a - b);
+      console.log(`from ${from}, turned ${turn} (${(there.at(-1).yaw - track[0].yaw).toFixed(2)}): ${(Math.hypot(end.x - walks[0].x, end.z - walks[0].z)).toFixed(1)} m in ${(end.time - first).toFixed(1)} s, stood ${longest.toFixed(1)} s at most, back ${away.toFixed(1)} m in 1.5 s; pictures ${(sorted[sorted.length >> 1] * 1000).toFixed(0)} ms, the longest ${(sorted.at(-1) * 1000).toFixed(0)}`);
+      for (const { a, long, slowest } of stands) console.log(`  stood ${long.toFixed(2)} s from ${(a.time - first).toFixed(1)} s on at ${a.x} ${a.y} ${a.z}, looking ${a.yaw}, the field ${a.near}, the slowest picture ${(slowest * 1000).toFixed(0)} ms`);
+      if (longest > 1 || away < 2) wrong.push(`from ${from}, turned ${turn}`);
     }
+    assert.deepEqual(wrong, [], "one sticks");
+  }
+  // The key a visitor presses, from the screen's own keyboard: the browser takes it before any page does.
+  async function escape() {
+    const track = await walked("canyon", "GORGE_FROM=60", async () => {
+      await delay(9_000); await page.mouse.click(width / 2, height / 2); await page.waitForFunction(() => document.pointerLockElement);
+      await keys.down("w"); await delay(1_000); await keys.up("w");
+      execFileSync("python3", ["-c", pressEscape]); await page.waitForFunction(() => !document.pointerLockElement, null, { timeout: 4_000 }); console.log("Escape let the mouse go");
+      await delay(1_500); assert.ok(await page.evaluate(() => globalThis.__dolly.transport.graphicsActive()), "Escape does not leave");
+      await page.mouse.click(width / 2, height / 2); await page.waitForFunction(() => document.pointerLockElement, null, { timeout: 4_000 }); console.log("one click took it again");
+      await page.mouse.move(width / 2 + 60, height / 2); await page.mouse.move(width / 2 + 160, height / 2); await delay(300); await keys.down("w"); await delay(1_500); await keys.up("w");
+    });
+    const again = track.findLast(p => !p.wants && track.some(q => q.time > p.time && q.wants)); console.log(`then turned ${(track.at(-1).yaw - track[0].yaw).toFixed(2)} and walked ${Math.hypot(track.at(-1).x - again.x, track.at(-1).z - again.z).toFixed(1)} m`);
+    assert.ok(track.at(-1).yaw - track[0].yaw > 0.1); assert.ok(Math.hypot(track.at(-1).x - again.x, track.at(-1).z - again.z) > 2);
   }
   async function mouse() {
     for (const world of all) {
@@ -199,6 +218,19 @@ await demoTest(name, { image: "gorge", webgpu: "window", browser, timeout: 540_0
     assert.ok(waited.length > 60, "it waits for room and goes on");
   }
 });
+
+// Escape by XTest, in the largest window there is: without a window manager nobody has given it the keyboard.
+const pressEscape = `
+import ctypes, time
+x = ctypes.CDLL("libX11.so.6"); t = ctypes.CDLL("libXtst.so.6"); x.XOpenDisplay.restype = ctypes.c_void_p; d = ctypes.c_void_p(x.XOpenDisplay(None)); L = ctypes.c_ulong
+x.XDefaultRootWindow.restype = L; root = L(x.XDefaultRootWindow(d)); a, b, kids, n = L(), L(), ctypes.POINTER(L)(), ctypes.c_uint()
+x.XQueryTree(d, root, ctypes.byref(a), ctypes.byref(b), ctypes.byref(kids), ctypes.byref(n)); best = (0, 0)
+for i in range(n.value):
+    r, v = L(), [ctypes.c_int() for _ in range(2)] + [ctypes.c_uint() for _ in range(4)]
+    x.XGetGeometry(d, L(kids[i]), ctypes.byref(r), *map(ctypes.byref, v)); best = max(best, (v[2].value * v[3].value, kids[i]))
+x.XSetInputFocus(d, L(best[1]), 1, 0); x.XSync(d, 0); time.sleep(0.3); key = x.XKeysymToKeycode(d, L(0xff1b))
+for down in (1, 0): t.XTestFakeKeyEvent(d, key, down, 0); x.XSync(d, 0); time.sleep(0.06)
+`;
 
 // In the GPU's Worker: a card with card.room bytes for this page. What finds none is refused as WebGPU does it: the
 // object is an invalid one, and the scope round it tells that there was no memory.

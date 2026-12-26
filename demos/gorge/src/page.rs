@@ -132,8 +132,8 @@ fn help(fingers: bool) -> &'static str { if fingers { "LEFT THUMB  WALK    RIGHT
 /// For a test, in the folder GORGE_SAYS: where one is in every picture (track), and once a second how fast it goes (numbers).
 struct Says { folder: String, track: String }
 impl Says {
-    fn at(&mut self, time: f32, world: &str, me: &Walker, lapse: f32) {
-        let [x, y, z] = me.body.eye(); self.track += &format!("{time:.4} {world} {x:.4} {y:.4} {z:.4} {:.4} {:.4} {lapse:.4}\n", me.yaw, me.pitch);
+    fn at(&mut self, time: f32, world: &str, me: &Walker, lapse: f32, near: f32, wants: f32) {
+        let [x, y, z] = me.body.eye(); self.track += &format!("{time:.4} {world} {x:.4} {y:.4} {z:.4} {:.4} {:.4} {lapse:.4} {near:.3} {wants:.2}\n", me.yaw, me.pitch);
         if self.track.len() < 4_000 { return; }
         use std::io::Write; let _ = std::fs::OpenOptions::new().create(true).append(true).open(format!("{}/track", self.folder)).and_then(|mut f| f.write_all(self.track.as_bytes())); self.track.clear();
     }
@@ -350,7 +350,7 @@ pub fn run() {
         }
         if !r.begun() { r.world.stand = me.map_or([0.0, 1.6, from + 10.0], |m| m.body.eye()); r.world.pace = 65535; r.world.grow(&device, &queue, true); continue; }
         let Some(walker) = &me else { continue }; let (eye, yaw) = (walker.body.eye(), walker.yaw);
-        if let Some(says) = &mut says { says.at(started.elapsed().as_secs_f32(), WORLDS[at_world].0, walker, lapse); }
+        if let Some(says) = &mut says { says.at(started.elapsed().as_secs_f32(), WORLDS[at_world].0, walker, lapse, r.world.away([eye[0], eye[1] - 0.6, eye[2]]), { let [f, s] = hands.walk(); f.hypot(s) }); }
         // Before a gate one hears what is behind it, the nearer the more.
         let mut much = [0.0; 6]; let near = 0.6 * (1.0 - before / 24.0).max(0.0).powi(2); much[at_world] = 1.0 - near; if let Some(next) = next { much[next] += near; }
         let sound = &mut speaker.sound;

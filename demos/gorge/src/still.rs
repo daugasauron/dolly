@@ -39,22 +39,27 @@ fn walks(device: &Device, queue: &Queue, format: TextureFormat, limits: &Limits)
         println!("{name:8} {} after {t:.0} s, {:.1?}", if through { "through the gate" } else { "NOT THROUGH" }, b.foot);
         let mut seed = 7u32; let mut chance = || { seed = seed.wrapping_mul(1664525).wrapping_add(1013904223); (seed >> 8) as f32 / (1 << 24) as f32 };
         let (mut deepest, mut traps, mut hops, mut held, mut all) = (9.0f32, vec![], 0.0f32, 0u32, 0u32); let (mut ends, mut sides) = ([1e9f32, -1e9], [1e9f32, -1e9]);
-        let start = std::time::Instant::now(); for walker in 0..100 {
+        let (mut stands, mut slow) = (0u32, 9.0f32); let start = std::time::Instant::now(); for walker in 0..100 {
             let rate = [144.0f32, 60.0, 25.0, 6.0][walker % 4]; let at = path[(site.walk[0] + (site.walk[1] - site.walk[0]) * chance()) as usize];
             let mut b = Body::standing(world, at[0], at[1], at[2]);
             for _ in 0..25 {
                 let (yaw, pace) = (chance() * 6.2832, if chance() < 0.5 { PACE } else { PACE * RUN }); let want = [yaw.sin() * pace, yaw.cos() * pace];
+                let mut still = 0.0;
                 for _ in 0..(rate * (0.4 + 2.5 * chance())) as u32 {
                     let was = b; b.go(world, &shut, want, 1.0 / rate); let near = within(&b); if near < deepest { deepest = near; }
-                    if near < 0.0 { traps.push(("in the rock", b.foot)); } let went = (b.foot[0] - was.foot[0]).hypot(b.foot[2] - was.foot[2]); all += 1; held += (went < 0.05 * pace / rate) as u32;
+                    if near < 0.0 { traps.push(("in the rock", b.foot)); } let went = (b.foot[0] - was.foot[0]).hypot(b.foot[2] - was.foot[2]); all += 1; held += (went < 0.05 * pace / rate) as u32; still = if went < 0.05 * pace / rate { still + 1.0 / rate } else { 0.0 };
                     hops = hops.max((b.eye()[1] - was.eye()[1]).abs() * rate); ends = [ends[0].min(b.foot[2]), ends[1].max(b.foot[2])]; sides = [sides[0].min(b.foot[0]), sides[1].max(b.foot[0])];
+                }
+                if still > 0.4 { // in a corner: whoever turns away is out of it at once
+                    let out = [1.571f32, 3.142, 4.712].map(|a| { let (s, c) = (yaw + a).sin_cos(); let mut c2 = b; for _ in 0..30 { c2.go(world, &shut, [s * PACE, c * PACE], 1.0 / 60.0); } (c2.foot[0] - b.foot[0]).hypot(c2.foot[2] - b.foot[2]) }).into_iter().fold(0.0, f32::max);
+                    stands += 1; slow = slow.min(out); if out < 0.5 { traps.push(("turned away and not out at once", b.foot)); }
                 }
                 let leaves = (0..16).any(|k| { let a = k as f32 * 2.7489; let mut c = b; for _ in 0..90 { c.go(world, &shut, [a.sin() * PACE, a.cos() * PACE], 1.0 / 60.0); } (c.foot[0] - b.foot[0]).hypot(c.foot[2] - b.foot[2]) > 1.5 });
                 if !leaves { traps.push(("cannot leave", b.foot)); break; }
             }
         }
         wrong += traps.len() as u32;
-        println!("         {:.1} us of the processor a picture;", start.elapsed().as_secs_f32() * 1e6 / all as f32);
+        println!("         {:.1} us of the processor a picture; {stands} stood in a corner, turned away {slow:.1} m in half a second at the least;", start.elapsed().as_secs_f32() * 1e6 / all as f32);
         println!("         {:.2} m from the rock at the nearest, the eye {hops:.1} m/s up or down at most, stopped by something {:.0} % of the time, x {sides:.0?}, z {ends:.0?}; {} wrong {:.1?}", deepest, held as f32 * 100.0 / all as f32, traps.len(), &traps[..traps.len().min(6)]);
         // The same steps at every rate lead to the same place.
         let end = |rate: f32| { let mut b = Body::standing(world, path[40][0], path[40][1], path[40][2]); for i in 0..(6.0 * rate) as u32 { let a = (i as f32 / rate).floor() * 1.1; b.go(world, &shut, [a.sin() * PACE, a.cos() * PACE], 1.0 / rate); } b.foot };
