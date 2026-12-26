@@ -47,3 +47,7 @@ put to another one, each answer with its model's name and speed. Agent 03 has it
 Looked up on 26 December (vendors' pages on Hugging Face): no small Qwen4 exists, only Qwen4-35B-A3B, smallest file 21.3 GB, too large for a tab.
 New for us are Granite 4.2 3B (IBM, 25 August, Apache 2.0, 2.24 GB) and MiniCPM5-15B-A2.5B (OpenBMB, December, Apache 2.0). Neither has run in Dolly.
 Waiting for the owner's yes, as large downloads on this PC are off: llama.cpp 1.2.0's source (about 40 MB) with its Dawn headers; Granite (2.24 GB) to try it.
+
+18:50: in the house every picture but PhotoCraft (being built) opens in Chrome; Firefox comes with PhotoCraft. Found on the way, given to agent 01
+with Neovim in cher against the plain terminal: the search finds `system-monitor` only as a library and Enter opens a shell; WordCraft starts with
+"Get the Missing Fonts" over the page. First dominoes at 9548 and the models page at 9612 are with the owner to try.
