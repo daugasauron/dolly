@@ -134,3 +134,10 @@ All images but Lean and Codex are built; cher, workspace, Pi GPUI, landing image
 - 22:58, found by 02: on 9701 (and 9600 since 22:37) every real build in rise fails to start: make is begun in a process group of its own, which the libc refuses with ENOTSUP. Rebuild stays at "make begins", a save compiles nothing; what rises is the record. The coordinator had told the owner that Rebuild works: wrong. Fix building.
 - (22:59) "Also. The house of windows demos needs updates, the christmas thing and sweep are no longer in scope so replace them with something else."
 - (22:59) "Also I want the gorge thing to start in the city world (tokyo)". With 05, in its clean build of tonight.
+
+## 27 December, 00:00
+
+> A city of it's own code... click to shoot makes it so I can't click the code anymore......... make it shoot on space or something
+
+- A click opens the code of the wall (or of the line in the street) that is pointed at; Space shoots there, held longer a larger ball. On a phone a tap
+  reads and a held finger shoots. The cannon (602569f88) had taken the click from the code.
