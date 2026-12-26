@@ -130,11 +130,12 @@ fn raised(shown: [u32; 2]) -> f32 { if shown[1] > shown[0] { 0.12 } else { 0.0 }
 fn help(fingers: bool) -> &'static str { if fingers { "LEFT THUMB  WALK    RIGHT THUMB  LOOK" } else { "CLICK  LOOK ROUND    W A S D  WALK    SHIFT  RUN    N  NEXT WORLD" } }
 
 /// For a test, in the folder GORGE_SAYS: where one is in every picture (track), and once a second how fast it goes (numbers).
-struct Says { folder: String, track: String }
+struct Says { folder: String, track: String, /** When it was last written. */ told: f32 }
 impl Says {
     fn at(&mut self, time: f32, world: &str, me: &Walker, lapse: f32, near: f32, wants: f32) {
         let [x, y, z] = me.body.eye(); self.track += &format!("{time:.4} {world} {x:.4} {y:.4} {z:.4} {:.4} {:.4} {lapse:.4} {near:.3} {wants:.2}\n", me.yaw, me.pitch);
-        if self.track.len() < 4_000 { return; }
+        if time - self.told < 0.5 { return; }
+        self.told = time; // by time: by length the slow pictures' last two seconds were lost
         use std::io::Write; let _ = std::fs::OpenOptions::new().create(true).append(true).open(format!("{}/track", self.folder)).and_then(|mut f| f.write_all(self.track.as_bytes())); self.track.clear();
     }
     fn numbers(&self, text: String) { let _ = std::fs::write(format!("{}/numbers", self.folder), text); }
@@ -254,7 +255,7 @@ pub fn run() {
     let mut me: Option<Walker> = None; let mut begins = Some(from); // nowhere until there is ground; then where the first picture was taken
     let mut onward: Option<(usize, Option<Walker>)> = None; let mut leaves = false; // a world to be made in this one's place, and where one is in it if not at its gate; whether its picture is there already
     let mut asked: Option<Instant> = None; // when N was pressed
-    let mut says = setting("GORGE_SAYS").map(|folder| Says { folder, track: String::new() });
+    let mut says = setting("GORGE_SAYS").map(|folder| Says { folder, track: String::new(), told: 0.0 });
     let mut speaker = crate::sound::Speaker::new();
     let mut even = Even::default(); let (mut sequence, mut last) = (0u32, Instant::now());
     let mut whole_at: Option<f32> = None; let mut stood = 0.0f32; // when this world was whole, and for how long it has been
