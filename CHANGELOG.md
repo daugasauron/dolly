@@ -19,7 +19,7 @@
   moved, resized and closed; `Desktop` opens cher. The start page drawn by Dolly itself is still at `/landing/`.
 - New demos, their programs built inside Dolly; each needs WebGPU:
   - `world`: a land that is twenty lines of C, to change and to fly over.
-  - `gravity`: a city made of the source of the physics engine that holds it up: shoot at it, and what falls builds itself again.
+  - `gravity`: a city made of the source of the physics engine that holds it up: click a house to read it, shoot at it with Space, and what falls builds itself again.
   - `dominoes`: a hall of 6,952 dominoes and one push; walk about in it and set stones of your own.
   - `every-byte`: this computer from inside: a command's programs stand on the bytes of its files, and what they pass on is seen to travel.
   - `gorge`: six worlds to walk through, made by the graphics card from one function each; none of their shapes is downloaded.
@@ -45,7 +45,7 @@
   says so there. It says when it can't save, and after an update of Dolly it offers the last save's files.
 - In such a project, lines typed while the agent still starts wait for it and are then given to it one after another.
 - `--model NAME@URL` sets up a model at an address of your own: the row that admits it and the file that names it.
-- Tools with an npm package of their own now also: `duckdb`, `typst`, `imagemagick`, `poppler` and `zip`.
+- Tools with an npm package of their own now also: `duckdb`, `typst`, `imagemagick`, `poppler`, `zip` and `npm`.
 - `docs/product.md`: a sandbox inside your own product, with its frame, keys, saves and updates.
 - A guide to a workspace for a company, written for its coding agent: `docs/company.md`, also in the npm
   packages. It covers the recipe, a gateway that holds the keys, sign-in, the services and a check of the
@@ -103,13 +103,17 @@
 - Programs behave more as on Linux, which can surprise one that relied on the difference: a name in `/dev`
   cannot be created (`EACCES`); a signal interrupts `accept`, `connect`, `send` and `receive` that wait (`EINTR`);
   a pipe is ready for writing only with 4096 bytes of room. `/proc/processes` says `waiting` of a process that waits.
+- SciPy: threads that solved systems of equations at the same time could get wrong numbers, and no error said so, also in
+  0.1.11. OpenBLAS now has its locks. Known: a program that uses SQLite from several threads can crash.
+- On a full filesystem programs start again and files can be removed: files no longer fill the memory which that takes. A rename
+  over a file that runs out of memory keeps the old file. `sort` takes options after its key.
 - A child that starts its own session (`setsid`, Janis's `detached`) goes on when its parent ends. It runs until
   the page closes, or in an image build until the build's end.
 - `nproc` and `sysconf` give the browser's number of processors. The page and the kernel must be of one build.
 - `gpu@0`: up to 56 programs use the card, and one that compiles or waits no longer holds up the others. A
   program built for an earlier version's `gpu@0` is refused when it starts, with a message that says so.
 - Taken out: the personas, Dollyfile Studio, the agents that played Seven Kingdoms and ClassiCube (both games
-  stay), Truck Town, Slopyard, Airtime, Voxel Flyover and Lantern Drift.
+  stay), the deep hedger, Truck Town, Slopyard, Airtime, Voxel Flyover, Lantern Drift and the small game demos.
   Those that had a page on the site still open at `/v0.1.11/`; the recordings are at `/v0.1.11/agents/`.
 
 ## 0.1.11 (2026-12-23)
