@@ -49,6 +49,8 @@ await demoTest(name, { image: "gorge", webgpu: "window", browser, timeout: 540_0
   await leave();
   await prompt(shellPrompt);
   // Runs WORLD while DO plays in it, and gives what it said: every picture's time, world, eye, look and how long it took.
+  // The terminal's selection once did not come in five seconds: that is said, and the same lines are read again.
+  const screen = () => text().catch(error => { console.log(`the screen was not read: ${error.message.split("\n")[0]}`); return text(); });
   const walked = async (world, settings, play, says = "/tmp/says") => {
     await run(`clear; rm -rf ${says}; mkdir -p ${says}`);
     const going = start(`GORGE_SAYS=${says} ${settings} /bin/foreground /usr/bin/gorge ${world} > ${says}/told`);
@@ -60,7 +62,7 @@ await demoTest(name, { image: "gorge", webgpu: "window", browser, timeout: 540_0
     let track = "";
     for (let from = 1; ; from += 24) {
       await run(`clear; sed -n '${from},${from + 23}p' ${says}/track`);
-      const lines = (await text()).split("\n").filter(line => /^\d+\.\d+ [a-z]+ (-?[\d.]+ ){7}[\d.]+$/.test(line.trim()));
+      const lines = (await screen()).split("\n").filter(line => /^\d+\.\d+ [a-z]+ (-?[\d.]+ ){7}[\d.]+$/.test(line.trim()));
       track += `${lines.join("\n")}\n`;
       if (lines.length < 20) break;
     }
@@ -111,7 +113,7 @@ await demoTest(name, { image: "gorge", webgpu: "window", browser, timeout: 540_0
       // Every stand of more than 0.3 s: from when to when, where, which way one looked, the field there and the slowest picture meanwhile.
       const stands = [];
       for (let i = 0; i < there.length;) { let j = i; while (j < there.length && Math.hypot(there[j].x - there[i].x, there[j].z - there[i].z) < 0.1) j++;
-        const a = there[i], b = there[Math.min(j, there.length - 1)]; if (b.time - a.time > 0.3) stands.push({ a, long: b.time - a.time, slowest: Math.max(...there.slice(i, j).map(p => p.lapse)) }); i = Math.max(j, i + 1); }
+        const a = there[i], b = there[Math.min(j, there.length - 1)]; if (b.time - a.time > 0.3) stands.push({ a, long: b.time - a.time, slowest: Math.max(...there.slice(i, j + 1).map(p => p.lapse)) }); i = Math.max(j, i + 1); }
       const end = there.at(-1), away = back < 0 ? 0 : Math.max(...walks.slice(back).map(p => Math.hypot(p.x - end.x, p.z - end.z))), longest = Math.max(0, ...stands.map(s => s.long)), sorted = there.map(p => p.lapse).sort((a, b) => a - b);
       console.log(`from ${from}, turned ${turn} (${(there.at(-1).yaw - track[0].yaw).toFixed(2)}): ${(Math.hypot(end.x - walks[0].x, end.z - walks[0].z)).toFixed(1)} m in ${(end.time - first).toFixed(1)} s, stood ${longest.toFixed(1)} s at most, back ${away.toFixed(1)} m in 1.5 s; pictures ${(sorted[sorted.length >> 1] * 1000).toFixed(0)} ms, the longest ${(sorted.at(-1) * 1000).toFixed(0)}`);
       for (const { a, long, slowest } of stands) console.log(`  stood ${long.toFixed(2)} s from ${(a.time - first).toFixed(1)} s on at ${a.x} ${a.y} ${a.z}, looking ${a.yaw}, the field ${a.near}, the slowest picture ${(slowest * 1000).toFixed(0)} ms`);
