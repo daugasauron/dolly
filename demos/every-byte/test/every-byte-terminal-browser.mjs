@@ -45,7 +45,8 @@ for (const browser of browsers) await demoTest("every-byte's terminal", { image:
     const [right, foot] = await framePoint(page, at.x + (column + columns) * at.wide, at.y + (row + rows) * at.high);
     const png = (await page.screenshot({ clip: { x, y, width: right - x, height: foot - y } })).toString("base64");
     return page.evaluate(async ([png, colour]) => {
-      const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
+      const image = Object.assign(new Image(), { src: `data:image/png;base64,${png}` });
+      await image.decode();
       const context = new OffscreenCanvas(image.width, image.height).getContext("2d");
       context.drawImage(image, 0, 0);
       const { data } = context.getImageData(0, 0, image.width, image.height);
