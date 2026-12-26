@@ -93,7 +93,8 @@ knows:
 - `gpu`: GPU memory in GB measured with f16 and with f32 shaders.
 - `pi`: a Pi model definition (Pi's `docs/models.md`), passed through:
   context, output limit, whether it reasons, and the publisher's sampling where
-  the GGUF carries none.
+  the GGUF carries none. Ours is `repeat_last_n`, how many tokens back the penalties look: with upstream's 64 a long
+  list could go round for ever, over the whole answer the model ran on in ever new words (Qwen3.5-2B).
 
 [`choices.json`](choices.json) is `/local`'s own: which models it offers first, which it recommends,
 a word on each, the default context and the graphics memory measured at each context size.
@@ -106,7 +107,7 @@ parser, stop tokens, the thinking switch and `general.sampling.*` defaults.
 A user's changes are Pi's files: `/model`, `/thinking` and the model chosen in
 `/local` are saved in `~/.pi/agent/settings.json`, and `/local` writes
 `modelOverrides` for provider `webgpu` in `~/.pi/agent/models.json`
-(`samplingParams`: `temperature`, `top_p`, `top_k`, `min_p`, `repeat_penalty`,
+(`samplingParams`: `temperature`, `top_p`, `top_k`, `min_p`, `repeat_last_n`, `repeat_penalty`,
 `presence_penalty`, `frequency_penalty`, `seed`; `contextWindow`; `maxTokens`). Each request draws a fresh seed unless
 `seed` pins one, and a changed `contextWindow` reloads the model at the next
 prompt. Nothing is stored per machine: `dolly-llama --check` prints the shader
