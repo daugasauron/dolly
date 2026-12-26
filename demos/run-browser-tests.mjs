@@ -55,6 +55,7 @@ const display = new Map([
   ["cher/test/solo-resize-browser.mjs", both],
   ["landing/test/landing-gpu-browser.mjs", both],
   ["sdl2/test/sdl2-turn-browser.mjs", both],
+  ["draw-me/test/draw-me-browser.mjs", both],
   ["sleepers/test/sleepers-browser.mjs", both],
   ["whitney/test/whitney-gpu-browser.mjs", chrome],
   ["wordcraft/test/wordcraft-gpu-browser.mjs", both],

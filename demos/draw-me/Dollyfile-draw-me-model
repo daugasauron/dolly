@@ -1,0 +1,34 @@
+DOLLY 8
+PACKAGE draw-me-model
+REQUIRES HOST runtime@0
+REQUIRES HOST gpu@0
+
+# draw-me-model, linked on the llama-cpp package: a language model on the graphics card writes several answers at once.
+FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
+USE /demos/local-llm/Dollyfile-llama-cpp 0084046f816e40d4a4e4b3831f5244a0c049382dc8cf25a817b9b78f1b6ac024
+REQUIRES HEADER llama
+REQUIRES LIB llama
+REQUIRES LIB llama-common
+REQUIRES LIB ggml
+REQUIRES LIB ggml-base
+REQUIRES LIB ggml-cpu
+REQUIRES LIB ggml-webgpu
+REQUIRES LIB dolly-webgpu
+REQUIRES LIB dolly-gpu
+REQUIRES TOOL c++
+REQUIRES TOOL cp
+REQUIRES TOOL mkdir
+REQUIRES TOOL rm
+
+SOURCE /dist/static/draw-me/writer.cpp bc17df3296ec0c42d3d9ffc10933aec13efa03e3cade2754cddf72b7e196d053 /tmp/draw-me/writer.cpp
+SLOP c++ -std=c++20 -O2 -I/usr/include/dolly-llm /tmp/draw-me/writer.cpp \
+  -L/usr/lib/dolly-llm -lllama-common -lllama -lggml -lggml-webgpu -ldolly-webgpu -lggml-cpu -lggml-base -ldolly-gpu -lm -o /usr/bin/draw-me-model
+SLOP mkdir -p /usr/share/licenses/draw-me-model
+SLOP cp -R /usr/share/licenses/dolly-llm/. /usr/share/licenses/draw-me-model
+SLOP rm -rf /tmp/draw-me
+EXPORTS TOOL draw-me-model
+FOLDER /usr/share/licenses/draw-me-model
+FILE /usr/share/man/cat1/draw-me-model.1
+    draw-me-model MODEL.gguf      a language model writes several answers at once, a word each at a time, and says of
+                                    each word how likely it was and what else it could have been. Lines in, lines out:
+                                    demos/draw-me/writer.cpp

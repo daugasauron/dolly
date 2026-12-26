@@ -1,0 +1,11 @@
+html { touch-action: none; background: #262626; }
+#dolly { position: fixed; inset: 0; --dolly-background: #262626; }
+@font-face { font-family: Iosevka; src: url(../dist/IosevkaTerm-SemiBold.woff2); }
+#until { position: fixed; inset: 0; margin: 0; padding: 14px 12px; background: #262626; color: #e8e3d7; font: 14px/1.7 Iosevka, monospace; pointer-events: none; }
+#until b { display: block; color: #f2d45c; font-size: 20px; line-height: 1.5; margin-bottom: 6px; }
+#until span { display: block; }
+/* The program has its own keys. */
+#buttons { display: none !important; }
+/* A phone's keyboard opens only for a field that takes the focus in a tap on the page itself: over the program's own field. */
+#wish { position: fixed; top: 10px; left: 92px; right: 12px; height: 38px; padding: 0; border: 0; background: none; }
+#wish[hidden] { display: none; }
