@@ -6,10 +6,12 @@ REQUIRES HOST input@0
 REQUIRES HOST clipboard@0
 REQUIRES HOST packages@0
 REQUIRES HOST nena@0
+REQUIRES HOST aretha@0
 REQUIRES HOST snapshot@0
 
 # One program of the site, by its name in the page's address (/program/#python): fetched, then run in this
-# terminal or alone on the page, without a window manager or an X server. nena enables the host modules it needs.
+# terminal or alone on the page, without a window manager or an X server. nena enables the host modules it needs,
+# all but aretha@0, whose windows are the kernel's: it is here from the start.
 INSTALL /Dollyfile-core 814a3d89110fb893dcc7680be615f0cd91628c02cd1896a8d49a93fa0004c907
 INSTALL /Dollyfile-posix eda4c39e4a1729a2f8ac1b8e3c54318ee57e150a3f90368d35cb1a4ccb49bdcf
 INSTALL /Dollyfile-amy b93f7e8e877ad0339bffabceb28178c677fc9ace2f6c56157f81c192c034c18f
@@ -18,10 +20,10 @@ INSTALL /Dollyfile-nena 5ef8637929e8b7552705403c8abfab037ab4f172f1d3f0ee6cdc9e8d
 # How each program is started is cher's list (cher-apps), its X servers left out: NAME|PACKAGES|HOW|COMMAND, HOW
 # terminal, tool (a shell beside a language's tools, COMMAND a line on how to begin), page, or window (one of /dev/win).
 # Emacs is the one of the terminal: with GTK it draws on an X server alone.
-COPY /demos/cher/Dollyfile-cher-apps 404b38ef8cef13bc90320e3582b4c30a18cf8842ffa5b18fcb6efdec678720f5 /usr/share/cher/apps /usr/share/program/list
-COPY /demos/cher/Dollyfile-cher-apps 404b38ef8cef13bc90320e3582b4c30a18cf8842ffa5b18fcb6efdec678720f5 /usr/share/cher/run /usr/share/program/run
-COPY /demos/cher/Dollyfile-cher-apps 404b38ef8cef13bc90320e3582b4c30a18cf8842ffa5b18fcb6efdec678720f5 /usr/share/cher/first.pdf /usr/share/program/first.pdf
-COPY /demos/cher/Dollyfile-cher-apps 404b38ef8cef13bc90320e3582b4c30a18cf8842ffa5b18fcb6efdec678720f5 /usr/share/cher/start.html /usr/share/program/start.html
+COPY /demos/cher/Dollyfile-cher-apps 08705e2bfad8f4424c46f8a400a58b655744e88a5fd454d2f0830821fcda6d26 /usr/share/cher/apps /usr/share/program/list
+COPY /demos/cher/Dollyfile-cher-apps 08705e2bfad8f4424c46f8a400a58b655744e88a5fd454d2f0830821fcda6d26 /usr/share/cher/run /usr/share/program/run
+COPY /demos/cher/Dollyfile-cher-apps 08705e2bfad8f4424c46f8a400a58b655744e88a5fd454d2f0830821fcda6d26 /usr/share/cher/first.pdf /usr/share/program/first.pdf
+COPY /demos/cher/Dollyfile-cher-apps 08705e2bfad8f4424c46f8a400a58b655744e88a5fd454d2f0830821fcda6d26 /usr/share/cher/start.html /usr/share/program/start.html
 SOURCE /dist/static/desktop/icons/classicube-game.png 7e3de521998d0b2478ac2cb4bc645e681d3c5742f52a9164ed7a2d1172a69b25 /usr/share/program/icons/classicube-game.png
 FILE /usr/share/program/icons/classicube-game.png
 SLOP awk -F '|' '$1 == "terminal" || /^#/ { next } $1 == "emacs-gtk" { print $1 "|emacs|terminal|emacs"; next } { \
@@ -33,10 +35,14 @@ SLOP awk -F '|' '$1 == "terminal" || /^#/ { next } $1 == "emacs-gtk" { print $1 
     print $1 "|" $2 "|" how "|" $5 }' /usr/share/program/list | sed 's|/usr/share/cher/|/usr/share/program/|' > /tmp/list
 # Pi's two packages, which cher does not list.
 SLOP printf '%s\n' \
-    "pi-roam|pi-roam|terminal|echo 'Type /roam to leave Pi working, Ctrl+B then D to step out, tmux -L pi attach'; echo 'to come back. Without an account: /login.'; echo; pi" \
+    "pi-roam|pi-roam|terminal|pi -e /usr/share/program/roam-keys.js" \
     'pi-durable|pi-durable|tool|An agent that goes on after a crash: pi-durable "your request" starts it, and pi-durable alone goes on. Without an account, type pi first, then /login.' \
     >> /tmp/list
 SLOP ! grep -E 'cher|Xsdl|xorg' /tmp/list && cat /tmp/list > /usr/share/program/list
+# Above Pi's field: Pi clears what the terminal showed before it.
+FILE /usr/share/program/roam-keys.js
+    export default pi => pi.on("session_start", (_event, { ui }) => ui.setWidget("roam-keys", [
+      "/roam leaves Pi working; Ctrl+B then D steps out; tmux -L pi attach comes back. No account yet: /login"]));
 # What it starts them with (a first document, a first page) is cher's too.
 SLOP sed 's|/usr/share/cher|/usr/share/program|g;s|/tmp/cher|/tmp/program|g;s|/usr/share/amy-categories|/usr/share/program|;s| in cher/| here/|g' /usr/share/program/run > /tmp/run && cat /tmp/run > /usr/share/program/run
 SLOP sed 's|NetSurf in cher|NetSurf here|;s|in a window of cher|in this page|' /usr/share/program/start.html > /tmp/start.html && cat /tmp/start.html > /usr/share/program/start.html
@@ -67,7 +73,7 @@ FILE /usr/bin/start
     cd /home/dolly
     mkdir -p Documents Pictures /tmp/program
     case $how in
-      tool) printf '%s\n\n' "$command"; exit ;;
+      tool) echo "$command"; exit ;;
       terminal) eval "$command" ;;
       *)
         # On the page alone: what it says goes to a file.
@@ -97,6 +103,9 @@ FILE /etc/dolly/init.slop
     fi
     /bin/foreground -i /usr/bin/start $name
     echo
+    # What was fetched may bring variables.
+    eval "$(amy env)"
+    cd /home/dolly
     /bin/foreground -i /bin/slop
 
 ENTRY /bin/foreground -i /bin/slop /etc/dolly/init.slop
