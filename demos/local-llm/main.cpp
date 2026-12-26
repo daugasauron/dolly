@@ -45,7 +45,7 @@ static json delta_of(const common_chat_msg_diff &diff) {
 // The request fields this engine implements; any other is refused by name.
 static const std::set<std::string> request_fields={"model","messages","tools","tool_choice","parallel_tool_calls","stream",
   "stream_options","max_tokens","max_completion_tokens","chat_template_kwargs","temperature","top_p","top_k","min_p",
-  "repeat_last_n","repeat_penalty","presence_penalty","frequency_penalty","seed"};
+  "repeat_penalty","presence_penalty","frequency_penalty","seed"};
 
 struct Engine {
     common_params params;
@@ -83,9 +83,6 @@ void Engine::complete(const std::string &request) {
     auto sampling=params.sampling;
     sampling.temp=body.value("temperature",sampling.temp);sampling.top_p=body.value("top_p",sampling.top_p);
     sampling.top_k=body.value("top_k",sampling.top_k);sampling.min_p=body.value("min_p",sampling.min_p);
-    // How many tokens back the three penalties look, upstream's 64 or the request's; -1 is the whole answer.
-    sampling.penalty_last_n=body.value("repeat_last_n",sampling.penalty_last_n);
-    if(sampling.penalty_last_n<0)sampling.penalty_last_n=llama_n_ctx(ctx);
     sampling.penalty_repeat=body.value("repeat_penalty",sampling.penalty_repeat);
     sampling.penalty_present=body.value("presence_penalty",sampling.penalty_present);
     sampling.penalty_freq=body.value("frequency_penalty",sampling.penalty_freq);
