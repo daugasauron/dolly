@@ -34,6 +34,7 @@ const display = new Map([
   ["windfield/test/windfield-browser.mjs", both],
   ["blender/test/blender-gpu-browser.mjs", both],
   ["creature/test/creature-browser.mjs", both],
+  ["craft/test/kept-gpu-browser.mjs", both],
   ["deckcraft/test/deckcraft-gpu-browser.mjs", chrome],
   ["deep-hedger/test/deep-hedger-browser.mjs", chrome],
   ["desktop/test/desktop-category-apps-browser.mjs", chrome],

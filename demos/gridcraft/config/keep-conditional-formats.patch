@@ -1,0 +1,11 @@
+--- a/crates/xlsx/src/sheet_read.rs
++++ b/crates/xlsx/src/sheet_read.rs
+@@ -168,7 +168,7 @@
+ const MAX_DYNAMIC_CHECKS: u64 = 16_000_000;
+ /// Most conditional-format range cells one sheet keeps, over all rules of an element: every
+ /// rule copies its element's whole range list, so rules × ranges must stay bounded.
+-const MAX_COND_CELLS: u64 = 4_000_000;
++const MAX_COND_CELLS: u64 = 64_000_000;
+ 
+ fn from_craft_el(e: &craft_xml::El) -> El {
+     let name = e.name.split_once(':').map_or(e.name.as_str(), |(_, local)| local).to_string();

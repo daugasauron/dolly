@@ -1,0 +1,134 @@
+--- a/crates/engine/src/cmd/forecast.rs
++++ b/crates/engine/src/cmd/forecast.rs
+@@ -424,6 +424,7 @@
+             filter: vec![],
+             table_type: None,
+             connection_id: None,
++            alt: vec![],
+         });
+         let q = gridcraft_formula::quote_sheet(&sheet_name);
+         let col_ref = |c: u32| format!("{q}!${0}$2:${0}${end_row}", col_letters(c));
+--- a/crates/engine/src/cmd/insert/table.rs
++++ b/crates/engine/src/cmd/insert/table.rs
+@@ -123,6 +123,7 @@
+             filter: vec![],
+             table_type: None,
+             connection_id: None,
++            alt: vec![],
+         });
+         cx.structural = true;
+         Ok(json!({"table": name, "range": r.a1()}))
+--- a/crates/model/src/features/pivot.rs
++++ b/crates/model/src/features/pivot.rs
+@@ -195,6 +195,9 @@
+     /// Show the Values row: a header row with `data_caption` above the value captions
+     /// (Outline/Tabular, several values and no column field). Excel's default is on.
+     pub show_values_row: bool,
++    /// `altText` and `altTextSummary` of the Alternative Text dialog, kept as they were read.
++    #[serde(default)]
++    pub alt: Vec<(String, String)>,
+     /// Classic PivotTable layout (fields dragged in the grid): with one value field and no
+     /// column field, the value caption sits above the row headers and the column reads "Total".
+     pub classic_layout: bool,
+@@ -386,6 +389,7 @@
+             grand_total_caption: None,
+             empty_caption: None,
+             show_values_row: true,
++            alt: vec![],
+             classic_layout: false,
+             calculated_fields: vec![],
+             data_index: PivotLookup::default(),
+--- a/crates/model/src/features.rs
++++ b/crates/model/src/features.rs
+@@ -102,6 +102,9 @@
+     /// The connection (`xl/connections.xml`) an XML table is bound through.
+     #[serde(default)]
+     pub connection_id: Option<u32>,
++    /// `altText` and `altTextSummary` of the Alternative Text dialog, kept as they were read.
++    #[serde(default)]
++    pub alt: Vec<(String, String)>,
+ }
+ 
+ impl Table {
+--- a/crates/xlsx/src/pivot/read.rs
++++ b/crates/xlsx/src/pivot/read.rs
+@@ -418,6 +418,7 @@
+     pt.grand_total_caption = caption("grandTotalCaption");
+     pt.empty_caption = caption("missingCaption").filter(|_| x.flag("showMissing", true));
+     pt.show_values_row = !x14_ext(x, EXT_X14_TABLE).is_some_and(|e| e.flag("hideValuesRow", false));
++    pt.alt = crate::xml::alt_text(x.child("extLst"));
+     pt.classic_layout = x.flag("gridDropZones", false);
+     if x.child("calculatedItems").is_some() || x.path(&["filters", "filter"]).is_some() {
+         cx.warn(format!("PivotTable \"{}\": calculated items and label/value filters are not supported", pt.name));
+--- a/crates/xlsx/src/pivot/write.rs
++++ b/crates/xlsx/src/pivot/write.rs
+@@ -792,10 +792,12 @@
+     }
+     s.push_str(" showRowHeaders=\"1\" showColHeaders=\"1\" showRowStripes=\"0\" showColStripes=\"0\" showLastColumn=\"1\"/>");
+     let overridden = pt.rows.iter().chain(&pt.columns).any(|f| f.subtotal.is_some_and(|own| own != pt.subtotals));
+-    if !pt.show_values_row || overridden {
++    if !pt.show_values_row || overridden || !pt.alt.is_empty() {
+         s.push_str("<extLst>");
+-        if !pt.show_values_row {
+-            let _ = write!(s, "<ext uri=\"{EXT_X14_TABLE}\" xmlns:x14=\"{NS_X14}\"><x14:pivotTableDefinition hideValuesRow=\"1\"/></ext>");
++        if !pt.show_values_row || !pt.alt.is_empty() {
++            let hide = if pt.show_values_row { "" } else { " hideValuesRow=\"1\"" };
++            let alt = crate::xml::alt_text_attrs(&pt.alt);
++            let _ = write!(s, "<ext uri=\"{EXT_X14_TABLE}\" xmlns:x14=\"{NS_X14}\"><x14:pivotTableDefinition{alt}{hide}/></ext>");
+         }
+         if overridden {
+             let _ = write!(
+--- a/crates/xlsx/src/sheet_read/parts.rs
++++ b/crates/xlsx/src/sheet_read/parts.rs
+@@ -61,6 +61,7 @@
+         filter,
+         table_type: xml_table.then(|| "xml".to_string()),
+         connection_id: t.connection_id.filter(|_| xml_table),
++        alt: xml::alt_text(t.ext.as_ref().map(super::from_craft_el).as_ref()),
+     }
+ }
+ 
+--- a/crates/xlsx/src/sheet_write/parts.rs
++++ b/crates/xlsx/src/sheet_write/parts.rs
+@@ -236,13 +236,21 @@
+     let style = if t.style.is_empty() { "TableStyleMedium2" } else { &t.style };
+     let _ = write!(
+         s,
+-        "<tableStyleInfo name=\"{}\" showFirstColumn=\"{}\" showLastColumn=\"{}\" showRowStripes=\"{}\" showColumnStripes=\"{}\"/></table>",
++        "<tableStyleInfo name=\"{}\" showFirstColumn=\"{}\" showLastColumn=\"{}\" showRowStripes=\"{}\" showColumnStripes=\"{}\"/>",
+         esc_attr(style),
+         t.first_col as u8,
+         t.last_col as u8,
+         t.banded_rows as u8,
+         t.banded_cols as u8
+     );
++    if !t.alt.is_empty() {
++        let _ = write!(
++            s,
++            "<extLst><ext uri=\"{{504A1905-F514-4f6f-8877-14C23A59335A}}\" xmlns:x14=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/main\"><x14:table{}/></ext></extLst>",
++            crate::xml::alt_text_attrs(&t.alt)
++        );
++    }
++    s.push_str("</table>");
+     s
+ }
+ 
+--- a/crates/xlsx/src/xml.rs
++++ b/crates/xlsx/src/xml.rs
+@@ -213,6 +213,16 @@
+     parse_streaming(xml, &[], &mut |_| Ok(()))
+ }
+ 
++/// The Alternative Text of a table or a PivotTable: the attributes of an Excel 2010 element in its `<extLst>`.
++pub fn alt_text(ext_lst: Option<&El>) -> Vec<(String, String)> {
++    let elements = ext_lst.into_iter().flat_map(|l| l.kids("ext")).flat_map(|x| &x.children);
++    elements.flat_map(|e| &e.attrs).filter(|(k, _)| matches!(k.as_str(), "altText" | "altTextSummary")).cloned().collect()
++}
++
++pub fn alt_text_attrs(alt: &[(String, String)]) -> String {
++    alt.iter().map(|(k, v)| format!(" {k}=\"{}\"", esc_attr(v))).collect()
++}
++
+ /// The first element named `local_name` (namespace prefix dropped) in `xml`, read from its start tag
+ /// alone: no children, and nothing after the tag is read, so unbalanced markup around it (a VML
+ /// caption's unclosed `<br>`) neither hides nor moves it. `None` when there is none, or when the
