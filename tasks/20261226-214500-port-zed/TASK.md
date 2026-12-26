@@ -15,8 +15,20 @@ The owner decided it at 21:49: "Geany is nice but it's too simple. I want someth
 **Measured, 26 December.** Release v1.33.0. Its Cargo.lock names 1,832 packages, for all systems and all parts together. The repository with its history is
 570 MB. It takes GPUI from its own repository (`zed-industries/gpui`, revision 72729192efec, still called 0.2.2), with `gpui_wgpu` and `gpui_web` in it.
 
+The owner, 21:50: "And yes of course you can download zeds source code." Here since 21:51, in `work/swarm/scratch-zed/up`: Zed 1.33.0 (20 MB, SHA-256
+ce352266…) and its GPUI (7 MB, 865b0674…). Counted from Cargo.lock (`scratch-zed/closure.py`), without the libraries that by their names are other systems':
+
+| What | Zed's own crates | Libraries | Of them on this PC |
+| --- | ---: | ---: | ---: |
+| All of Zed | 223 | 1,254 | 48 |
+| The editor with its panels | 166 | 1,212 | 47 |
+| The same without calls, extensions, agents | 127 | 1,021 | 45 |
+
+The third row cuts those crates out of the graph by name, which their users' code must still allow. So leaving parts out spares less than hoped: a few libraries,
+HTTP and TLS among them, hang on the parts an editor needs.
+
 **What is not known.**
-- The download's size: only the packages Dolly's build needs count. More than small files needs the owner's yes, asked on 26 December.
+- The libraries' size, about a thousand files. The owner is told it before they are fetched.
 - What Dolly's adapter, made for the published 0.2.2, needs for that revision.
 - What of Zed can stay out by its own switches: calls (WebRTC), collaboration, extensions (a WebAssembly runtime inside), language servers, its own terminal.
 - Build time and memory in the tab, and the size of the program.
