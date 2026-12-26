@@ -7,8 +7,8 @@
 //                                  of that version's small files by SHA-256, its largest files'
 //                                  sizes by HEAD, the redirects, the 404 and the headers
 //   boot SITE|DEPLOYMENT vX.Y.Z... [chromium|firefox ...]
-//                                  in real browsers: SITE/ leads to the newest of the versions, an
-//                                  unversioned path is 404, and each version boots default from
+//                                  in real browsers: SITE/ and an unversioned page lead to the newest
+//                                  of the versions, and each version boots default from
 //                                  its own files and serves its recipes at the paths they are
 //                                  referenced by; at a host's root, robots.txt names the newest
 //                                  version's paths and keeps crawlers out of each version's bulk;
@@ -228,7 +228,9 @@ async function bootVersions(site, names, browsers, readSources) {
       await page.waitForURL(url => url.pathname === `${root.pathname}${newest}/`);
       // A front page that is a running system (the landing) starts.
       if (await page.locator("main#terminal").count()) await started(page, "the front page");
-      assert.equal((await page.request.get(new URL("default/", root).href)).status(), 404, "an unversioned path is served");
+      const unversioned = await page.request.get(new URL("default/", root).href);
+      if (root.pathname === "/") assert.equal(new URL(unversioned.url()).pathname, `/${newest}/default/`, "an unversioned page does not lead to the newest version's");
+      else assert.equal(unversioned.status(), 404, "an unversioned path is served");
       // At a host's root, robots.txt speaks for the newest version: each path it
       // names is served, and /llms.txt leads to that version's own.
       let blocked;
