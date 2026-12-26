@@ -8,15 +8,15 @@ import { PROGRAM_IMAGE } from "../../scripts/package-domain.mjs";
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 const page = read("../../sites/slopshare.dev/index.html");
 const windows = [...page.matchAll(/<a [^>]*href="\.\/([^"/#]+)\/(?:#([^"]*))?"[^>]* data-window=/g)];
-const tiles = new Set([read("Dollyfile-landing-home"), read("../desktop/Dollyfile-amy-categories")]
-  .flatMap(recipe => [...recipe.matchAll(/^    (\S+) \| /gm)].map(match => match[1])));
+const programs = new Set([read("../cher/Dollyfile-cher-apps"), read("../program/Dollyfile-program")]
+  .flatMap(recipe => [...recipe.matchAll(/^    ["']?([a-z0-9-]+)\|/gm)].map(([, name]) => name)));
 
-test("every window opens an image the site has, or a tile of the landing", () => {
+test("every window opens an image the site has, or a program that one starts", () => {
   const images = new Set(read("../../config/domain-pages-images.txt").split(/\s+/));
   assert.ok(windows.length > 0);
   for (const [, image, tile] of windows) {
     assert.ok(images.has(image), image);
-    if (tile !== undefined) assert.ok(image === PROGRAM_IMAGE && tiles.has(tile), tile);
+    if (tile !== undefined) assert.ok(image === PROGRAM_IMAGE && programs.has(tile), tile);
   }
 });
 

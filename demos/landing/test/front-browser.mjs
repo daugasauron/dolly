@@ -1,6 +1,6 @@
 // slopshare.dev's front page as the domain's packaging makes it (scripts/package-domain.mjs), served
 // at the checkout's root: every link of it is answered, each program it names by a fragment is one
-// cher-apps can start, and each image it opens in a window starts there, one after the other, and
+// that is started there, and each image it opens in a window starts there, one after the other, and
 // is closed again by Back, the page's address and place unchanged. Images this checkout does not
 // know or has not built are named and passed over.
 // Usage: node demos/landing/test/front-browser.mjs [chromium|firefox ...]
@@ -28,7 +28,8 @@ async function handle(request, response, path, headers) {
   response.end(request.method === "HEAD" ? undefined : page);
   return true;
 }
-const apps = new Set((await read("demos/cher/Dollyfile-cher-apps")).split("\n").map(line => /^ {4}([a-z0-9-]+)\|/.exec(line)?.[1]).filter(Boolean));
+const programs = new Set([await read("demos/cher/Dollyfile-cher-apps"), await read("demos/program/Dollyfile-program")]
+  .flatMap(recipe => [...recipe.matchAll(/^    ["']?([a-z0-9-]+)\|/gm)].map(([, name]) => name)));
 
 await browserTest("the front page's links", { image: null, timeout: 1_800_000,
   server: { handle, responseHeaders: { "content-security-policy": siteContentSecurityPolicy } } }, async ({ name, browser, server }) => {
@@ -43,7 +44,7 @@ await browserTest("the front page's links", { image: null, timeout: 1_800_000,
     if (url.origin !== server.origin) { assert.equal(url.protocol, "https:", href); continue; }
     if (url.pathname === "/") { assert.ok(await page.evaluate(id => document.getElementById(id), url.hash.slice(1)), `${href} is nowhere on the page`); continue; }
     const image = url.pathname.slice(1, -1);
-    if (url.hash) assert.ok(image === PROGRAM_IMAGE && apps.has(url.hash.slice(1)), `${href} names no program of cher-apps`);
+    if (url.hash) assert.ok(image === PROGRAM_IMAGE && programs.has(url.hash.slice(1)), `${href} names no program that is started`);
     if (inWindow && !built(image)) { absent.add(image); continue; }
     assert.equal((await page.request.get(href)).status(), 200, href);
     if (inWindow && !opening.has(image)) opening.set(image, href);

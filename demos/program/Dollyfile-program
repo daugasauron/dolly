@@ -32,6 +32,11 @@ SLOP awk -F '|' '$1 == "terminal" || /^#/ { next } $1 == "emacs-gtk" { print $1 
     if (sub(/^\/usr\/share\/cher\/run term /, "", $5)) how = "terminal"; \
     if (sub(/^\/usr\/share\/cher\/run tool /, "", $5)) { how = "tool"; gsub(/"/, "", $5) } \
     print $1 "|" $2 "|" how "|" $5 }' /tmp/apps | sed 's|/usr/share/cher/|/usr/share/program/|' > /usr/share/program/list
+# Pi's two packages, which cher does not list.
+SLOP printf '%s\n' \
+    "pi-roam|pi-roam|terminal|echo 'Type /roam to leave Pi working, Ctrl+B then D to step out, tmux -L pi attach'; echo 'to come back. Without an account: /login.'; echo; pi" \
+    'pi-durable|pi-durable|tool|An agent that goes on after a crash: pi-durable "your request" starts it, and pi-durable alone goes on. Without an account, type pi first, then /login.' \
+    >> /usr/share/program/list
 SLOP ! grep -E 'cher|Xsdl|xorg' /usr/share/program/list
 # What it starts them with (a first document, a first page) is cher's too.
 SLOP sed 's|/usr/share/cher|/usr/share/program|g;s|/tmp/cher|/tmp/program|g;s|/usr/share/amy-categories|/usr/share/program|;s| in cher/| here/|g' /tmp/run > /usr/share/program/run && chmod 755 /usr/share/program/run
