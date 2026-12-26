@@ -34,3 +34,12 @@ Branch `fix/links-outside`, f184d2958, on the release's f5c61a80b. Source tests:
 In the workspace on the landing page, in Chrome and Firefox and by finger: an agent's answer with a web link and a file link; the first opens in a new tab after the note, the second in a file tab. The perimeter test sends wrong addresses and gets no note.
 
 The owner's whole message and the plan: 20261226-091200-owner-comments-release.
+
+15:40, tried by the coordinator on the release's own images (cher, 1280x900, a scripted model): the agent is told how to write links,
+and links in its answer are underlined. In cher the click failed ("No browser is installed here"): cher declares `href@0`, but the
+program `href` came only with the landing page's desktop and the workspace. With `href` installed: Chrome and Firefox show the page's
+note with the whole address, its click opens the new tab, and a file link opens the file beside the chat. One run each.
+
+Mend on `fix/links-outside`: the package pi-gpui installs href. It rebuilds pi-gpui, workspace-session and workspace. New test
+`demos/workspace/test/links-browser.mjs` clicks both kinds of link, on a PC and by finger at phone size; the earlier tests never clicked one.
+A bare address without Markdown (https://...) is not a link in Pi GPUI; the agent's instructions ask for Markdown links.
