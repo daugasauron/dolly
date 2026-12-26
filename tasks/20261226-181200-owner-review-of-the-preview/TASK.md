@@ -68,3 +68,7 @@ page are built beside it, not after it. The tap for the keyboard (8) needs the p
 and the simple city; page of 002b33779, looked at in PC and phone size. Opened in Chrome here; the tests of cher, the landing image and the workspace are
 still to run. The models page (9618) follows when its two model packages are built. Six worlds: the half-second stop before each gate is the next world being
 made; a second process does it now, being built (9454). The disk fell to 16.1 GB at 20:27 and the builds paused for two minutes; 31 GB after clearing.
+
+20:49: the models page stands on the landing page of 9600 as the third demo, with the release's images and the models from this PC's disk (nothing goes to
+Hugging Face from the preview). Its test is green in Chrome and Firefox; Qwen3.5-2B answered from the card, its window and a fresh store in Chrome,
+14 tokens a second on the loaded PC. lean-meta 310 of 1,252 modules at 20:42: Lean between about 22:45 and 23:20.
