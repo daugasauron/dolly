@@ -1,0 +1,61 @@
+DOLLY 8
+PACKAGE every-byte-build
+REQUIRES HOST runtime@0
+REQUIRES HOST gpu@0
+REQUIRES HOST touch@0
+REQUIRES HOST aretha@0
+
+# every-byte: the computer it runs in, seen from inside. Mojo on whitney and tina; its terminal is demos/mojo-terminal's.
+FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
+USE /demos/mojo/Dollyfile-max c8d674c85a22d46cd2857efa47ff745b5b36d1d86c0254685b22cf4e00a25055
+USE /demos/tina/Dollyfile-tina de393839168d73e2cdae0726e5afa9ac41ce252b8db6ed790397b0466d1d1aa0
+USE /Dollyfile-libdolly-touch 6f9f8422f5184057793279f406aecaa5b8f7e663ffcea0e5cd96317415e39653
+USE /demos/every-byte/Dollyfile-every-byte-tape 07ac9f0077bdef95f06a3a467be430da665099fd315083864f9d2456cea18659
+COPY /Dollyfile-ghostty-build 8e33428d9e8d2b9fec2e7027daacafc1345e9880522b178272fed7f18adad775 /usr/lib/libghostty-vt.a /usr/lib/ghostty-vt/libghostty-vt.a
+COPY /Dollyfile-ghostty-build 8e33428d9e8d2b9fec2e7027daacafc1345e9880522b178272fed7f18adad775 /usr/include/ghostty /usr/lib/ghostty-vt/ghostty
+COPY /Dollyfile-ghostty-build 8e33428d9e8d2b9fec2e7027daacafc1345e9880522b178272fed7f18adad775 /usr/share/licenses/ghostty /usr/share/licenses/every-byte/ghostty
+REQUIRES HEADER libc
+REQUIRES TOOL cc
+REQUIRES TOOL mojo
+REQUIRES TOOL rm
+REQUIRES TOOL tar
+REQUIRES TOOL taped
+
+SOURCE /dist/static/every-byte/source.tar 228734a40113360e8106fd0fb1a15093161c1abfe8cc546e7187832c3584f5fe /tmp/every-byte.tar
+SLOP tar -xf /tmp/every-byte.tar -C /
+SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/every-byte/stb_truetype.h
+SLOP CWD /tmp/every-byte cc -O2 -c -I . glyphs.c -o glyphs.o
+SLOP CWD /tmp/every-byte cc -O2 -c host.c -o host.o
+SLOP CWD /tmp/every-byte cc -O2 -c hands.c -o hands.o
+SLOP CWD /tmp/every-byte cc -O2 -c -I /usr/lib/ghostty-vt terminal.c -o terminal.o
+SLOP CWD /tmp/every-byte mojo build -I aretha -I tina -I whitney -I . every-byte.mojo -Xlinker glyphs.o -Xlinker host.o -Xlinker hands.o -Xlinker terminal.o \
+  -Xlinker -ltina -Xlinker -ldolly-touch -Xlinker /usr/lib/ghostty-vt/libghostty-vt.a -Xlinker --strip-all -o /usr/bin/every-byte
+# Its kernel with ifs and loops: as Mojo prints it, it runs many times slower on a card.
+SLOP CWD /tmp/every-byte cc -O2 plain.c -o plain
+SLOP /tmp/every-byte/plain /usr/bin/every-byte
+# The program whose letters one pulls. Its glass is glass.c, built by Zig's clang as tape.wasm is (README.md).
+SOURCE /dist/static/every-byte/glass.wasm 6d4525c62bcfa41df9e96c60285b904bc15dca1bd20af48bd0bd82c940dc6d98 /tmp/every-byte/glass.wasm
+SLOP CWD /tmp/every-byte cc -O2 banner.c -o /usr/bin/banner
+SLOP taped /tmp/every-byte/glass.wasm /usr/bin/banner
+SLOP rm -rf /tmp/every-byte /tmp/every-byte.tar /usr/lib/ghostty-vt
+FOLDER /usr/share/licenses/every-byte
+EXPORTS TOOL every-byte
+EXPORTS TOOL banner
+FILE /usr/share/man/cat1/every-byte.1
+    every-byte: the computer it runs in, seen from inside. The ground is every file, a light for so many of its bytes. A program
+    that runs is its own file, stood up. Beams are what its calls carry: files read and written, pipes, the screen, the network.
+    
+    Pull a letter up or down: it is a byte in the memory of banner, a program that runs, and banner goes on with it. Type a
+    command, or press one of the three: it runs in the terminal, and is then shown stretched so that an eye can follow. The
+    strip at the foot is its time: pull it back. Touch a file to see its name.
+    
+    What is shown comes from the programs' own tapes in /tape (taped). /tmp/every-byte/state says how far it is.
+FILE /usr/share/man/cat1/banner.1
+    banner: a word that runs across a line, for as long as it lives. /tmp/banner says where in its memory the letters lie.
+FILE /usr/share/applications/every-byte.desktop
+    [Desktop Entry]
+    Type=Application
+    Name=Every byte
+    Comment=This computer, seen from inside
+    Exec=every-byte
+    Categories=System;
