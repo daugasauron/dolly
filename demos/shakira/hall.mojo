@@ -7,6 +7,7 @@ from std.math import atan2, cos, exp, floor, pi, sin, sqrt
 from cable import Cables, Rope, leaves, socket
 from hang import Hung
 from doll import Doll
+from same import shows, viewed
 from past import Past
 from shards import Broken
 from tilt import Tilt
@@ -32,6 +33,7 @@ comptime MODEL = 10  # In the model of the house: goes into the room there, or c
 comptime SPIN = 11  # or turns the model.
 comptime PLUG = 12  # Has a cable's end.
 comptime RISES = 13  # On the model while it still rises: what it is on counts once that stands.
+comptime WHEELS = 300  # ms after which a wheel that turns again is a new one.
 comptime HOLD = 350  # ms a finger rests on a window before it lifts it, where a drag scrolls the house.
 comptime ROOMS = 6
 comptime SEEN = 30  # ms at least between two pictures of a window that is seen, but not used.
@@ -159,7 +161,8 @@ struct Wish(Copyable, Movable):
     var stops: Bool  # Its shaders stop every picture for seconds while the browser makes them (/etc/shakira/stops): it starts when nobody has done anything for long, or once the eye is in its room.
     var typed: Bool  # Somebody has typed into another window since it was asked for.
     var hung: Bool  # Its picture hung at ANGLE and RISE, where the window comes.
-    var poster: Bool  # Only its picture hangs, until that is pressed; and it was one (POSTED): it is again when its window is closed.
+    var takes: UInt64  # The window whose place it takes: that one closes when this one is there. 0 none.
+    var poster: Bool  # Only its picture hangs, until that is pressed; and it was one (POSTED): it is again if it does not start.
     var posted: Bool
     var source: UInt64  # The window whose cable it was let go from, 0: none.
     var cable: Int  # The number its box has among the cables, 0 none.
@@ -168,6 +171,7 @@ struct Wish(Copyable, Movable):
         self.still = 0
         self.cable = 0
         self.source = 0
+        self.takes = 0
         self.poster = False
         self.posted = False
         self.was = 0
@@ -388,6 +392,9 @@ struct Hall(Movable):
     var left_at: Int  # ms, when the wheel last went out or in: it still turns.
     var did_look: Bool  # What the hints speak of has been done.
     var did_wheel: Bool
+    var wheeled: Int  # ms, when the wheel last turned, and the window it was over then, 0 the room: it stays that one's until it rests.
+    var wheel_of: UInt64
+    var brings: List[Tuple[String, String]]  # What programs have asked of amy (told.mojo): `bring` or `shell`, and the package.
 
     def __init__(out self, width: Int, height: Int):
         self.width = width
@@ -478,6 +485,9 @@ struct Hall(Movable):
         self.left_at = 0
         self.did_look = False
         self.did_wheel = False
+        self.wheeled = -WHEELS
+        self.wheel_of = 0
+        self.brings = List[Tuple[String, String]]()
 
     def css(self, pixels: Float32) -> Int:
         """So many CSS pixels in the screen's own."""
@@ -513,6 +523,45 @@ struct Hall(Movable):
     def ask(mut self, var wish: Wish):
         """It comes next."""
         self.wishes.insert(self.under_way(), wish^)
+
+    def running(self, command: String) -> Int:
+        """The window that the command would open once more; -1: none."""
+        for i in range(len(self.windows)):
+            ref w = self.windows[i]
+            if w.id != 0 and w.id < STILLS and w.wish.command and shows(command, w.wish.command):
+                return i
+        return -1
+
+    def wants(mut self, var wish: Wish, name: String, had: Int = -1):
+        """Somebody asks for a program. One that is open comes to the front, one whose picture hangs starts there: never a second one.
+        HAD: the window that asked had read so many records (`behind`)."""
+        self.awaits(name)
+        if had >= 0:
+            self.behind(had)
+        var i = self.running(wish.command)
+        if i >= 0:
+            var id = self.windows[i].id
+            self.focus(id, see=False)
+            self.look_at(self.find(id), straight=True)
+            for record in self.early:
+                self.send(id, record.copy())
+            self.awaits(String())
+            return
+        for n in range(len(self.wishes)):
+            if not shows(wish.command, self.wishes[n].command):
+                continue
+            self.go(self.wishes[n].room)
+            if self.wishes[n].still != 0:
+                self.pressed = self.wishes[n].still
+            elif self.wishes[n].waits and self.wishes[n].began == 0:
+                var same = self.wishes.pop(n)
+                same.waits = False
+                self.ask(same^)
+            return
+        for w in self.windows:
+            if w.id != 0 and w.id < STILLS and viewed(wish.command, w.wish.command) and not self.cables.tied(w.id):
+                wish.takes = w.id
+        self.ask(wish^)
 
     def whose(self, title: String) -> Int:
         """The one of those under way that a new window belongs to: the one that calls its window so, else the one that has waited
@@ -875,6 +924,11 @@ struct Hall(Movable):
             for n in range(len(self.order)):
                 before = n if self.order[n] == wish.still else before
         self.unstill(wish.still)
+        var taken = self.find(wish.takes) if wish.takes != 0 else -1
+        if taken >= 0 and self.windows[taken].room == there and self.windows[taken].has_place and not self.windows[taken].large:
+            wish.hung = True
+            wish.angle = self.windows[taken].angle
+            wish.rise = self.windows[taken].rise
         before = min(before, len(self.order))
         self.opened_at = self.now
         self.cables.open(wish.cable, change.id)
@@ -956,12 +1010,18 @@ struct Hall(Movable):
                     for record in self.early:
                         self.send(id, record.copy())
                     self.awaits(String())
-                if not self.out and self.due[there] == 0 and not all:
+                if not self.out and not all and (self.due[there] == 0 or not wish.waits):
                     if wish.source == 0 or not self.look_at_both(self.find(wish.source), i):
                         self.look_at(i, straight=True)
             else:
                 self.settle(i, self.windows[i].room)
             self.arrange()
+            if wish.typed and not wish.waits and had != 0 and self.windows[i].room == self.room:
+                _ = self.look_at_both(self.find(had), i)  # Asked for, and typed elsewhere since: it is seen, and the keys stay.
+            var taken = self.find(wish.takes) if wish.takes != 0 else -1
+            if taken >= 0:
+                self.sheets[taken].seen = 0  # No shards: the other one is there.
+                self.send(wish.takes, Record.of(CLOSE))
             if all and not wish.given:
                 self.tidy(there)
             if wish.how == "large":
@@ -1109,7 +1169,7 @@ struct Hall(Movable):
                 return
 
     def post(mut self, was: Wish):
-        """The picture of a program that is closed, or did not open, hangs where that was."""
+        """The picture of a program that did not open hangs again where it hung."""
         var wish = Wish(was.room, String(was.command))
         wish.poster = True
         wish.waits = True
@@ -1197,8 +1257,6 @@ struct Hall(Movable):
             if under[0] == i:
                 struck_x = under[1].x
                 struck_y = under[1].y
-        if self.windows[i].wish.posted:
-            self.post(self.windows[i].wish.copy())
         _ = self.windows.pop(i)
         var last = self.sheets.pop(i)
         if broken:
@@ -2187,9 +2245,7 @@ struct Hall(Movable):
             return
         self.to_near = (self.to_near * by).clamp(0.4, 2.6)
         if self.to_near > 1.45:
-            self.to_near = 1
-            self.left_at = self.now
-            self.hold_model(True)
+            self.leave()
             return
         self.moving = True
 
@@ -2284,7 +2340,10 @@ struct Hall(Movable):
         return found
 
     def scroll(mut self, stage: Stage, var record: Record, room: Bool):
-        """The wheel is the window's under the pointer; over the titles and the room it moves the eye."""
+        """Over a window the wheel is that window's, everywhere else it goes nearer and farther. ROOM: also over a window. One that turns on
+        stays with what it began over, though something else comes under the pointer."""
+        var goes_on = self.now - self.wheeled < WHEELS
+        self.wheeled = self.now
         if self.out or self.gone_out > 0:
             if self.past.whole:
                 self.past.back_to(self.past.ago + (self.past.reach() // 24 + 500) * (-1 if record.y < 0 else 1))
@@ -2297,9 +2356,12 @@ struct Hall(Movable):
             self.past.pull(1 if record.y < 0 else -1)
             self.moving = True
             return
-        var i = stage.under(self.eye, self.pointer_x, self.pointer_y, self.sheets)[0]
-        if i >= 0 and not room and self.part_at(i, self.onto(self.sheets[i], self.pointer_x, self.pointer_y)) == IN_CONTENT and not self.windows[i].framed and not self.doll.held:
-            self.send(self.windows[i].id, record^)
+        if not goes_on:
+            var i = stage.under(self.eye, self.pointer_x, self.pointer_y, self.sheets)[0]
+            self.wheel_of = self.windows[i].id if i >= 0 and not self.windows[i].framed and not self.windows[i].shelved else UInt64(0)
+        if self.wheel_of != 0 and self.find(self.wheel_of) >= 0 and not room and not self.doll.held:
+            if self.wheel_of < STILLS:
+                self.send(self.wheel_of, record^)
             return
         if self.now - self.left_at < 900:
             return  # The wheel still turns that went in.
@@ -2636,8 +2698,12 @@ struct Hall(Movable):
                 if abs(level - self.windows[i].wish.rise) < abs(self.windows[i].rise - self.windows[i].wish.rise):
                     self.windows[i].rise = level
             self.windows[i].has_place = True
+            if self.windows[i].wish.takes != 0 and not self.tall():  # It may be larger than the one before it.
+                self.make_way(i, 1)
+                self.make_way(i, -1)
             return
-        if room == self.room and not self.out and not self.tall() and self.due[room] == 0:
+        var asked = not self.windows[i].wish.waits  # Now, by somebody: before the eye, whatever hangs there.
+        if room == self.room and not self.out and not self.tall() and (self.due[room] == 0 or asked) and not (asked and self.windows[i].wish.typed):
             self.windows[i].angle = middle
             self.windows[i].rise = levels[0]
             self.windows[i].has_place = True

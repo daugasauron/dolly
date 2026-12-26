@@ -356,10 +356,16 @@ def shell(command: String):
 
 def opens(mut kit: Kit, name: String, command: String):
     """A program with a window of its own: the house starts it, one after the other, and so knows whose window comes."""
-    var line = String("run ", kit.keyed, " ", name, " | ", command, "\0")
-    kit.asked = external_call["house_told", Int32](line.unsafe_ptr()) != 0
+    var line = String("run ", kit.keyed, " ", name, " | ", command)
+    kit.asked = says(line)
     if not kit.asked:
         shell(command)
+
+
+def says(line: String) -> Bool:
+    """One of the house's lines (told.mojo); False: there is no house."""
+    var ended = line + "\0"
+    return external_call["house_told", Int32](ended.unsafe_ptr()) != 0
 
 
 def quoted(path: String) -> String:

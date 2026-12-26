@@ -8,7 +8,7 @@ damaged rows. shakira COMMAND starts COMMAND as its child. It runs until SIGTERM
 
 from std.ffi import external_call
 from std.os import getenv, makedirs, remove
-from std.os.path import exists
+from std.os.path import basename, exists
 from std.sys import argv
 from std.time import perf_counter_ns
 
@@ -18,6 +18,7 @@ from hall import Stood, Wish, CARRY, IN_CLOSE, IN_CONTENT, IN_LARGE, IN_SMALL, M
 from held import Leases
 from keepsake import png
 from pace import Pace
+from same import BRING, own_command, quoted
 from sheet import OBJECT
 from space import Turn, length, vec
 from supply import NOT_YET, Supply
@@ -388,15 +389,19 @@ def act(word: String, mut hall: Hall, mut front: Front):
             var command = rest if what == "run" else front.finder.own(what)
             if not command:
                 command = what
-            hall.awaits(String() if what == "picture" else (called if what == "run" else what))
             if what == "picture":  # The browser asks for a file first.
+                hall.awaits(String())
                 _ = start(command)
             else:
-                hall.ask(Wish(hall.room, command))
+                hall.wants(Wish(hall.room, command), called if what == "run" else what)
         elif what == "open":
-            hall.ask(Wish(hall.room, String("/etc/shakira/open '", rest, "'")))
+            hall.wants(Wish(hall.room, String("/etc/shakira/open ", quoted(rest))), String(basename(rest)))
         elif what == "bring" or what == "shell":
-            _ = start(String("/etc/shakira/bring ", what, " ", rest))
+            brought(hall, what, rest)
+        elif what == "another":
+            var i = hall.find(hall.focused())
+            if hall.focused() != 0 and hall.windows[i].wish.command:
+                again_one(hall, String(hall.windows[i].wish.command), String(hall.windows[i].title))
         elif what == "pipe":
             if hall.focused() != 0:
                 hall.box_for(hall.focused(), False, 0, 0)
@@ -427,6 +432,25 @@ def act(word: String, mut hall: Hall, mut front: Front):
                 hall.focus(id)
 
 
+def brought(mut hall: Hall, how: String, package: String):
+    """One of amy's programs, or a shell that has the package: the one that is open, else a new one, fetched first."""
+    var own = own_command(package) if how == "bring" else String()
+    var command = own if own else String(BRING, how, " ", package)
+    if own or hall.running(command) >= 0:
+        hall.wants(Wish(hall.room, command), package)
+    else:
+        _ = start(command)
+
+
+def again_one(mut hall: Hall, command: String, title: String):
+    """A second window of a program, wished for as such."""
+    if command.startswith(BRING):
+        _ = start(command)  # It says itself whose window comes.
+        return
+    hall.awaits(title)
+    hall.ask(Wish(hall.room, command))
+
+
 def number(text: String) -> Int:
     try:
         return Int(text)
@@ -452,6 +476,8 @@ def window_menu(hall: Hall, i: Int) -> List[Item]:
     if hall.cables.end(w.id) >= 0 and hall.cables.ends[hall.cables.end(w.id)].pours:
         items.append(Item("into another program", "pipe", "|"))
     items.append(Item("its past", "past", "p"))
+    if w.wish.command:
+        items.append(Item("another one like it", "another", "a"))
     for room in range(ROOMS):
         if room != hall.room:
             items.append(Item(String("to ", room + 1, " ", hall.names[room]), String("to ", room + 1), String()))
@@ -731,6 +757,9 @@ def main() raises:
         if ready[3].revents & POLL_IN:
             tell_me.taken()
             told(hall)
+            while len(hall.brings) > 0:
+                var asked = hall.brings.pop(0)
+                brought(hall, asked[0], asked[1])
         folders.look(hall)
         if hall.cables.look(hall.now):
             hall.moving = True
@@ -972,7 +1001,7 @@ def main() raises:
             if fetch:
                 _ = start(fetch)
             for wish in hall.wishes:
-                if wish.still == 0 and (wish.poster or (wish.lacks and not wish.waits)):  # Asked for now, and not here yet; or its window was closed.
+                if wish.still == 0 and (wish.poster or (wish.lacks and not wish.waits)):  # Asked for now, and not here yet; or it did not start.
                     stills(hall, supply)
                     break
             supply.tell(hall, front.doing)

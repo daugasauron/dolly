@@ -16,6 +16,8 @@ comptime BAR = 0
 comptime HINT = 1
 comptime MENU = 2
 comptime FINDER = 3
+comptime TELLS = 5000  # ms that the word at the pointer stands there, once it has rested so long:
+comptime RESTS = 500
 
 @fieldwise_init
 struct Item(Copyable, Movable):
@@ -40,6 +42,10 @@ struct Front(Movable):
     var since: Int  # ms, when a room was first gone into: the hints are for somebody new.
     var doing: List[String]  # What is being fetched, and how far it is (`look`).
     var looked: Int
+    var over_window: Int  # What the pointer is over, 1 a window, 0 the room, -1 anything else, and since when, ms.
+    var over_since: Int
+    var told_at: List[Int]  # When it was first said of the room, and of a window, what the wheel does there; 0 not yet.
+    var told_where: Tuple[Int, Int]
 
     def __init__(out self):
         self.icons = List[Tuple[String, List[Float32]]]()
@@ -59,6 +65,10 @@ struct Front(Movable):
         self.since = 0
         self.doing = List[String]()
         self.looked = 0
+        self.over_window = -1
+        self.over_since = 0
+        self.told_at = [0, 0]
+        self.told_where = (0, 0)
         var own: List[String] = [
             "programs 3 3 9 3 9 9 3 9 3 3 / 15 3 21 3 21 9 15 9 15 3 / 3 15 9 15 9 21 3 21 3 15 / 15 15 21 15 21 21 15 21 15 15",
             "house 2 12 12 3 22 12 / 5 10 5 21 19 21 19 10 / 10 21 10 15 14 15 14 21",
@@ -308,13 +318,13 @@ struct Front(Movable):
                     return ["let go in a room", "beside the house: it comes out to you"]
             if hall.fingers:
                 return ["the house you sit in", "press a room: into it", "drag a window: room to room, or out to you"]
-            return ["the house you sit in", "click a room: into it", "drag a window: from room to room, or out to you", "wheel: out of the house"]
+            return ["the house you sit in", "click a room: into it", "drag a window: from room to room, or out to you", "scroll: out of the house"]
         if hall.out and hall.past.whole:
             return ["the house, " + ago(hall), "drag left or right: through its past", "a press: now again"]
         if hall.out:
             if hall.fingers and hall.above > 0:
                 return ["press a room to go in", "hold a window: carry it"]
-            return ["click a room to go in" if not hall.fingers else "press a room to go in", "drag a window into another room"]
+            return ["click a room to go in" if not hall.fingers else "press a room to go in", "or scroll: nearer" if not hall.fingers else "drag a window into another room"]
         if hall.past.open != 0:
             if hall.past.count() == 0:
                 return ["this window has shown nothing else yet", "a press closes this"]
@@ -331,14 +341,35 @@ struct Front(Movable):
         if not hall.did_look:
             lines.append("drag beside a window: look round, all the way" if not hall.fingers else "drag beside a window: look round")
         if not hall.did_wheel:
-            lines.append("wheel there: nearer, farther, out" if not hall.fingers else "two fingers: nearer, farther")
+            lines.append("scroll there: nearer, farther, out" if not hall.fingers else "two fingers: nearer, farther")
         if not hall.fingers and len(lines) > 0:
             lines.append("`  all keys")
             lines.insert(0, "a room all round you")
         return lines^
 
+    def word(mut self, hall: Hall) -> String:
+        """What the wheel does where the pointer rests, or two fingers there: once over a window and once beside them, at the pointer itself."""
+        var over = -1
+        if not hall.out and hall.gone_out == 0 and hall.trip == 0 and not hall.doll.held and hall.past.open == 0 and len(self.menu) == 0 and not self.finder.open:
+            if len(hall.hands) == 0 and self.hover[0] < 0 and not hall.awaited and not hall.missed and hall.capture == 0 and hall.pointer_y > 0:
+                over = 1 if hall.over[0] != 0 else 0
+        if over != self.over_window:
+            self.over_window = over
+            self.over_since = hall.now
+        if over < 0:
+            return String()
+        if self.told_at[over] == 0 and (hall.now - self.over_since > RESTS or hall.now - hall.wheeled < 100):
+            self.told_at[over] = hall.now
+            self.told_where = (Int(hall.pointer_x), Int(hall.pointer_y))
+        if self.told_at[over] == 0 or hall.now - self.told_at[over] > TELLS:
+            return String()
+        if hall.fingers:
+            return "one finger: this window's own. Two: nearer, farther" if over == 1 else "drag: look round. Two fingers: nearer, farther"
+        return "scroll: moves what is in this window" if over == 1 else "scroll here, beside the windows: nearer, farther"
+
     def draw_hint(mut self, mut stage: Stage, hall: Hall) raises -> Bool:
-        var lines = self.hints(hall)
+        var word = self.word(hall)
+        var lines = [word] if word else self.hints(hall)
         if len(lines) == 0:
             return self.hide(stage, HINT)
         var key = String(stage.width, " ", stage.height, " ", hall.fingers, " ", hall.bar_high)
@@ -375,7 +406,13 @@ struct Front(Movable):
             _ = board.text(pad + (wide - rows[row]) // 2 + places[n][1], row * high + high // 8, size, lines[n], YELLOW if n == 0 else INK)
         var w = board.width
         var h = board.height
-        self.shown(stage, HINT, board^, (stage.width - w) // 2, stage.height - hall.bar_high - h - hall.css(8))
+        var x = (stage.width - w) // 2
+        var y = stage.height - hall.bar_high - h - hall.css(8)
+        if word:
+            x = (self.told_where[0] + hall.css(16)).clamp(0, stage.width - w)
+            var under = self.told_where[1] + hall.css(22)
+            y = under if under < y and not hall.fingers else max(self.told_where[1] - h - hall.css(48), 0)
+        self.shown(stage, HINT, board^, x, y)
         return True
 
     def draw_menu(mut self, mut stage: Stage, hall: Hall) raises -> Bool:
@@ -449,7 +486,7 @@ def leader_keys() -> List[Item]:
         Item("a room", "", "1-6"), Item("the next room", "", ", ."), Item("with this window", "", "< >"),
         Item("the window beside", "", "hjkl"), Item("the window before", "next", "Tab"), Item("straight before you", "straight", "c"),
         Item("large, or as it was", "large", "f"), Item("put away", "away", "d"), Item("close", "close", "q"),
-        Item("tidy the room", "tidy", "r"), Item("onto a wall", "wall", "u"), Item("onto the terrace", "terrace", "x"), Item("its past", "past", "p"),
+        Item("another one like it", "another", "a"), Item("tidy the room", "tidy", "r"), Item("onto a wall", "wall", "u"), Item("onto the terrace", "terrace", "x"), Item("its past", "past", "p"),
         Item("into another program", "pipe", "|"),
         Item("glass or paper", "glass", "g"), Item("evening or night", "day", "e"), Item("larger letters", "larger", "+"),
         Item("smaller letters", "smaller", "-"), Item("types `", "", "'"),

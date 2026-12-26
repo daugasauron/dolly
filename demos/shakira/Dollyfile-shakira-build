@@ -52,8 +52,11 @@ FILE /usr/share/man/cat1/shakira.1
       its title, dragged        carries it; on a room's name in the bar, or in the house, it goes into that room
       its edge, dragged         its size; a double press on the title, or its square: as large as the screen
       the right button          a menu, of a title or of the room
-      a drag beside a window    looks round; the wheel there goes nearer and farther
-      House, or the wheel back  the house you sit in, small, live, in your hands: press a room to go into it,
+      a drag beside a window    looks round
+      the wheel                 over a window moves what is in it; anywhere else it goes nearer and farther, at last out
+                                of the house, and from there into the room under the pointer
+      a program asked for       that is open comes to the front; `a, or its title's menu, opens another one
+      House                     the house you sit in, small, live, in your hands: press a room to go into it,
                                 drag a window from room to room or out of it to you, the wheel once more: outside
       Programs                  finds what is open, installed, what amy can install, and files
     

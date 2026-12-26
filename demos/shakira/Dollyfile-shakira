@@ -116,7 +116,8 @@ FILE /etc/dolly/shell
     printf '  \033[33mdrag\033[0m a title to carry a window, an edge to size it\n'
     printf '  \033[33mdouble click\033[0m a title: as large as the screen, and back\n'
     printf '  \033[33mright click\033[0m for a menu, on a title or beside the windows\n'
-    printf '  \033[33mdrag\033[0m beside a window to look round: the room goes all the way\n\n'
+    printf '  \033[33mdrag\033[0m beside a window to look round: the room goes all the way\n'
+    printf '  \033[33mscroll\033[0m over a window moves what is in it, beside one goes nearer and farther\n\n'
     printf '  \033[33mPrograms\033[0m, below, finds and opens everything there is, and what is not here yet\n\n'
     printf 'Rather keys? \033[33m`\033[0m (under Esc) shows them all, \033[33m` Space\033[0m finds a program.\n\n'
     exec /bin/slop
@@ -132,7 +133,7 @@ FILE /etc/dolly/notes
     NVIM_NOTTYFAST=1 nvim notes.txt
     exec /bin/slop
 FILE /etc/shakira/programs
-    terminal terminal
+    terminal SHELL=/etc/dolly/shell terminal
     files adele /workspace
     web ladybird file:///usr/share/shakira/page.html
     notes SHELL=/etc/dolly/notes terminal
@@ -141,6 +142,16 @@ FILE /etc/shakira/programs
     amy store
     picture view /workspace/pictures/great-wave.jpg
     command box
+# The house's own command for one of amy's programs: asked for under either name it is the same window.
+FILE /etc/shakira/same
+    gridcraft /etc/shakira/x sheets
+    wordcraft /etc/shakira/x writer
+    deckcraft /etc/shakira/x slides
+    photocraft /etc/shakira/x images
+    ladybird ladybird file:///usr/share/shakira/page.html
+    nvim SHELL=/etc/dolly/editor terminal
+    python SHELL=/etc/shakira/python terminal
+    system-monitor system-monitor
 # What the image does not hold: a command's word, the name of its picture, and the packages it needs; the smallest first, as they are fetched.
 FILE /etc/shakira/needs
     /etc/shakira/city city sweep-build agents-repo
@@ -394,6 +405,8 @@ FILE /etc/shakira/bring
     export PATH="$path:$PATH"
     if [ "$how" = shell ]; then
         rm -f $doing
+        echo "expect /etc/shakira/bring shell $package" >> /tmp/shakira/command
+        kill -USR1 $(cat /tmp/shakira/pid)
         export SHAKIRA_PACKAGE=$package SHELL=/etc/shakira/package-shell
         exec terminal
     fi

@@ -14,7 +14,7 @@ from space import length, vec
 from stage import Sheet, Stage
 from supply import AGAIN, Need, Supply
 from told import command
-from tina import CLOSE, FOCUS, KEY, NEW, POINTER, PRESS, RELEASE, RESIZE, Change, Record
+from tina import CLOSE, FOCUS, KEY, NEW, POINTER, PRESS, RELEASE, RESIZE, SCROLL, Change, Record
 
 
 def expect(met: Bool, what: String) raises:
@@ -149,6 +149,22 @@ struct Room(Movable):
     def release(mut self, at: Point) raises:
         self.set()
         self.hall.up(self.stage, 0, at[0], at[1], Record.of(POINTER, RELEASE))
+
+    @inline(.never)
+    def wheel(mut self, at: Point, by: Int) raises:
+        """The wheel turned by BY thousandths of a pixel, down where that is above 0."""
+        self.set()
+        self.hall.pointer_x = at[0]
+        self.hall.pointer_y = at[1]
+        var record = Record.of(SCROLL)
+        record.y = Int32(by)
+        self.hall.scroll(self.stage, record^, False)
+
+    def sent(self, id: UInt64) -> Bool:
+        for one in self.hall.outbox:
+            if one.id == id and one.record.type == SCROLL:
+                return True
+        return False
 
     @inline(.never)
     def click(mut self, at: Point) raises:
@@ -324,6 +340,83 @@ def waited(mut room: Room) raises:
     room.hall.focus(focused)
     expect(len(room.hall.windows) == before and room.hall.focused() == focused, "all as before")
     room.settle()
+
+
+def closing(mut room: Room, id: UInt64) -> Bool:
+    for one in room.hall.outbox:
+        if one.id == id and one.record.type == CLOSE:
+            return True
+    return False
+
+
+@inline(.never)
+def once(mut room: Room) raises:
+    # A program asked for twice has one window; the editor takes the viewer's place; what is closed leaves nothing.
+    var windows = len(room.hall.windows)
+    var focused = room.hall.focused()
+    var here = room.hall.room
+    room.hall.wants(Wish(here, "/etc/shakira/open '/w/it''s'"), "it")
+    expect(len(room.hall.wishes) == 1, "a file is asked for")
+    room.hall.wants(Wish(here, "/etc/shakira/open '/w/it''s'"), "it")
+    expect(len(room.hall.wishes) == 1, "asked for again while it starts, it is one")
+    room.hall.wishes[0].began = 1
+    room.hall.open(Change(NEW, 90, 700, 400, 0, 0, False, "text", 0, "it's"))
+    room.settle()
+    expect(room.hall.focused() == 90, "it has the keys")
+    var i = room.hall.find(90)
+    var middle = room.point(90, 0, 0)
+    for n in range(len(room.hall.sheets)):
+        room.hall.sheets[n].seen = 1
+    var first = room.stage.under(room.hall.eye, middle[0], middle[1], room.hall.sheets)[0]
+    expect(first == i, String("in front of the others, not ", first, " for ", i, " at ", middle[0], " ", middle[1]))
+    expect(middle[0] > Float32(room.hall.width) * 0.3 and middle[0] < Float32(room.hall.width) * 0.7, "and in view")
+    room.hall.focus(focused)
+    room.settle()
+    room.hall.wants(Wish(here, "view '/w/it''s'"), "it")
+    expect(room.hall.focused() == 90 and len(room.hall.wishes) == 0, "asked for in another way, its window comes to the front")
+    room.hall.enter((here + 1) % 6)
+    room.settle()
+    room.hall.wants(Wish(room.hall.room, "view '/w/it''s'"), "it")
+    room.settle()
+    expect(room.hall.room == here and room.hall.focused() == 90, "from another room the eye goes to it")
+    var angle = room.hall.windows[room.hall.find(90)].angle
+    room.hall.wants(Wish(here, "/etc/shakira/edit '/w/it''s'"), "The editor")
+    room.hall.wishes[0].began = 1
+    room.hall.outbox.clear()
+    room.hall.open(Change(NEW, 91, 700, 400, 0, 0, False, "text", 0, "terminal"))
+    expect(closing(room, 90), "the viewer is told to close")
+    expect(room.hall.windows[room.hall.find(91)].angle == angle, "the editor hangs where it hung")
+    room.hall.gone(90, room.stage)
+    expect(room.hall.focused() == 91, "and has the keys")
+    room.hall.wants(Wish(here, "/etc/shakira/open '/w/it''s'"), "it")
+    expect(len(room.hall.wishes) == 0 and room.hall.focused() == 91, "the file that is edited is shown where it is edited")
+    room.hall.wants(Wish(here, "/etc/shakira/open '/w/other'"), "other")
+    expect(len(room.hall.wishes) == 1, "another file is another window")
+    room.hall.wishes.clear()
+    room.hall.windows[room.hall.find(91)].wish.posted = True
+    room.hall.gone(91, room.stage)
+    room.hall.awaits(String())
+    expect(len(room.hall.windows) == windows and len(room.hall.wishes) == 0, "closed, it leaves nothing")
+    # The wheel: over a window it is the window's, on its title too; beside the windows the eye goes nearer.
+    room.hall.focus(focused)
+    room.settle()
+    var title = room.point(focused, title_at(room), 1.5)
+    var near = room.hall.to_near
+    room.wheel(title, 100000)
+    expect(room.hall.to_near == near and room.sent(focused), "over a title it is the window's")
+    room.wheel(there(Float32(room.hall.width) / 2, 4), -100000)
+    expect(room.hall.to_near == near, "it goes on with what it began over")
+    room.hall.now += 1000
+    room.wheel(there(Float32(room.hall.width) / 2, 4), -100000)
+    expect(room.hall.to_near < near, "beside the windows it goes nearer")
+    for _ in range(12):
+        room.hall.now += 50
+        room.wheel(there(Float32(room.hall.width) / 2, 4), 100000)
+    expect(room.hall.out and not room.hall.doll.held, "farther and farther it goes out of the house")
+    room.settle()
+    room.hall.enter(here)
+    room.settle()
+    room.hall.outbox.clear()
 
 
 @inline(.never)
@@ -621,8 +714,8 @@ def typed_behind(mut room: Room) raises:
     command(room.hall, "run The editor | edit it")
     expect(len(room.hall.early) == 0, "without a number nothing is taken back")
     room.hall.awaits(String())
-    for _ in range(2):
-        _ = room.hall.wishes.pop(0)
+    expect(len(room.hall.wishes) == 1, "asked for twice, it comes once")
+    _ = room.hall.wishes.pop(0)
     room.hall.outbox.clear()
 
 
@@ -710,5 +803,7 @@ def main() raises:
     doubled(room)
     looked(room)
     waited(room)
+    if not room.hall.fingers:
+        once(room)
     boards(room)
     modelled(room)
