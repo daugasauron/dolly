@@ -7,8 +7,8 @@
 # none. The panel shows what may follow at each step, the back key going back one. A key bound to
 # nothing goes to the focused window (Alt+1 to Alt+4 reach tmux).
 # Actions: run COMMAND, go WHERE (the window there: left, bottom, top, right, or h, j, k, l and the
-# arrows), align WHERE (its window to that whole side of the screen, center, max), grow HOW (wider, narrower, taller,
-# shorter, or the same keys), float (out of the tiles and back), fullscreen, cycle, close, workspace N,
+# arrows), align WHERE (its window to that whole side of the screen, center, max), push WHERE (the border it shares
+# with its neighbour, that way), float (out of the tiles and back), fullscreen, cycle, close, workspace N,
 # next, previous, new, move N, reload, pass. The bar's clicks send the same as commands (man cher).
 leader `
 leader+Space run enya # find and open
@@ -19,7 +19,7 @@ leader+f fullscreen # whole screen
 leader+Tab cycle # next window
 leader+h/j/k/l/ArrowLeft/ArrowDown/ArrowUp/ArrowRight go # to the window there
 leader+s group size stay # size and place
-size+h/j/k/l/ArrowLeft/ArrowDown/ArrowUp/ArrowRight grow # narrower, taller, shorter, wider
+size+h/j/k/l/ArrowLeft/ArrowDown/ArrowUp/ArrowRight push # border left, down, up, right
 size+H/J/K/L align # to that whole side
 size+v float # over the others, and back
 leader+w group workspace # workspaces
@@ -35,9 +35,8 @@ leader+` pass # type a `
 # such windows are popups (centred, unframed, on top), as a launcher is.
 popup enya
 # start WORKSPACE NAME COMMAND: run when that workspace is first shown; the window whose title begins
-# with NAME opens there, and the bar names it until then.
+# with NAME opens there.
 start 2 Ladybird /usr/share/enya/start waited Ladybird ladybird
-start 3 imgui /usr/share/enya/start waited imgui imgui-whitney
 # windows tiled: a wide screen's windows share it, each new one half of the last (full: each the whole
 # screen beside the bar, as on a phone; framed: over each other). fingers off: the page's fingers stay
 # the pointer's (a tap a click), for programs that take the page over cher.

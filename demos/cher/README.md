@@ -45,8 +45,7 @@ own, lists, shows and closes windows, and looks at one, clicks and types in it; 
 - `cher-apps`: programs on cher: how each is started, `cherctl` and a bar with tabs.
 - `cher-phone`: `phone-shell` and the launcher, with the same programs as apps.
 
-In `cher` and `cher-cpu` Ladybird waits on workspace 2 and Dear ImGui's example on 3: each is fetched and
-started when its workspace is first shown (the keys file's `start`).
+In `cher` and `cher-cpu` Ladybird is installed and starts when workspace 2 is first shown (the keys file's `start`).
 
 Test: `npm run test:demos -- cher` ([`test/`](test/)); natively, with `mojo run` and aretha and tina in the
 path, [`test/cher-desk.mojo`](test/cher-desk.mojo), [`test/cher-tiles.mojo`](test/cher-tiles.mojo) and, with `text.c` linked,

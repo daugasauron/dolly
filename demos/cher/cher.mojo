@@ -241,9 +241,8 @@ def carry_out(mut desk: Desk, mut bindings: Bindings, binding: Binding) raises:
         desk.align(toward(binding.argument))
     elif binding.action == "go":
         desk.go(toward(binding.argument))
-    elif binding.action == "grow":
-        var where = toward(binding.argument)
-        desk.grow("narrower" if where == "left" else "wider" if where == "right" else "taller" if where == "bottom" else "shorter" if where == "top" else where)
+    elif binding.action == "push":
+        desk.push(toward(binding.argument))
     elif binding.action == "keys":
         bindings.end()  # The leader's panel, as its key opens it.
         _ = bindings.typed_chord(String(bindings.leader))
@@ -330,6 +329,8 @@ def state(desk: Desk, fps: Int, used: Bool, held: Bool) -> String:
     for workspace in desk.workspaces():
         text += String(" ", workspace)
     text += String("\nshown ", desk.workspace)
+    for workspace in desk.workspaces():
+        text += String("\nname ", workspace, " ", desk.name(workspace))
     for wait in desk.waits:
         text += String("\nwaits ", wait.workspace, " ", wait.name)
     var next = desk.opens_at()

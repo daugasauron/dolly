@@ -395,7 +395,7 @@ struct Bindings(Movable):
         for binding in self.following():
             var key = binding.keys[depth]
             # What a finger does to the windows themselves, or has no use for.
-            if key in seen or binding.action in ["go", "align", "grow", "float", "pass", "reload"] or binding.argument == "size":
+            if key in seen or binding.action in ["go", "align", "push", "float", "pass", "reload"] or binding.argument == "size":
                 continue
             seen.append(key)
             var does: String

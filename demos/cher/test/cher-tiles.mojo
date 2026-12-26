@@ -163,9 +163,17 @@ def main() raises:
     assert_equal(frame(desk, 2), [0, 40, 600, 600])
     assert_equal(frame(desk, 5), [600, 40, 400, 600])
     desk.focus(5)
-    desk.grow("wider")
+    # The border goes where the key points, whichever of its two windows has the keys.
+    desk.push("left")
     shown(desk, pictures)
-    assert_true(frame(desk, 5)[2] > 440)
+    assert_equal(frame(desk, 5), [550, 40, 450, 600])
+    desk.focus(2)
+    desk.push("right")
+    shown(desk, pictures)
+    assert_equal(frame(desk, 2), [0, 40, 600, 600])
+    desk.focus(5)
+    desk.push("left")
+    shown(desk, pictures)
     # Put away, moved to another workspace and back.
     desk.minimize(desk.find(5))
     shown(desk, pictures)
@@ -196,7 +204,10 @@ def main() raises:
     desk.switch(3)
     assert_equal(desk.starts, ["run web", "run web"])
     desk.switch(1)
+    assert_equal(desk.name(3), "web")
     opened(desk, 6, "web page")
+    desk.windows[desk.find(6)].title = "another page"
+    assert_equal(desk.name(3), "web page")
     assert_equal(desk.windows[desk.find(6)].workspace, 3)
     assert_equal(desk.ground_says(), "")
     # An X server's window has the program's name until that has one of its own; what starts there is said until it has drawn.
