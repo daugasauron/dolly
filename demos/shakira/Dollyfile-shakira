@@ -27,10 +27,10 @@ INSTALL /Dollyfile-nena 5ef8637929e8b7552705403c8abfab037ab4f172f1d3f0ee6cdc9e8d
 INSTALL /Dollyfile-transfer 1a1154bcb7e6d00671fbf7b67e24b0b343769539baf1fbc33af970a0d720cc46
 INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal f17619b02b590d3c291e6a07d0e91396320fbff019bd5863a3342026dfdfc94c
 INSTALL /demos/whitney/Dollyfile-whitney-fonts 637a0d27a9434602ed335ecbc2eb48a374d648f3066b7bf9160d8bcb07fcf0d1
-INSTALL /demos/shakira/Dollyfile-shakira-build 0d20e6e0fedadbae91d72d6bd94d2e04c77413ff92997c1cc3b6cea2181592a8
-INSTALL /demos/shakira/Dollyfile-shakira-apps baa0c52440722e49016899b8f73d78c50659d97d4c577c4edce3fa811b41441b
+INSTALL /demos/shakira/Dollyfile-shakira-build 722d1bd5684a045062ba958248d99fe0a8f6ad6a956892141d534dffba896d0d
+INSTALL /demos/shakira/Dollyfile-shakira-apps 3af5911058513a8935a353205283082ef1455c42f9bc74a58e6ff36faebdd208
 INSTALL /demos/enya/Dollyfile-amy-guide 6ed48ec2a5d630bf02b66bdbf2422d0139e1d741467778235cfaa278b1e0b2fc
-INSTALL /demos/adele/Dollyfile-adele bcf123b33449ace89b6bcffdfaad446d708e0387812ec14384c4a94a7b84639b
+INSTALL /demos/adele/Dollyfile-adele ce8f42c4ca39691f8d7deb7d4c7fb8abc1297ecd1db2c012c4a9dabd1e9cc77f
 INSTALL /demos/cher/Dollyfile-cher-apps 85e26b2f03461d01288a9ded870ce12263b6fd25586bdb845e5b3d648618b845
 INSTALL /demos/desktop/Dollyfile-amy-categories 4bb779c342ac490f201d8ce2026fc82c8179ccf97664b91e1b49269ed8ac7e69
 # What hangs for each program until it opens: a picture of its window, by the command's name.
@@ -116,8 +116,9 @@ FILE /etc/dolly/shell
     printf '  \033[33mdrag\033[0m a title to carry a window, an edge to size it\n'
     printf '  \033[33mdouble click\033[0m a title: as large as the screen, and back\n'
     printf '  \033[33mright click\033[0m for a menu, on a title or beside the windows\n'
-    printf '  \033[33mdrag\033[0m beside a window to look round: the room goes all the way\n\n'
-    printf '  \033[33mPrograms\033[0m, below, finds and opens everything there is, and what is not here yet\n\n'
+    printf '  \033[33mdrag\033[0m beside a window to look round: the room goes all the way\n'
+    printf '  \033[33mscroll\033[0m over a window moves what is in it, beside one: nearer, farther\n\n'
+    printf '  \033[33mPrograms\033[0m, below, finds and opens everything, also what is not here yet\n\n'
     printf 'Rather keys? \033[33m`\033[0m (under Esc) shows them all, \033[33m` Space\033[0m finds a program.\n\n'
     exec /bin/slop
 FILE /etc/dolly/editor
@@ -132,7 +133,7 @@ FILE /etc/dolly/notes
     NVIM_NOTTYFAST=1 nvim notes.txt
     exec /bin/slop
 FILE /etc/shakira/programs
-    terminal terminal
+    terminal SHELL=/etc/dolly/shell terminal
     files adele /workspace
     web ladybird file:///usr/share/shakira/page.html
     notes SHELL=/etc/dolly/notes terminal
@@ -141,6 +142,16 @@ FILE /etc/shakira/programs
     amy store
     picture view /workspace/pictures/great-wave.jpg
     command box
+# The house's own command for one of amy's programs: asked for under either name it is the same window.
+FILE /etc/shakira/same
+    gridcraft /etc/shakira/x sheets
+    wordcraft /etc/shakira/x writer
+    deckcraft /etc/shakira/x slides
+    photocraft /etc/shakira/x images
+    ladybird ladybird file:///usr/share/shakira/page.html
+    nvim SHELL=/etc/dolly/editor terminal
+    python SHELL=/etc/shakira/python terminal
+    system-monitor system-monitor
 # What the image does not hold: a command's word, the name of its picture, and the packages it needs; the smallest first, as they are fetched.
 FILE /etc/shakira/needs
     /etc/shakira/city city sweep-build agents-repo
@@ -184,22 +195,19 @@ FILE /etc/shakira/have
     [ $status = 0 ] || { echo "$1 did not come" >> /tmp/shakira/doing/$1; sleep 5; }
     rm -f /tmp/shakira/doing/$1
     exit $status
-# early PACKAGE: fetches quietly what will soon be wanted, once nothing else has been fetched for some seconds. Whoever wants it
-# meanwhile (have) shows how far it is and waits for it.
+# early PACKAGE COMMAND...: fetches quietly what will soon be wanted, once the house is seen; what nobody pressed waits for it
+# (supply.mojo, EDITOR). COMMAND is its first start, the slow one. Whoever wants it meanwhile (have) shows how far it is.
 FILE /etc/shakira/early
     #!/bin/slop
-    quiet=0
-    while [ $quiet -lt 3 ]; do
-        sleep 1
-        quiet=$((quiet + 1))
-        for one in /tmp/shakira/doing/* /tmp/shakira/coming/*.pid; do
-            [ -e "$one" ] && [ ! -e "${one%.pid}.over" ] && quiet=0
-        done
-    done
-    [ -e /etc/dolly/files/$1 ] && exit
-    mkdir -p /tmp/shakira/early
-    amy install --progress $1 2> /tmp/shakira/early/$1 > /dev/null
+    until [ -e /tmp/shakira/shown ]; do sleep 0.2; done
+    said=/tmp/shakira/early/$1
+    until [ -e /tmp/shakira/rests ] || [ ! -e $said ]; do sleep 0.2; done  # Or somebody wants it now (have).
+    [ -e $said ] || said=/tmp/shakira/doing/$1
+    amy install --progress $1 2> $said > /dev/null
     rm -f /tmp/shakira/early/$1 /tmp/shakira/doing/$1
+    shift
+    until [ -e /tmp/shakira/rests ]; do sleep 0.2; done
+    "$@" < /dev/null > /dev/null 2>&1
 # Their small pictures: strokes from point to point on a square of 24.
 FILE /etc/shakira/icons
     terminal 2 4 22 4 22 20 2 20 2 4 / 6 9 10 12 6 15 / 12 16 17 16
@@ -280,7 +288,6 @@ FILE /etc/shakira/open
 # Changes a text. The editor is the command after the last "exec".
 FILE /etc/shakira/edit
     #!/bin/slop
-    /etc/shakira/have nvim || exit
     export SHAKIRA_FILE="$1" SHELL=/etc/shakira/editor
     exec terminal
 # x sheets|writer|slides|images [FILE]: a Craft program in a window of its own, on an X server with nobody else.
@@ -308,6 +315,22 @@ FILE /etc/shakira/processor/.config/tina/device
 FILE /etc/shakira/editor
     #!/bin/slop
     export NVIM_NOTTYFAST=1
+    if [ ! -e /etc/dolly/files/nvim ]; then
+        # What is typed meanwhile stays in the terminal, which nobody reads, until Neovim does.
+        came=/tmp/shakira/came.$$
+        /bin/slop -c "/etc/shakira/have nvim; echo \$? > $came" &
+        until [ -s $came ]; do
+            said=$(cat /tmp/shakira/said.nvim 2> /dev/null)
+            printf '\r\033[K  %s' "${said:-Neovim comes}"
+            sleep 0.2
+        done
+        if [ "$(cat $came)" != 0 ]; then
+            printf '\r\033[K  Neovim did not come, and what you typed is not kept. Close this window and press Edit again.'
+            exec sleep 3600
+        fi
+        rm -f $came
+        printf '\r\033[K'
+    fi
     exec nvim -S /etc/shakira/editor.vim "$SHAKIRA_FILE"
 # For somebody who has never used Neovim: one types at once, and the last line says how to save.
 FILE /etc/shakira/editor.vim
@@ -317,7 +340,13 @@ FILE /etc/shakira/editor.vim
     inoremap <C-s> <Cmd>update<CR>
     startinsert
 FILE /usr/share/adele/open/shakira
-     /bin/slop /etc/shakira/open
+     /bin/slop /etc/shakira/ask %k
+# ask KEYS FILE: another program, which has read so many records of keys, wants it opened; the house does that (told.mojo, `run`), so that it knows whose window comes.
+FILE /etc/shakira/ask
+    #!/bin/slop
+    quoted=$(printf '%s' "$2" | sed "s/'/'\\\\''/g")
+    echo "run $1 ${2##*/} | /etc/shakira/open '$quoted'" >> /tmp/shakira/command
+    kill -USR1 $(cat /tmp/shakira/pid)
 # bring PACKAGE: fetches the program with amy where it isn't here, then opens it. install PACKAGE: fetches it alone. shell PACKAGE: a shell that has it. remove PACKAGE.
 # list: what amy has, for the finder. What it is doing it says in a file, whose last line the room shows; why something failed stays in
 # /tmp/shakira/failed for the finder until it is tried again.
@@ -376,6 +405,8 @@ FILE /etc/shakira/bring
     export PATH="$path:$PATH"
     if [ "$how" = shell ]; then
         rm -f $doing
+        echo "expect /etc/shakira/bring shell $package" >> /tmp/shakira/command
+        kill -USR1 $(cat /tmp/shakira/pid)
         export SHAKIRA_PACKAGE=$package SHELL=/etc/shakira/package-shell
         exec terminal
     fi
@@ -391,6 +422,10 @@ FILE /etc/shakira/bring
         sorry "$package got no place on the graphics card, which has eight: close a window that draws there"
     fi
     sorry "$package ended: $(tail -n 1 $log)"
+# Programs whose first picture takes the browser seconds of shaders, new to a visitor's machine; nothing else is drawn meanwhile.
+FILE /etc/shakira/stops
+    /etc/shakira/city
+    snow-globe
 FILE /etc/shakira/package-shell
     #!/bin/slop
     # What a package without a window brought: its commands, and a shell.
@@ -442,8 +477,10 @@ FILE /etc/dolly/init.slop
     printf '\n  A house of windows\n\n  Six rooms, and programs in them, are starting.\n\n'
     printf '  \033[33mpress a room to go in\033[0m; Programs, House and the rooms are at the lower edge\n'
     mkdir -p /tmp/shakira
-    # The editor, once the house stands: the first Edit took 20 to 28 s without it.
-    /bin/slop -c 'sleep 10; exec /etc/shakira/early nvim' &
+    # The editor: the first Edit took 20 to 28 s without it.
+    mkdir -p /tmp/shakira/early
+    : > /tmp/shakira/early/nvim
+    /etc/shakira/early nvim nvim --headless -c q &
     # As cher's session does (demos/cher/Dollyfile-cher-session): ended by itself it starts again, at most three times in a
     # minute, since a browser may take the graphics device from the page. Why it ended is in /tmp/shakira.ends, a line each.
     since=0

@@ -5,6 +5,7 @@ Applications built on the core runtime and userspace. Each directory keeps its
 README. Demos may use each other; the core never uses a demo.
 
 - [bench](bench/README.md): the header the drawn demos in C++ share.
+- [bell](bell/README.md): a bell shaped in Blender, its tones reckoned from its whole body as it is struck.
 - [chromium](chromium/README.md): an attempt at Chromium, a component at a time: GN so far.
 - [classicube](classicube/README.md): ClassiCube, a block world.
 - [closed-source-agent](closed-source-agent/README.md): Claude Code, downloaded from npm into the session after a notice.
@@ -26,6 +27,7 @@ README. Demos may use each other; the core never uses a demo.
 - [go](go/README.md): Go's toolchain, ported as `GOOS=dolly GOARCH=wasm64`, rebuilt inside Dolly from its seed; gofmt and esbuild.
 - [godot](godot/README.md): Godot 4.7 and its editor, built inside Dolly by SCons: its renderers on `gpu@0` through Dolly's WebGPU driver, the Project Manager's too, its sound on `audio@0`.
 - [gravity](gravity/README.md): a city made of the source of the physics engine that holds it up: a change is compiled, and the city answers.
+- [gorge](gorge/README.md): six worlds to walk through and pull at, made and drawn on `gpu@0` by its own renderer in Rust.
 - [gridcraft](gridcraft/README.md): GridCraft, a spreadsheet in Rust built inside Dolly by Cargo, drawn on `gpu@0` or in a window on the desktop, as a package.
 - [gpui](gpui/README.md): GPUI, the Zed editor's interface library, on whitney: a platform for its programs, without X.
 - [home-planner](home-planner/README.md): plan a home with an agent in one window, the plan and its 3D view in Godot on `gpu@0`, Pi on the left; drag, raise and draw on both.
@@ -36,6 +38,7 @@ README. Demos may use each other; the core never uses a demo.
 - [landing](landing/README.md): a start page drawn by Dolly, at `/landing/`: cher, a screen of tiles that fetch what they open, and the page's links through `href@0`.
 - [lean](lean/README.md): Lean 4.36, bootstrapped inside Dolly from upstream's stage0, with Lake building programs through `cc`, as a package.
 - [llvm](llvm/README.md): LLVM, Clang and LLD built inside Dolly by its own `cc`, and the resulting compiler.
+- [babel](babel/README.md): `furor`, an office where everything breaks, the walls and the running programs too.
 - [lantern](lantern/README.md): a lantern whose glass grows on the graphics card, beside its Mojo source, compiled in the tab.
 - [local-llm](local-llm/README.md): llama.cpp and model packages for Pi.
 - [mojo](mojo/README.md): the Mojo compiler built inside Dolly, as the package `mojo`; its programs run there, with kernels on WebGPU where `gpu@0` is enabled.
@@ -61,6 +64,7 @@ README. Demos may use each other; the core never uses a demo.
 - [tmux](tmux/README.md): tmux on pseudo-terminals, as a package; libevent and NetBSD's terminfo library as packages.
 - [tools](tools/README.md): SQLite, jq, the xz, zstd, bzip2, lz4 and pigz compressors, zip and unzip, tree, bc, xxd, base64, Meson, yacc, flex and gperf, wabt and Binaryen, toybox's grep and sed, a tar that writes archives, a small vi and the dte editor, and the libraries other demos build with (pkgconf, libpng, FreeType, Brotli, libjpeg-turbo, libtiff, expat, {fmt}), as packages built from their release archives.
 - [typst](typst/README.md): Typst, documents and PDFs from markup, with Noto Sans JP, built inside Dolly by Cargo, as packages.
+- [windfield](windfield/README.md): a field of cut paper that a drawn line fills with wind, all of it Mojo's kernels and shaders on tina.
 - [wine](wine/README.md): Wine 4.0.4 as one wasm64 process: a desktop that is a folder, with Notepad, WineMine, ReactOS Paint, GIMP 2.2, the NetSurf browser (fetching through libcurl), a Command Prompt, and an interpreter for small x86-64 Windows programs with TinyCC to compile them.
 - [wordcraft](wordcraft/README.md): WordCraft, a word processor in Rust built inside Dolly by Cargo, drawn on `gpu@0` or in a window on the desktop, as a package.
 - [workspace](workspace/README.md): a coding agent in a window on cher, which finds, installs and opens the programs a job needs beside it, for a company to make its own.

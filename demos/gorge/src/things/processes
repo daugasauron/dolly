@@ -1,0 +1,41 @@
+#!/bin/slop
+# A lantern along the way for each process that runs, its colour by the program's name; it goes out when the process ends.
+# What a compiler works on stands before you, with a sign that says it.
+# In the shell beside gorge: /usr/share/gorge/processes [METRES ALONG THE WAY] &
+from=${1:-44}
+cd ~/gorge || exit 1
+s0= s1= s2= s3= s4= s5= s6= s7=
+while sleep 0.5; do
+  now=' '
+  while read -r pid parent state command; do
+    case $pid in PID) continue ;; esac
+    case $command in ''|sleep*|timeout*) continue ;; esac
+    name=${command%% *}; name=${name##*/}
+    case $name in
+      cc|c++|clang|clang++|rustc)
+        file=
+        for word in $command; do case $word in *.c|*.cc|*.cpp|*.rs) file=${word##*/} ;; esac; done
+        case $now in *" $file "*) continue ;; esac
+        [ -z "$file" ] || { now="$now$file "; continue; } ;;
+    esac
+    case $((${#name} % 6)) in 0) colour=orange ;; 1) colour=blue ;; 2) colour=green ;; 3) colour=violet ;; 4) colour=yellow ;; *) colour=red ;; esac
+    if [ $((pid % 2)) = 0 ]; then side=1.9; else side=-1.9; fi
+    echo "lantern on $((from + 16 + pid % 24 * 3)) $side colour $colour"
+  done </proc/processes >things.new
+  # A file keeps its place while it is compiled.
+  for n in 0 1 2 3 4 5 6 7; do
+    eval "file=\$s$n"
+    case $now in *" $file "*) now="${now%% $file *} ${now#* $file }" ;; *) eval "s$n=" ;; esac
+  done
+  for file in $now; do
+    for n in 0 1 2 3 4 5 6 7; do eval "[ -z \"\$s$n\" ]" && { eval "s$n=\$file"; break; }; done
+  done
+  for n in 0 1 2 3 4 5 6 7; do
+    eval "file=\$s$n"; [ -n "$file" ] || continue
+    case $n in 0) place='3 -0.8' ;; 1) place='3 0.8' ;; 2) place='5 -1.9' ;; 3) place='5 1.9' ;; 4) place='7 -1.0' ;; 5) place='7 1.0' ;; 6) place='9 -2.4' ;; *) place='9 2.4' ;; esac
+    z=$((from + ${place% *})); x=${place#* }
+    echo "lantern on $z $x colour yellow"
+    echo "sign on $z $x size 0.055 text cc $file"
+  done >>things.new
+  cmp -s things.new things.txt || mv things.new things.txt
+done

@@ -1,0 +1,19 @@
+DOLLY 8
+PACKAGE bell-abbey
+REQUIRES HOST runtime@0
+REQUIRES HOST audio@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST touch@0
+REQUIRES HOST threads@0
+REQUIRES HOST gpu@0
+REQUIRES HOST clipboard@0
+
+# The abbey in which the bell of the bell image hangs: a scene for Godot, which comes with it.
+FROM /Dollyfile-system 5575a386365497c193278646cb3090df9d1fd9a3fab1c2d17e9bf3b5e9b2f5e7
+INSTALL /demos/godot/Dollyfile-godot 846d4c67f40b07818e6f50f90b0a870ed7405453936835976703ad4e2f1e0165
+
+# Made and packed on Linux by Blender and Godot's editor: the scene of demos/godot/abbey at commit c11cf5282
+# (Poly Haven's files in it: its polyhaven.txt), with demos/bell/abbey in it.
+SOURCE /dist/static/bell/abbey.pck e875e8be4acc71b7ce6c2c72107dfbc527300d38d03a44badeb6e76615a78479 /usr/share/bell/abbey.pck
+EXPORTS FILE bell-abbey /usr/share/bell/abbey.pck

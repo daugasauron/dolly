@@ -7,16 +7,20 @@ import { PROGRAM_IMAGE } from "../../scripts/package-domain.mjs";
 
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 const page = read("../../sites/slopshare.dev/index.html");
-// The new demos (class "new") are left out here until the round has their images: tasks/20261225-083000-landing-page.
-const listed = page.slice(page.indexOf('id="start"'));
-const windows = [...listed.matchAll(/<a [^>]*href="\.\/([^"/#]+)\/(?:#([^"]*))?"[^>]* data-window=/g)];
+const windows = [...page.matchAll(/<a [^>]*href="\.\/([^"/#]+)\/(?:#([^"]*))?"[^>]* data-window=/g)];
 const tiles = new Set([read("Dollyfile-landing-home"), read("../desktop/Dollyfile-amy-categories")]
   .flatMap(recipe => [...recipe.matchAll(/^    (\S+) \| /gm)].map(match => match[1])));
+
+// Cards whose images are still to be merged for this release (tasks/20261225-083000-landing-page); packaging stops
+// at such a card. Empty before a release's freeze.
+const awaited = new Set(["every-byte-land"]);
 
 test("every window opens an image the site has, or a tile of the landing", () => {
   const images = new Set(read("../../config/domain-pages-images.txt").split(/\s+/));
   assert.ok(windows.length > 0);
+  for (const image of awaited) assert.ok(!images.has(image) && windows.some(([, name]) => name === image), `${image} is awaited no more`);
   for (const [, image, tile] of windows) {
+    if (awaited.has(image)) continue;
     assert.ok(images.has(image === "program" ? PROGRAM_IMAGE : image), image);
     if (tile !== undefined) assert.ok(["program", PROGRAM_IMAGE].includes(image) && tiles.has(tile), tile);
   }

@@ -8,16 +8,17 @@ damaged rows. shakira COMMAND starts COMMAND as its child. It runs until SIGTERM
 
 from std.ffi import external_call
 from std.os import getenv, makedirs, remove
-from std.os.path import exists
+from std.os.path import basename, exists
 from std.sys import argv
 from std.time import perf_counter_ns
 
 from board import GREY, LETTERS, YELLOW, text_width, write_text
 from front import BAR, FINDER, HINT, MENU, Front, Item, ago, leader_keys
-from hall import Wish, CARRY, IN_CLOSE, IN_CONTENT, IN_LARGE, IN_SMALL, MARK, NOTHING, ROOMS, STILLS, Hall
+from hall import Stood, Wish, CARRY, IN_CLOSE, IN_CONTENT, IN_LARGE, IN_SMALL, MARK, NOTHING, ROOMS, STILLS, Hall
 from held import Leases
 from keepsake import png
 from pace import Pace
+from same import BRING, own_command, quoted
 from sheet import OBJECT
 from space import Turn, length, vec
 from supply import NOT_YET, Supply
@@ -34,7 +35,9 @@ from tina.pixels import Rect
 from tina.shown import OnDisplay
 
 comptime ALT: UInt32 = 4
-comptime OPEN = "/tmp/shakira/open"  # The window of each `window` line of the kept house, 0 where none is open yet.
+comptime OPEN = "/tmp/shakira/open"  # The windows of the kept house (Hall.opened).
+comptime SEA = 40_000_000  # Nanoseconds from picture to picture where only the sea and the light move; more on a slow device,
+comptime STAYS = 60_000  # and only so many ms after a hand or a key last did something, for the battery.
 comptime TYPING = 1_200_000_000  # Nanoseconds after a key in which somebody still types.
 comptime STRIP_GROUND: UInt32 = 0xFF1F1F1F
 comptime STRIP_LIT: UInt32 = 0xFF303030  # The front window's,
@@ -156,8 +159,12 @@ def again(mut hall: Hall):
     try:
         with open(OPEN, "r") as f:
             var ids = f.read().splitlines()
-            for n in range(min(len(ids), len(hall.wishes))):
-                hall.wishes[n].was = UInt64(Int(ids[n]))
+            for n in range(len(ids)):
+                var words = ids[n].split(" ")
+                if len(words) == 4:
+                    hall.others.append(Stood(UInt64(Int(words[0])), Int(words[1]), Float32(atof(words[2])), Float32(atof(words[3]))))
+                elif n < len(hall.wishes):
+                    hall.wishes[n].was = UInt64(Int(ids[n]))
     except:
         pass  # The first of this session.
 
@@ -197,12 +204,13 @@ def late(what: String, since: Int):
         print("shakira:", what, "took", ms, "ms")
 
 
-def start(command: String):
-    """The command as a child of this program: only one of those may take the whole screen from it (docs/display.md)."""
+def start(command: String) -> Int32:
+    """The command as a child of this program, its pid: only one of those may take the whole screen from it (docs/display.md)."""
     var line = command + " > /dev/null 2>&1\0"
     var asked = Int(perf_counter_ns())
-    _ = external_call["manager_start", Int32](line.unsafe_ptr())
+    var pid = external_call["manager_start", Int32](line.unsafe_ptr())
     late("starting " + command, asked)
+    return pid
 
 
 def escape(action: UInt32, mut hall: Hall, mut front: Front, mut leader: Leader):
@@ -307,7 +315,7 @@ def act(word: String, mut hall: Hall, mut front: Front):
     var rest = String(parts[1]) if len(parts) > 1 else String()
     if what == "remove":  # The finder stays, and asks once more.
         if front.finder.remove(rest):
-            start("/etc/shakira/bring remove " + rest)
+            _ = start("/etc/shakira/bring remove " + rest)
         return
     if front.finder.open and front.finder.asks(word):
         return
@@ -336,7 +344,7 @@ def act(word: String, mut hall: Hall, mut front: Front):
                 makedirs(HOME + "/doing", exist_ok=True)
             except:
                 pass
-        start("/etc/shakira/bring list")
+        _ = start("/etc/shakira/bring list")
         front.finder.begin(hall, words(hall))
     elif what == "menu":
         front.open_menu(room_menu(hall), hall.width, hall.height)
@@ -370,6 +378,8 @@ def act(word: String, mut hall: Hall, mut front: Front):
             return
         if hall.out:
             hall.enter(hall.room)
+        if hall.doll.held and what in ["window", "run", "terminal", "files", "web", "picture", "open", "bring", "shell", "next", "left", "right", "up", "down"]:
+            hall.hold_model(False)  # To a program: the small house would cover it.
         if what == "window":
             var id = UInt64(number(rest))
             hall.focus(id, see=False)
@@ -379,16 +389,19 @@ def act(word: String, mut hall: Hall, mut front: Front):
             var command = rest if what == "run" else front.finder.own(what)
             if not command:
                 command = what
-            hall.awaited = String() if what == "picture" else (called if what == "run" else what)
-            hall.awaited_since = hall.now
             if what == "picture":  # The browser asks for a file first.
-                start(command)
+                hall.awaits(String())
+                _ = start(command)
             else:
-                hall.wishes.insert(1 if len(hall.wishes) > 0 and hall.wishes[0].began > 0 else 0, Wish(hall.room, command))
+                hall.wants(Wish(hall.room, command), called if what == "run" else what)
         elif what == "open":
-            hall.wishes.insert(1 if len(hall.wishes) > 0 and hall.wishes[0].began > 0 else 0, Wish(hall.room, String("/etc/shakira/open '", rest, "'")))
+            hall.wants(Wish(hall.room, String("/etc/shakira/open ", quoted(rest))), String(basename(rest)))
         elif what == "bring" or what == "shell":
-            start(String("/etc/shakira/bring ", what, " ", rest))
+            brought(hall, what, rest)
+        elif what == "another":
+            var i = hall.find(hall.focused())
+            if hall.focused() != 0 and hall.windows[i].wish.command:
+                again_one(hall, String(hall.windows[i].wish.command), String(hall.windows[i].title))
         elif what == "pipe":
             if hall.focused() != 0:
                 hall.box_for(hall.focused(), False, 0, 0)
@@ -419,6 +432,25 @@ def act(word: String, mut hall: Hall, mut front: Front):
                 hall.focus(id)
 
 
+def brought(mut hall: Hall, how: String, package: String):
+    """One of amy's programs, or a shell that has the package: the one that is open, else a new one, fetched first."""
+    var own = own_command(package) if how == "bring" else String()
+    var command = own if own else String(BRING, how, " ", package)
+    if own or hall.running(command) >= 0:
+        hall.wants(Wish(hall.room, command), package)
+    else:
+        _ = start(command)
+
+
+def again_one(mut hall: Hall, command: String, title: String):
+    """A second window of a program, wished for as such."""
+    if command.startswith(BRING):
+        _ = start(command)  # It says itself whose window comes.
+        return
+    hall.awaits(title)
+    hall.ask(Wish(hall.room, command))
+
+
 def number(text: String) -> Int:
     try:
         return Int(text)
@@ -444,6 +476,8 @@ def window_menu(hall: Hall, i: Int) -> List[Item]:
     if hall.cables.end(w.id) >= 0 and hall.cables.ends[hall.cables.end(w.id)].pours:
         items.append(Item("into another program", "pipe", "|"))
     items.append(Item("its past", "past", "p"))
+    if w.wish.command:
+        items.append(Item("another one like it", "another", "a"))
     for room in range(ROOMS):
         if room != hall.room:
             items.append(Item(String("to ", room + 1, " ", hall.names[room]), String("to ", room + 1), String()))
@@ -510,7 +544,7 @@ def keep(mut stage: Stage, mut hall: Hall) raises:
         f.write_bytes(png(pixels, width, height))
     hall.past.open = 0
     hall.arrange()
-    hall.wishes.insert(1 if len(hall.wishes) > 0 and hall.wishes[0].began > 0 else 0, Wish(hall.room, String("/etc/shakira/open '", path, "'")))
+    hall.ask(Wish(hall.room, String("/etc/shakira/open '", path, "'")))
 
 
 def measure(mut stage: Stage) raises -> Float64:
@@ -556,25 +590,37 @@ def signs(mut stage: Stage, mut hall: Hall) raises:
     hall.changed = True
 
 
-comptime REST = 1000  # ms between the pictures of a window in a room nobody looks into,
-comptime SMALL = 30  # and of one that is seen, but not the one before the eye.
+def in_picture(hall: Hall, stage: Stage, i: Int) -> Bool:
+    """Whether anything of the window is on the screen; what is beside it, over or under it, is mirrored in the floor."""
+    if hall.windows[i].room != hall.room or hall.out or hall.gone_out > 0 or hall.trip > 0:
+        return hall.shows(i) or hall.doll.held
+    ref s = hall.sheets[i]
+    var left = Float32(1e9)
+    var right = Float32(-1e9)
+    var before = 0
+    for corner in range(4):
+        var at = stage.on_screen(s.at + s.turn.of_vec(vec(Float32(s.width) * (Float32(corner % 2) - 0.5), Float32(s.height) * (Float32(corner // 2) - 0.5), 0) * s.scale))
+        left = min(left, at[0])
+        right = max(right, at[0])
+        before += 1 if at[2] > 0 else 0
+    return before > 0 and (before < 4 or (right > 0 and left < Float32(stage.width)))
 
 
-def asked(mut manager: Manager, mut hall: Hall, mut framed: List[UInt64]) raises:
-    """The windows whose pictures are on their way asked for the next; one that nobody sees rests first."""
+def asked(mut manager: Manager, mut hall: Hall, stage: Stage, mut framed: List[UInt64]) raises -> Bool:
+    """The windows whose pictures are on their way asked for the next (Hall.feeds). True: one that is seen waits for its turn."""
+    var waits = False
     var later = List[UInt64]()
     for id in framed:
         var i = hall.find(id)
-        var rest = 0
-        if i >= 0 and (hall.out or hall.windows[i].id != hall.focused()):
-            rest = SMALL if hall.shows(i) else REST
-        if i >= 0 and hall.now - hall.windows[i].fed < rest:
-            later.append(id)
-            continue
         if i >= 0:
-            hall.windows[i].fed = hall.now
+            var seen = in_picture(hall, stage, i)
+            if not hall.feeds(i, seen):
+                later.append(id)
+                waits = waits or seen
+                continue
         _ = manager.send(id, Record.of(FRAME))
     framed = later^
+    return waits
 
 
 def press(mut hall: Hall, mut front: Front, x: Float32, y: Float32, finger: Bool) -> Bool:
@@ -639,6 +685,8 @@ def main() raises:
     var records = List[Record]()
     var touches = List[Touch]()
     var framed = List[UInt64]()
+    var in_turn = False  # One of them is seen and waits only for its turn.
+    var flew = 0  # When the picture on its way to the page was drawn.
     var began = Int(perf_counter_ns())
     var last = began
     var tick = began  # The second's.
@@ -646,6 +694,8 @@ def main() raises:
     var asked_of = 0  # When the device was asked whether it is still there.
     var drawn = 0  # When the room was last drawn, and whether a window behind the front one has something new since.
     var before_drawn = 0
+    var lives = True  # The sea and the light go on by themselves.
+    var seconds: Float32 = 0  # For how long they have: where nothing was drawn they stood.
     var waiting = False
     var listed = 0  # ms, when what the finder shows was last looked after.
     var housekept = 0  # ms, when the house was last looked at to be kept.
@@ -657,6 +707,7 @@ def main() raises:
     var buttoned = False
     var cursor = String("default")
     var front = Front()
+    var rested = False
     var covered = False  # Another program has the screen: nothing is drawn until the page's records come again.
     var pulled = -1  # The finger's contact that moves the finder's list,
     var pulled_y: Float32 = 0  # from where, and the line that was first then.
@@ -676,7 +727,7 @@ def main() raises:
     supply.read("/etc/shakira/needs")
     stills(hall, supply)
     front.read_icons("/etc/shakira/icons")
-    for name in ["/shown", "/built", "/drawn", "/fingers"]:
+    for name in ["/shown", "/built", "/drawn", "/fingers", "/rests"]:
         if exists(HOME + name):
             remove(HOME + name)
     var shown = 0  # When the first picture was seen.
@@ -699,13 +750,16 @@ def main() raises:
         if hall.tilt.file:
             ready.append(PollFd(hall.tilt.file.value().fd, POLL_IN, 0))
         var busy = (hall.moving or hall.changed or (not stage.built and stage.sketch_step > 0)) and not covered
-        _ = poll(Span(ready), 1 if pace.flying else (0 if busy else max(pace.timeout(), -1) if pace.timeout() > 0 else (4 if framed else 8 if folders.folders or waiting else 50 if hall.cables.ends else 100)))
+        _ = poll(Span(ready), 1 if pace.flying else (0 if busy else max(pace.timeout(), -1) if pace.timeout() > 0 else (4 if in_turn else 8 if folders.folders or waiting else 20 if lives else 50 if hall.cables.ends else 100)))
         if ready[2].revents & POLL_IN:
             break
         hall.now = Int(perf_counter_ns()) // 1_000_000
         if ready[3].revents & POLL_IN:
             tell_me.taken()
             told(hall)
+            while len(hall.brings) > 0:
+                var asked = hall.brings.pop(0)
+                brought(hall, asked[0], asked[1])
         folders.look(hall)
         if hall.cables.look(hall.now):
             hall.moving = True
@@ -730,6 +784,8 @@ def main() raises:
             _ = fingers.value().read(touches)
             hall.held = hall.held or len(touches) > 0
             hall.fingers = hall.fingers or hall.held
+            if len(touches) > 0:
+                hall.stirred = hall.now
             for touch in touches:
                 if touch.phase == BUTTON:
                     for action in [PRESS, RELEASE]:
@@ -773,6 +829,8 @@ def main() raises:
             records.clear()
             _ = leases.input.read(records)
             for record in records:
+                if record.type == KEY or record.type == TEXT_RECORD or record.type == SCROLL or (record.type == POINTER and record.action != 2):
+                    hall.stirred = hall.now
                 if record.type == RESIZE:
                     if record.x > 0 and record.y > 0 and (Int(record.x) != hall.width or Int(record.y) != hall.height or record.a != hall.scale):
                         hall.resized(Int(record.x), Int(record.y), record.scale())
@@ -790,6 +848,8 @@ def main() raises:
                     print("shakira: a press at", (Int(perf_counter_ns()) - began) // 1_000_000, "ms, on", front.at(Float32(Int(record.x)), Float32(Int(record.y)))[0])
                 if record.type == KEY or record.type == TEXT_RECORD:
                     typed = Int(perf_counter_ns())
+                    if hall.caught(record):
+                        continue
                     if hall.focused() != 0:
                         if record.type != KEY or record.action != RELEASE:  # The Enter that opened a program is still let go here.
                             hall.typing()
@@ -838,7 +898,8 @@ def main() raises:
                     elif hall.shows(i):
                         hall.changed = True
             elif i < 0:
-                hall.open(change)
+                if change.width > 1 or change.height > 1 or change.title or change.fill:  # Until then it has said nothing by which to know it.
+                    hall.open(change)
             else:
                 hall.state(i, change)
         if shown == 0 and frames > 0 and not pace.flying:
@@ -861,31 +922,49 @@ def main() raises:
         if len(hall.wishes) > 0 and hall.wishes[0].began > 0:
             starting = hall.now
         hall.still = not stage.built or hall.now - starting < 3000
-        if hall.awaited and hall.now - hall.awaited_since > 20_000:
-            hall.awaited = String()
+        if hall.awaited and hall.now - hall.awaited_since > (60_000 if len(hall.early) > 0 else 20_000):
+            hall.misses()
+        if hall.missed and hall.now - hall.awaited_since > 12_000:
+            hall.awaits(String())
         if hall.unwanted != 0:
             hall.refuse()
+        if shown > 0 and hall.rests() != rested:  # For what works beside the house (/etc/shakira/early).
+            rested = not rested
+            if rested:
+                mark("/rests")
+            else:
+                remove(HOME + "/rests")
+        var status = Int32(0)
+        while True:
+            var pid = external_call["waitpid", Int32](Int32(-1), UnsafePointer(to=status), Int32(1))
+            if pid <= 0:
+                break
+            hall.exited(pid, status)
         # The house is seen before its programs take the processors; then one after the other, the room before the eye first.
         if len(hall.wishes) > 0 and frames > 0:
-            if hall.wishes[0].began == 0:
-                supply.look(hall)
-                if hall.next_wish(stage.built and hall.now - hall.opened_at > 2000):
-                    hall.wishes[0].began = hall.now
-                    hall.renamed = True
-                    if hall.wishes[0].cable == 0:
-                        hall.wishes[0].cable = hall.cables.number()
-                    start(String("CABLE=", hall.wishes[0].cable, " ", hall.wishes[0].command))
-            elif hall.now - hall.wishes[0].began > (60_000 if hall.wishes[0].posted else 15_000):
-                hall.waive()
+            for n in reversed(range(hall.under_way())):
+                if hall.now - hall.wishes[n].began > (60_000 if hall.wishes[n].posted else 15_000):
+                    hall.waive(n)
+            supply.look(hall)
+            var next = hall.beside()
+            if next >= 0:  # What somebody asks for does not wait for the house's own.
+                hall.wishes.insert(0, hall.wishes.pop(next))
+            if next >= 0 or (hall.under_way() == 0 and not hall.settles() and hall.next_wish(stage.built and hall.rests() and hall.now - hall.opened_at > 2000)):
+                hall.wishes[0].began = hall.now
+                hall.renamed = True
+                if hall.wishes[0].cable == 0:
+                    hall.wishes[0].cable = hall.cables.number()
+                hall.wishes[0].pid = start(String("CABLE=", hall.wishes[0].cable, " ", hall.wishes[0].command))
         if shown > 0 and hall.now - housekept > 400 and len(hall.hands) == 0:
             housekept = hall.now
             var text = hall.kept()
-            if text != kept_house:
-                kept_house = text
+            var ids = hall.opened()
+            if text + ids != kept_house:
+                kept_house = text + ids
                 with open(own + "/house", "w") as f:
                     f.write(text)
                 with open(OPEN, "w") as f:
-                    f.write(hall.opened())
+                    f.write(ids)
         if hall.now - kept > 500:  # What came too soon after a window's last moment is its next, though nothing follows.
             kept = hall.now
             for i in range(len(hall.windows)):
@@ -920,9 +999,9 @@ def main() raises:
         if front.look(hall.now, hall) and shown > 0:
             var fetch = supply.step(hall, len(front.doing) > 0)
             if fetch:
-                start(fetch)
+                _ = start(fetch)
             for wish in hall.wishes:
-                if wish.still == 0 and (wish.poster or (wish.lacks and not wish.waits)):  # Asked for now, and not here yet; or its window was closed.
+                if wish.still == 0 and (wish.poster or (wish.lacks and not wish.waits)):  # Asked for now, and not here yet; or it did not start.
                     stills(hall, supply)
                     break
             supply.tell(hall, front.doing)
@@ -945,10 +1024,15 @@ def main() raises:
         # more often than four times a second, and one picture is on its way, not the two that keep a slow page busy.
         if waiting and (now - drawn > 250_000_000 or now - typed > TYPING):
             hall.changed = True
+        lives = not covered and stage.built and hall.now - max(hall.stirred, began // 1_000_000) < STAYS and now - typed > TYPING and not hall.filled()
+        if lives and now - drawn >= SEA * (1 + stage.thrift):
+            hall.changed = True
         if not covered and (hall.moving or hall.changed) and (not pace.flying or not (pace.owes() or now - typed < TYPING)):
             waiting = False
+            seconds += Float32(min(now - drawn, 150_000_000)) / 1e9
             drawn = now
             var dt = Float32(min(now - last, 50_000_000)) / 1e9
+            hall.passed = Float32(min(now - last, 250_000_000)) / 1e9
             last = now
             for i in range(len(hall.windows)):
                 if hall.sheets[i].stale or (hall.sheets[i].place < 0 and hall.windows[i].opened):
@@ -973,9 +1057,9 @@ def main() raises:
                 stage.release(hall.ended[n])
             hall.ended.clear()
             hall.changed = False
-            var seconds = Float32(Float64(now - began) / 1e9)
+            var then = seconds
             if hall.past.whole:  # The sea and the sky go back, too.
-                seconds = max(seconds - Float32(hall.now - hall.past.since + hall.past.ago) / 1000, 0)
+                then = max(seconds - Float32(hall.now - hall.past.since + hall.past.ago) / 1000, 0)
             stage.floor = hall.floor()
             stage.here = hall.room
             stage.columns = hall.columns
@@ -987,14 +1071,15 @@ def main() raises:
             stage.lights = hall.lights()
             stage.day = hall.day * hall.day * (3 - 2 * hall.day)
             stage.strands = hall.strands()
-            stage.set(hall.shown(), hall.eye, seconds, hall.yaw * 0.6 + 0.1)
+            stage.set(hall.shown(), hall.eye, then, hall.yaw * 0.6 + 0.1)
+            hall.press_late(stage)
             if not stage.built and stage.sketch():
                 if frames == 0:
                     # Soon, but not only squares.
                     while stage.sketch_step > 0 and Int(perf_counter_ns()) - now < 200_000_000:
                         _ = stage.sketch()
                     print("shakira: a sketch with a point for", stage.sketched, "after", (Int(perf_counter_ns()) - now) // 1_000_000, "ms")
-                stage.set(hall.shown(), hall.eye, seconds, hall.yaw * 0.6 + 0.1)  # With the sketch's step.
+                stage.set(hall.shown(), hall.eye, then, hall.yaw * 0.6 + 0.1)  # With the sketch's step.
             late("a picture's windows", now)
             stage.draw()
             late("a picture's words to the device", now)
@@ -1008,7 +1093,8 @@ def main() raises:
                     print("shakira:", (drawn - before_drawn) // 1_000_000, "ms between two pictures of something that moves, at", (now - began) // 1_000_000)
                 before_drawn = drawn
                 if pace.presented(display):
-                    asked(manager, hall, framed)
+                    flew = now
+                    in_turn = asked(manager, hall, stage, framed)
             elif shown > 0:
                 covered = True
             # What a slow device spares, by what a frame takes here, not by a guess at the device: often until
@@ -1030,13 +1116,16 @@ def main() raises:
                         timed.clear()
         elif not hall.moving:
             last = now
+        var flying = pace.flying
         _ = pace.ready(display)
+        if flying and not pace.flying:
+            hall.takes = (hall.takes * 3 + min((Int(perf_counter_ns()) - flew) // 1_000_000, 500)) // 4
         if now - max(drawn, asked_of) > 5_000_000_000:
             # Nothing was drawn for long: where the device is lost, nothing else would tell, and this ends the program.
             stage.device.synchronize()
             asked_of = Int(perf_counter_ns())
         if framed and not pace.flying:
-            asked(manager, hall, framed)
+            in_turn = asked(manager, hall, stage, framed)
         if shape != cursor:
             display.set_cursor(shape)
             cursor = shape
@@ -1049,8 +1138,6 @@ def main() raises:
                     "KiB up from the CPU,", pictures.copied // 1024, "KiB copied on the device;", len(hall.windows), "windows",
                 )
             covered = False  # Tried again, for a program that gave the screen back without a word.
-            while external_call["waitpid", Int32](Int32(-1), Int(0), Int32(1)) > 0:
-                pass  # What was started from here and has ended.
             took.clear()
             pictures.uploaded = 0
             pictures.copied = 0

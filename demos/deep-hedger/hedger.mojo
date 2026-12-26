@@ -2,7 +2,7 @@
 contract costs what the market quotes.
 
     hedger [NAME]                              its window: NAME's chain of CHAINS, else the first
-    hedger --shot FILE.ppm WIDTH HEIGHT STEPS CHAIN [CONTRACT]    one picture after so many steps, no window
+    hedger --shot FILE.ppm WIDTH HEIGHT STEPS CHAIN [CONTRACT | @X,Y]    one picture after so many steps, no window
 
 The fit is a program of its own (hedger-fit): a report a step comes down a pipe (`report`).
 """
@@ -293,6 +293,7 @@ struct Picture(Movable):
     var cell: Float64  # A letter's width.
     var chosen: Int  # The contract whose hedge is shown, or -1.
     var pointed: Int  # The contract under the pointer, or -1.
+    var pointer: Tuple[Float64, Float64]  # Where it is, or left of everything.
     var stopped: Bool
     var pulled: Int  # The expiry whose quotes were moved last.
     var moved: Bool  # The quotes are no longer the chain's: the person moved some.
@@ -363,6 +364,7 @@ struct Picture(Movable):
         self.cell = Float64(self.text.glyph(compositor, ord("0")).advance) / 64
         self.chosen = -1
         self.pointed = -1
+        self.pointer = (-1.0, -1.0)
         self.stopped = False
         self.pulled = 0
         self.moved = False
@@ -419,7 +421,7 @@ struct Picture(Movable):
             bottom = r[2]
         elif row == 2:
             top = r[2]
-            bottom = r[3]
+            bottom = r[3] - 20 * self.unit  # The strikes' numbers.
         elif row == 3:
             top = r[3]
             bottom = r[4]
@@ -507,6 +509,24 @@ struct Picture(Movable):
             if bid > 0:
                 self.chain.contracts[k].bid = Float32(worth_at(bid, Float64(c.strike), days, c.call))
         self.misses.clear()
+
+    def against(self) -> Tuple[Int, Int]:
+        """Two quotes no futures can meet both, the furthest apart: an earlier option bid above what a later one is asked
+        for that pays at least as much whenever the earlier pays. Who holds the later one and sells the earlier keeps the
+        difference: once the earlier has paid, the stock held to the later's day makes up for it, less two trades of the
+        stock. (-1, -1): there are none."""
+        var worst = (-1, -1)
+        var most = 4 * self.chain.cost
+        for m in range(len(self.chain.contracts)):
+            var early = self.chain.contracts[m]
+            for k in range(len(self.chain.contracts)):
+                var late = self.chain.contracts[k]
+                if late.expiry <= early.expiry or late.call != early.call or (late.strike > early.strike if late.call else late.strike < early.strike):
+                    continue
+                if early.bid - late.ask > most:
+                    most = early.bid - late.ask
+                    worst = (m, k)
+        return worst
 
     def invites(self) -> Int:
         """The bar that says it can be pulled: of the last date, where the futures are widest, a put a little below today's price."""
@@ -762,6 +782,23 @@ struct Picture(Movable):
                         var off = self.off_scale(self.aimed[m][k])
                         if off != 0:
                             self.arrow(list, box, middle, off, 10, BID if k == 0 else ASK)
+        # The strikes: a column's lowest and highest, and between them the stock's price.
+        var letter = Float64(self.small.glyph(compositor, ord("0")).advance) / 64
+        for column in range(len(self.expiries)):
+            var box = self.panel(column, 2)
+            var ends = self.chain.quoted_strikes(self.expiries[column])
+            var y = Int(box.y + box.height + 17 * u)
+            var free = box.x + 6 * u
+            for k in range(3):
+                var strike = Float64(ends[0]) if k == 0 else (Float64(ends[1]) if k == 1 else 1.0)
+                var said = self.priced(strike)
+                var wide = Float64(said.byte_length()) * letter
+                var from_ = max(box.x + 6 * u, min(box.x + box.width - 6 * u - wide, self.strike_x(column, strike) - wide / 2))
+                if k == 1:
+                    free = from_ - 8 * u
+                elif k == 2 and (from_ < box.x + 6 * u + Float64(self.priced(Float64(ends[0])).byte_length()) * letter + 8 * u or from_ + wide > free):
+                    continue
+                _ = list.text(self.small, compositor, said, Int(from_), y, PLAIN if k == 2 else DIM)
         # What the pictures are, where nothing else is.
         for row in range(3):
             var box = self.panel(0, row)
@@ -776,6 +813,31 @@ struct Picture(Movable):
                 else:
                     says = String("drag a bar: the futures bend; tap: its hedge" if portrait else "Drag a bar up or down: the futures bend until hedging costs what you quote. Click it: its hedge, day by day")
                 _ = list.text(self.small, compositor, says, Int(self.left() + 8 * u), Int(box.y + (box.height - 6 * u if row == 0 else 12 * u)), YELLOW if row == 2 and not self.moved else shade(PLAIN, 0.78))
+        # Two of the moved quotes that no futures can meet both.
+        var against = self.against() if self.moved else (-1, -1)
+        if against[0] >= 0:
+            var early = self.chain.contracts[against[0]]
+            var late = self.chain.contracts[against[1]]
+            var kind = " call" if early.call else " put"
+            var first = String(self.chain.days[early.expiry], "-day ", fixed(Float64(early.strike * self.chain.spot), 0 if self.chain.spot > 50 else 1), kind)
+            var second = String(self.chain.days[late.expiry], "-day ", fixed(Float64(late.strike * self.chain.spot), 0 if self.chain.spot > 50 else 1), kind if not portrait else String())
+            var says = String("No futures fit: ", first, " above ", second) if portrait else String("No futures can meet both: the ", first, " costs more than the ", second)
+            var box = self.panel(0, 0)
+            _ = list.text(self.text, compositor, says, Int(self.left() + 8 * u), Int(box.y + box.height - 30 * u), YELLOW)
+            for m in [against[0], against[1]]:
+                var c = self.chain.contracts[m]
+                if self.expiries[self.column_of(c.expiry)] != c.expiry:
+                    continue  # A narrow screen leaves some expiries out.
+                var row = self.panel(self.column_of(c.expiry), 1 if c.call else 2)
+                var middle = self.strike_x(self.column_of(c.expiry), Float64(c.strike))
+                var head = max(self.volatility_y(row, self.market[m][1]), row.y)
+                var foot = min(self.volatility_y(row, self.market[m][0]), row.y + row.height)
+                var wide = max(9 * u, 4) + 8 * u
+                var thick = max(2 * u, 1)
+                self.bar(list, middle - wide / 2, head - 4 * u, wide, thick, YELLOW)
+                self.bar(list, middle - wide / 2, foot + 4 * u - thick, wide, thick, YELLOW)
+                self.bar(list, middle - wide / 2, head - 4 * u, thick, foot - head + 8 * u, YELLOW)
+                self.bar(list, middle + wide / 2 - thick, head - 4 * u, thick, foot - head + 8 * u, YELLOW)
         # Until one is moved, a bar shows that it can be.
         var invited = self.invites() if not self.moved and self.chosen < 0 else -1
         if invited >= 0:
@@ -800,6 +862,10 @@ struct Picture(Movable):
             _ = list.text(self.small, compositor, "last day", Int(12 * u), Int(last.y + first), YELLOW)
             _ = list.text(self.small, compositor, "back to", Int(12 * u), Int(last.y + first + 22 * u), DIM)
             _ = list.text(self.small, compositor, "today", Int(12 * u), Int(last.y + first + 44 * u), ASK)
+            if ready and last.height > 60 * u:
+                for column in range(len(self.expiries)):
+                    var dearest = self.dearest(report, self.expiries[column])
+                    _ = list.text(self.small, compositor, dollars(dearest * Float64(self.chain.spot)), Int(self.panel(column, 3).x + 8 * u), Int(last.y + 14 * u), DIM)
         else:
             var c = self.chain.contracts[self.chosen]
             for k in range(3):
@@ -853,6 +919,83 @@ struct Picture(Movable):
         compositor.draw(list.draws, [Rect(0, 0, self.width, self.height)], list.triangles)
         if ready:
             self.light(compositor, report)
+            self.read_off(compositor, report)
+
+    def priced(self, v: Float64) -> String:
+        """The stock's price or a strike, of today's price."""
+        return "$" + fixed(v * Float64(self.chain.spot), 0 if self.chain.spot > 50 else 1)
+
+    def dearest(self, report: List[Float32], expiry: Int) -> Float64:
+        """The top of an expiry's prices in the last row, of the stock's price today."""
+        var at = self.curves_at(report) + expiry * 2 * CURVE_DAYS * CURVE_POINTS * 2
+        var highest = 1e-6
+        for i in range(CURVE_POINTS * CURVE_DAYS * 4):
+            highest = max(highest, Float64(report[at + i]))
+        return highest
+
+    def half(self, column: Int, k: Int) -> Box:
+        """Where a column's last row has its call (0) or its put (1)."""
+        var whole = self.panel(column, 3)
+        return Box(whole.x + 6 * self.unit + (whole.width / 2 - 2 * self.unit) * Float64(k), whole.y, whole.width / 2 - 10 * self.unit, whole.height)
+
+    def read_off(mut self, mut compositor: Compositor, report: List[Float32]) raises:
+        """Both axes at the pointer: a thin line to each, and the number there."""
+        var x = self.pointer[0]
+        var y = self.pointer[1]
+        var u = self.unit
+        var wide = self.across() * Float64(len(self.expiries))
+        if x < self.left() or x >= self.left() + wide:
+            return
+        var column = min(Int((x - self.left()) / self.across()), len(self.expiries) - 1)
+        for row in range(4):
+            var box = self.panel(column, row)
+            if not box.has(x, y):
+                continue
+            var share = (y - box.y) / box.height  # From the top.
+            var up: List[String]
+            var along: String
+            var from_x = self.left()  # Where the scale of `up` begins, and how far it goes.
+            var far = wide
+            if row == 0:
+                var reach = self.reach()
+                var stock = exp(reach[1] - share * (reach[1] - reach[0]))
+                up = [self.priced(stock), fixed(stock * 100, 0) + "%"]
+                along = "day " + fixed(self.day_at(x), 0)
+            elif row < 3:
+                var m = self.contract_at(x, y)
+                if m < 0:
+                    return
+                up = [fixed((self.high - share * (self.high - self.low)) * 100, 1) + "%"]
+                along = "strike " + self.priced(Float64(self.chain.contracts[m].strike))
+                x = self.strike_x(column, Float64(self.chain.contracts[m].strike))
+            elif self.chosen >= 0:
+                var tall = box.height - 18 * u
+                up = [fixed(1.15 - 2.3 * (y - box.y - 18 * u) / tall, 2)]
+                along = "day " + fixed(self.day_at(x), 0)
+            else:
+                var half = self.half(column, 0 if x < self.half(column, 1).x else 1)
+                var ends = self.chain.strikes(self.expiries[column])
+                var stock = Float64(ends[0]) + Float64(ends[1] - ends[0]) * max(0.0, min(1.0, (x - half.x) / half.width))
+                var worth = self.dearest(report, self.expiries[column]) * max(0.0, (box.height - 3 - (y - box.y)) / (box.height - 6))
+                up = [dollars(worth * Float64(self.chain.spot))]
+                from_x = box.x + (Float64(up[0].byte_length()) * self.cell + 14 * u)
+                far = box.x + box.width - from_x
+                along = "stock " + self.priced(stock)
+            var list = DrawList()
+            var thin = max(u, 1)
+            self.bar(list, from_x, y, far, thin, DIM)
+            self.bar(list, x, box.y, thin, box.height, DIM)
+            var top = min(y - 11 * u, box.y + box.height - 24 * u * Float64(len(up)))
+            for i in range(len(up)):
+                var long = Float64(up[i].byte_length()) * self.cell
+                self.bar(list, from_x - long - 14 * u, top + 24 * u * Float64(i), long + 12 * u, 24 * u, GROUND)
+                self.right_text(list, compositor, up[i], from_x - 8 * u, top + (18 + 24 * Float64(i)) * u, YELLOW)
+            var long = Float64(along.byte_length()) * self.cell + 12 * u
+            var from_ = max(self.left(), min(self.left() + wide - long, x - long / 2))
+            self.bar(list, from_, box.y + box.height - 4 * u, long, 24 * u, GROUND)
+            _ = list.text(self.text, compositor, along, Int(from_ + 6 * u), Int(box.y + box.height + 14 * u), YELLOW)
+            compositor.draw(list.draws, [Rect(0, 0, self.width, self.height)], list.triangles)
+            return
 
     def found(self, report: List[Float32]) -> String:
         """For made-up quotes: the futures' usual move beside the one they were made from."""
@@ -1131,14 +1274,11 @@ struct Picture(Movable):
 
     def prices(mut self, mut panels: List[Tuple[Int, Int, Int]], report: List[Float32], column: Int):
         """A call's and a put's bid and ask by the stock, from their last day back to today."""
-        var whole = self.panel(column, 3)
         var e = self.expiries[column]
         var at = self.curves_at(report)
-        var highest = 0.0
-        for i in range(CURVE_POINTS * CURVE_DAYS * 4):
-            highest = max(highest, Float64(report[at + e * 2 * CURVE_DAYS * CURVE_POINTS * 2 + i]))
+        var highest = self.dearest(report, e)
         for k in range(2):
-            var box = Box(whole.x + 6 * self.unit + (whole.width / 2 - 2 * self.unit) * Float64(k), whole.y, whole.width / 2 - 10 * self.unit, whole.height)
+            var box = self.half(column, k)
             self.begin(panels, box, CURVE_POINTS, CURVE_DAYS * 2)
             for d in range(CURVE_DAYS):
                 for side in range(2):
@@ -1147,7 +1287,7 @@ struct Picture(Movable):
                     self.curve(YELLOW if first else (BID if side == 0 else ASK), 0.9 if first or last else 0.18 + 0.1 * Float64(d), 0.9 * max(self.unit, 0.7) if last else 0.5, 0)
                     for i in range(CURVE_POINTS):
                         var v = Float64(report[at + (((e * 2 + k) * CURVE_DAYS + d) * CURVE_POINTS + i) * 2 + side])
-                        self.curved.append(Float32(box.height - 3 - (box.height - 6) * v / max(highest, 1e-6)))
+                        self.curved.append(Float32(box.height - 3 - (box.height - 6) * v / highest))
 
     def hedge(mut self, mut panels: List[Tuple[Int, Int, Int]], report: List[Float32]):
         """The chosen contract's future over the others, and what its hedge holds day by day."""
@@ -1231,6 +1371,10 @@ def shot(arguments: List[String]) raises:
                 picture.take(fitting.report)
                 if (Int(fitting.report[STEP]) - began) % 10 == 0:
                     print("after", Int(fitting.report[STEP]) - began, "missed", picture.missed(fitting.report) * 100, "usual", fitting.report[USUAL])
+    elif len(arguments) > 6 and arguments[6].startswith("@"):  # The pointer at X,Y.
+        var at = arguments[6].removeprefix("@").split(",")
+        picture.pointer = (atof(at[0]), atof(at[1]))
+        picture.pointed = picture.contract_at(picture.pointer[0], picture.pointer[1])
     elif len(arguments) > 6:
         picture.chosen = atol(arguments[6])
         fitting.ask(String("show ", picture.chosen, " 3"))
@@ -1423,7 +1567,7 @@ struct App(Movable):
             return
         self.pulled = True
         self.picture.pointed = self.held
-        var box = self.picture.panel(0, 1)
+        var box = self.picture.panel(0, 1 if self.picture.chain.contracts[self.held].call else 2)
         var by = (self.held_at - y) / box.height * (self.picture.high - self.picture.low)
         # As far as the row goes.
         var quote = self.before[self.held]
@@ -1532,7 +1676,7 @@ struct App(Movable):
             self.rate = self.frames
             self.frames = 0
             with open(STATE, "w") as file:
-                file.write(String("name ", self.name, "\nframes ", self.rate, "\nstep ", self.fitting.report[STEP] if len(self.fitting.report) > 0 else Float32(0), "\ntook ", self.fitting.report[TOOK] if len(self.fitting.report) > 0 else Float32(0), "\nmissed ", self.picture.recently() * 100, "\nchosen ", self.picture.chosen, "\nmoved ", Int(self.picture.moved), "\nusual ", self.fitting.report[USUAL] * 100 if len(self.fitting.report) > 0 else Float32(0), "\n"))
+                file.write(String("name ", self.name, "\nframes ", self.rate, "\nstep ", self.fitting.report[STEP] if len(self.fitting.report) > 0 else Float32(0), "\ntook ", self.fitting.report[TOOK] if len(self.fitting.report) > 0 else Float32(0), "\nmissed ", self.picture.recently() * 100, "\nchosen ", self.picture.chosen, "\nmoved ", Int(self.picture.moved), "\nagainst ", self.picture.against()[0] if self.picture.moved else -1, "\nusual ", self.fitting.report[USUAL] * 100 if len(self.fitting.report) > 0 else Float32(0), "\n"))
 
 
 def waited() raises:
@@ -1563,6 +1707,7 @@ def main() raises:
     var ending = Ending()
     var app = App(arguments[0] if arguments else String())
     var records = List[Record]()
+    var lifted = (-1.0, -1.0)
     var waiting = False
     var shown = True
     var running = True
@@ -1589,6 +1734,14 @@ def main() raises:
                     app.pictures = 0
                     waiting = False
                 elif record.type == POINTER:
+                    # A finger comes as a mouse does: let go, it points at nothing until it is elsewhere.
+                    var here = (Float64(record.x), Float64(record.y))
+                    if record.action == RELEASE:
+                        app.picture.pointer = (-1.0, -1.0)
+                        lifted = here
+                    elif record.action == PRESS or here[0] != lifted[0] or here[1] != lifted[1]:
+                        app.picture.pointer = here
+                    app.dirty = True
                     if record.action == PRESS:
                         app.press(Float64(record.x), Float64(record.y))
                     elif record.action == RELEASE:
@@ -1597,9 +1750,7 @@ def main() raises:
                         app.drag(Float64(record.y))
                     elif record.action != RELEASE:
                         var m = app.picture.contract_at(Float64(record.x), Float64(record.y))
-                        if m != app.picture.pointed:
-                            app.picture.pointed = m
-                            app.dirty = True
+                        app.picture.pointed = m
                 elif record.type == KEY and record.action != RELEASE:
                     running = running and app.key(String(record.key()))
                 elif record.type == SHOWN:
