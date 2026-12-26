@@ -25,7 +25,7 @@ REQUIRES TOOL foreground
 REQUIRES TOOL solo
 REQUIRES TOOL c++
 REQUIRES TOOL curl
-SOURCE /dist/static/draw-me/fetch.slop 53a6b85564138ae2338b3920c405e8f2b41c1bda91462fcc00eacb90aa2c8a86 /usr/bin/draw-me-fetch
+SOURCE /dist/static/draw-me/fetch.slop 92fa79855f4a358b327530b1f843136740fccb997959f70f3eba5e6ac3afe57c /usr/bin/draw-me-fetch
 EXPORTS TOOL draw-me-fetch
 SOURCE /dist/static/draw-me/Qwen-LICENSE bbedc3fda3305820b977265f01b8619d87570a6739de3a5582c3464840f1e57a /usr/share/licenses/qwen3.5-0.8b/LICENSE
 FOLDER /usr/share/licenses/qwen3.5-0.8b
