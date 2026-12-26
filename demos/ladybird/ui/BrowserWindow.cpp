@@ -689,7 +689,8 @@ void BrowserWindow::draw_frame()
     ImGui::Render();
     m_drawing = false;
     // ImGui spreads a key's press and release over frames: more frames until it has taken them all.
-    if (m_imgui->InputEventsQueue.Size > 0 || m_focus_address || m_focus_find || m_focus_prompt)
+    // The shade under a question comes over frames as well.
+    if (m_imgui->InputEventsQueue.Size > 0 || m_focus_address || m_focus_find || m_focus_prompt || (m_asked && m_imgui->DimBgRatio < 1))
         m_dirty = true;
     view().draw();
     ImGui_ImplWhitney_DrawData(ImGui::GetDrawData());
