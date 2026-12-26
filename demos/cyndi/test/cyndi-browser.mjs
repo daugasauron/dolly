@@ -10,7 +10,7 @@
 //   run all draws the monthly revenue again; the
 //   wheel scrolls the transcript, over its tables too, which stay still once it stops, and a table
 //   turns a page; the pip line installs SciPy, amy's package, which imports in the same session; after
-//   a save and a reload, run all imports it again.
+//   a save and a reload, run all imports it again; opened anew, two Stops while Python starts leave it alive.
 // The console and Pi in it: cyndi-console-browser.mjs.
 // Usage: [DOLLY_BROWSER=firefox] node demos/cyndi/test/cyndi-browser.mjs
 import assert from "node:assert/strict";
@@ -256,4 +256,19 @@ abs(scipy.optimize.brentq(lambda x: x * x - 2, 0, 2) - 2 ** 0.5) < 1e-9 and scip
   await click(page, code, firstLine);
   await chord(page, "Shift+Enter");
   await shows(page, green, "SciPy imported after the reload", { timeout: 300_000 });
+
+  // Opened anew with its last run, a cell stopped twice, more than a second apart, while Python starts:
+  // Python lives, so it's still the first process cyndi started.
+  await page.goto(`${server.origin}/cyndi-sales/`);
+  await page.waitForFunction(() => document.documentElement.dataset.dollyStatus === "ready", null, { timeout: 180_000 });
+  await page.waitForFunction(() => __dolly.transport.graphicsActive(), null, { timeout: 120_000 });
+  await click(page, code, firstLine);
+  await page.keyboard.press("Shift+Enter");
+  await chord(page, ".");
+  await delay(1100);
+  await chord(page, ".");
+  await click(page, code, firstLine);
+  await chord(page, "End");
+  await type(page, `\n# %%\nimport os\n${square("os.getpid() == os.getppid() + 1")}\n`);
+  await until(page, "the Python that two Stops met while it started");
 });

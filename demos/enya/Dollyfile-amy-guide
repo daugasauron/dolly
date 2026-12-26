@@ -88,6 +88,8 @@ FILE /usr/share/amy/guide
     vi|tool: Write|A very small vi|vim edit text|1|$ vi notes.txt
     emacs|tool: Write|GNU Emacs in the terminal|edit text org|64|$ emacs --batch --eval '(print (* 6 7))'
     tmux|tool: Write|Several shells in one terminal|terminal split session screen|1|$ tmux
+    pi-roam|tool: Agents|Pi goes on in tmux: /roam hands its session over|pi agent tmux background terminal session|26|$ pi
+    pi-durable|tool: Agents|An agent whose work goes on after a crash or a closed tab|pi agent durable resume background|29|
     pi-llm|tool: Models on your graphics card|Pi with models that run here: /local fetches one|ai llm chat local model gpu|26|$ pi
     qwen3.5-2b|tool: Models on your graphics card|Qwen3.5-2B, a language model|ai llm chat local weights|1367|
     lfm3|tool: Models on your graphics card|LFM3-1.7B, a small, quick language model|ai llm chat local weights|1072|
@@ -123,6 +125,7 @@ FILE /usr/share/amy/guide
     naga|language: Build and inspect programs|Check shaders, and turn one language into another|wgsl glsl spirv gpu shader|2|$ echo 'fn f() {}' > a.wgsl; naga a.wgsl
     cython|language: Build and inspect programs|Python that compiles to C|python c extension|49|$ echo 'print(6*7)' > a.pyx; cython a.pyx; ls -l a.c
     python-lsp-server|language: Build and inspect programs|Tells an editor about Python code: pylsp|lsp autocomplete editor python|51|
+    tina-mojo|library: Mojo|Triangles on the graphics card, in a window or on the page|gpu graphics 3d draw webgpu|57|$ cp /usr/share/tina/triangle.mojo . && mojo build triangle.mojo
     numpy|library: Python|Arrays and the mathematics on them|matrix linear algebra science array|52|$ python3 -c "import numpy as np; print(np.arange(5) ** 2)"
     pandas|library: Python|Tables: read, group, join, count|dataframe csv excel statistics data|62|$ python3 -c "import pandas as pd; print(pd.DataFrame({'a': [1, 2]}).describe())"
     matplotlib|library: Python|Charts as png, svg and pdf|plot graph chart figure|65|$ python3 -c "import matplotlib.pyplot as p; p.plot([1, 4, 9]); p.savefig('a.png')"; ls -l a.png

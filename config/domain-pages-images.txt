@@ -115,6 +115,8 @@ vendor-crates
 npm
 ocaml
 pi-desktop
+pi-durable
+pi-roam
 classicube-game
 netsurf
 geany
@@ -168,8 +170,6 @@ padu
 godot-editor
 nvim
 dominoes
-machine
-forest
 shakira
 shakira-film
 sweep-build
@@ -179,4 +179,6 @@ jumping-jack-build
 play
 rise
 gravity
+lantern
+tina-mojo
 world

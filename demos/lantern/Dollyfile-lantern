@@ -1,0 +1,38 @@
+DOLLY 8
+APPLICATION lantern
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST touch@0
+REQUIRES HOST gpu@0
+REQUIRES HOST aretha@0
+REQUIRES HOST console@0
+REQUIRES HOST packages@0
+REQUIRES HOST threads@0
+REQUIRES HOST dso@0
+REQUIRES HOST http@0
+
+# The lantern and the knot, running, their sources beside them in /workspace. The page (demos/lantern/public)
+# writes the sources and the file tune through console@0, and has amy install tina-mojo at the first change
+# that needs the compiler. Nothing is fetched from anywhere else.
+INSTALL /Dollyfile-core 814a3d89110fb893dcc7680be615f0cd91628c02cd1896a8d49a93fa0004c907
+INSTALL /Dollyfile-posix eda4c39e4a1729a2f8ac1b8e3c54318ee57e150a3f90368d35cb1a4ccb49bdcf
+INSTALL /Dollyfile-amy b93f7e8e877ad0339bffabceb28178c677fc9ace2f6c56157f81c192c034c18f
+COPY /demos/lantern/Dollyfile-lantern-build 5c06e99f591180390206c407ced5745818c10130565dcc4282d4808e26adaa73 /usr/share/tina/built/lantern /workspace/lantern
+COPY /demos/lantern/Dollyfile-lantern-build 5c06e99f591180390206c407ced5745818c10130565dcc4282d4808e26adaa73 /usr/share/tina/built/knot /workspace/knot
+COPY /demos/tina/Dollyfile-tina-mojo 2df00c50e0d71477d8c07a4c5254c7e6b2e40cdb12ba5acd963f7c8c538a746b /usr/share/tina/lantern.mojo /workspace/lantern.mojo
+COPY /demos/tina/Dollyfile-tina-mojo 2df00c50e0d71477d8c07a4c5254c7e6b2e40cdb12ba5acd963f7c8c538a746b /usr/share/tina/knot.mojo /workspace/knot.mojo
+FILE /workspace/shown
+    lantern
+# Shows the program that the file shown names, again whenever it ends: who wants another writes the
+# name and ends the one that runs, whose number is in the file running.
+FILE /etc/dolly/init.slop
+    cd /workspace
+    while read name < shown; do
+      ./$name &
+      echo $! > running
+      wait $!
+      sleep 0.2
+    done
+
+ENTRY /bin/foreground -i /bin/slop /etc/dolly/init.slop

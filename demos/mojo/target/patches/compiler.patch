@@ -65,10 +65,10 @@ index 9eaa6a2..03ca3bc 100644
    }
 diff --git a/Mojo/lib/Compiler/ObjectCompiler/Target/Dolly/DollyBackend.cpp b/Mojo/lib/Compiler/ObjectCompiler/Target/Dolly/DollyBackend.cpp
 new file mode 100644
-index 0000000..437f31b
+index 0000000..8774bf6
 --- /dev/null
 +++ b/Mojo/lib/Compiler/ObjectCompiler/Target/Dolly/DollyBackend.cpp
-@@ -0,0 +1,2148 @@
+@@ -0,0 +1,2524 @@
 +//===----------------------------------------------------------------------===//
 +// Added for Dolly, a POSIX-like userspace for wasm64 in the browser.
 +//
@@ -105,8 +105,19 @@ index 0000000..437f31b
 +//     control flow, which a kernel's is not: a thread at a barrier notes the
 +//     block after it and stops, and all threads meet at one WGSL barrier, from
 +//     which each goes on at its block, until none has one left.
-+// What WGSL cannot say is an error naming the instruction: f64, f16,
-+// vectors, calls. A trap ends the invocation.
++//
++// A kernel that asks `__webgpu_is_vertex` draws triangles: it is printed twice,
++// as a vertex shader where the answer is yes and as a fragment shader where it
++// is no, two modules with a line `// fragment` between them (printRaster).
++//   - The two share the kernel's parameters and so its bindings, which are read
++//     only there; the parameters' bytes are a uniform buffer.
++//   - What the vertices give the fragments is scalars by number
++//     (`__webgpu_output`, `__webgpu_input`), four to a WGSL location. One that
++//     no fragment reads is dropped, with all that computes it.
++//   - A pointer in address space 11, 12 or 13 is a texture: of colours, of
++//     depths, an array of colours. A sampler is a number (kSamplers).
++// A SIMD vector is printed as its lanes. What WGSL cannot say is an error
++// naming the instruction: f64, f16, calls. A trap ends the invocation.
 +//
 +//===----------------------------------------------------------------------===//
 +
@@ -120,6 +131,7 @@ index 0000000..437f31b
 +#include "llvm/ADT/PostOrderIterator.h"
 +#include "llvm/ADT/STLFunctionalExtras.h"
 +#include "llvm/ADT/SmallPtrSet.h"
++#include "llvm/ADT/SmallSet.h"
 +#include "llvm/ADT/StringExtras.h"
 +#include "llvm/ADT/StringSwitch.h"
 +#include "llvm/Analysis/ConstantFolding.h"
@@ -130,13 +142,22 @@ index 0000000..437f31b
 +#include "llvm/IR/Dominators.h"
 +#include "llvm/IR/Function.h"
 +#include "llvm/IR/GetElementPtrTypeIterator.h"
++#include "llvm/IR/InstIterator.h"
 +#include "llvm/IR/Instructions.h"
 +#include "llvm/IR/IntrinsicInst.h"
 +#include "llvm/IR/Module.h"
 +#include "llvm/IR/Operator.h"
 +#include "llvm/Support/Format.h"
 +#include "llvm/Support/MathExtras.h"
++#include "llvm/Passes/PassBuilder.h"
 +#include "llvm/Support/raw_ostream.h"
++#include "llvm/Transforms/InstCombine/InstCombine.h"
++#include "llvm/Transforms/Scalar/ADCE.h"
++#include "llvm/Transforms/Scalar/EarlyCSE.h"
++#include "llvm/Transforms/Scalar/GVN.h"
++#include "llvm/Transforms/Scalar/SROA.h"
++#include "llvm/Transforms/Scalar/Scalarizer.h"
++#include "llvm/Transforms/Scalar/SimplifyCFG.h"
 +#include "llvm/Transforms/Utils/Cloning.h"
 +#include "llvm/Transforms/Utils/Local.h"
 +
@@ -155,6 +176,23 @@ index 0000000..437f31b
 +  auto *call = dyn_cast<CallInst>(&i);
 +  const Function *callee = call ? call->getCalledFunction() : nullptr;
 +  return callee && callee->getName() == name;
++}
++
++/// What a kernel is printed as.
++enum class Stage { Compute, Vertex, Fragment };
++
++/// A binding's number for the sampler `n`, after all buffers and textures;
++/// libmojo-gpu makes the samplers by these numbers: 0 linear, clamped; 1
++/// linear, repeated; 2 nearest, clamped; 3 nearest, repeated; 4 linear,
++/// comparing depths; 5 as 1, with sixteen samples along a slope.
++constexpr unsigned kSamplers = 32, kComparing = 4;
++
++/// The address spaces of textures.
++constexpr unsigned kTexture = 11, kDepthTexture = 12, kTextureArray = 13;
++
++bool isTexture(const Type *type) {
++  return type->isPointerTy() && type->getPointerAddressSpace() >= kTexture &&
++         type->getPointerAddressSpace() <= kTextureArray;
 +}
 +
 +/// 64-bit integers as (low, high). WGSL shifts by less than 32 only, and its
@@ -447,8 +485,11 @@ index 0000000..437f31b
 +
 +class WGSLKernel {
 +public:
-+  explicit WGSLKernel(Function &kernel)
-+      : F(kernel), DL(kernel.getParent()->getDataLayout()) {}
++  explicit WGSLKernel(Function &kernel, Stage stage = Stage::Compute)
++      : F(kernel), DL(kernel.getParent()->getDataLayout()), Printed(stage) {}
++
++  /// The locations before a stage's whole numbers.
++  unsigned SmoothCount = 0;
 +
 +  /// The WGSL module, or empty with `failure()` set.
 +  std::string print();
@@ -457,6 +498,20 @@ index 0000000..437f31b
 +private:
 +  Function &F;
 +  const DataLayout &DL;
++  const Stage Printed;
++  /// Of a stage: the bindings and samplers its text names, the locations of
++  /// what it takes or gives (whole numbers apart), its colours, and whether it
++  /// gives a depth.
++  SmallSet<unsigned, 8> Bound, Samplers, Locations, FlatLocations, Colours;
++  bool Deep = false;
++
++  std::string stageHead(ArrayRef<std::pair<const Argument *, unsigned>> bound,
++                        uint64_t bytes);
++  static SmallVector<unsigned, 8> sorted(const SmallSet<unsigned, 8> &set) {
++    SmallVector<unsigned, 8> list(set.begin(), set.end());
++    llvm::sort(list);
++    return list;
++  }
 +  std::string Failure;
 +  DenseMap<const Value *, unsigned> Numbers;
 +  DenseMap<const Value *, const Value *> Roots;
@@ -614,7 +669,12 @@ index 0000000..437f31b
 +    return "0u";
 +  }
 +
-+  /// The scalars of a struct or an array in order; a scalar is its own one.
++  /// Whether a value of `type` is printed as its scalars.
++  static bool isSeveral(Type *type) {
++    return type->isAggregateType() || type->isVectorTy();
++  }
++
++  /// The scalars of a struct, an array or a vector in order; a scalar is its own one.
 +  /// A struct that is a value, an Optional chosen in a branch for one, is
 +  /// printed as its scalars: `v7_0`, `v7_1`.
 +  static void leaves(Type *type, SmallVectorImpl<Type *> &scalars) {
@@ -624,6 +684,8 @@ index 0000000..437f31b
 +    } else if (auto *array = dyn_cast<ArrayType>(type)) {
 +      for (uint64_t i = 0; i < array->getNumElements(); i++)
 +        leaves(array->getElementType(), scalars);
++    } else if (auto *vector = dyn_cast<FixedVectorType>(type)) {
++      scalars.append(vector->getNumElements(), vector->getElementType());
 +    } else {
 +      scalars.push_back(type);
 +    }
@@ -655,7 +717,7 @@ index 0000000..437f31b
 +  /// One scalar of a value: of a scalar, itself.
 +  std::string leaf(const Value *value, unsigned index) {
 +    Type *type = value->getType();
-+    if (!type->isAggregateType())
++    if (!isSeveral(type))
 +      return use(value);
 +    if (auto *constant = dyn_cast<Constant>(value)) {
 +      for (unsigned element = 0;; element++) {
@@ -771,6 +833,10 @@ index 0000000..437f31b
 +          DL.getTypeAllocSize(array->getElementType()).getFixedValue();
 +      for (uint64_t i = 0; i < array->getNumElements(); i++)
 +        leafOffsets(array->getElementType(), at + i * step, parts);
++    } else if (auto *vector = dyn_cast<FixedVectorType>(type)) {
++      uint64_t step = bytesOf(vector->getElementType());
++      for (unsigned i = 0; i < vector->getNumElements(); i++)
++        parts.push_back({vector->getElementType(), at + i * step});
 +    } else {
 +      parts.push_back({type, at});
 +    }
@@ -778,7 +844,12 @@ index 0000000..437f31b
 +
 +  /// A parameter's scalar of `type` at the byte `at` of `args`.
 +  std::string parameter(Type *type, uint64_t at, const Argument &argument) {
-+    std::string word = "args[" + utostr(at / 4) + "]";
++    auto wordAt = [&](uint64_t i) {
++      return Printed == Stage::Compute
++                 ? "args[" + utostr(i) + "]"
++                 : "args[" + utostr(i / 4) + "]." + "xyzw"[i % 4];
++    };
++    std::string word = wordAt(at / 4);
 +    std::string shift = utostr(at % 4 * 8) + "u";
 +    if (isBool(type))
 +      return "(((" + word + " >> " + shift + ") & 255u) != 0u)";
@@ -788,7 +859,7 @@ index 0000000..437f31b
 +      return "bitcast<f32>(" + word + ")";
 +    if (isWide(type)) {
 +      Wide = true;
-+      return "vec2<u32>(" + word + ", args[" + utostr(at / 4 + 1) + "])";
++      return "vec2<u32>(" + word + ", " + wordAt(at / 4 + 1) + ")";
 +    }
 +    if (unsigned width = bits(type))
 +      return width == 32 ? word
@@ -802,8 +873,10 @@ index 0000000..437f31b
 +  /// a local array, `g` a constant global.
 +  std::string memory(const Value *pointer) {
 +    const Value *base = root(pointer);
-+    if (std::optional<unsigned> buffer = binding(base))
++    if (std::optional<unsigned> buffer = binding(base)) {
++      Bound.insert(*buffer);
 +      return "b" + utostr(*buffer);
++    }
 +    if (auto *global = dyn_cast_or_null<GlobalVariable>(base)) {
 +      bool constant = global->isConstant() && global->hasDefinitiveInitializer();
 +      if (!constant && !isShared(global))
@@ -1519,6 +1592,8 @@ index 0000000..437f31b
 +    }
 +    // What `std._gpu` asks of this target: a builtin's x, y or z.
 +    StringRef name = callee->getName();
++    if (Printed != Stage::Compute && name.starts_with("__webgpu_"))
++      return stageCall(instruction, name.drop_front(9));
 +    if (name.consume_front("__webgpu_") && instruction.arg_size() == 1 &&
 +        width == 32) {
 +      auto *axis = dyn_cast<ConstantInt>(instruction.getArgOperand(0));
@@ -1542,6 +1617,84 @@ index 0000000..437f31b
 +      if (instruction.arg_size() == 1)
 +        return real(builtin, 1);
 +    fail("WGSL cannot call", &instruction);
++    return "0u";
++  }
++
++  /// What a vertex or a fragment shader asks and gives (`tina.draw` calls it).
++  std::string stageCall(const CallInst &i, StringRef name) {
++    auto argument = [&](unsigned n) { return use(i.getArgOperand(n)); };
++    auto number = [&](unsigned n) -> unsigned {
++      auto *constant = dyn_cast<ConstantInt>(i.getArgOperand(n));
++      if (!constant)
++        fail("a constant is wanted here", &i);
++      return constant ? constant->getZExtValue() : 0;
++    };
++    auto vector = [&](unsigned from, unsigned count, bool whole = false) {
++      std::string text = whole ? "vec" + utostr(count) + "<i32>("
++                               : "vec" + utostr(count) + "<f32>(";
++      for (unsigned n = 0; n < count; n++)
++        text += (n ? ", " : "") + (whole ? "i32(" + argument(from + n) + ")"
++                                         : argument(from + n));
++      return text + ")";
++    };
++    // A scalar's place: four to a location.
++    auto place = [&](bool flat) {
++      unsigned n = number(0);
++      (flat ? FlatLocations : Locations).insert(n / 4);
++      return (flat ? "flat" : "smooth") + utostr(n / 4) + "." + "xyzw"[n % 4];
++    };
++    auto texture = [&](bool sampled) {
++      std::string text = memory(i.getArgOperand(0));
++      if (sampled) {
++        unsigned sampler = number(1);
++        Samplers.insert(sampler);
++        text += ", sampler" + utostr(sampler);
++      }
++      return text;
++    };
++    bool vertex = Printed == Stage::Vertex;
++    // An array's layer comes after the point and whole.
++    bool layered = i.arg_size() &&
++                   i.getArgOperand(0)->getType()->isPointerTy() &&
++                   i.getArgOperand(0)->getType()->getPointerAddressSpace() ==
++                       kTextureArray;
++    std::string layer = layered ? ", " + argument(i.arg_size() - 1) : "";
++    if (vertex && name == "vertex_idx") return "vertex_id";
++    if (vertex && name == "instance_idx") return "instance_id";
++    if (vertex && name == "position") return "position = " + vector(0, 4);
++    if (vertex && name == "output") return place(false) + " = " + argument(1);
++    if (vertex && name == "output_flat") return place(true) + " = " + argument(1);
++    if (!vertex && name == "input") return place(false);
++    if (!vertex && name == "input_flat") return place(true);
++    if (!vertex && name == "frag_coord")
++      return std::string("position.") + "xyzw"[number(0) & 3];
++    if (!vertex && name == "front_facing") return "u32(front)";
++    if (!vertex && name == "color") {
++      Colours.insert(number(0));
++      return "color" + utostr(number(0)) + " = " + vector(1, 4);
++    }
++    if (!vertex && name == "depth") {
++      Deep = true;
++      return "depth = " + argument(0);
++    }
++    if (!vertex && name == "discard") return "discard";
++    if (!vertex && name == "dpdx") return "dpdx(" + argument(0) + ")";
++    if (!vertex && name == "dpdy") return "dpdy(" + argument(0) + ")";
++    if (!vertex && name == "sample")
++      return "textureSample(" + texture(true) + ", " + vector(2, 2) + layer + ")";
++    if (name == "sample_level")
++      return "textureSampleLevel(" + texture(true) + ", " + vector(2, 2) + layer +
++             ", " + argument(4) + ")";
++    if (name == "sample_compare")
++      return "textureSampleCompareLevel(" + texture(true) + ", " + vector(2, 2) +
++             ", " + argument(4) + ")";
++    if (name == "texel")
++      return "textureLoad(" + texture(false) + ", " + vector(1, 2, true) + layer +
++             ", " + argument(3) + ")";
++    if (name == "texture_size")
++      return "textureDimensions(" + texture(false) + ")." + "xy"[number(1) & 1];
++    fail(vertex ? "a vertex shader cannot call" : "a fragment shader cannot call",
++         &i);
 +    return "0u";
 +  }
 +
@@ -1848,6 +2001,16 @@ index 0000000..437f31b
 +                   ? leaf(insert->getInsertedValueOperand(), k - first)
 +                   : leaf(whole, k))
 +           << ";\n";
++    } else if (isa<ExtractElementInst>(i) || isa<InsertElementInst>(i)) {
++      auto *lane = dyn_cast<ConstantInt>(i.getOperand(i.getNumOperands() - 1));
++      if (!lane)
++        return fail("a lane is chosen by a constant", &i);
++      unsigned at = lane->getZExtValue();
++      if (isa<ExtractElementInst>(i))
++        return assign(leaf(i.getOperand(0), at));
++      for (unsigned k = 0, n = leafCount(i.getType()); k < n; k++)
++        os << let << leaf(&i, k) << " = "
++           << (k == at ? use(i.getOperand(1)) : leaf(i.getOperand(0), k)) << ";\n";
 +    } else if (auto *choice = dyn_cast<SelectInst>(&i)) {
 +      if (i.getType()->isPointerTy())
 +        root(&i);
@@ -1874,8 +2037,20 @@ index 0000000..437f31b
 +      // The block ends here (printKernel): `leave` stops the thread.
 +    } else if (auto *invocation = dyn_cast<CallInst>(&i)) {
 +      std::string value = call(*invocation);
-+      if (!value.empty() && !i.getType()->isVoidTy())
++      if (value.empty())
++        return;
++      if (i.getType()->isVoidTy()) {
++        os << value << ";\n";
++      } else if (isSeveral(i.getType())) {
++        os << (*let ? "" : "{ ") << "let whole" << Numbers[&i] << " = " << value
++           << "; ";
++        for (unsigned k = 0, n = leafCount(i.getType()); k < n; k++)
++          os << let << leaf(&i, k) << " = whole" << Numbers[&i] << "."
++             << "xyzw"[k & 3] << "; ";
++        os << (*let ? "\n" : "}\n");
++      } else {
 +        assign(value);
++      }
 +    } else if (!isa<PHINode>(i) && !isa<AllocaInst>(i)) {
 +      fail("WGSL has no such instruction", &i);
 +    }
@@ -1887,9 +2062,10 @@ index 0000000..437f31b
 +    fail("a kernel returns nothing");
 +  std::string text;
 +  raw_string_ostream os(text);
-+  os << "// " << F.getName() << "\n"
-+     << "override block_x: u32 = 1u;\noverride block_y: u32 = 1u;\n"
-+     << "override block_z: u32 = 1u;\n";
++  if (Printed == Stage::Compute)
++    os << "// " << F.getName() << "\n"
++       << "override block_x: u32 = 1u;\noverride block_y: u32 = 1u;\n"
++       << "override block_z: u32 = 1u;\n";
 +  unsigned buffers = 0;
 +  bool logs = false, waits = false;
 +  for (const BasicBlock &block : F)
@@ -1940,40 +2116,46 @@ index 0000000..437f31b
 +        Bindings[ParameterLeaf(&argument, k)] = bound.size();
 +        bound.push_back(ParameterLeaf(&argument, k));
 +      }
-+      reads.push_back({type->isAggregateType() ? name + "_" + utostr(k) : name,
++      reads.push_back({isSeveral(type) ? name + "_" + utostr(k) : name,
 +                       part, bytes + at, &argument});
 +    }
 +    bytes = alignTo(bytes + size, 4);
 +  }
 +  buffers = bound.size();
-+  for (unsigned b = 0; b < buffers; b++) {
-+    auto [argument, k] = bound[b];
-+    auto leafRoot = LeafRoot.find(bound[b]);
-+    const Value *base = argument->getType()->isPointerTy() ? argument
-+                        : leafRoot != LeafRoot.end()       ? leafRoot->second
-+                                                           : nullptr;
-+    os << "@group(0) @binding(" << b << ") var<storage, read_write> b" << b
-+       << ": array<" << (base && Atomic.count(base) ? "atomic<u32>" : "u32")
-+       << ">;\n";
++  if (Printed == Stage::Compute) {
++    for (unsigned b = 0; b < buffers; b++) {
++      auto [argument, k] = bound[b];
++      auto leafRoot = LeafRoot.find(bound[b]);
++      const Value *base = argument->getType()->isPointerTy() ? argument
++                          : leafRoot != LeafRoot.end()       ? leafRoot->second
++                                                             : nullptr;
++      os << "@group(0) @binding(" << b << ") var<storage, read_write> b" << b
++         << ": array<" << (base && Atomic.count(base) ? "atomic<u32>" : "u32")
++         << ">;\n";
++    }
++    if (bytes)
++      os << "@group(0) @binding(" << buffers
++         << ") var<storage, read> args: array<u32>;\n";
++    if (logs)
++      os << "@group(0) @binding(" << buffers + (bytes ? 1 : 0)
++         << ") var<storage, read_write> log: array<atomic<u32>>;\n";
++    os << "@compute @workgroup_size(block_x, block_y, block_z)\n"
++       << "fn kernel(@builtin(global_invocation_id) gid: vec3<u32>,\n"
++       << "          @builtin(local_invocation_id) lid: vec3<u32>,\n"
++       << "          @builtin(workgroup_id) wid: vec3<u32>,\n"
++       << "          @builtin(num_workgroups) nwg: vec3<u32>) {\n";
++    // The pipeline's layout has a binding only if the entry point names it.
++    for (unsigned i = 0; i < buffers; i++)
++      os << "  _ = arrayLength(&b" << i << ");\n";
++    if (logs)
++      os << "  _ = arrayLength(&log);\n";
++  } else {
++    // The declarations wait for the body, which says what it names.
++    os << "fn body() {\n";
 +  }
-+  if (bytes)
-+    os << "@group(0) @binding(" << buffers
-+       << ") var<storage, read> args: array<u32>;\n";
-+  if (logs)
-+    os << "@group(0) @binding(" << buffers + (bytes ? 1 : 0)
-+       << ") var<storage, read_write> log: array<atomic<u32>>;\n";
-+  os << "@compute @workgroup_size(block_x, block_y, block_z)\n"
-+     << "fn kernel(@builtin(global_invocation_id) gid: vec3<u32>,\n"
-+     << "          @builtin(local_invocation_id) lid: vec3<u32>,\n"
-+     << "          @builtin(workgroup_id) wid: vec3<u32>,\n"
-+     << "          @builtin(num_workgroups) nwg: vec3<u32>) {\n";
-+  // The pipeline's layout has a binding only if the entry point names it.
-+  for (unsigned i = 0; i < buffers; i++)
-+    os << "  _ = arrayLength(&b" << i << ");\n";
-+  if (logs)
-+    os << "  _ = arrayLength(&log);\n";
 +  for (const Read &read : reads)
-+    os << "  let " << read.name << " = "
++    if (Printed == Stage::Compute || !read.argument->use_empty())
++      os << "  let " << read.name << " = "
 +       << parameter(read.type, read.at, *read.argument) << ";\n";
 +
 +  unsigned number = 0;
@@ -2007,7 +2189,7 @@ index 0000000..437f31b
 +        std::string type = typeName(scalars[k], &i);
 +        if (!local)
 +          os << "  var " << name
-+             << (i.getType()->isAggregateType() ? "_" + utostr(k) : "") << ": "
++             << (isSeveral(i.getType()) ? "_" + utostr(k) : "") << ": "
 +             << type << ";\n";
 +      }
 +    }
@@ -2047,7 +2229,103 @@ index 0000000..437f31b
 +       << (Atomic.count(Shared[index]) ? "atomic<u32>" : "u32") << ", "
 +       << std::max<uint64_t>(1, (bytes + 3) / 4) << ">;\n";
 +  }
++  if (Printed != Stage::Compute)
++    text = stageHead(bound, bytes) + text;
 +  return Failure.empty() ? text : std::string();
++}
++
++/// The declarations a vertex or a fragment shader's body needs, and its entry.
++std::string WGSLKernel::stageHead(ArrayRef<ParameterLeaf> bound,
++                                  uint64_t bytes) {
++  std::string text;
++  raw_string_ostream os(text);
++  bool vertex = Printed == Stage::Vertex;
++  // Derivatives are taken where LLVM left them, which a convergent call allows.
++  if (!vertex)
++    os << "diagnostic(off, derivative_uniformity);\n";
++  for (unsigned b = 0; b < bound.size(); b++) {
++    if (!Bound.contains(b))
++      continue;
++    SmallVector<Type *, 8> scalars;
++    leaves(bound[b].first->getType(), scalars);
++    os << "@group(0) @binding(" << b << ") var";
++    switch (scalars[bound[b].second]->getPointerAddressSpace()) {
++    case kTexture: os << " b" << b << ": texture_2d<f32>;\n"; break;
++    case kDepthTexture: os << " b" << b << ": texture_depth_2d;\n"; break;
++    case kTextureArray: os << " b" << b << ": texture_2d_array<f32>;\n"; break;
++    default: os << "<storage, read> b" << b << ": array<u32>;\n";
++    }
++  }
++  if (bytes)
++    os << "@group(0) @binding(" << bound.size() << ") var<uniform> args: array<vec4<u32>, "
++       << (bytes + 15) / 16 << ">;\n";
++  for (unsigned sampler : sorted(Samplers))
++    os << "@group(0) @binding(" << kSamplers + sampler << ") var sampler" << sampler
++       << (sampler == kComparing ? ": sampler_comparison;\n" : ": sampler;\n");
++  // What goes between the stages: its private variable, its field, its value.
++  std::string fields, given = "position", taken;
++  auto between = [&](const char *name, unsigned at, const char *type, const char *how) {
++    std::string place = name + utostr(at);
++    os << "var<private> " << place << ": " << type << ";\n";
++    fields += ", @location(" + utostr(*how ? SmoothCount + at : at) + ") " + how + place + ": " + type;
++    given += ", " + place;
++    taken += "  " + place + " = in." + place + ";\n";
++  };
++  os << "var<private> position: vec4<f32>;\n";
++  for (unsigned at : sorted(Locations))
++    between("smooth", at, "vec4<f32>", "");
++  for (unsigned at : sorted(FlatLocations))
++    between("flat", at, "vec4<u32>", "@interpolate(flat, either) ");
++  os << "struct Between { @builtin(position) position: vec4<f32>" << fields << " }\n";
++  if (vertex) {
++    os << "var<private> vertex_id: u32;\nvar<private> instance_id: u32;\n"
++       << "@vertex fn vertex(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> Between {\n"
++       << "  vertex_id = v;\n  instance_id = i;\n  body();\n  return Between("
++       << given << ");\n}\n";
++    return text;
++  }
++  std::string colours, values;
++  for (unsigned at : sorted(Colours)) {
++    std::string name = "color" + utostr(at);
++    os << "var<private> " << name << ": vec4<f32>;\n";
++    colours += (colours.empty() ? "" : ", ") + ("@location(" + utostr(at) + ") ") + name + ": vec4<f32>";
++    values += (values.empty() ? "" : ", ") + name;
++  }
++  if (Deep) {
++    os << "var<private> depth: f32;\n";
++    colours += std::string(colours.empty() ? "" : ", ") + "@builtin(frag_depth) depth: f32";
++    values += values.empty() ? "depth" : ", depth";
++  }
++  os << "var<private> front: bool;\n";
++  if (!colours.empty())
++    os << "struct Given { " << colours << " }\n";
++  os << "@fragment fn fragment(in: Between, @builtin(front_facing) f: bool) "
++     << (colours.empty() ? "" : "-> Given ") << "{\n  position = in.position;\n  front = f;\n"
++     << taken << "  body();\n";
++  if (!colours.empty())
++    os << "  return Given(" << values << ");\n";
++  os << "}\n";
++  return text;
++}
++
++/// What LLVM may assume of the calls this printer knows: all but those that
++/// give something depend on their arguments alone, and a derivative stays where
++/// it is.
++void describeCalls(Module &module) {
++  for (Function &function : module) {
++    StringRef name = function.getName();
++    if (!function.isDeclaration() || !name.consume_front("__webgpu_") ||
++        !StringSwitch<bool>(name)
++             .Cases({"is_vertex", "vertex_idx", "instance_idx", "input", "input_flat", "frag_coord", "front_facing"}, true)
++             .Cases({"dpdx", "dpdy", "sample", "sample_level", "sample_compare", "texel", "texture_size"}, true)
++             .Default(false))
++      continue;
++    function.setDoesNotAccessMemory();
++    function.setDoesNotThrow();
++    function.setWillReturn();
++    if (name == "dpdx" || name == "dpdy" || name == "sample")
++      function.setConvergent();
++  }
 +}
 +
 +/// Before LLVM optimizes a kernel's module: every function the kernel calls is
@@ -2055,6 +2333,7 @@ index 0000000..437f31b
 +/// library to call.
 +struct KernelCallees : RequiredPassInfoMixin<KernelCallees> {
 +  PreservedAnalyses run(Module &module, ModuleAnalysisManager &) {
++    describeCalls(module);
 +    for (Function &function : module) {
 +      if (function.isDeclaration() || function.hasFnAttribute(kKernelAttribute))
 +        continue;
@@ -2092,6 +2371,98 @@ index 0000000..437f31b
 +  return "WebGPU kernel '" + kernel.getName().str() + "' is recursive";
 +}
 +
++/// Makes vectors into scalars and drops what nothing needs.
++void simplify(Function &function) {
++  PassBuilder builder;
++  LoopAnalysisManager loops;
++  FunctionAnalysisManager functions;
++  CGSCCAnalysisManager graphs;
++  ModuleAnalysisManager modules;
++  builder.registerModuleAnalyses(modules);
++  builder.registerCGSCCAnalyses(graphs);
++  builder.registerFunctionAnalyses(functions);
++  builder.registerLoopAnalyses(loops);
++  builder.crossRegisterProxies(loops, functions, graphs, modules);
++  FunctionPassManager passes;
++  ScalarizerPassOptions scalars;
++  scalars.ScalarizeLoadStore = true;
++  passes.addPass(SimplifyCFGPass());
++  passes.addPass(SROAPass(SROAOptions::ModifyCFG));
++  passes.addPass(ScalarizerPass(scalars));
++  passes.addPass(EarlyCSEPass(true));
++  passes.addPass(InstCombinePass());
++  passes.addPass(GVNPass());
++  passes.addPass(SimplifyCFGPass());
++  passes.addPass(ADCEPass());
++  passes.run(function, functions);
++}
++
++/// The calls in `function` to `name`.
++SmallVector<CallInst *, 16> callsTo(Function &function, StringRef name) {
++  SmallVector<CallInst *, 16> calls;
++  for (BasicBlock &block : function)
++    for (Instruction &i : block)
++      if (isCallTo(i, name))
++        calls.push_back(cast<CallInst>(&i));
++  return calls;
++}
++
++unsigned numberOf(const CallInst *call) {
++  auto *number = dyn_cast<ConstantInt>(call->getArgOperand(0));
++  return number ? number->getZExtValue() : ~0u;
++}
++
++/// The two shaders of a kernel that draws.
++std::string printRaster(Function &kernel, std::string &failure) {
++  auto stage = [&](bool vertex) {
++    ValueToValueMapTy values;
++    Function *copy = CloneFunction(&kernel, values);
++    for (CallInst *asked : callsTo(*copy, "__webgpu_is_vertex")) {
++      asked->replaceAllUsesWith(ConstantInt::get(asked->getType(), vertex));
++      asked->eraseFromParent();
++    }
++    simplify(*copy);
++    return copy;
++  };
++  Function *vertex = stage(true), *fragment = stage(false);
++  // The scalars a fragment reads get the first numbers, the vertices' others go.
++  unsigned smooth = 0;
++  for (const char *kind : {"", "_flat"}) {
++    std::string input = std::string("__webgpu_input") + kind,
++                output = std::string("__webgpu_output") + kind;
++    std::map<unsigned, unsigned> places;
++    for (CallInst *read : callsTo(*fragment, input))
++      places[numberOf(read)];
++    unsigned count = 0;
++    for (auto &[number, place] : places)
++      place = count++;
++    if (!*kind)
++      smooth = (count + 3) / 4;
++    for (CallInst *read : callsTo(*fragment, input))
++      read->setArgOperand(0, ConstantInt::get(read->getArgOperand(0)->getType(), places[numberOf(read)]));
++    for (CallInst *given : callsTo(*vertex, output)) {
++      auto place = places.find(numberOf(given));
++      if (place == places.end())
++        given->eraseFromParent();
++      else
++        given->setArgOperand(0, ConstantInt::get(given->getArgOperand(0)->getType(), place->second));
++    }
++  }
++  simplify(*vertex);
++  std::string text = "// " + kernel.getName().str() + "\n";
++  for (Function *shader : {vertex, fragment}) {
++    WGSLKernel printer(*shader, shader == vertex ? Stage::Vertex : Stage::Fragment);
++    printer.SmoothCount = smooth;
++    std::string stageText = printer.print();
++    if (failure.empty())
++      failure = printer.failure().str();
++    text += (shader == vertex ? "" : "// fragment\n") + stageText;
++  }
++  vertex->eraseFromParent();
++  fragment->eraseFromParent();
++  return failure.empty() ? text : std::string();
++}
++
 +/// The WGSL of the module's kernel, or empty with `failure` set.
 +std::string printKernel(Module &module, std::string &failure) {
 +  Function *kernel = nullptr;
@@ -2105,6 +2476,11 @@ index 0000000..437f31b
 +  failure = inlineCalls(*kernel);
 +  if (!failure.empty())
 +    return {};
++  describeCalls(module);
++  if (!callsTo(*kernel, "__webgpu_is_vertex").empty())
++    return printRaster(*kernel, failure);
++  if (any_of(instructions(*kernel), [](const Instruction &i) { return i.getType()->isVectorTy(); }))
++    simplify(*kernel);
 +  // A barrier ends its block, so that the thread can leave there and return.
 +  SmallVector<Instruction *, 8> barriers;
 +  for (BasicBlock &block : *kernel)

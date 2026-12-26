@@ -43,8 +43,8 @@ for start, end in zip(starts, [*starts[1:], len(text)]):
     tables = []
     while True:
         kind, number, arguments, payload = answer()
-        if kind == "missing":
-            continue
+        if kind in ("missing", "loading"):
+            continue  # This Python's own state, not the run's.
         if kind == "error":
             sys.exit(payload.decode())
         if kind == "figure":

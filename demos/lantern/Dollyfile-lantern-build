@@ -1,0 +1,15 @@
+DOLLY 8
+PACKAGE lantern-build
+REQUIRES HOST runtime@0
+REQUIRES HOST gpu@0
+
+# tina's knot and lantern, compiled, for the page that shows them beside their source (demos/lantern/public).
+FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
+USE /demos/tina/Dollyfile-tina-mojo 2df00c50e0d71477d8c07a4c5254c7e6b2e40cdb12ba5acd963f7c8c538a746b
+REQUIRES TOOL mkdir
+REQUIRES TOOL mojo
+
+SLOP mkdir -p /usr/share/tina/built
+SLOP mojo build /usr/share/tina/knot.mojo -Xlinker --strip-all -o /usr/share/tina/built/knot
+SLOP mojo build /usr/share/tina/lantern.mojo -Xlinker --strip-all -o /usr/share/tina/built/lantern
+EXPORTS FOLDER built /usr/share/tina/built
