@@ -127,8 +127,8 @@ struct Picture(Movable):
     def _put(mut self, at: Int, value: Float32):
         self.head[at] = bitcast[DType.uint32](value)
 
-    def draw(mut self, eye: List[Float32], new_words: Bool, state: Int, moving: Bool) raises:
-        """EYE: ui.c's sixteen words. STATE: gravity.h's."""
+    def draw(mut self, eye: List[Float32], new_words: Bool, moving: Bool) raises:
+        """EYE: ui.c's sixteen words."""
         for i in range(16):
             self.head[stone.BEFORE + i] = self.head[i]
         for i in range(16):
@@ -139,11 +139,8 @@ struct Picture(Movable):
         self._put(stone.JITTER, halton(self.frame % 16 + 1, 2))
         self._put(stone.JITTER + 1, halton(self.frame % 16 + 1, 3))
         self.head[stone.FRAME] = UInt32(self.frame)
-        self._put(stone.FOCUS_ROW, Float32(Int(external_call["ui_focus_row", Int32]())))
         self._put(stone.KEEPS, Float32(14 if moving else 48))
-        self._put(stone.DEAD, Float32(1 if state == 3 else 0))
         external_call["gravity_dust", NoneType](self.head.unsafe_ptr().unsafe_offset(stone.DUST))
-        self._put(stone.CLEAR, external_call["ui_clear", Float32]())
         self.head[stone.BOUNCE] = 1 if self.bounce else 0
         var scene = self.scene_words.unsafe_ptr()
         var nodes = Int(external_call["gravity_tree", Int32](scene))

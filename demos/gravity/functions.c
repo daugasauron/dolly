@@ -16,7 +16,7 @@ int main(int argc, char **argv) {
   while (fgets(line, sizeof line, file)) {
     at++;
     if (*line == '{' && line[1 + strspn(line + 1, " \t\r")] == '\n' && !open && from && count < MOST) {
-      printf("{ ran_flag[%d] = 1; RAN_IN( \"%s\", %d );\n", count, argv[2], from);
+      printf("{ ran_flag[%d] = 1;\n", count);
       found[count++].from = from;
       inside = open = 1;
       continue;
