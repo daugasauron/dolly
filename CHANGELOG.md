@@ -86,9 +86,11 @@
   seconds it goes on and downloads its files, also those the storage holds, until the storage opens. In Firefox on a
   busy computer we saw starts wait up to a minute. What remains: storage that opens and then stops answering still
   holds a start up, and without a network a start waits up to a minute for it.
-- Ladybird: known, and in 0.1.11 too: when pages in two tabs each ask a question, the second takes the first's place in the
-  window, so an OK or a word meant for one page goes to the other, and the first waits for ever. Until this is fixed, answer no question whose
-  page you don't see, and close tabs you don't trust before you answer one.
+- Ladybird: when pages in two tabs each asked a question, the second took the first's place, so an answer meant for one page
+  could go to the other. Each question now keeps its own answer, shown one after another with its page. In 0.1.11 and
+  earlier, answer no question whose page you don't see.
+- GridCraft, WordCraft and DeckCraft ask before the first save over a file that would lose something, and name what: save a
+  copy, save over it, or not. GridCraft keeps alternative texts, a sensitivity label and larger conditional formats.
 - cyndi: known: two Stops pressed while Python still starts, just after the page opens, end Python. The next run starts it
   again, without what it held.
 - Padu: known: it gives Pi 10 seconds to start, which a busy computer can exceed, and then says "Could not initialize Pi:
