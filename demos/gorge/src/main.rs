@@ -19,7 +19,7 @@ mod world;
 
 fn main() {
     #[cfg(target_arch = "wasm64")]
-    page::run();
+    match std::env::args().skip(1).collect::<Vec<_>>().split_first() { Some((what, rest)) if what == "ahead" => { ahead::run(rest); } _ => page::run() }
     #[cfg(not(target_arch = "wasm64"))]
     still::run(&std::env::args().skip(1).collect::<Vec<_>>());
 }

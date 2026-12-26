@@ -195,9 +195,7 @@ pub fn run() {
     let Ok(adapter) = pollster::block_on(instance.request_adapter(&RequestAdapterOptions { compatible_surface: Some(&surface), ..Default::default() })) else {
         eprintln!("gorge: this browser gives no WebGPU"); std::process::exit(1);
     };
-    let limits = if setting("GORGE_LIMITS").as_deref() == Some("least") { Limits::default() } else { adapter.limits() };
-    let features = adapter.features() & (Features::TIMESTAMP_QUERY | Features::TIMESTAMP_QUERY_INSIDE_ENCODERS); let clock = features.contains(Features::TIMESTAMP_QUERY);
-    let (device, queue) = pollster::block_on(adapter.request_device(&DeviceDescriptor { required_features: features, required_limits: limits.clone(), ..Default::default() })).expect("a device");
+    let (device, queue, limits) = crate::ahead::card(&adapter); let clock = device.features().contains(Features::TIMESTAMP_QUERY);
     let format = if surface.get_capabilities(&adapter).formats.contains(&TextureFormat::Bgra8Unorm) { TextureFormat::Bgra8Unorm } else { TextureFormat::Rgba8Unorm };
     let mut at_world = WORLDS.iter().position(|w| std::env::args().nth(1).is_some_and(|a| a == w.0)).unwrap_or(0);
     let mut sources = Sources::of(at_world); let from = number("GORGE_FROM").unwrap_or(sources.site.walk[0]);
@@ -323,11 +321,11 @@ pub fn run() {
                 }
             }
         }
-        // The next world is made for whoever goes toward it, or has looked round this one for a minute: first its programs, by a thread, then itself, behind the gate.
+        // The next world is made for whoever goes toward it, or has looked round this one for a minute: first its programs, by another process, then itself, behind the gate.
         let next = sources.site.gate.map(|g| g.0); let before = match (&me, sources.site.gate) { (Some(me), Some(g)) => g.1.before(me.body.eye()).abs(), _ => 1e3 };
         stood += if whole_at.is_some() { dt } else { 0.0 };
         if let Some(next) = next.filter(|n| whole_at.is_some() && (asked.is_some() || stood > 60.0 || before < 24.0) && ahead.as_ref().is_none_or(|a| a.over() && a.world != *n)) {
-            drop(ahead.take()); ahead = Some(crate::ahead::Ahead::begin(next, WORLDS[next].0, Sources::of(next), settings, format, limits.clone(), shown));
+            drop(ahead.take()); ahead = Some(crate::ahead::Ahead::begin(next, settings, format, shown));
         }
         if let Some(next) = next.filter(|n| !settings.alone && r.world.standing() && ahead.as_ref().is_some_and(|a| a.world == *n && a.over())) {
             if beyond.as_ref().is_none_or(|b| b.world != next) {
@@ -373,7 +371,7 @@ pub fn run() {
         if q.clock { r.measuring = !r.asks_times() && q.since.elapsed().as_secs_f32() > 1.0; }
         gate.draw(&device, &queue, &mut r, beyond.as_mut(), &camera, &view, Some(&words), q.drawn(shown), shown);
         if let Some(over) = &still { over.draw(&device, &queue, &view, (veil / VEIL).clamp(0.0, 0.999) as f64, Some(&words)); veil -= dt; if veil <= 0.0 { still = None; } }
-        queue.present(texture); crate::ahead::DRAWN.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        queue.present(texture);
         q.drew(lapse, working.elapsed().as_secs_f32());
         // The world is made as fast as leaves a picture every fiftieth of a second; and where drawing alone takes longer, it still goes on (4096 blocks: 1 ms of an RTX 5070).
         if !r.world.ready() && asked.is_none() { r.world.pace = if lapse < 0.02 { r.world.pace * 5 / 4 } else { r.world.pace * 3 / 4 }.clamp(4096, 65535); }
