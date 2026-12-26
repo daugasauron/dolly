@@ -18,31 +18,28 @@ INSTALL /Dollyfile-nena 5ef8637929e8b7552705403c8abfab037ab4f172f1d3f0ee6cdc9e8d
 # How each program is started is cher's list (cher-apps), its X servers left out: NAME|PACKAGES|HOW|COMMAND, HOW
 # terminal, tool (a shell beside a language's tools, COMMAND a line on how to begin), page, or window (one of /dev/win).
 # Emacs is the one of the terminal: with GTK it draws on an X server alone.
-COPY /demos/cher/Dollyfile-cher-apps 7ab4d18dc3ac4fc9358998815742e67dd981697b1f6c5a4c9319687c958a8778 /usr/share/cher/apps /tmp/apps
-COPY /demos/cher/Dollyfile-cher-apps 7ab4d18dc3ac4fc9358998815742e67dd981697b1f6c5a4c9319687c958a8778 /usr/share/cher/run /tmp/run
+COPY /demos/cher/Dollyfile-cher-apps 7ab4d18dc3ac4fc9358998815742e67dd981697b1f6c5a4c9319687c958a8778 /usr/share/cher/apps /usr/share/program/list
+COPY /demos/cher/Dollyfile-cher-apps 7ab4d18dc3ac4fc9358998815742e67dd981697b1f6c5a4c9319687c958a8778 /usr/share/cher/run /usr/share/program/run
 COPY /demos/cher/Dollyfile-cher-apps 7ab4d18dc3ac4fc9358998815742e67dd981697b1f6c5a4c9319687c958a8778 /usr/share/cher/first.pdf /usr/share/program/first.pdf
-COPY /demos/cher/Dollyfile-cher-apps 7ab4d18dc3ac4fc9358998815742e67dd981697b1f6c5a4c9319687c958a8778 /usr/share/cher/start.html /tmp/start.html
+COPY /demos/cher/Dollyfile-cher-apps 7ab4d18dc3ac4fc9358998815742e67dd981697b1f6c5a4c9319687c958a8778 /usr/share/cher/start.html /usr/share/program/start.html
 SOURCE /dist/static/desktop/icons/classicube-game.png 7e3de521998d0b2478ac2cb4bc645e681d3c5742f52a9164ed7a2d1172a69b25 /usr/share/program/icons/classicube-game.png
 FILE /usr/share/program/icons/classicube-game.png
-FILE /usr/share/program/list
 SLOP awk -F '|' '$1 == "terminal" || /^#/ { next } $1 == "emacs-gtk" { print $1 "|emacs|terminal|emacs"; next } { \
     how = "page"; if (" adele pi-gpui padu ladybird imgui-whitney cyndi " ~ " " $1 " ") { how = "window"; $2 = $2 " solo" } \
     gsub(/ (xorg-server|xdotool)/, "", $2); \
     sub(/^\/usr\/share\/cher\/run x (alone )?/, "", $5); \
     if (sub(/^\/usr\/share\/cher\/run term /, "", $5)) how = "terminal"; \
     if (sub(/^\/usr\/share\/cher\/run tool /, "", $5)) { how = "tool"; gsub(/"/, "", $5) } \
-    print $1 "|" $2 "|" how "|" $5 }' /tmp/apps | sed 's|/usr/share/cher/|/usr/share/program/|' > /usr/share/program/list
+    print $1 "|" $2 "|" how "|" $5 }' /usr/share/program/list | sed 's|/usr/share/cher/|/usr/share/program/|' > /tmp/list
 # Pi's two packages, which cher does not list.
 SLOP printf '%s\n' \
     "pi-roam|pi-roam|terminal|echo 'Type /roam to leave Pi working, Ctrl+B then D to step out, tmux -L pi attach'; echo 'to come back. Without an account: /login.'; echo; pi" \
     'pi-durable|pi-durable|tool|An agent that goes on after a crash: pi-durable "your request" starts it, and pi-durable alone goes on. Without an account, type pi first, then /login.' \
-    >> /usr/share/program/list
-SLOP ! grep -E 'cher|Xsdl|xorg' /usr/share/program/list
+    >> /tmp/list
+SLOP ! grep -E 'cher|Xsdl|xorg' /tmp/list && cat /tmp/list > /usr/share/program/list
 # What it starts them with (a first document, a first page) is cher's too.
-SLOP sed 's|/usr/share/cher|/usr/share/program|g;s|/tmp/cher|/tmp/program|g;s|/usr/share/amy-categories|/usr/share/program|;s| in cher/| here/|g' /tmp/run > /usr/share/program/run && chmod 755 /usr/share/program/run
-FILE /usr/share/program/run
-SLOP sed 's|Ladybird in cher|Ladybird here|;s|in a window of cher|in this page|' /tmp/start.html > /usr/share/program/start.html
-FILE /usr/share/program/start.html
+SLOP sed 's|/usr/share/cher|/usr/share/program|g;s|/tmp/cher|/tmp/program|g;s|/usr/share/amy-categories|/usr/share/program|;s| in cher/| here/|g' /usr/share/program/run > /tmp/run && cat /tmp/run > /usr/share/program/run
+SLOP sed 's|Ladybird in cher|Ladybird here|;s|in a window of cher|in this page|' /usr/share/program/start.html > /tmp/start.html && cat /tmp/start.html > /usr/share/program/start.html
 
 FILE /usr/bin/start
     #!/bin/slop
