@@ -13,7 +13,7 @@ hold evidence or a first try and are not merged. Lines of code are those of comm
 
 - STATUS: OPEN
 - PRIORITY: 150
-- TAGS: page,test,firefox,0.1.12
+- TAGS: page,test,firefox,0.1.13
 
 25 December 2026, R4. `demos/cher/test/cher-gpu-browser.mjs` in the installed Firefox 162.0.1 on the card, three at a time
 at nice 10, on round/unlock's images: twelve green (103 to 150 s each), then all three of the fifth round red, "Timeout

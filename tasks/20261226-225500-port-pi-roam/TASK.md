@@ -2,7 +2,7 @@
 
 - STATUS: OPEN
 - PRIORITY: 80
-- TAGS: 0.1.12, pi
+- TAGS: 0.1.13, pi
 
 The owner, 26 December 2026, 22:49: "pi roam is completely wrong... you installed some random extension, I want the pi product GUI
 thing they recently released... drop this pi roam extension completely."

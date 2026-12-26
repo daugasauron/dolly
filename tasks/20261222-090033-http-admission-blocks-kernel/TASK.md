@@ -2,7 +2,7 @@
 
 - STATUS: OPEN
 - PRIORITY: 90
-- TAGS: http,kernel,performance,0.1.12
+- TAGS: http,kernel,performance,0.1.13
 
 `env.dolly_http_dispatch` is synchronous: the Worker that runs the kernel posts the request to the page and waits for
 its verdict (`createHttpAdmission`, host/http/broker.mjs). Until the page's thread answers, no program's system call is

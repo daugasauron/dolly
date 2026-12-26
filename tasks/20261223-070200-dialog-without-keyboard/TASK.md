@@ -1,6 +1,6 @@
 # A dialog in a window of its own gets no keys in the workspace
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 85
 - TAGS: cher,workspace,0.1.12
 
@@ -16,3 +16,5 @@
 - GridCraft's save question in the workspace, with the fix: Enter saved the copy, the original kept its bytes, and the keys went back
   to GridCraft (once, Chrome).
 - Done when its browser test (Mousepad's Save As) fails on the released build and passes ten times in each browser on the fix.
+
+Closed, 27 December 2026. In the release: `swarm/company-x-dialog-keys`.

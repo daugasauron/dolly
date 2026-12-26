@@ -1,6 +1,6 @@
 # The landing's GPU test: the console was never enabled, once
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 90
 - TAGS: 0.1.12,tests,landing
 
@@ -23,3 +23,5 @@
 - The stages before it (seed, images, compiler, lint, suites) passed on this commit, and so did the repeats of the memory fix: 30 of 30
   beside a load, 20 of 20 in Chromium beside hostile-kernel and image (npm did not run there: that tree lacked playwright-core).
 - Done when the cause is known and mended, the test passes ten times in both browsers, and the final run passes whole.
+
+Closed, 27 December 2026. In the release: `swarm/landing-console`.

@@ -2,7 +2,7 @@
 
 - STATUS: OPEN
 - PRIORITY: 500
-- TAGS: bootstrap,zig,sources,0.1.12
+- TAGS: bootstrap,zig,sources,0.1.13
 
 ## Finding (Codex's release audit, 21 December 2026)
 

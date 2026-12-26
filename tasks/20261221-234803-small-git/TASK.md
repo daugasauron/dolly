@@ -2,7 +2,7 @@
 
 - STATUS: OPEN
 - PRIORITY: 100
-- TAGS: git,owner,0.1.12
+- TAGS: git,owner,0.1.13
 
 The owner, 22 December 2026: "I also want to prepare for the autonomous takeover of this project, so
 I want you to clean stuff up from git etc. I think the videos can be resources on github or
