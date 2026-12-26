@@ -66,6 +66,7 @@ FILE /usr/share/cher/apps
     mojo|mojo|53/219|window terminal|/usr/share/cher/run tool "mojo run FILE.mojo runs a program, mojo build makes one; mojo alone answers line by line."
     rust|rust|94/364|window terminal|/usr/share/cher/run tool "rustc FILE.rs makes a program of a file."
     zig-llvm|zig-llvm|118/580|window terminal|/usr/share/cher/run tool "zig run FILE.zig runs a program; zig help lists the rest."
+    lean|lean|806/3361|window terminal|/usr/share/cher/run tool "lean FILE.lean checks a file; lake new NAME begins a project."
     ocaml|ocaml|64/212|window terminal|/usr/share/cher/run term ocaml
     godot-editor|godot-editor xorg-server xdotool|74/213|window X|/usr/share/cher/run x alone godot-editor
     blender|blender|129/413|page|blender

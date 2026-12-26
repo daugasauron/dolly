@@ -37,7 +37,7 @@ const inner = new Set(`
   contourpy core cppy creature-church cycler desktop-file-utils desktop-wallpaper display dmenu dolly-docs dolly-window dollyfile dominoes-build draw-me-build draw-me-model enet enya et-xmlfile every-byte-build every-byte-tape
   fullscreen-bar ghostty-gtk glib glslang gmqcc gn gnu-config godot gorge-build gpu-window gravity-build gtk-runtime gtk4-check
   gtksourceview4 hedger icewm icu imgui-sdl2 imgui-x11 janis-install jumping-jack-build kernel kiwisolver ladybird-js ladybird-whitney landing-home lantern-build
-  lean lean-meta lean-std libadwaita libdolly-aretha libdolly-audio libdolly-clipboard libdolly-display libdolly-download libdolly-gpu libdolly-http
+  lean-meta lean-std libadwaita libdolly-aretha libdolly-audio libdolly-clipboard libdolly-display libdolly-download libdolly-gpu libdolly-http
   libdolly-input libdolly-microphone libdolly-nena libdolly-packages libdolly-threads libdolly-touch libdolly-upload libepoxy libevent libffi libhandy
   libmd libogg librsvg2.40 libsodium libterminfo libvorbis libxfont2 libxft libxkbcommon libxkbfile llama-cpp llvm22
   markupsafe max mesa meson-python minizip-ng mojo-terminal nena noto-sans-jp openal opencolorio openexr openjph opentelemetry-cpp packaging parakeet

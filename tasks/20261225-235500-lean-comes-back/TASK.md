@@ -1,8 +1,8 @@
-# Lean is left out of 0.1.12 and comes back with the next version
+# Lean belongs in 0.1.12: it was left out to save time, and comes back
 
 - STATUS: OPEN
 - PRIORITY: 150
-- TAGS: lean,release,0.1.13
+- TAGS: lean,release,0.1.12
 
 ## Why
 The coordinator's decision of 25 December 2026: the catalog on round/unlock's kernel and libc stands about 04:00, and
@@ -17,3 +17,9 @@ measured last, one after another. Nothing is wrong with Lean itself. 0.1.11 has 
 
 ## Done when
 Lean's images stand on the next version's kernel, `demos/lean/test` is green on them, and the four places are as before.
+
+## State
+- 26 December 2026, about 16:48, the owner: "Of course lean should be in the release.... Don't just go and remove hard earned packages..."
+- Taken back on round/unlock: the site's list, the test (no package is left out), the changelog, cher's list of programs, the guide's row and its
+  test. `lean-dolly.patch` applies to 4.36.0 without a conflict, to `stage0/src` and to `src`; the process-group change of it is on next/core only.
+- The four images build on top of the catalog since 16:52.

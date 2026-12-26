@@ -187,14 +187,12 @@ test("images separate reusable toolchains and packages from applications", async
   assert.deepEqual((await selectImageDefinitions(definitions, "all")).map(item => item.image),
     definitions.map(item => item.image));
   // The site publishes every package: amy is the installer, whether or not an image of the site
-  // carries one. Lean alone is not in this version, its hours of building left no room, and stack-wrap serves
-  // only Lean: exactly these four (tasks/20261225-235500-lean-comes-back).
-  const leftOut = ["lean", "lean-meta", "lean-std", "stack-wrap"];
+  // carries one.
   const published = new Set((await selectImageDefinitions(definitions,
     (await readFile(resolve(project, "config/domain-pages-images.txt"), "utf8")).trim().split("\n").join(",")))
     .map(item => item.image));
   assert.deepEqual(definitions.filter(item => item.parsed.role === "package" && !published.has(item.image))
-    .map(item => item.image).sort(), leftOut);
+    .map(item => item.image), []);
 });
 
 test("demo recipes are published at their checkout paths and names stay unique", async () => {
