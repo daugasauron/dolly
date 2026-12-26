@@ -28,6 +28,9 @@ SLOP gzip -dc /tmp/gpicview.tar.gz | tar -xf - -C /tmp
 FILE /tmp/gpicview-0.3.1/config.h
     #define GETTEXT_PACKAGE "gpicview"
     #define VERSION "0.3.1"
+# It asks an X server for its work area; on Dolly's page, where DISPLAY names none, the screen is all of it.
+SLOP CWD /tmp/gpicview-0.3.1/src sed 's/if(!g_display)/if(!g_display || !GDK_IS_X11_DISPLAY(g_display))/' working-area.c > page.c && \
+  grep -q GDK_IS_X11_DISPLAY page.c && mv page.c working-area.c
 SLOP CWD /tmp/gpicview-0.3.1/src cc -O2 -pthread -rdynamic -DHAVE_CONFIG_H -I.. '-DPACKAGE_DATA_DIR="/usr/share"' \
   '-DPACKAGE_LOCALE_DIR="/usr/share/locale"' $(pkg-config --cflags gtk+-3.0) gpicview.c image-list.c main-win.c \
   image-view.c working-area.c ptk-menu.c file-dlgs.c jpeg-tran.c tran-supp.c pref.c jhead.c exif.c jpgfile.c \

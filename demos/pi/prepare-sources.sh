@@ -22,6 +22,3 @@ if has_image pi-durable; then
   copy_static "$(bash scripts/fetch-pinned-archive.sh pi_chord)" pi-durable/chord-1.10.0.tgz
   copy_static demos/pi/durable/pi-durable.mjs pi-durable/pi-durable.mjs
 fi
-if has_image pi-roam; then
-  copy_static "$(bash scripts/fetch-pinned-archive.sh pi_roam)" pi-roam/pi-roam-0.1.2.tgz
-fi

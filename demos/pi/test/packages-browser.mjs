@@ -1,7 +1,6 @@
-// The packages pi-durable and pi-roam, with a scripted model on an origin of its own. A durable agent
+// The package pi-durable, with a scripted model on an origin of its own. A durable agent
 // whose process is killed while its command runs goes on when it is started again: the model hears that
 // the command was interrupted, and it runs once; a second agent in the folder is refused meanwhile.
-// A Pi session handed to tmux by /roam goes on there, left and attached again.
 // Usage: node demos/pi/test/packages-browser.mjs
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
@@ -63,26 +62,6 @@ for (const browser of browsers) {
     await run("test \"$(cat log)\" = begun");
     await run("pi-durable", 1);
     assert.match(await text(), /nothing was left undone/);
-  });
-  await session("pi-roam", async ({ start, run, text, waitText, prompt, page, say }) => {
-    start("pi");
-    await waitText(/\[Extensions\]\s+roam/, 120_000);
-    await say("first question");
-    await waitText(/Answer 1\./);
-    await say("/roam notes");
-    await waitText(/scripted\s*\n\[pi\] 1:notes/);
-    await say("second question");
-    await waitText(/Answer 2\./);
-    await page.keyboard.press("Control+b");
-    await page.keyboard.press("d");
-    // Pi puts the cursor back as it exits, so the prompt stands on tmux's "[detached ...]" line.
-    await prompt(/^dolly:[^\n]*\$/m);
-    await run("clear; tmux -L pi ls && ls ~/.local/share/Trash/files");
-    assert.match(await text(), /^pi: 1 windows[^]*\.jsonl/m);
-    start("clear; tmux -L pi attach");
-    await waitText(/Answer 2\./);
-    await say("third question");
-    await waitText(/Answer 3\./);
   });
 }
 provider.close();
