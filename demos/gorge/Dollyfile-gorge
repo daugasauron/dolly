@@ -1,0 +1,27 @@
+DOLLY 8
+APPLICATION gorge
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST touch@0
+REQUIRES HOST snapshot@0
+REQUIRES HOST gpu@0
+REQUIRES HOST audio@0
+REQUIRES HOST threads@0
+
+# Six worlds on the page, each some 62 million triangles made by the graphics card from a file whose numbers follow the hand,
+# in ~/gorge; one walks from one into the next. Leaving them (Q) leaves a shell.
+INSTALL /Dollyfile-core 814a3d89110fb893dcc7680be615f0cd91628c02cd1896a8d49a93fa0004c907
+INSTALL /Dollyfile-posix eda4c39e4a1729a2f8ac1b8e3c54318ee57e150a3f90368d35cb1a4ccb49bdcf
+INSTALL /demos/gorge/Dollyfile-gorge-build bbadc42fa9b51ee94a9bf87d7b997bc59593900bdb419795ac1ec5b5743bd9f1
+SLOP mkdir -p /home/dolly/gorge && cp /usr/share/gorge/*.wgsl /home/dolly/gorge
+FOLDER /home/dolly/gorge
+
+FILE /etc/dolly/init.slop
+    # Until its first picture the screen has that picture's mean colour, and no cursor.
+    printf '\033]11;#ab6343\007\033[?25l'
+    GORGE_FROM=104 /bin/foreground /usr/bin/gorge canyon
+    printf '\033]111\007\033[?25h\ngorge [city|reef|canyon|snow|cave|minster] walks there again; the worlds are files in ~/gorge.\n'
+    /bin/foreground -i /bin/slop
+
+ENTRY /bin/foreground -i /bin/slop /etc/dolly/init.slop

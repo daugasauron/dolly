@@ -1,0 +1,20 @@
+[package]
+name = "gorge"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[dependencies]
+wgpu = { version = "30.0.2", default-features = false, features = ["std", "wgsl"] }
+pollster = "0.4"
+bytemuck = { version = "1", features = ["derive"] }
+
+[target.'cfg(target_arch = "wasm64")'.dependencies]
+raw-window-handle = "0.6"
+
+[target.'cfg(not(target_arch = "wasm64"))'.dependencies]
+wgpu = { version = "30.0.2", default-features = false, features = ["std", "wgsl", "vulkan"] }
+png = "0.18"
+
+[profile.release]
+debug = 1
