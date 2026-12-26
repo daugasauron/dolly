@@ -20,10 +20,10 @@ INSTALL /Dollyfile-nena 5ef8637929e8b7552705403c8abfab037ab4f172f1d3f0ee6cdc9e8d
 # How each program is started is cher's list (cher-apps), its X servers left out: NAME|PACKAGES|HOW|COMMAND, HOW
 # terminal, tool (a shell beside a language's tools, COMMAND a line on how to begin), page, or window (one of /dev/win).
 # Emacs is the one of the terminal: with GTK it draws on an X server alone. Godot's window is smaller than the page.
-COPY /demos/cher/Dollyfile-cher-apps 0318ec06e62fd06261331eb89e0ad99c06a69257343009b9dda4d19e8a178d49 /usr/share/cher/apps /usr/share/program/list
-COPY /demos/cher/Dollyfile-cher-apps 0318ec06e62fd06261331eb89e0ad99c06a69257343009b9dda4d19e8a178d49 /usr/share/cher/run /usr/share/program/run
-COPY /demos/cher/Dollyfile-cher-apps 0318ec06e62fd06261331eb89e0ad99c06a69257343009b9dda4d19e8a178d49 /usr/share/cher/first.pdf /usr/share/program/first.pdf
-COPY /demos/cher/Dollyfile-cher-apps 0318ec06e62fd06261331eb89e0ad99c06a69257343009b9dda4d19e8a178d49 /usr/share/cher/start.html /usr/share/program/start.html
+COPY /demos/cher/Dollyfile-cher-apps 80b0e1fc3a3a3501e0032d38ced8e74946db6a6808e569fa9e14141ad0b52241 /usr/share/cher/apps /usr/share/program/list
+COPY /demos/cher/Dollyfile-cher-apps 80b0e1fc3a3a3501e0032d38ced8e74946db6a6808e569fa9e14141ad0b52241 /usr/share/cher/run /usr/share/program/run
+COPY /demos/cher/Dollyfile-cher-apps 80b0e1fc3a3a3501e0032d38ced8e74946db6a6808e569fa9e14141ad0b52241 /usr/share/cher/first.pdf /usr/share/program/first.pdf
+COPY /demos/cher/Dollyfile-cher-apps 80b0e1fc3a3a3501e0032d38ced8e74946db6a6808e569fa9e14141ad0b52241 /usr/share/cher/start.html /usr/share/program/start.html
 SOURCE /dist/static/desktop/icons/classicube-game.png 7e3de521998d0b2478ac2cb4bc645e681d3c5742f52a9164ed7a2d1172a69b25 /usr/share/program/icons/classicube-game.png
 FILE /usr/share/program/icons/classicube-game.png
 SLOP awk -F '|' '$1 == "terminal" || /^#/ { next } $1 == "emacs-gtk" { print $1 "|emacs|terminal|emacs"; next } { \
