@@ -1,7 +1,7 @@
 // gorge on gpu@0, on a real adapter, in a window on the private X display DISPLAY names: the canyon is made and shown
 // without WebGPU errors, is walked by keys on a PC and by a thumb on a phone's screen with the least limits WebGPU
 // allows, is made anew when its file is saved, and is left through the
-// temple's door for the street at night.
+// temple's door for the forest in the snow.
 // Usage: [DOLLY_BROWSER=firefox] node demos/gorge/test/gorge-gpu-browser.mjs [phone] [things|play|next|hand|worlds|times|fingers|lying|early]
 // With play: as one who comes to the page does it, by mouse and keys, from the street through the arch into the reef.
 // With next: every world by the N key, and the tour.
@@ -82,7 +82,7 @@ await demoTest(name, { image: "gorge", webgpu: "window", browser, timeout: words
   assert.equal(await changing.done, 0);
   console.log((await text()).trim());
   assert.match(await text(), /made again from/);
-  // On its tour it goes through the temple's door into the street, which was made meanwhile.
+  // On its tour it goes through the temple's door into the snow, which was made meanwhile.
   await run(`clear; rm ${mine}`);
   const going = start(`${settings.replace("SPEED=0", "SPEED=1.5")} GORGE_FROM=124 /bin/foreground /usr/bin/gorge canyon`);
   await delay(12_000);
@@ -92,7 +92,7 @@ await demoTest(name, { image: "gorge", webgpu: "window", browser, timeout: words
   await page.keyboard.press("q");
   assert.equal(await going.done, 0);
   console.log((await text()).trim());
-  assert.match(await text(), /through the gate into city/);
+  assert.match(await text(), /through the gate into snow/);
   assert.deepEqual(errors, []);
 });
 
