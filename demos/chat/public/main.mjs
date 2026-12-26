@@ -227,7 +227,7 @@ async function answer() {
   page.scrollTop = page.scrollHeight;
   show();
   const before = turns.slice(0, turns.indexOf(turn)).flatMap(({ question, answers }) => [{ role: "user", content: question }, { role: "assistant", content: answers.at(-1)?.text ?? "" }]);
-  const system = { role: "system", content: `You are ${model.name}, a small language model from ${model.maker} that runs in a browser tab on the user's own graphics card. Answer briefly, in the user's language.` };
+  const system = { role: "system", content: "Answer briefly, in the user's language." };
   let text = "", pieces = 0, first, timings, wrong, drawn = 0;
   const tell = words => measured.replaceChildren(make("b", model.name), ` ${words}`), draw = () => {
     const low = page.scrollHeight - page.scrollTop - page.clientHeight < 80;
@@ -305,7 +305,7 @@ at("ask").addEventListener("submit", event => {
   at("words").value = "";
 });
 at("words").addEventListener("keydown", event => { if (event.key === "Enter" && !event.shiftKey && !event.isComposing) event.preventDefault(), !writing && at("ask").requestSubmit(); });
-for (const idea of ["A four-line poem about rain on a tin roof", "A mail to my landlord: the heating is broken", "Five names for a small bakery", "A Python function that finds prime numbers"]) {
+for (const idea of ["A four-line poem about rain on a tin roof", "A mail to my landlord: the heating is broken", "Five names for a small bakery", "Say this more politely: send me the report today"]) {
   const button = make("button", idea);
   button.type = "button";
   button.addEventListener("click", () => ask(idea));
