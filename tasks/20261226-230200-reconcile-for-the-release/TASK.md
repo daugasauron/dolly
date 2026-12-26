@@ -175,3 +175,14 @@ Still to read: `host/snapshot`, `host/touch`, `programs/`, `config/`'s patches, 
   the file and not Pi's session. d68a83596: the cards' pictures, and sizes counted on the wire.
 - The house's own test passes in Chrome; pi-local's in Firefox. Its Chrome run stopped at the context; the run with the mend is under way.
 - 9600 shows the release's own front page.
+
+## 27 December, to 00:51
+
+- The release copy (`work/swarm/round`) holds everything but WordCraft and its handbook, which are building. Frozen for the core tests at 4706e9de5
+  (`round/unlock`), test trees `tree-pass` and `tree-record`; the core pass runs since 00:51 (`scratch-R4/pass-core-3.txt`).
+- Measured, Qwen3.5-2B, "list every command and describe each one", 3,000 tokens at most, 8 answers each: a penalty over upstream's 64 tokens lost 1 to a
+  loop, over the whole answer 3, over 256 none. `dolly-llama` takes `repeat_last_n` now (a76e4d9c6). A second run of 12 each decides the models' files.
+- NetSurf opens on its own page, on the X desktop's as well; Wine's NetSurf, SQLite's and libxml2's locks wait on `round/next-core`.
+- `npm` is on the list of published packages. That is one more new name on npm for the owner to approve with the others.
+- The changelog says what was missing: SciPy's wrong numbers with threads, a full filesystem, the city's keys.
+- Five measuring browsers at once left 6 GB of memory. Two at most beside the tests.
