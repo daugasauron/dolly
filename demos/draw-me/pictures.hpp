@@ -37,7 +37,7 @@ class Pictures {
   // From coarse to fine: pixels to a point and samples of it, of the large picture and of the small ones, which give way first.
   static constexpr struct { uint32_t by, samples, smallBy, smallSamples; } LEVELS[] = {{4, 1, 6, 1}, {3, 1, 4, 1}, {2, 1, 3, 1}, {1, 1, 2, 1}, {1, 2, 1, 1}, {1, 4, 1, 2}, {1, 4, 1, 4}};
   static constexpr int GROUPS = 1024;
-  bench::Compute card;
+  bench::Compute card; int wide = 0, high = 0; size_t asked = 0; // the page the picture's buffer was made for, and its bytes
   bool tried = false, held = false; Fineness fineness; // held: while a model has the card, a frame's time says nothing about the pictures
   std::vector<Tile> tiles; std::vector<uint32_t> above;
   struct Kept { std::vector<uint32_t> points; int wide = 0, high = 0; unsigned round = 0; }; std::map<const drawn::Scene *, Kept> kept; double cost = 1e-6; unsigned round = 0;
@@ -104,7 +104,9 @@ public:
     for (const Tile &t : tiles) part(t.x, t.y, t.w, t.h, t.large ? fine.by : fine.smallBy, t.large ? fine.samples : fine.smallSamples, (uint32_t)scenes.size()), scenes.push_back(*t.scene), scenes.back().time = (float)time;
     if (written || tiles.empty()) part(0, 0, canvas.width, canvas.height, 1, 0, 0);
     if (scenes.empty()) scenes.emplace_back();
-    card.write(0, &work, sizeof work), card.write(1, scenes.data(), scenes.size() * sizeof scenes[0]), card.room(2, canvas.pixels.size() * 4);
+    // solo takes a surface's size once, when it is named: a page of another size asks for more room, which is another buffer.
+    if (canvas.width != wide || canvas.height != high) wide = canvas.width, high = canvas.height, asked = std::max(asked, canvas.pixels.size() * 4) + 256;
+    card.write(0, &work, sizeof work), card.write(1, scenes.data(), scenes.size() * sizeof scenes[0]), card.room(2, asked);
     const uint32_t groups = (all + 63) / 64; if (!card.start(std::min<uint32_t>(groups, GROUPS), (groups + GROUPS - 1) / GROUPS)) return false;
     return canvas.surface = card.handle(2), true;
   }

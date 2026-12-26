@@ -42,6 +42,16 @@ await demoTest("draw-me", { image: "draw-me", webgpu: "window", browser, timeout
   }
   await until("the recording's programs are compiled here", 60, async () => (await programs()).length >= 6);
   await until("pictures of the recording move", 40, async () => await moving("recording") >= 3);
+  // The page made another size, as when a phone is turned: the title is at its place and the right margin is empty.
+  for (const size of [{ width: 700, height: 1000 }, viewport]) {
+    await page.setViewportSize(size);
+    await until(`the page is whole at ${size.width} by ${size.height}`, 20, async () => page.evaluate(async ([data, width, height]) => {
+      const canvas = new OffscreenCanvas(width, height), context = canvas.getContext("2d");
+      context.drawImage(await createImageBitmap(new Blob([Uint8Array.from(atob(data), c => c.charCodeAt(0))])), 0, 0);
+      const title = context.getImageData(12, 18, 60, 22).data, margin = new Uint32Array(context.getImageData(width - 6, 0, 1, height).data.buffer);
+      return title.some((red, i) => i % 4 === 0 && red > 200 && title[i + 2] < 150) && margin.every(pixel => pixel === margin[0]);
+    }, [(await shot(`size-${size.width}`)).toString("base64"), size.width, size.height]));
+  }
   if (recordingAlone) return;
   const marked = () => page.evaluate(() => localStorage.getItem("draw-me-loading") !== null);
   await until("while the model is loaded there is a mark, by which the next start knows if the browser ended the page", 100, marked);
