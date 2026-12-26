@@ -37,7 +37,7 @@ INSTALL /demos/desktop/Dollyfile-amy-categories 4bb779c342ac490f201d8ce2026fc82c
 INSTALL /demos/gtk-apps/Dollyfile-mousepad cac0d73773e66be22f607d7b19aeaf677e506382012efacf49726c3330a41a96
 INSTALL /demos/gtk-apps/Dollyfile-pcmanfm c4d6ad436b6c09439c5ed5194c63483fd317b7a25488abb60d3f2aa80a7d0148
 INSTALL /demos/gtk-apps/Dollyfile-evince 3d9ea38655bb81686b989346f09b372a32fc3fa6a532f439ac93aeb3ad7a48a5
-INSTALL /demos/ladybird/Dollyfile-ladybird 27d90c5801cdd995796405df93331d3975fad75da9dded662fde9746bf522d4e
+INSTALL /demos/ladybird/Dollyfile-ladybird 3446b21491258efa4865c450322804018fbbc04365ef578e40091f7276b5d4e1
 INSTALL /demos/gtk/Dollyfile-urw-base35-fonts bf12a3bd8c3817484f20ac8fb0d0bd8d563858b1d33be445468923516f1c2ec9
 INSTALL /Dollyfile-amy b93f7e8e877ad0339bffabceb28178c677fc9ace2f6c56157f81c192c034c18f
 INSTALL /Dollyfile-nena 5ef8637929e8b7552705403c8abfab037ab4f172f1d3f0ee6cdc9e8d03163ad9
@@ -1161,7 +1161,7 @@ FILE /home/dolly/.config/Ladybird/Settings.json
     {"newTabPageURL": "https://ladybird.org/", "showBookmarksBar": true,
      "configVariables": {"ui.window.use_server_side_decorations": true}}
 # Its bookmarks: ladybird-browser's, sites that send CORS headers and load whole.
-COPY /demos/ladybird/Dollyfile-ladybird-browser 76cf296b7180d734d0023e53f302af5456cae628276523ea1e874cc9b1011651 /home/dolly/.config/Ladybird/Bookmarks.json /home/dolly/.config/Ladybird/Bookmarks.json
+COPY /demos/ladybird/Dollyfile-ladybird-browser 92757fb813cdea188754a7be8f459e7e282c61990e1d8e0e8a0fbda194647935 /home/dolly/.config/Ladybird/Bookmarks.json /home/dolly/.config/Ladybird/Bookmarks.json
 FILE /home/dolly/Desktop/pcmanfm.desktop
     [Desktop Entry]
     Type=Application
