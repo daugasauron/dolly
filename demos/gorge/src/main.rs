@@ -2,6 +2,7 @@
 #[cfg(target_arch = "wasm64")]
 mod ahead;
 mod gate;
+mod guide;
 mod maths;
 #[cfg(target_arch = "wasm64")]
 mod page;

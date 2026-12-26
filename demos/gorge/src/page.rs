@@ -1,8 +1,10 @@
 //! Dolly's page: its canvas, keys, mouse and fingers, and a walk through the worlds.
 use crate::gate::{Beyond, Gate, Place};
+use crate::guide::{Did, Guide};
 use crate::render::{Camera, Opening, Renderer, Settings, Sources, WORLDS};
 use crate::walk::{Body, Bounds, Even, PACE, RUN};
 use crate::words::{Words, STRIDE};
+use crate::world::V3;
 use std::time::Instant;
 use wgpu::*;
 
@@ -44,6 +46,7 @@ struct Hands {
     keys: Vec<String>, /** Keys that have just gone down. */ pressed: Vec<String>,
     /** How far one has turned, right and up, since this was last asked. */ turn: [f32; 2], /** The mouse has just been taken: its first movement is no movement. */ taken: bool,
     touches: Vec<Touch>, /** Whether one walks by fingers. */ fingers: bool, touched: bool, /** Has looked round, by the mouse or a finger. */ looked: bool,
+    /** What the walk that goes by itself has to know. */ did: Did,
     /** The screen's points to one of the page's; the picture's to one of the window's. */ dense: f32, part: f32, size: Option<[u32; 2]>,
 }
 impl Hands {
@@ -67,8 +70,8 @@ impl Hands {
                 FOCUS if e.action == 0 => self.keys.clear(),
                 DROPPED => { self.keys.clear(); self.touches.clear(); }
                 MOTION if std::mem::take(&mut self.taken) => (),
-                MOTION => { self.turn[0] += e.x as f32 / 1000.0 * TURN; self.turn[1] -= e.y as f32 / 1000.0 * TURN; self.looked = true; }
-                CAPTURE => self.taken = e.action == 1,
+                MOTION => { self.turn[0] += e.x as f32 / 1000.0 * TURN; self.turn[1] -= e.y as f32 / 1000.0 * TURN; (self.looked, self.did.looked) = (true, true); }
+                CAPTURE => { self.taken = e.action == 1; if self.taken { self.did.took = true; } else { self.did.let_go = true; } }
                 SURFACE => {
                     let first = self.dense == 0.0; self.size = Some([e.x.max(16) as u32, e.y.max(16) as u32]); self.dense = (e.reserved[0] as f32 / 1000.0).clamp(0.5, 4.0);
                     if first { self.fingers = (e.x.min(e.y) as f32) < 500.0 * self.dense; } // as small as a phone's; a window made small later is a PC's still
@@ -115,7 +118,7 @@ struct Walker { body: Body, yaw: f32, pitch: f32 }
 impl Walker {
     /// Where the world's opening picture was taken: on its way at FROM, with the look on what there is to see.
     fn begins(r: &Renderer, from: f32) -> Walker {
-        let path = crate::gate::path(&r.world, &r.site, true); let along = |z: f32| path[(z.max(0.0) as usize).min(path.len() - 1)];
+        let path = crate::gate::path(&r.world, &r.site); let along = |z: f32| path[(z.max(0.0) as usize).min(path.len() - 1)];
         let eye = along(from); let to = if from > r.site.gaze_from { r.site.gaze } else { let a = along(from + 7.0); [a[0], a[1] + 1.0, a[2]] };
         let [x, y, z] = std::array::from_fn(|i| to[i] - eye[i]);
         Walker { body: Body::standing(&r.world, eye[0], eye[1], eye[2]), yaw: x.atan2(z), pitch: y.atan2(x.hypot(z)) }
@@ -127,7 +130,7 @@ impl Walker {
 }
 /// An upright picture looks seven degrees higher: its lower half would be all road.
 fn raised(shown: [u32; 2]) -> f32 { if shown[1] > shown[0] { 0.12 } else { 0.0 } }
-fn help(fingers: bool) -> &'static str { if fingers { "LEFT THUMB  WALK    RIGHT THUMB  LOOK" } else { "CLICK  LOOK ROUND    W A S D  WALK    SHIFT  RUN    N  NEXT WORLD" } }
+fn help(fingers: bool) -> &'static str { if fingers { "LEFT THUMB  WALK    RIGHT THUMB  LOOK" } else { "CLICK  LOOK ROUND    W A S D  WALK    SPACE  STAND OR GO    N  NEXT WORLD" } }
 
 /// For a test, in the folder GORGE_SAYS: where one is in every picture (track), and once a second how fast it goes (numbers).
 struct Says { folder: String, track: String, /** When it was last written. */ told: f32 }
@@ -256,6 +259,7 @@ pub fn run() {
     let mut most = PACE_MOST; // blocks a picture has shown to have time for beside the next world: what was too much is remembered
     let mut ahead: Option<crate::ahead::Ahead> = None;
     let mut me: Option<Walker> = None; let mut begins = Some(from); // nowhere until there is ground; then where the first picture was taken
+    let mut guide = Guide::new(setting("GORGE_STANDS").is_none()); let (mut stops, mut wants) = (false, 0.0f32); // whether its key was pressed, and how fast one is to go, of a walk
     let mut onward: Option<(usize, Option<Walker>)> = None; let mut leaves = false; // a world to be made in this one's place, and where one is in it if not at its gate; whether its picture is there already
     let mut asked: Option<Instant> = None; // when N was pressed
     let mut says = setting("GORGE_SAYS").map(|folder| Says { folder, track: String::new(), told: 0.0 });
@@ -297,7 +301,7 @@ pub fn run() {
         }
         let next = sources.site.gate.map(|g| g.0); let place = sources.site.gate.map(|g| g.1);
         let open = settings.alone || beyond.as_ref().is_some_and(|b| b.r.world.ready() && Some(b.world) == next);
-        for key in hands.pressed.drain(..) { if key == "KeyN" { asked.get_or_insert(Instant::now()); } }
+        for key in hands.pressed.drain(..) { match key.as_str() { "KeyN" => { asked.get_or_insert(Instant::now()); } "Space" => stops = true, "Escape" => hands.did.let_go = true, _ => () } }
         if let (Some(since), Some(next)) = (asked, next) {
             if settings.alone { onward = Some((next, None)); asked = None; println!("on into {}", WORLDS[next].0); continue; }
             if open && beyond.is_some() {
@@ -310,18 +314,25 @@ pub fn run() {
         // What piled up while a picture took long, or a mouse that leaps as it is taken, doesn't throw the look round.
         let turn = std::mem::take(&mut hands.turn).map(|t| t.clamp(-0.3, 0.3));
         if r.world.standing() {
+            let mut did = std::mem::take(&mut hands.did); did.took |= hands.walk() != [0.0; 2] || !hands.touches.is_empty(); did.looked |= hands.held(&["ArrowLeft", "ArrowRight"]) > 0.0; did.key = std::mem::take(&mut stops);
+            guide.heeds(did, dt);
             let me = me.get_or_insert_with(|| { println!("the ground after {:.2} s", started.elapsed().as_secs_f32()); match sources.site.from { Some(to) if begins.is_none() => Walker::enters(&r, &to), _ => Walker::begins(&r, begins.take().unwrap_or(sources.site.walk[0])) } });
             me.yaw += turn[0] + (hands.held(&["ArrowRight"]) - hands.held(&["ArrowLeft"])) * dt * 1.8; me.pitch = (me.pitch + turn[1]).clamp(-1.5, 1.5);
             let [f, s] = hands.walk(); let (sin, cos) = me.yaw.sin_cos(); if [f, s] != [0.0; 2] { strode += dt; }
             let bounds = Bounds { side: (sources.site.aside as f32 * 0.1).min(26.0), ends: [sources.site.walk[0] - 4.0, place.map_or(sources.site.walk[1], |g| g.at[2] + 0.5)], shut: place.as_ref().filter(|_| !open), dives: sources.site.shoal.is_some() };
             let was = me.body.eye();
-            me.body.go(&r.world, &bounds, [(sin * f + cos * s) * PACE, (cos * f - sin * s) * PACE], dt);
+            let want = if guide.goes() {
+                let till = place.as_ref().filter(|_| !open).map(|g| g.before(was)); let bars = |p: V3| r.taxi.iter().chain(&r.other).any(|car| car.keeps_out(p) != p);
+                let (want, turns) = guide.leads(at_world, &r.world, &sources.site, &me.body, [me.yaw, me.pitch], till, bars, dt); me.yaw += turns[0]; me.pitch = (me.pitch + turns[1]).clamp(-1.5, 1.5); want
+            } else { [(sin * f + cos * s) * PACE, (cos * f - sin * s) * PACE] };
+            wants = want[0].hypot(want[1]) / PACE;
+            me.body.go(&r.world, &bounds, want, dt);
             for car in r.taxi.iter().chain(&r.other) { let to = car.keeps_out(me.body.foot); if to != me.body.foot { me.body.foot = to; } }
             // Through the gate: the world behind it is this one now, and the one left makes room for the next.
             if let Some(place) = place.filter(|p| p.passed(was, me.body.eye())) {
                 if let Some(to) = beyond.as_ref().filter(|_| open).and_then(|b| b.r.site.from) {
                     let b = beyond.as_mut().unwrap(); me.through(&place, &to); std::mem::swap(&mut r, &mut b.r); std::mem::swap(&mut sources, &mut b.sources); std::mem::swap(&mut at_world, &mut b.world); stood = 0.0;
-                    println!("through the gate into {}", WORLDS[at_world].0);
+                    guide.anew(); println!("through the gate into {}", WORLDS[at_world].0);
                 } else if let Some((next, to)) = next.and_then(|n| Some((n, Sources::of(n).site.from?))) {
                     let mut there = *me; there.through(&place, &to); onward = Some((next, Some(there))); println!("through the gate into {}", WORLDS[next].0); continue;
                 }
@@ -348,10 +359,10 @@ pub fn run() {
             // For one who stands before the gate it goes faster, and for one who asked, as fast as ten pictures a second allow, while this world waits.
             let waits = before < 4.0; if asked.is_some() { r.world.pace = 0; }
             if let Some(b) = beyond.as_mut().filter(|b| b.world == next && !b.r.world.ready()) {
-                if let Some(from) = b.r.site.from { b.r.world.stand = from.at; }
+                if let Some(from) = b.r.site.from { b.r.world.stand = from.at; } if b.r.world.standing() { guide.learns(b.world, &b.r.world, &b.r.site, 4); }
                 let pace = b.r.world.pace;
                 b.r.world.pace = if asked.is_some() { if lapse < 0.09 { pace * 5 / 4 } else { pace * 3 / 4 }.clamp(32768, 65535) }
-                    else if waits { if lapse < 0.03 { pace * 5 / 4 } else { pace * 3 / 4 }.clamp(2048, 32768) }
+                    else if waits { if lapse < 0.03 { pace * 5 / 4 } else { pace * 3 / 4 }.clamp(512, 32768) }
                     else if lapse < 0.02 { most = (most + most / 1024 + 1).min(PACE_MOST); (pace + pace / 16 + 1).min(most) } else { most = (pace * 3 / 4).max(256); (pace / 2).max(256) };
                 for _ in 0..if asked.is_some() { 2 } else { 1 } { b.r.world.grow(&device, &queue, false); }
                 if b.r.world.ready() { println!("{} stands behind the gate", WORLDS[next].0); }
@@ -359,7 +370,7 @@ pub fn run() {
         }
         if !r.begun() { r.world.stand = me.map_or([0.0, 1.6, from + 10.0], |m| m.body.eye()); r.world.pace = 65535; r.world.grow(&device, &queue, true); continue; }
         let Some(walker) = &me else { continue }; let (eye, yaw) = (walker.body.eye(), walker.yaw);
-        if let Some(says) = &mut says { says.at(started.elapsed().as_secs_f32(), WORLDS[at_world].0, walker, lapse, r.world.away([eye[0], eye[1] - 0.6, eye[2]]), { let [f, s] = hands.walk(); f.hypot(s) }); }
+        if let Some(says) = &mut says { says.at(started.elapsed().as_secs_f32(), WORLDS[at_world].0, walker, lapse, r.world.away([eye[0], eye[1] - 0.6, eye[2]]), wants); }
         // Before a gate one hears what is behind it, the nearer the more.
         let mut much = [0.0; 6]; let near = 0.6 * (1.0 - before / 24.0).max(0.0).powi(2); much[at_world] = 1.0 - near; if let Some(next) = next { much[next] += near; }
         let sound = &mut speaker.sound;

@@ -92,12 +92,19 @@ impl Gate {
     }
 }
 
-/// The way through a world, an eye's place for each metre: along the widest; then, where there is a gate, to it and through.
-pub fn path(world: &World, site: &Site, gates: bool) -> Vec<V3> {
-    let (end, gate) = (site.walk[1], site.gate.filter(|_| gates).map(|g| g.1)); let to = gate.map_or(end, |g| g.at[2] + 1.0);
-    let mut path: Vec<V3> = (0..=(to as i32 + 6)).map(|z| { let z = z as f32; let w = world.way(1.65, z.min(end)); match gate {
-        Some(g) if z > end - 8.0 => { let f = ((z - end + 8.0) / (g.at[2] - 2.0 - end + 8.0).max(1.0)).clamp(0.0, 1.0); let x = w[0] + (g.at[0] - w[0]) * f; [x, world.floor([x, 2.4, z]) + 1.65, z] }
-        _ => w } }).collect();
+/// The way through a world, an eye's place for each metre: along the widest, and then to its gate and through.
+pub fn path(world: &World, site: &Site) -> Vec<V3> { let mut path = vec![]; while !longer(&mut path, world, site, 999) {} path }
+/// Up to METRES more of that PATH. Whether it is whole; then it is smooth as well.
+pub fn longer(path: &mut Vec<V3>, world: &World, site: &Site, metres: usize) -> bool {
+    let end = site.walk[1]; let gate = site.gate.map(|g| g.1); let whole = gate.map_or(end, |g| g.at[2] + 1.0) as usize + 7;
+    if path.len() == whole { return true; }
+    for z in path.len()..whole.min(path.len() + metres) {
+        let z = z as f32; let w = world.way(1.65, z.min(end));
+        path.push(match gate {
+            Some(g) if z > end - 8.0 => { let f = ((z - end + 8.0) / (g.at[2] - 2.0 - end + 8.0).max(1.0)).clamp(0.0, 1.0); let x = w[0] + (g.at[0] - w[0]) * f; [x, world.floor([x, 2.4, z]) + 1.65, z] }
+            _ => w });
+    }
+    if path.len() < whole { return false; }
     for _ in 0..12 { for i in 1..path.len() - 1 { for a in 0..2 { path[i][a] = path[i][a] * 0.5 + (path[i - 1][a] + path[i + 1][a]) * 0.25; } } }
-    path
+    true
 }

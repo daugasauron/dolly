@@ -1,6 +1,8 @@
 // gorge on gpu@0, on a real adapter, in a window on the private X display DISPLAY names: one walks as a player does, and
 // where one gets is read from what the program says of every picture (GORGE_SAYS).
-// Usage: [DOLLY_BROWSER=firefox] node demos/gorge/test/gorge-gpu-browser.mjs [walk|stuck|escape|mouse|fingers|lying|worlds|next|times|full|memory]
+// Usage: [DOLLY_BROWSER=firefox] node demos/gorge/test/gorge-gpu-browser.mjs [itself|takes|walk|stuck|escape|mouse|fingers|lying|worlds|next|times|full|memory]
+// itself [WORLD]: four minutes in which nobody does anything, from that world on: nowhere does it stand, and how long pictures take. takes: a key, a click and Space
+//   have the walk at once and where one is; let go of, it goes on. In all other modes it is off (GORGE_STANDS).
 // walk: in the canyon by mouse and keys: an even pace, along rock that stands in the way, a key held as the window loses
 //   the keyboard, and through the temple's door. fingers (upright) and lying: by two thumbs on a phone of 390 by 844.
 // stuck [82|91]: slantwise into the rock where one used to stand still, from both places or from one, and every stand told. escape: by the screen's own key. mouse: taken back after Escape ten times in every world, and
@@ -51,7 +53,7 @@ await demoTest(name, { image: "gorge", webgpu: "window", browser, timeout: 540_0
   // Runs WORLD while DO plays in it, and gives what it said: every picture's time, world, eye, look and how long it took.
   const walked = async (world, settings, play, says = "/tmp/says") => {
     await run(`clear; rm -rf ${says}; mkdir -p ${says}`);
-    const going = start(`GORGE_SAYS=${says} ${settings} /bin/foreground /usr/bin/gorge ${world} > ${says}/told`);
+    const going = start(`GORGE_SAYS=${says} ${settings.includes("GORGE_GOES") ? "" : "GORGE_STANDS=1"} ${settings} /bin/foreground /usr/bin/gorge ${world} > ${says}/told`);
     await page.waitForFunction(() => globalThis.__dolly.transport.graphicsActive());
     await play();
     await delay(1_500); // its last pictures are written
@@ -71,10 +73,44 @@ await demoTest(name, { image: "gorge", webgpu: "window", browser, timeout: 540_0
     return track.trim().split("\n").map(line => { const [time, world, ...rest] = line.trim().split(" "), [x, y, z, yaw, pitch, lapse, near, wants] = rest.map(Number); return { time: Number(time), world, x, y, z, yaw, pitch, lapse, near, wants }; });
   };
   const pace = (track, from, to) => { const a = track.find(p => p.time >= from), b = track.findLast(p => p.time <= to); return Math.hypot(b.x - a.x, b.z - a.z) / (b.time - a.time); };
-  const parts = { walk, stuck, escape, mouse, thumbs, worlds, next, times, full, memory };
+  const parts = { itself, takes, walk, stuck, escape, mouse, thumbs, worlds, next, times, full, memory };
   await parts[fingers ? "thumbs" : mode]();
   assert.deepEqual(errors.filter(error => mode !== "full" || !/the test's card is full|nvalid/.test(error)), []);
 
+  async function itself() {
+    // The record is some fifteen thousand lines: awk tells the changes of world, every stand and every slow picture once one is on the way.
+    const says = "/tmp/itself", world = half ?? "city";
+    await run(`clear; rm -rf ${says}; mkdir -p ${says}`);
+    const going = start(`GORGE_SAYS=${says} /bin/foreground /usr/bin/gorge ${world} > ${says}/told`);
+    await page.waitForFunction(() => globalThis.__dolly.transport.graphicsActive());
+    for (let n = 0; n < 4; n++) { await delay(60_000); await picture(n); }
+    await leave(); await going.done; await page.mouse.move(1, 1);
+    await run(`clear; awk '$2 != w { if (w) printf "%s %.0f s, stood %.2f s at z %.0f, longest %.0f ms at z %.0f, over 50 ms: %d\\n", w, $1 - b, m, mz, l * 1000, lz, n; w = $2; b = $1; m = l = n = 0; x = $3; z = $5; t = $1 }
+      ($3 - x) ^ 2 + ($5 - z) ^ 2 > 0.01 { x = $3; z = $5; t = $1 } $1 > 6 { if ($1 - t > m) { m = $1 - t; mz = $5 } if ($8 > l) { l = $8; lz = $5 } if ($8 > 0.05) n++ }
+      END { printf "%s %.0f s, stood %.2f s at z %.0f, longest %.0f ms at z %.0f, over 50 ms: %d\\n", w, $1 - b, m, mz, l * 1000, lz, n }' ${says}/track > ${says}/sum; cat ${says}/sum`);
+    const told = (await text()).split("\n").filter(line => line.includes(" stood ")); console.log(told.join("\n"));
+    assert.ok(told.length >= 5, "it goes from world to world"); for (const line of told) assert.ok(Number(line.match(/stood ([\d.]+)/)[1]) <= 1, line);
+  }
+  async function takes() {
+    const marks = {}, begun = performance.now(), mark = label => { marks[label] = (performance.now() - begun) / 1000; };
+    const track = await walked("canyon", "GORGE_GOES=1 GORGE_FROM=60", async () => {
+      await delay(9_000); await keys.down("w"); await delay(1_000); await keys.up("w"); mark("w-end"); // a key
+      await delay(3_000); await keys.press("Space"); mark("space"); await delay(4_000); // its key begins it
+      await page.mouse.click(width / 2, height / 2); await page.waitForFunction(() => document.pointerLockElement); mark("click"); await delay(3_000);
+      await page.evaluate(() => document.exitPointerLock()); mark("escape"); await delay(4_000); // let go
+      await keys.press("Space"); mark("off"); await delay(2_000); await keys.down("d"); await delay(600); await keys.up("d"); mark("d-end"); await delay(23_000); mark("still-off");
+      await keys.press("Space"); mark("on"); await delay(4_000); await keys.down("s"); await delay(600); await keys.up("s"); mark("idle"); await delay(19_000); mark("nearly"); await delay(6_000); mark("again");
+    });
+    const ended = track.at(-1).time - (marks.again + 1.5), at = label => marks[label] + ended; // the clocks are joined at the end
+    const went = (from, to) => { const a = track.find(p => p.time >= from), b = track.findLast(p => p.time <= to); return Math.hypot(b.x - a.x, b.z - a.z); };
+    const steps = track.slice(1).map((p, i) => ({ far: Math.hypot(p.x - track[i].x, p.z - track[i].z) / Math.max(p.lapse, 0.016), turned: Math.abs(Math.atan2(Math.sin(p.yaw - track[i].yaw), Math.cos(p.yaw - track[i].yaw))) / Math.max(p.lapse, 0.016), time: p.time }));
+    const quickest = Math.max(...steps.map(s => s.far)), turned = Math.max(...steps.map(s => s.turned));
+    const seen = { "by itself": went(at("w-end") - 5, at("w-end") - 2), "after a key": went(at("w-end") + 0.6, at("space") - 0.2), "Space": went(at("space") + 1, at("click") - 0.2), "after a click": went(at("click") + 0.6, at("escape") - 0.2),
+      "let go": went(at("escape") + 1, at("off") - 0.2), "Space again": went(at("off") + 0.8, at("off") + 1.8), "off for good": went(at("d-end") + 0.8, at("still-off")), "19 s after a key": went(at("idle") + 0.8, at("nearly")), "25 s after": went(at("nearly") + 2.5, at("again")) };
+    console.log(Object.entries(seen).map(([label, far]) => `${label} ${far.toFixed(2)} m`).join(", "), `; ${quickest.toFixed(1)} m/s at most, turned ${turned.toFixed(2)} rad/s at most`);
+    for (const label of ["by itself", "Space", "let go", "25 s after"]) assert.ok(seen[label] > 3, label); for (const label of ["after a key", "after a click", "Space again", "off for good", "19 s after a key"]) assert.ok(seen[label] < 0.15, label);
+    assert.ok(quickest < 9, "no jump"); assert.ok(turned < 2, "no jerk of the look");
+  }
   async function walk() {
     // The clock of the program and the test's are joined by the first step.
     let marks = {}; const begun = performance.now(), mark = label => { marks[label] = (performance.now() - begun) / 1000; };

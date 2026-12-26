@@ -89,6 +89,11 @@ fn touches(world: &World, p: V3, wide: f32) -> Option<(V3, f32, [f32; 2])> {
     }
     nearest
 }
+/// How high one stands at P, coming from as high as P says, or nothing where there is no room or a step too high; one may fall.
+pub fn free(world: &World, p: V3) -> Option<f32> {
+    let under = ground(world, p); if world.away([p[0], p[1] + CLIMBS, p[2]]) < SOLID { return None; }
+    BODY.iter().all(|(high, wide)| touches(world, [p[0], under + high, p[2]], *wide).is_none()).then_some(under)
+}
 /// The ground a foot at P finds: no higher than it can step.
 fn ground(world: &World, p: V3) -> f32 { let from = [p[0], p[1] + CLIMBS, p[2]]; if world.away(from) < SOLID { p[1] } else { world.floor(from) } }
 

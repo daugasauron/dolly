@@ -39,7 +39,7 @@ pub fn run(args: &[String]) -> Option<()> {
     let mut settings = Settings::of(&limits, false); while (settings.cell, settings.part) != (cell, part) { settings = settings.smaller()?; }
     settings.alone = alone == "true";
     let format = if bgra == "true" { TextureFormat::Bgra8Unorm } else { TextureFormat::Rgba8Unorm }; let sources = Sources::of(WORLDS.iter().position(|w| w.0 == name)?);
-    let start = Instant::now(); let _opening = Opening::new(&device, &queue, format, &sources, shown);
+    crate::render::spreads(); let start = Instant::now(); let _opening = Opening::new(&device, &queue, format, &sources, shown);
     let mut r = Renderer::new(device.clone(), queue, format, settings.empty(), &sources, device.features().contains(Features::TIMESTAMP_QUERY)); r.fit([64; 2], [64; 2]); let _ = device.poll(PollType::wait_indefinitely());
     println!("are made ahead, in {:.2} s and {} MB", start.elapsed().as_secs_f32(), r.bytes / 1_000_000);
     let _ = std::io::stdin().read_to_end(&mut vec![]); Some(())
