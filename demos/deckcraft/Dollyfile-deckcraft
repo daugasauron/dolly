@@ -22,7 +22,7 @@ USE /demos/x11/Dollyfile-x11-window e190b5e24f03b486177b808c32cc99368722315dd4eb
 USE /demos/x11/Dollyfile-x11-libs e62f0b43d0ff9775e3027be53854515321f6a9f5492d5963ea28379e0767a5cf
 USE /Dollyfile-libdolly-display 4c437df85e1b05422c62130ad06dbb3c751692783874c4d49d1ea1d6587fe449
 USE /Dollyfile-libdolly-input f23f89e80b1d63075ca9f12628a945ee7e1dda2140446d38a0a3588a43519ac8
-INSTALL /demos/craft/Dollyfile-zenity 658e40af0a6c3f06e0e73021bbb5e30f7078279d35b11c1f8984e2ebaeb1333d
+INSTALL /demos/craft/Dollyfile-zenity 6819cebf3786a1e0e548e5ee05e7a1a3d5642642b7a109afa5409bffc19c121d
 REQUIRES TOOL cargo
 REQUIRES TOOL cat
 REQUIRES TOOL gzip
@@ -33,10 +33,10 @@ REQUIRES TOOL cp
 REQUIRES TOOL rm
 REQUIRES TOOL grep
 
-SOURCE /dist/static/deckcraft/sources-00.part 38f0cd2ee97eb98158e6ebf5aa22e810a4dc5c213172f90ffc8f2ef7f6359bac /tmp/deckcraft-sources-00.part
-SOURCE /dist/static/deckcraft/sources-01.part 1fae10353d271ebe237ff2611fa70f7969fb29f961bf5005ff351feec143bc2f /tmp/deckcraft-sources-01.part
-SOURCE /dist/static/deckcraft/sources-02.part 3a4ed3930859f951282a067d3ee847205dfc78e96971cc0f1c1f6227a1ac3764 /tmp/deckcraft-sources-02.part
-SOURCE /dist/static/deckcraft/sources-03.part 03a2659d936bb8ddaf31f56e616a449230a85c4c0aadff735ee3ecb7b93e82bd /tmp/deckcraft-sources-03.part
+SOURCE /dist/static/deckcraft/sources-00.part bf82e0beb3896e810bf0da29a2fa705cf70ce04bc57d3e9f16e933a8822ce196 /tmp/deckcraft-sources-00.part
+SOURCE /dist/static/deckcraft/sources-01.part 4f1f9cd6cd3d8fb8d8d256dac2b1c07679c69bb095463ac4cec93ea5a89331d2 /tmp/deckcraft-sources-01.part
+SOURCE /dist/static/deckcraft/sources-02.part e0e33a352b953377b5eb6f8517ae3e11da475a682b0221883f8a6f3f0bf7f51a /tmp/deckcraft-sources-02.part
+SOURCE /dist/static/deckcraft/sources-03.part e9768cd45063df56432ca5af7515e9df365c014e4b84a6ffa7afd60c98f80a60 /tmp/deckcraft-sources-03.part
 SLOP cat /tmp/deckcraft-sources-00.part /tmp/deckcraft-sources-01.part /tmp/deckcraft-sources-02.part /tmp/deckcraft-sources-03.part | gzip -dc - | tar -xf - -C /
 SLOP rm /tmp/deckcraft-sources-00.part /tmp/deckcraft-sources-01.part /tmp/deckcraft-sources-02.part /tmp/deckcraft-sources-03.part
 # Upstream's release profile (opt-level 3, thin LTO), with the images' abort on a panic: the dev

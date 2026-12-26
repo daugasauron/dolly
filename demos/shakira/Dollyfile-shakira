@@ -34,7 +34,7 @@ INSTALL /demos/adele/Dollyfile-adele ce8f42c4ca39691f8d7deb7d4c7fb8abc1297ecd1db
 INSTALL /demos/cher/Dollyfile-cher-apps 80b0e1fc3a3a3501e0032d38ced8e74946db6a6808e569fa9e14141ad0b52241
 INSTALL /demos/desktop/Dollyfile-amy-categories 4bb779c342ac490f201d8ce2026fc82c8179ccf97664b91e1b49269ed8ac7e69
 # What hangs for each program until it opens: a picture of its window, by the command's name.
-SOURCE /dist/static/shakira/stills.tar ec4c2714c5095448176bb1c1adf3638926ce10324032ec06fabdfef0a96011c1 /tmp/stills.tar
+SOURCE /dist/static/shakira/stills.tar 7fa446cef2ab5fc577a843b4fa3c83701cd634adde2d95466bb143c041f84c40 /tmp/stills.tar
 SLOP tar -xf /tmp/stills.tar -C / && rm /tmp/stills.tar
 FOLDER /usr/share/shakira/stills
 SOURCE /dist/static/shakira/great-wave.jpg c2c65f3686645f7a992b697d5715c18630f11fc9889f96a6fa1634934ac1103d /workspace/pictures/great-wave.jpg

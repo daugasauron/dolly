@@ -36,7 +36,7 @@ REQUIRES TOOL sed
 REQUIRES TOOL tar
 REQUIRES TOOL wasm-opt
 
-SOURCE /dist/static/ladybird/ui.tar 1f5adbcbc51ba3bf1416f5945f490ca0fc8916d73430255bec836fd9a2908b3d /tmp/ladybird-ui.tar
+SOURCE /dist/static/ladybird/ui.tar 518e9026a500c53777dfab34d2afaf084720772e931d127bf36cf98c9836be6d /tmp/ladybird-ui.tar
 SLOP tar -xf /tmp/ladybird-ui.tar -C / && rm /tmp/ladybird-ui.tar
 # Its settings and bookmarks, the X11 desktop's Ladybird's (Bookmarks.json, ladybird-browser's too):
 # sites that send CORS headers and load whole, the bookmarks bar shown.
