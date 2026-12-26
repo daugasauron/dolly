@@ -118,3 +118,6 @@ All images but Lean and Codex are built; cher, workspace, Pi GPUI, landing image
 - (22:06) "yeah add both to the landing page under agents. Also remove pi desktop from the landing page (not sure if I said that already or not)". Both: pi-roam and
   pi-durable, two tiles with agent 01 on `swarm/plain-programs`. Pi Desktop's tile is out of `round/unlock` and of the preview since 22:05.
 - (22:01) "yes delete the 38 unnamed images": Podman's, deleted at once.
+- (about 22:25, on the rising city's first new version, 9701) "The new rise program - better, but the scroll doesnt work (drag drop on the scrollbar is off), also
+  the window seems a bit musplaced/cut off, have some better taste here. Also, I want to keep the "try it" button after something has finished." With agent 02 on
+  `swarm/rise-plain`: a scrollbar that can be dragged, the source panel with even gaps and the city beside it, "Try it" runs what was just built.
