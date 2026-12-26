@@ -20,6 +20,38 @@ def named() -> List[UInt32]:
     ]
 
 
+def without_notices(output: List[UInt8], count: Int) -> List[UInt8]:
+    """The output without the page's two lines on compiling a large program, and the empty one it puts before them."""
+    var kept = List[UInt8]()
+    var at = 0
+    while at < count:
+        var first = at
+        if first < count and output[first] == 13:
+            first += 1
+        if first < count and output[first] == 10:
+            first += 1
+        if starts(output, first, count, "dolly: preparing ") or starts(output, at, count, "dolly: executable ready in "):
+            var end = first
+            while end < count and output[end] != 10:
+                end += 1
+            if end < count:
+                at = end + 1
+                continue
+        kept.append(output[at])
+        at += 1
+    return kept^
+
+
+def starts(output: List[UInt8], at: Int, count: Int, words: String) -> Bool:
+    var bytes = words.as_bytes()
+    if at + len(bytes) > count:
+        return False
+    for i in range(len(bytes)):
+        if output[at + i] != bytes[i]:
+            return False
+    return True
+
+
 struct Slate(Movable):
     var terminal: Terminal
     var keys: Keys
@@ -79,7 +111,7 @@ struct Slate(Movable):
             if count == 0:
                 self.ended = True
                 return
-            self.terminal.write(Span(self.output)[:count])
+            self.terminal.write(Span(without_notices(self.output, count)))
             self.look()
 
     def look(mut self) raises:

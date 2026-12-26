@@ -50,7 +50,7 @@ def font(pixels: Int) raises -> Font:
 
 
 def offered() -> List[String]:
-    return ["ls /bin | grep s | wc -l", "cc hello.c && ./a.out", "curl https://api.github.com/zen"]
+    return ["ls /bin | grep s | wc -l", "cc hello.c && ./a.out", "curl -w '\\n' https://api.github.com/zen"]
 
 
 def smooth(x: Float64) -> Float64:
@@ -210,8 +210,6 @@ struct App(Movable):
             if got <= 0:
                 break
             var pid = Int(String(self.tape_name(Int(which))[byte=0:7]))
-            if self.commands == 0 and pid != self.slate.shell and not self.replays():
-                continue  # The compiler's first start, unasked (Dollyfile-every-byte).
             self.story.add(Int(which), pid, Span(self.piece)[:got])
         while self.story.asked:
             var one = self.story.asked.pop(0)
@@ -384,8 +382,8 @@ struct App(Movable):
     def eye(mut self):
         var wide = self.window.width()
         var high = self.window.height()
-        var middle: P = (Float64(p.SIDE) * (0.5 if not self.tall() else 0.57), 60.0, Float64(p.SIDE) * 0.60)
-        var away = (1060.0 if not self.tall() else 1340.0) * self.near
+        var middle: P = (Float64(p.SIDE) * (0.5 if not self.tall() else 0.62), 60.0, Float64(p.SIDE) * 0.60)
+        var away = (1060.0 if not self.tall() else 1400.0) * self.near
         var lean = 0.68 if not self.tall() else 0.82
         var tall = 0.52 if not self.tall() else 0.80
         var eye: P = (middle[0] + sin(self.turn) * cos(lean) * away, middle[1] + sin(lean) * away, middle[2] + cos(self.turn) * cos(lean) * away)
@@ -625,9 +623,10 @@ struct App(Movable):
                 else:
                     self.write(one[0], place.x + 4, place.y, ink, draws)
                 words.append(place^)
-        var title = "Pull a letter." if not self.taken else "What runs, stands up."
-        var told = "It is a byte of a program that runs." if not self.taken else "The ground is every byte of this computer. Type a command, or touch one."
-        if self.tall() and self.taken:
+        var begun = self.taken or self.commands
+        var title = "Pull a letter." if not begun else "What runs, stands up."
+        var told = "It is a byte of a program that runs." if not begun else "The ground is every byte of this computer. Type a command, or touch one."
+        if self.tall() and begun:
             told = "The ground is this computer's bytes."
         var after = self.large.line(self.window.compositor, title, edge, edge + self.large.font.ascent, YELLOW, draws)
         self.write(told, edge if self.tall() else after + line, edge + (self.large.font.line_height() if self.tall() else self.large.font.line_height() - line - 2), PALE, draws)
