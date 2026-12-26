@@ -19,7 +19,4 @@ objects/city.o: $(SOURCE)/city.c $(SOURCE)/city.h | functions
 	cc $(FLAGS) -c objects/city.c -o $@
 objects/ran.o: ran.c ran.h $(SOURCE)/city.h
 	cc $(FLAGS) -c $< -o $@
-# The browser compiles the compiler as it first runs: solver.c takes 3.0 s then and 0.6 s after. So it runs once before anybody waits.
-warm:
-	cc $(FLAGS) '-DDOLLY_BOX3D_TRANSLATION_UNIT="objects/solver.c"' -c box3d-simd.c -o warm.o
 -include $(wildcard objects/*.d)

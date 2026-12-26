@@ -8,7 +8,7 @@ from std.time import perf_counter_ns
 from held import Leases
 from pace import Pace
 from picture import Picture
-from tina import CAPTURE, CONTROL, FOCUS, KEY, MOTION, POINTER, POLL_IN, PRESS, RELEASE, RESIZE, SCROLL, PollFd, Record, poll
+from tina import CONTROL, FOCUS, KEY, POINTER, POLL_IN, PRESS, RELEASE, RESIZE, SCROLL, PollFd, Record, poll
 from tina.leases import CANCEL, DOWN, UP, Display, Fingers, Touch
 from tina.pixels import Rect
 from tina.shown import OnDisplay
@@ -17,9 +17,8 @@ comptime SLOW: Float32 = 0.024  # A picture's time, in seconds, over which fewer
 comptime STILL = 90  # Pictures of a city at rest until nothing more is drawn.
 
 
-def pointer(id: Int, phase: Int, x: Float32, y: Float32) -> Bool:
-    """Whether that was a click on the city."""
-    return external_call["ui_pointer", Int32](Int32(id), Int32(phase), x, y) != 0
+def pointer(id: Int, button: Int, phase: Int, x: Float32, y: Float32):
+    external_call["ui_pointer", NoneType](Int32(id), Int32(button), Int32(phase), x, y)
 
 
 def key(record: Record) raises:
@@ -86,7 +85,7 @@ def main() raises:
             touches.clear()
             _ = fingers.value().read(touches)
             for touch in touches:
-                _ = pointer(Int(touch.id) + 1, 0 if touch.phase == DOWN else (2 if touch.phase == UP or touch.phase == CANCEL else 1), Float32(touch.x), Float32(touch.y))
+                pointer(Int(touch.id) + 1, 0, 0 if touch.phase == DOWN else (2 if touch.phase == UP or touch.phase == CANCEL else 1), Float32(touch.x), Float32(touch.y))
             still = 0
         if ready[0].revents & POLL_IN:
             records.clear()
@@ -106,14 +105,7 @@ def main() raises:
                         return
                     key(record)
                 elif record.type == POINTER:
-                    if pointer(0, 0 if record.action == PRESS else (2 if record.action == RELEASE else 1), Float32(Int(record.x)), Float32(Int(record.y))):
-                        leases.input.relative(True)
-                elif record.type == MOTION:
-                    external_call["ui_moved", NoneType](Float32(Int(record.x)) / 1000, Float32(Int(record.y)) / 1000)
-                elif record.type == CAPTURE:
-                    external_call["ui_taken", NoneType](Int32(record.action))
-                    if record.action == 0:
-                        leases.input.relative(False)
+                    pointer(0, Int(record.flags >> 8) & 7, 0 if record.action == PRESS else (2 if record.action == RELEASE else 1), Float32(Int(record.x)), Float32(Int(record.y)))
                 elif record.type == FOCUS and record.action == 0:
                     external_call["ui_let_go", NoneType]()
                 elif record.type == SCROLL:
@@ -125,7 +117,7 @@ def main() raises:
         var now = Int(perf_counter_ns())
         var dt = Float32(Float64(now - last) / 1e9)
         last = now
-        _ = external_call["gravity_tick", Int32](Float64(now - start) / 1e9, Float64(min(dt, Float32(0.05))))
+        external_call["gravity_tick", NoneType](Float64(now - start) / 1e9, Float64(min(dt, Float32(0.05))))
         var fresh = external_call["ui_frame", Int32](min(dt, Float32(0.05)), eye.unsafe_ptr()) != 0
         var moving = external_call["ui_moving", Int32]() != 0
         var gone: Float32 = 0

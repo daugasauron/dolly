@@ -1,5 +1,5 @@
 """look ROOT BUILD WIDTH HEIGHT SCALE PART NAME STEP...: the program on this machine, without Dolly. A step: `wait SECONDS` as `w2`, `shot` as `s`,
-`c X Y` a click, `d X Y` a look around by so much, `k KEY SECONDS` a key held, `z STEPS` the wheel, each written KIND:WORDS."""
+`c X Y [SECONDS]` a shot, held so long, `d X Y` a look around by so much, `k KEY SECONDS` a key held, `z STEPS` the wheel, each written KIND:WORDS."""
 
 from std.ffi import external_call
 from std.sys import argv
@@ -37,7 +37,7 @@ def main() raises:
             var now = perf_counter_ns()
             var dt = min(Float64(now - last) / 1e9, 0.05)
             last = now
-            _ = external_call["gravity_tick", Int32](Float64(now - start) / 1e9, dt)
+            external_call["gravity_tick", NoneType](Float64(now - start) / 1e9, dt)
             var fresh = external_call["ui_frame", Int32](Float32(dt), eye.unsafe_ptr())
             picture.draw(eye, fresh != 0, external_call["ui_moving", Int32]() != 0)
             submitted += Float64(perf_counter_ns() - now) / 1e6
@@ -69,8 +69,10 @@ def main() raises:
         elif kind == "c":
             var x = Float32(Float64(step[1]))
             var y = Float32(Float64(step[2]))
-            _ = external_call["ui_pointer", Int32](Int32(1), Int32(0), x, y)
-            _ = external_call["ui_pointer", Int32](Int32(1), Int32(2), x, y)
+            external_call["ui_pointer", NoneType](Int32(0), Int32(0), Int32(0), x, y)
+            if len(step) > 3:
+                go_on(Float64(step[3]))
+            external_call["ui_pointer", NoneType](Int32(0), Int32(0), Int32(2), x, y)
         elif kind == "k":
             var key = String(step[1]) + "\0"
             external_call["ui_key", NoneType](key.unsafe_ptr(), Int32(1))
@@ -79,6 +81,6 @@ def main() raises:
         elif kind == "z":
             external_call["ui_scroll", NoneType](Float32(Float64(step[1])))
         elif kind == "d":
-            external_call["ui_taken", NoneType](Int32(1))
-            external_call["ui_moved", NoneType](Float32(Float64(step[1])), Float32(Float64(step[2])))
-            external_call["ui_taken", NoneType](Int32(0))
+            external_call["ui_pointer", NoneType](Int32(0), Int32(2), Int32(0), Float32(0), Float32(0))
+            external_call["ui_pointer", NoneType](Int32(0), Int32(2), Int32(1), Float32(Float64(step[1])), Float32(Float64(step[2])))
+            external_call["ui_pointer", NoneType](Int32(0), Int32(2), Int32(2), Float32(0), Float32(0))
