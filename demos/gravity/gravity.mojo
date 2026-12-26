@@ -79,7 +79,7 @@ def main() raises:
         var ready: List[PollFd] = [PollFd(leases.input.records.fd, POLL_IN, 0), PollFd(leases.ending.descriptor(), POLL_IN, 0)]
         if fingers:
             ready.append(PollFd(fingers.value().records.fd, POLL_IN, 0))
-        _ = poll(Span(ready), 1 if pace.owes() else (0 if still < STILL else 30))
+        _ = poll(Span(ready), 1 if pace.flying else (0 if still < STILL else 30))
         if ready[1].revents & POLL_IN:
             return
         if len(ready) > 2 and ready[2].revents & POLL_IN:
@@ -120,7 +120,7 @@ def main() raises:
                     external_call["ui_scroll", NoneType](Float32(Float64(Int(record.y)) / (100_000.0 if record.action == 0 else 3_000.0)))
             still = 0
         _ = pace.ready(display)
-        if pace.owes():
+        if pace.flying:  # One picture for each frame of the page: a second before it would never be seen.
             continue
         var now = Int(perf_counter_ns())
         var dt = Float32(Float64(now - last) / 1e9)
