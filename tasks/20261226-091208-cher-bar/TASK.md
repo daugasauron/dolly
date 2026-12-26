@@ -16,6 +16,8 @@ A slightly different background from the theme and a border line under the bar, 
 
 Found the same morning: in the copy at 9437 workspaces 2 (Ladybird) and 3 (imgui) say "did not open". Cause: that copy's package list and recipes are newer than its registry of images (46 of 391 recipes differ), so amy finds no image. The release's own packing opened 28 of 29 programs from their address. The check of recipes against the registry runs before every copy is handed over.
 
+Since 09:18 the demo page and the draft landing page lead to the copy at 9482, where Ladybird, imgui, pi-dolly and Mousepad opened (one play in Chrome, PC size).
+
 ## Done when
 
 Pictures at PC and phone size; workspaces 2 and 3 open from an empty store in Chrome and Firefox.

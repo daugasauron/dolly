@@ -29,6 +29,8 @@
 | Landing page: the X11 desktop under Start | 20261226-091211-start-x11 | R4 |
 | Links in Pi GPUI open in a new browser tab (added about 09:16) | 20261226-091630-links-open-outside | the coordinator, then 02 |
 
+`pi-durable` and `pi-roam` (the owner asked for them on 25 December, and again on 26 December at about 09:18): finished and tested on `next/pi-packages`, first meant for the version after this one; they go into this release.
+
 Not named by the owner and kept as decided before: the world made by 20 lines of C, the city built from the code that holds it up, the evening hall of dominoes, Git being compiled.
 
 Five agents work at first: R4 (the release), 09 (the office), 01 (the house, cher), 06 (The Sleepers), 07 (Every byte with the machine). When one is done its place goes to the next: the creature, the hedger's axes, the local model's demo (`next-word`, the owner's wish of 25 December), Six worlds. The other agents hand over and stop.
