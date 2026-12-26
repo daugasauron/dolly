@@ -117,7 +117,7 @@ impl Sources {
         let said = format!("const WATER = {:?}; const KEY = {:?}; const RAIN = {}; const SNOW = {}; const PRINTS = vec2f({:?}, {:?}); const FISH = {}; const SHOAL = vec2f({:?}, {:?});\n", s.water, s.key, s.rain, s.snow, s.prints[0], s.prints[1], s.shoal.is_some(), s.shoal.unwrap_or_default()[0], s.shoal.unwrap_or_default()[1]);
         let said = format!("{said}const TRACED = {}; const GLANCES = {}; const LIFT = {:?}; const BLOOM = {:?}; const RICH = {:?};\n{}", s.traced, s.glances, s.lift, s.bloom, s.rich, s.cells());
         let part = &if near { format!("{part}\n{}", if s.traced { [if coarse { include_str!("wgsl/glance.wgsl") } else { include_str!("wgsl/strike.wgsl") }, include_str!("wgsl/taxi.wgsl")].concat() } else { ["fn of_car(on: Matter, p: vec3f, q: vec3f, way: vec3f, look: u32, wide: f32) -> Matter { return on; }\nfn in_train(at: vec2f, n: i32) -> vec3f { return vec3f(0); }\n", if s.glances { include_str!("wgsl/glance.wgsl") } else { "fn struck(p: vec3f, way: vec3f, soft: f32, leaves: f32) -> vec4f { return vec4f(-1.0); }\n" }].concat() }) } else { part.to_string() };
-        [include_str!("wgsl/common.wgsl"), &said, if near { "" } else { include_str!("wgsl/far.wgsl") }, include_str!("wgsl/kit.wgsl"), self.world, "\n", part].concat()
+        [include_str!("wgsl/common.wgsl"), &said, if self.world.contains("fn in_air(") { "" } else { "fn in_air(p: vec3f) -> vec3f { return vec3f(1); }\n" }, if near { "" } else { include_str!("wgsl/far.wgsl") }, include_str!("wgsl/kit.wgsl"), self.world, "\n", part].concat()
     }
 }
 

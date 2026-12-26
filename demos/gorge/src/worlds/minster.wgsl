@@ -69,7 +69,7 @@ const AISLE = 10.0; // from the middle to the outer walls
 const FIRST = 11.0; const LAST = 145.0; // the end walls
 fn haze(p: vec3f, drift: f32) -> f32 {
   let x = abs(p.x); if (x > 11.0 || (x > 5.6 && p.y > 9.3) || p.y > 18.4 || p.z > LAST) { return 0.0; } // the air outside is clear
-  return 0.0152 * (0.45 + 1.1 * drift) * (0.6 + 0.5 * exp(-max(p.y, 0.0) * 0.15));
+  return 0.0125 * (0.45 + 1.1 * drift) * (0.6 + 0.5 * exp(-max(p.y, 0.0) * 0.15));
 }
 fn along(z: f32) -> f32 { return (fract(z / BAY) - 0.5) * BAY; } // from the middle of a bay
 // A pointed opening: half as wide as HALF, its sides upright to HIGH, two arcs above.
@@ -178,6 +178,9 @@ fn kind(p: vec3f, n: vec3f) -> f32 { // 0 stone, 0.5 wood, 1 the floor
 }
 fn stained(p: vec3f) -> vec3f { // the colour the sun has where it falls on P
   let c = through(p + sunward() * 0.05, sunward()); return select(vec3f(1), c * 1.9 + 0.02, dot(c, vec3f(1)) > 0.001);
+}
+fn in_air(p: vec3f) -> vec3f { // the sun's rays keep the colour of their panes
+  let c = through(p, sunward()); let grey = dot(c, vec3f(0.33)); return select(vec3f(1), max(vec3f(0), grey + (c - grey) * 1.3) * 2.0, grey > 0.001);
 }
 fn coarse(p: vec3f, slope: vec3f) -> array<vec3f, 2> {
   let x = abs(p.x); if (x > 11.0 || (x > 5.7 && p.y > 9.3) || p.y > 18.4 || p.z < FIRST - 1.0 || p.z > LAST + 2.0) { return array<vec3f, 2>(vec3f(0.02), vec3f(0)); } // outside, whose light must not come through the walls

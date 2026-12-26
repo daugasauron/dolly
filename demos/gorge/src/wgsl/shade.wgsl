@@ -94,7 +94,7 @@ fn sunshine(p: vec3f, n: vec3f, spin: f32, taps: i32) -> f32 {
   let g = 0.62; let phase = 0.25 * (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * toward, 1.5) + 0.12;
   let drift = textureSampleLevel(grains, again, p * 0.021 + vec3f(frame.eye.w * 0.006, 0, frame.eye.w * 0.01), 0.0).a * 0.6 + textureSampleLevel(grains, again, p * 0.09 - vec3f(0, frame.eye.w * 0.012, 0), 0.0).a * 0.4;
   let dust = haze(p, drift);
-  let got = (SUN * sun * phase + around(p, vec3f(0)) * 0.9) * HAZE * dust;
+  let got = (SUN * sun * phase * in_air(p) + around(p, vec3f(0)) * 0.9) * HAZE * dust;
   // The same place a frame ago.
   let q = frame.previous * vec4f(frame.eye.xyz + way * air_depth((f32(id.z) + 0.5) / AIR.z), 1);
   let was = vec3f(q.xy / q.w * vec2f(0.5, -0.5) + 0.5, (f32(id.z) + 0.5) / AIR.z);
