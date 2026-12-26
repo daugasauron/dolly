@@ -128,3 +128,4 @@ All images but Lean and Codex are built; cher, workspace, Pi GPUI, landing image
 - (22:31) "Whats the eta for a new iteration of the landing page?" → 9600 switched at 22:37: programs start without cher (page `program`), pi-roam and
   pi-durable, rise 9701, gorge 9477, every-byte 9554, code city 9625. Still through cher: Pi GPUI, Padu, Donna, adele, Blender, GPicView.
   GPicView alone on the page ends with "null function", four times of four; in cher it opens.
+- (22:47) "In cher dekstop. The hjlk keybindings are reversed. Also, the top bar "text" is weird, in the beginning it shows ladybird/imgui, but after a while of moving that text disappears and it's just 1 2 3. Also drop the imgui demo from default at workspace 3. And have ladybird installed from the start, I don't want it to start loading after a while."
