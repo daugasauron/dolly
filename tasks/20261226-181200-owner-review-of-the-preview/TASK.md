@@ -16,3 +16,14 @@
 - Out of the landing page and this release, kept in git: the field in the wind, the creature, The Sleepers, Say what to draw, the lantern, the
   office you can break, the bell, the deep hedger (stays on this PC). Only demos go; no program, package or toolchain does.
 - Neovim: cher's own drawing, on the owner's kind of computer, compared with the same Neovim in Dolly's plain terminal.
+
+## State, 26 December, evening
+
+- Landing page: done on swarm/landing-review b1d2a0519 and in the preview (Start above the demos, the house first, seven demos, a tile for the
+  editor mariah, a plain Donna logo: a square in a square). The card for local models comes with its demo.
+- "xxxx did not come" in the house: the preview's copy held old builds of its packages, which the installer refuses. GridCraft, WordCraft,
+  DeckCraft and the film are in now; Ladybird and PhotoCraft are still being built. To prove: every picture in the house opens.
+- A city that rises: over the code panel the wheel did nothing while the code fitted into it. Mended in rise.c, not built yet.
+- Given out: dominoes to 09, six worlds to 05, local models to 03, the city of its own code to 10 (after Pi GPUI's scrolling).
+  Next, as soon as one of the five has ended: every byte's terminal (07), Neovim in cher against the plain terminal (01).
+- Cut on the way: gravity loses its code panel, so nobody can type a change of their own into the engine any more.
