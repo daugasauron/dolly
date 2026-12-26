@@ -254,7 +254,7 @@ pub fn run() {
     let dawns = |sources: &Sources, alone: bool| sources.site.gate.filter(|_| alone && !sources.site.traced).map(|(next, _)| Sources::of(next).dawn()); // the light behind a gate where the next world is made only when one goes there
     let mut gate = Gate::new(&device, format); gate.light = dawns(&sources, settings.alone);
     let mut beyond: Option<Beyond> = None; let mut coming: Option<(usize, std::thread::JoinHandle<Beyond>)> = None; // the world behind the gate, and the one a thread still asks the card for
-    let (mut most, mut due) = (512u32, 0.0f32); // blocks of it a picture has time for, and in how many seconds it is to be whole
+    let (mut most, mut due) = (2048u32, 0.0f32); // blocks of it a picture has time for, and in how many seconds it is to be whole
     let mut ahead: Option<crate::ahead::Ahead> = None;
     let mut me: Option<Walker> = None; let mut begins = Some(from); // nowhere until there is ground; then where the first picture was taken
     let mut guide = Guide::new(setting("GORGE_STANDS").is_none()); let (mut stops, mut wants) = (false, 0.0f32); // whether its key was pressed, and how fast one is to go, of a walk
@@ -352,10 +352,10 @@ pub fn run() {
                     println!("{} behind the gate, asked for in {:.2} s", WORLDS[next].0, start.elapsed().as_secs_f32()); Beyond { world: next, r: there, sources: new }
                 })));
             }
-            if let Some((_, asks)) = coming.take_if(|c| c.1.is_finished()) { let mut b = asks.join().expect("the next world"); if b.r.shown() != shown { b.r.hand_over(shown); } println!("{:.1} s: {} begins", started.elapsed().as_secs_f32(), WORLDS[next].0); beyond = Some(b); (most, due) = (512, 40.0); }
+            if let Some((_, asks)) = coming.take_if(|c| c.1.is_finished()) { let mut b = asks.join().expect("the next world"); if b.r.shown() != shown { b.r.hand_over(shown); } println!("{:.1} s: {} begins", started.elapsed().as_secs_f32(), WORLDS[next].0); beyond = Some(b); (most, due) = (2048, 40.0); }
             // It is made a little in each picture, evenly, so that it is whole a while before one can be at its gate. Only where that is short does a picture that comes late slow it down.
             // For one who asked it goes as fast as ten pictures a second allow, while this world waits.
-            due = (due - dt).min(before / PACE - 8.0).max(1.5); most = if lapse < 0.045 { (most + most / 32).min(32768) } else { (most * 3 / 4).max(512) }; if asked.is_some() { r.world.pace = 0; }
+            due = (due - dt).min(before / PACE - 8.0).max(1.5); most = if lapse < 0.045 { (most + most / 32).min(32768) } else { (most * 3 / 4).max(if before < 4.0 { 4096 } else { 2048 }) }; if asked.is_some() { r.world.pace = 0; }
             if let Some(b) = beyond.as_mut().filter(|b| b.world == next && !b.r.world.ready()) {
                 if let Some(from) = b.r.site.from { b.r.world.stand = from.at; } if b.r.world.standing() { guide.learns(b.world, &b.r.world, &b.r.site, 4); }
                 let pace = b.r.world.pace;
