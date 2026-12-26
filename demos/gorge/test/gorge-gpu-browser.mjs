@@ -3,7 +3,7 @@
 // Usage: [DOLLY_BROWSER=firefox] node demos/gorge/test/gorge-gpu-browser.mjs [walk|stuck|escape|mouse|fingers|lying|worlds|next|times|full|memory]
 // walk: in the canyon by mouse and keys: an even pace, along rock that stands in the way, a key held as the window loses
 //   the keyboard, and through the temple's door. fingers (upright) and lying: by two thumbs on a phone of 390 by 844.
-// stuck: slantwise into the rock where one used to stand still, and every stand told. escape: by the screen's own key. mouse: taken back after Escape ten times in every world, and
+// stuck [82|91]: slantwise into the rock where one used to stand still, from both places or from one, and every stand told. escape: by the screen's own key. mouse: taken back after Escape ten times in every world, and
 //   the look, which neither the taking nor a page that stands still for a while throws round.
 // worlds: ten seconds against whatever is there in each of the six. next: every world by the N key.
 // times: how fast each is drawn at 1280 by 720 while one stands and while one runs, the resolution left to itself.
@@ -14,7 +14,7 @@ import { execFileSync } from "node:child_process";
 import { browsers } from "../../browsers.mjs";
 import { delay, demoTest, shellPrompt } from "../../browser.mjs";
 
-const [mode = "walk"] = process.argv.slice(2), [browser] = browsers, lying = mode === "lying", fingers = lying || mode === "fingers";
+const [mode = "walk", half] = process.argv.slice(2), [browser] = browsers, lying = mode === "lying", fingers = lying || mode === "fingers";
 const name = `gorge-${browser}-${mode}`, all = ["city", "reef", "canyon", "snow", "cave", "minster"];
 const device = fingers ? { viewport: lying ? { width: 844, height: 390 } : { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, ...browser === "chromium" && { isMobile: true } }
   : { viewport: mode === "memory" ? { width: 1600, height: 900 } : { width: 1280, height: 720 }, deviceScaleFactor: 1 };
@@ -104,7 +104,7 @@ await demoTest(name, { image: "gorge", webgpu: "window", browser, timeout: 540_0
   }
   async function stuck() {
     const wrong = [];
-    for (const from of [82, 91]) for (const turn of [160, -160, 320, -320]) {
+    for (const from of half ? [Number(half)] : [82, 91]) for (const turn of [160, -160, 320, -320]) {
       const track = await walked("canyon", `GORGE_FROM=${from}`, async () => {
         await delay(9_000); await page.mouse.click(width / 2, height / 2); await page.waitForFunction(() => document.pointerLockElement);
         for (let i = 1; i <= 20; i++) { await page.mouse.move(width / 2 + turn / 20 * i, height / 2); await delay(16); }
