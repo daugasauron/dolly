@@ -6,13 +6,12 @@
 
 #include <errno.h>
 #include <fcntl.h>
-#include <poll.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
 #include <unistd.h>
 
-enum { WORKERS = 4, SUBSTEPS = 4 };
+enum { WORKERS = 4, SUBSTEPS = 4, SKY = 46 };
 
 static struct body bodies[MOST];
 static b3BodyId ids[MOST];
@@ -32,18 +31,18 @@ static void add( int i )
 	ids[i] = b3CreateBody( world, &def );
 
 	b3ShapeDef shape = b3DefaultShapeDef();
-	if ( b->half[1] == 0.0f )
-	{
-		// A ball that was thrown: iron, five times as heavy as stone.
-		b3Sphere ball = { { 0.0f, 0.0f, 0.0f }, b->half[0] };
-		shape.density *= 5.0f;
-		b3CreateSphereShape( ids[i], &shape, &ball );
-	}
-	else
-	{
-		b3BoxHull brick = b3MakeBoxHull( b->half[0], b->half[1], b->half[2] );
-		b3CreateHullShape( ids[i], &shape, &brick.base );
-	}
+	b3BoxHull brick = b3MakeBoxHull( b->half[0], b->half[1], b->half[2] );
+	b3CreateHullShape( ids[i], &shape, &brick.base );
+}
+
+/* The ground, and a sky as hard as it, so that what rises comes back. */
+static void add_slab( float y )
+{
+	b3BodyDef def = b3DefaultBodyDef();
+	def.position = (b3Vec3){ 0.0f, y, 0.0f };
+	b3BoxHull slab = b3MakeBoxHull( 400.0f, 5.0f, 400.0f );
+	b3ShapeDef shape = b3DefaultShapeDef();
+	b3CreateHullShape( b3CreateBody( world, &def ), &shape, &slab.base );
 }
 
 static void look( void )
@@ -76,21 +75,6 @@ static int tell( const void* data, size_t size )
 	return 1;
 }
 
-/* What is thrown comes over standard input, a body each; its end is the end of this program. */
-static int listen_for_balls( void )
-{
-	struct pollfd in = { .fd = STDIN_FILENO, .events = POLLIN };
-	while ( poll( &in, 1, 0 ) > 0 )
-	{
-		struct body ball;
-		if ( read( STDIN_FILENO, &ball, sizeof ball ) != sizeof ball ) return 0;
-		if ( frame.count == MOST ) continue;
-		bodies[frame.count] = ball;
-		add( frame.count++ );
-	}
-	return 1;
-}
-
 int main( int argc, char** argv )
 {
 	int file = argc > 1 ? open( argv[1], O_RDONLY ) : -1;
@@ -99,40 +83,24 @@ int main( int argc, char** argv )
 	frame.count = (int)( size / (ssize_t)sizeof( struct body ) );
 
 	b3WorldDef def = b3DefaultWorldDef();
-	const int aloud = argc > 4; /* It fell: the same again by one worker, that says where it is (ran.h). */
-	def.workerCount = aloud ? 1 : WORKERS;
+	def.workerCount = WORKERS;
 	world = b3CreateWorld( &def );
-
-	b3BodyDef groundDef = b3DefaultBodyDef();
-	groundDef.position = (b3Vec3){ 0.0f, -5.0f, 0.0f };
-	b3BodyId ground = b3CreateBody( world, &groundDef );
-	b3BoxHull slab = b3MakeBoxHull( 400.0f, 5.0f, 400.0f );
-	b3ShapeDef groundShape = b3DefaultShapeDef();
-	b3CreateHullShape( ground, &groundShape, &slab.base );
+	add_slab( -5.0f );
+	add_slab( SKY + 5.0f );
 	for ( int i = 0; i < frame.count; ++i ) add( i );
-
 	if ( argc > 2 ) frame.functions = ran_list( argv[2] );
-
-	if ( aloud ) ran_aloud( atol( argv[3] ), atol( argv[4] ) );
-	for ( int i = 0; aloud; ++i )
-	{
-		if ( i == 120 ) return 0;
-		b3World_Step( world, 1.0f / 60.0f, SUBSTEPS );
-	}
 
 	/* The clock says how many steps are due, so that a slow reader costs pictures and no time. */
 	uint64_t clock = b3GetTicks();
 	float owed = 0.0f;
-	while ( listen_for_balls() )
+	for ( ;; )
 	{
-		uint64_t ticks = b3GetTicks();
 		int steps = 0;
 		for ( ; steps == 0 || ( owed >= 1000.0f / 60.0f && steps < 6 ); ++steps )
 		{
 			b3World_Step( world, 1.0f / 60.0f, SUBSTEPS );
 			owed -= 1000.0f / 60.0f;
 		}
-		frame.step = b3GetMilliseconds( ticks ) / (float)steps;
 		look();
 		ran_now( ran );
 		if ( !tell( &frame, sizeof frame ) || !tell( bodies, (size_t)frame.count * sizeof( struct body ) ) || !tell( ran, (size_t)frame.functions ) ) break;

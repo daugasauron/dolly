@@ -1,5 +1,5 @@
 """look ROOT BUILD WIDTH HEIGHT SCALE PART NAME STEP...: the program on this machine, without Dolly. A step: `wait SECONDS` as `w2`, `shot` as `s`,
-`c X Y` a click, `x X Y` a throw, `k KEY`, `t TEXT`, each written KIND:WORDS."""
+`c X Y` a click, `d X Y` a look around by so much, `k KEY SECONDS` a key held, `z STEPS` the wheel, each written KIND:WORDS."""
 
 from std.ffi import external_call
 from std.sys import argv
@@ -39,7 +39,7 @@ def main() raises:
             last = now
             _ = external_call["gravity_tick", Int32](Float64(now - start) / 1e9, dt)
             var fresh = external_call["ui_frame", Int32](Float32(dt), eye.unsafe_ptr())
-            picture.draw(eye, fresh != 0, Int(external_call["ui_state", Int32]()), external_call["ui_moving", Int32]() != 0)
+            picture.draw(eye, fresh != 0, external_call["ui_moving", Int32]() != 0)
             submitted += Float64(perf_counter_ns() - now) / 1e6
             picture.device.synchronize()
             frames += 1
@@ -66,14 +66,19 @@ def main() raises:
             with open(String(name, "-", shots, ".rgba"), "w") as f:
                 f.write_bytes(Span(unsafe_ptr=pixels.unsafe_ptr().unsafe_bitcast[UInt8](), length=width * height * 4))
             shots += 1
-        elif kind == "c" or kind == "x":
+        elif kind == "c":
             var x = Float32(Float64(step[1]))
             var y = Float32(Float64(step[2]))
-            external_call["ui_pointer", NoneType](Int32(1), Int32(0), x, y, Int32(kind == "x"))
-            external_call["ui_pointer", NoneType](Int32(1), Int32(2), x, y, Int32(kind == "x"))
+            _ = external_call["ui_pointer", Int32](Int32(1), Int32(0), x, y)
+            _ = external_call["ui_pointer", Int32](Int32(1), Int32(2), x, y)
         elif kind == "k":
             var key = String(step[1]) + "\0"
-            _ = external_call["ui_key", Int32](key.unsafe_ptr(), Int32(len(step) > 2))
-        elif kind == "t":
-            var typed = String(step[1]) + "\0"
-            external_call["ui_text", NoneType](typed.unsafe_ptr())
+            external_call["ui_key", NoneType](key.unsafe_ptr(), Int32(1))
+            go_on(Float64(step[2]))
+            external_call["ui_key", NoneType](key.unsafe_ptr(), Int32(0))
+        elif kind == "z":
+            external_call["ui_scroll", NoneType](Float32(Float64(step[1])))
+        elif kind == "d":
+            external_call["ui_taken", NoneType](Int32(1))
+            external_call["ui_moved", NoneType](Float32(Float64(step[1])), Float32(Float64(step[2])))
+            external_call["ui_taken", NoneType](Int32(0))

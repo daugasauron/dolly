@@ -425,7 +425,7 @@ static void say_state(void) {
   FILE *open = fopen(WORK "/state.part", "w");
   if (!open) return;
   fprintf(open, "project %s %s\n%s %d of %d\n", projects[project].name, town.root, how_it_goes(), town.done, town.planned > town.done ? town.planned : town.done);
-  if (town.self) fprintf(open, "highest %.0f, lights %u, night %.2f\n", tallest, spark_count, night);
+  if (town.self) fprintf(open, "highest %.0f, lights %u, night %.2f, eye %.0f away\n", tallest, spark_count, night, eye.to_away);
   if (chosen >= 0) fprintf(open, "chosen %s\n", town.houses[chosen].path);
   for (int i = 0; i < town.trouble_count; ++i) if (town.troubles[i].file >= 0) fprintf(open, "error %s:%d %s\n", town.houses[town.troubles[i].file].path, town.troubles[i].line, town.troubles[i].said);
   for (int i = 0; i < town.count; ++i) if (town.houses[i].state == FAILED) fprintf(open, "burns %s\n", town.houses[i].path);

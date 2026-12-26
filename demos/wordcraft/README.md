@@ -8,8 +8,7 @@ dialogs are the `zenity` package's, and copy and paste the page's clipboard (`cl
 ([task](../../tasks/20261204-112900-wordcraft/TASK.md)).
 
 In Chrome and Firefox on an NVIDIA GPU (2026-12-04) the page shows WordCraft with its sample, The
-Open Studio Handbook, 1.5 to 2.2 s after it loads, and an offer of the sample's missing fonts,
-which Escape closes. Text typed into the document, copied to the browser's clipboard and pasted
+Open Studio Handbook, 1.5 to 2.2 s after it loads. Text typed into the document, copied to the browser's clipboard and pasted
 from it, is in the file Ctrl+S saves, which the shell's `wordcraft-cli` reads once Ctrl+Alt+W has
 closed the window ([test](test/wordcraft-gpu-browser.mjs)). A hyperlink opens nothing, as Dolly
 gives programs no browser; the update check finds no network; and local recovery is off, as

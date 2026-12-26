@@ -63,8 +63,6 @@ const display = new Map([
   ["xonotic/test/xonotic-browser.mjs", both],
   ["zero-ad/test/0ad-graphics-browser.mjs", both],
   ["dominoes/test/dominoes-browser.mjs", both],
-  ["dominoes/test/emptied-browser.mjs", chrome],
-  ["dominoes/test/typed-browser.mjs", chrome],
   ["shakira/test/shakira-browser.mjs", both],
   ["rise/test/rise-browser.mjs", both],
   ["every-byte/test/every-byte-browser.mjs", both],

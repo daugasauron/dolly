@@ -77,6 +77,61 @@ So a movement the compositor makes alone is no mend. Chrome without a window dre
 1. The page around keeps still: no CSS animation beside a running program. For the bar: fewer steps a second (`steps()`), not tried.
 2. The canvas presented by another Worker than the one that answers requests. The page's side of `host/gpu`, no image rebuilt; a device can't be shared between Workers, so the picture would have to be copied. Large.
 
+## Pi GPUI's wheel, first numbers
+
+26 December, the round's image of the afternoon (before its `href` mend), under cher, beside the catalog's builds. Four runs a play, up and down in turns, of 240 wheel
+steps of 14 pixels, one a page frame. Pictures are counted where they are handed to the browser, not on the screen; Chrome without a window.
+
+| play | load | pictures for 240 steps | GPUI's own frame: median, 95 % |
+|---|---|---|---|
+| Chrome 1 | 51 | 247, 235, 249, 238 | 13.7, 18.4 ms |
+| Chrome 2 | 40 | 227, 224, 252, 249 | 14.5, 20.9 ms |
+| Firefox 1 | 46 | 232, 203, 170, 165 | 18.4, 33.8 ms |
+| Firefox 2 | 38 | 199, 152, 209, 214 | 20.0, 37.2 ms |
+| smallest window, Chrome | 35 | 240, 240 | draws in 1 ms, 95 % 3 |
+| smallest window, Firefox | 46 | 240, 239 | draws in 2 ms, 95 % 6 |
+
+So the way to the screen keeps up under this load in both browsers, and what is lost is lost in GPUI's own frame, which in Firefox is longer than the screen's 16.7 ms.
+To be repeated on the quiet PC with the released images, mariah's with them. The probe and its reader: `work/swarm/scratch-10/sweep/wheel{-probe.mjs,.py,.sh}`.
+
+## Pi GPUI's frame: where it went, and the mend
+
+Where a frame of the old image went while a long answer was scrolled (load about 35, in ms):
+
+| part | Chrome, 13.8 in all |
+|---|---|
+| calls to the kernel | 4.1 |
+| layout, and asking for it | 1.6 and 1.3 |
+| shaping text | 1.3 |
+| text placed, painted | 0.9, 1.0 |
+| Pi's view built, painted | 0.9, 0.8 |
+| handing the picture over | 1.2 |
+| the rest | 0.7 |
+
+Firefox: 11.1 ms, the same shape. GPUI's `list` leaves out whole rows only, and a long answer is one row: each frame built all of its blocks.
+
+`swarm/pi-gpui-sight` (one commit, `demos/pi-gpui/config/pi-gpui.patch` alone): where the blocks lay is kept once all were laid out, and a frame then
+builds those in sight. All are built again when the list's width, a text size or a font changes, while text is found, and in an answer whose text is
+being selected. And a project's setup is looked for only where a setup has projects, which was two path lookups a frame.
+
+Old and mended image in turns, 240 wheel steps, four runs a play, beside the catalog's builds (load 35 to 50; `ZED_MEASUREMENTS` itself costs about 0.7 ms a frame):
+
+| answer | browser | pictures, old | mended | GPUI's frame, old: median, 95 % | mended |
+|---|---|---|---|---|---|
+| one long | Chrome | 224 to 249 | 246 to 271 | 13.2, 19.3 and 13.5, 19.2 ms | 7.5, 12.0 and 7.8, 12.0 ms |
+| one long | Firefox | 235 to 266 | 239 to 268 | 14.1, 21.2 and 14.4, 20.3 ms | 10.1, 17.1 and 9.9, 16.4 ms |
+| many short | Chrome | 264 to 284 | 274 to 287 | 10.6, 15.4 and 11.2, 16.9 ms | 10.6, 15.6 and 9.9, 14.6 ms |
+| many short | Firefox | 258 to 270 | 254 to 280 | 13.3, 20.1 and 14.7, 21.7 ms | 13.7, 20.1 and 11.8, 17.5 ms |
+
+Many short answers are no worse: each is a row of its own, which the list left out before too.
+
+Compared picture by picture (`same-probe.mjs`, 46 steps each in Chrome and Firefox): an answer still written, while one reads above and while one stands at its end; flings;
+the scrollbar's drag; another width; a selection over many blocks and its copied text; search. All settled pictures are the same but for the clock's time and
+the scrollbar's own colour; no empty strip in a fling, no block at an old place after a change of width (20 pictures in a row).
+
+Left: a wide code block can't be moved sideways by the wheel in Dolly, before and after the mend. The page passes on `deltaY` alone (`host/input/input.mjs`,
+`input-scroll`), so no program hears a sideways wheel. That is the input module's contract, not Pi GPUI's.
+
 ## Firefox's slow start
 
 Starts of 7 to 30 s in Firefox beside a loaded PC. Four of 48 were caught with marks (6.9 to 7.7 s): `navigator.storage.getDirectory()` took 2.2 to 2.9 s in three,
@@ -87,7 +142,8 @@ cause is likely the same but not shown.
 first form (64 MiB, no waiting): median 3.4 s and 2.8 s, worst 5.3 and 4.5. Chrome holds 26 MiB of a 58 MB image. Left out of the release for WebKit: two pages started at once,
 over and over, were refused the kernel's memory in 15 of 48 starts, and 11 of 48 with a tiny limit, against 1 of 48 with the store before. Why is not known; the next step is
 whether a page left during its writing gives its memory back later.
-The runs, their logs and both stores: `work/swarm/scratch-10/webkit-pairs/` (`pairs.sh` runs all six, in `work/swarm/play-10-pace`).
+The runs, their logs and both stores: `work/swarm/scratch-10/webkit-pairs/` (`pairs.sh` runs all six). They ran in a copy of the built release at 66fcfac43 with the files of `work/swarm/scratch-10/pace-tools/` over it, since deleted for its room.
+Before `swarm/pack-store-beside` is merged again, revert e5d59eb9f, which took it out of the release: git counts its first commits as merged.
 
 ## Done when
 

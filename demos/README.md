@@ -16,7 +16,7 @@ README. Demos may use each other; the core never uses a demo.
 - [deckcraft](deckcraft/README.md): DeckCraft, a presentation app in Rust built inside Dolly by Cargo, drawn on `gpu@0` or in a window on the desktop, as a package.
 - [deep-hedger](deep-hedger/README.md): a day's option quotes turned back into the stock's futures: those under which hedging each option costs its bid and its ask, learnt in Mojo on `gpu@0`.
 - [desktop](desktop/README.md): a desktop on the X server that looks like Dolly's terminal: IceWM, Ghostty, dmenu and amy-gui, a window over `amy` in Zig and Dear ImGui.
-- [dominoes](dominoes/README.md): a hall of 6,952 dominoes and one push, in C++ with Box3D on `gpu@0`.
+- [dominoes](dominoes/README.md): a hall of 6,952 dominoes to walk about in, to push and to add to, in C++ with Box3D on `gpu@0`.
 - [donna](donna/README.md): Donna, the host of Dolly's interface on wasmtime, built inside Dolly by Cargo: a nested Dolly session in a GTK window on the desktop, as a package.
 - [duckdb](duckdb/README.md): DuckDB, `duckdb`, SQL straight over CSV, JSON and Parquet files, built inside Dolly by its own CMake project, as a package.
 - [emacs](emacs/README.md): GNU Emacs for the terminal, as a package.

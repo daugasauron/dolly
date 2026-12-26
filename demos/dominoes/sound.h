@@ -15,7 +15,7 @@ constexpr float Metre = 0.048f;                            // a unit
 constexpr float Quick = 1.36f;                             // the room's time is so much slower than a real stone's
 
 inline struck_thing thing_of(const Piece &p) {
-  static constexpr struck_stuff stuffs[] = {STRUCK_DOMINO, STRUCK_WOOD, STRUCK_STEEL, STRUCK_BOOK, STRUCK_GLASS, STRUCK_STEEL, STRUCK_RUBBER, STRUCK_WOOD, STRUCK_WOOD, STRUCK_GLASS, STRUCK_DOMINO};
+  static constexpr struck_stuff stuffs[] = {STRUCK_DOMINO, STRUCK_WOOD, STRUCK_STEEL, STRUCK_BOOK, STRUCK_GLASS, STRUCK_STEEL, STRUCK_RUBBER, STRUCK_WOOD, STRUCK_WOOD};
   float s[3] = {p.half.x * 2 * Metre, p.half.y * 2 * Metre, p.half.z * 2 * Metre};
   std::sort(s, s + 3, std::greater<float>());
   struck_thing t{stuffs[p.look.of], p.moves ? STRUCK_LOOSE : STRUCK_HELD, {s[0], s[1], s[2]}, 0};

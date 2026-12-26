@@ -1,0 +1,30 @@
+system-monitor|system-monitor
+system monitor|system-monitor
+System Monitor|system-monitor
+monitor|system-monitor
+task manager|system-monitor
+sheets|gridcraft
+spreadsheet|gridcraft
+gridcraft|gridcraft
+excel|gridcraft
+slides|deckcraft
+presentation|deckcraft
+writer|wordcraft
+documents|wordcraft
+word|wordcraft
+photo|photocraft
+photocraft|photocraft
+browser|ladybird
+web browser|ladybird
+ladybird|ladybird
+godot|godot-editor
+godot-editor|godot-editor
+neovim|nvim
+nvim|nvim
+pdf|evince
+calculator|galculator
+files|adele
+python|python
+lean|lean
+ripgrep|ripgrep
+cimgui|cimgui

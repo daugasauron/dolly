@@ -11,13 +11,11 @@ enum {
   FAR_WORDS = 520,                        /* The same from afar: 10 letters a word, then 20 letters by 8 lines, a side, its name. */
   NODE = 8, ITEM = 24,                    /* Words of a node of the tree about the bodies, and of a body. */
 };
-enum { STANDS, COMPILES, FAILED, CRASHED, REWINDS };
+enum { STANDS, COMPILES, FAILED, REWINDS };
 
-enum { SOUND_TAKES_OVER, SOUND_ENDS, SOUND_PASSED, SOUND_FAILED };
 void sound_knock(float size, float jump, float pan, float far);
 void sound_rubble(float much);
-void sound_said(int what);
-const char *compiled_now(int *lines);
+void sound_takes_over(void);
 void sound_open(char *program);
 
 int gravity_open(const char *root, const char *build);

@@ -33,7 +33,7 @@ REQUIRES TOOL tar
 SOURCE /dist/static/gravity/source.tar df750a7a8c3bb968ce0ec562f7aaf9a773feb25c3823c19439c913c8707de767 /tmp/gravity.tar
 SLOP tar -xf /tmp/gravity.tar -C /
 SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/gravity/stb_truetype.h
-SLOP mkdir -p /usr/src/gravity/build/objects && slop /usr/src/gravity/build/engine.sh && make -s -j4 -C /usr/src/gravity/build -f engine.mk witness
+SLOP mkdir -p /usr/src/gravity/build/objects && make -s -j4 -C /usr/src/gravity/build -f engine.mk engine
 SLOP CWD /tmp/gravity cc -O2 -c text.c -o text.o && cc -O2 -Wall -c gravity.c -o gravity.o && cc -O2 -Wall -c ui.c -o ui.o && cc -O2 -Wall -c sound.c -o sound.o && cc -O2 -Wall -DPLAYER sound.c -ldolly-audio -o /usr/src/gravity/build/sound
 SLOP CWD /tmp/gravity mojo build -I tina -I . gravity.mojo -Xlinker text.o -Xlinker gravity.o -Xlinker ui.o -Xlinker sound.o -Xlinker -ltina -Xlinker -ldolly-display \
   -Xlinker -ldolly-input -Xlinker -ldolly-clipboard -Xlinker -ldolly-touch -Xlinker --strip-all -o /usr/bin/gravity
@@ -43,9 +43,9 @@ FOLDER /usr/src/gravity
 FILE /usr/share/licenses/gravity/BOX3D
 FILE /usr/share/man/cat1/gravity.1
     gravity SOURCE BUILD: a city whose bricks are the lines of the engine that moves it, Box3D. SOURCE holds src, include and city.c,
-    BUILD engine.sh, which compiles what changed, and the engine.
+    BUILD engine.mk, which compiles what changed, and the engine.
     
-      a click or tap on a brick   opens its lines, to be changed     Ctrl+S      compiles them; the city goes on with it
-      Space, the other button     throws a ball where one points     Escape      closes the file, else the whole city
-      drag, one finger            turns                              wheel, two fingers   nearer, farther
-      W A S D, arrows             go along                           Ctrl+C      ends it
+      the button             turns gravity: a line of the engine changes, it is compiled, the city goes on with it
+      a click, one finger    looks around; Escape gives the cursor back
+      W A S D, arrows        move; the wheel or two fingers come nearer
+      Ctrl+C                 ends it

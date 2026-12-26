@@ -34,9 +34,9 @@ FILE /usr/share/amy/guide
     photocraft|app|Edit photos, with layers|image picture editor photoshop gimp||
     mtpaint|app|Paint, and pixel art|image picture editor drawing draw||
     gpicview|app|Look at pictures|image photo viewer||
-    gridcraft|app|Spreadsheets: xlsx and csv|excel calc table sheet||
-    wordcraft|app|Documents, letters: a word processor for docx|word write text office||
-    deckcraft|app|Slides for a presentation: pptx|powerpoint presentation office||
+    gridcraft|app|Spreadsheets: xlsx and csv|excel calc table sheet sheets||
+    wordcraft|app|Documents, letters: a word processor for docx|word write writer text office||
+    deckcraft|app|Slides for a presentation: pptx|powerpoint presentation slide deck office||
     evince|app|Read a PDF|viewer document reader||
     galculator|app|A calculator|math calc||
     system-monitor|app|What runs, and what it takes of processor and memory|task manager htop top cpu||

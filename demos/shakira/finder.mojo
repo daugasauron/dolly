@@ -12,6 +12,7 @@ from stage import Stage
 
 comptime APPS = "/usr/share/cher/apps"  # Every program there is a window for: PACKAGE|INSTALL|MEGABYTES|window TITLE, page or page x|COMMAND.
 comptime NAMES = "/usr/share/amy-categories/categories"  # PACKAGE | NAME | ..., under the categories' names.
+comptime GUIDE = "/usr/share/amy/guide"  # PACKAGE|app, or KIND: GROUP|WHAT IT IS FOR|OTHER WORDS THAT FIND IT|..., as cher's finder reads it.
 comptime LISTED = "/tmp/shakira/amy"  # What `amy list` said: NAME, installed or -, what it is.
 comptime SIZES = "/etc/shakira/sizes"  # PACKAGE MEGABYTES PACKAGE MEGABYTES ...
 comptime IMAGE = "/etc/dolly/image.manifest"  # What the image is of, a line /etc/dolly/files/PACKAGE each: that stays.
@@ -24,7 +25,8 @@ comptime HERE = 1  # A program that is installed,
 comptime THERE = 2  # one that has a window and is not,
 comptime WORD = 3  # something the house does,
 comptime PAPERS = 4  # a file,
-comptime PACKAGE = 5  # any other package.
+comptime PACKAGE = 5  # any other package,
+comptime LIBRARY = 6  # and one that only programs need.
 comptime OPEN_IN = "open, in "  # What is said of one that has a window, before its room's name.
 
 comptime SETS: List[Tuple[String, String]] = [  # The words that set something, and what else they are looked for by.
@@ -42,6 +44,7 @@ struct Entry(Copyable, Movable):
     var size: String  # What it fetches first.
     var icon: String
     var whole: Bool  # It takes the whole screen.
+    var words: String  # What else it is found by, not shown.
 
 
 def own_icon(title: String, command: String) -> String:
@@ -68,8 +71,21 @@ def where(hall: Hall, command: String) -> String:
     return String(OPEN_IN, hall.names[hall.windows[i].room]) if i >= 0 else String()
 
 
-def rank(name: String, about: String, typed: String) -> Int:
-    """How well what is TYPED names it; 0 not at all."""
+def rank(e: Entry, typed: String) -> Int:
+    """How well what is TYPED names the entry: by its name, by what amy calls it, or by what it is; 0 not at all."""
+    var package = String(e.says.split(" ", 1)[1]) if e.says.startswith("bring ") or e.says.startswith("shell ") else e.name
+    var best = max(rank(e.name.lower(), typed), rank(package.lower(), typed))
+    var about = (" " + e.about + " " + e.words + " ").lower().replace(",", " ").replace(":", " ").replace("-", " ")
+    var words = " " + typed.replace("-", " ")
+    if typed.byte_length() > 2 and about.find(words) >= 0:
+        best = max(best, 400 if about.find(words + " ") >= 0 else 300)
+    return best
+
+
+def rank(called: String, asked: String) -> Int:
+    """How well what is ASKED for is what it is CALLED; 0 not at all. A hyphen is a blank."""
+    var name = called.replace("-", " ")
+    var typed = asked.replace("-", " ")
     if not typed:
         return 1
     if name == typed:
@@ -79,7 +95,7 @@ def rank(name: String, about: String, typed: String) -> Int:
     var at = name.find(typed)
     if at > 0:
         var before = name[byte=at - 1]
-        return (800 if before == " " or before == "-" or before == "/" or before == "." else 500) - name.byte_length()
+        return (800 if before == " " or before == "/" or before == "." else 500) - name.byte_length()
     # Its letters in order: every one that follows the one before it counts.
     var from_ = 0
     var close = 0
@@ -93,13 +109,12 @@ def rank(name: String, about: String, typed: String) -> Int:
         last = next
         from_ = next + c.byte_length()
     if close >= 1 and typed.byte_length() > 2:
-        return 200 + close * 20 - name.byte_length()
-    if typed.byte_length() > 2 and (" " + about).find(" " + typed) >= 0:
-        return 100
+        return min(200 + close * 20, 299) - name.byte_length()
     return 0
 
 
 struct Finder(Movable):
+    var root: String  # Before every path: "" (a test's own folder).
     var open: Bool
     var typed: String
     var chosen: Int
@@ -121,7 +136,8 @@ struct Finder(Movable):
     var troubles: List[Tuple[String, String]]  # What did not come or go, and why.
     var ends: List[Int]  # The lines whose end has a place to press of its own.
 
-    def __init__(out self):
+    def __init__(out self, var root: String = String()):
+        self.root = root^
         self.open = False
         self.typed = String()
         self.chosen = 0
@@ -162,21 +178,26 @@ struct Finder(Movable):
             var i = hall.find(id)
             var here = id == hall.focused() and not hall.out  # It has the keys already.
             if i >= 0 and id < STILLS and not here and hall.windows[i].opened and hall.windows[i].title and not hall.windows[i].framed and not is_own(hall.windows[i].wish.command):
-                self.entries.append(Entry(WINDOW, hall.windows[i].title, String("window ", id), String(OPEN_IN, hall.names[hall.windows[i].room]), String(), own_icon(hall.windows[i].title, hall.windows[i].wish.command), False))
+                self.entries.append(Entry(WINDOW, hall.windows[i].title, String("window ", id), String(OPEN_IN, hall.names[hall.windows[i].room]), String(), own_icon(hall.windows[i].title, hall.windows[i].wish.command), False, String()))
+        var guide = List[List[String]]()
+        for line in lines_of(self.root + GUIDE):
+            var said = line.split("|", 4)
+            if len(said) == 5:
+                guide.append([String(said[0]), String(said[1]), String(said[2], " ", said[3])])
         var known = List[String]()
-        for line in lines_of(OWN):
+        for line in lines_of(self.root + OWN):
             var said = line.split(" ", 1)
             if len(said) == 2:
-                self.entries.append(Entry(HERE, String(said[0]), String("run ", said[1]), where(hall, String(said[1])), String(), String(said[0]), False))
+                self.entries.append(Entry(HERE, String(said[0]), String("run ", said[1]), where(hall, String(said[1])), String(), String(said[0]), False, own_words(guide, String(said[1]))))
                 known.append(String(said[0]))
         var names = List[Tuple[String, String]]()
-        for line in lines_of(NAMES):
+        for line in lines_of(self.root + NAMES):
             var said = line.split(" | ")
             if len(said) >= 2:
                 names.append((String(said[0].strip()), String(said[1].strip())))
         var here = List[String]()
         var about = List[Tuple[String, String]]()
-        for line in lines_of(LISTED):
+        for line in lines_of(self.root + LISTED):
             var said = line.split(" ", 1)
             if len(said) < 2:
                 continue
@@ -186,13 +207,13 @@ struct Finder(Movable):
             about.append((String(said[0]), text))
             if is_here:
                 here.append(String(said[0]))
-        var image = lines_of(IMAGE)
+        var image = lines_of(self.root + IMAGE)
         self.removable.clear()
         for package in here:
             if String("/etc/dolly/files/", package) not in image:
                 self.removable.append(package)
         self.troubles = troubles()
-        for line in lines_of(APPS):
+        for line in lines_of(self.root + APPS):
             var said = line.split("|")
             if len(said) != 5:
                 continue
@@ -210,16 +231,16 @@ struct Finder(Movable):
             known.append(package)
             var own = own_command(package)
             var open_ = where(hall, own if own else String(BRING, "bring ", package))
-            self.entries.append(Entry(HERE if is_here else THERE, name, String("bring ", package), open_ if open_ else text, String() if is_here else String(said[2].split("/")[0]), String(), whole))
+            self.entries.append(Entry(HERE if is_here else THERE, name, String("bring ", package), open_ if open_ else text, String() if is_here else String(said[2].split("/")[0]), String(), whole, row(guide, package)[2]))
         for one in self.words:
             var about = String()
             for set in materialize[SETS]():
                 about = set[1] if set[0] == one[1] else about
-            self.entries.append(Entry(WORD, one[0], one[1], about, String(), String(), False))
+            self.entries.append(Entry(WORD, one[0], one[1], about, String(), String(), False, String()))
         for folder in materialize[FILES]():
             self.files(folder, 0)
         var sizes = List[Tuple[String, String]]()
-        for line in lines_of(SIZES):
+        for line in lines_of(self.root + SIZES):
             var said = line.split(" ")
             for n in range(0, len(said) - 1, 2):
                 sizes.append((String(said[n]), String(said[n + 1])))
@@ -230,7 +251,9 @@ struct Finder(Movable):
             var size = String()
             for s in sizes:
                 size = s[1] if s[0] == one[0] and not is_here else size
-            self.entries.append(Entry(PACKAGE, one[0], String("shell ", one[0]), one[1], size, String("here") if is_here else String(), False))
+            var said = row(guide, one[0])
+            var kind = PACKAGE if said[1] and not said[1].startswith("library") else LIBRARY
+            self.entries.append(Entry(kind, one[0], String("shell ", one[0]), one[1], size, String("here") if is_here else String(), False, said[2]))
 
     def files(mut self, folder: String, deep: Int):
         try:
@@ -242,25 +265,27 @@ struct Finder(Movable):
                     if deep < 3:
                         self.files(path, deep + 1)
                 else:
-                    self.entries.append(Entry(PAPERS, String(name), String("open ", path), folder, String(), String(), False))
+                    self.entries.append(Entry(PAPERS, String(name), String("open ", path), folder, String(), String(), False, String()))
         except:
             pass
 
     def find(mut self):
-        """The entries that what is typed names, the best first."""
-        var typed = self.typed.lower()
-        var kinds: List[Int] = [60, 50, 40, 20, 10, 0]
+        """The entries that what is typed names, the best first; what only programs need after all else, but by its whole name."""
+        var typed = String(self.typed.lower().strip())
+        var kinds: List[Int] = [60, 50, 40, 20, 10, 0, 0]
         var ranks = List[Int]()
         self.found.clear()
         for n in range(len(self.entries)):
             ref e = self.entries[n]
-            if not typed and (e.kind == WINDOW or e.kind == PACKAGE):
+            if not typed and (e.kind == WINDOW or e.kind >= PACKAGE):
                 continue
-            var own = rank(e.name.lower(), e.about.lower(), typed)
+            var own = rank(e, typed)
             if e.kind == WORD and e.about and typed.byte_length() > 2 and (" " + e.about).find(" " + typed) >= 0:
                 own = 1300
             if own == 0:
                 continue
+            if typed and e.kind == LIBRARY and own < 1200:
+                own //= 20
             own += kinds[e.kind] if typed else (kinds[e.kind] * 10 - len(self.found))
             var at = len(ranks)
             while at > 0 and ranks[at - 1] < own:
@@ -335,14 +360,16 @@ struct Finder(Movable):
             return
         self.listed = now
         self.going.clear()
-        var chosen = self.chosen
-        var top = self.top
+        var chosen = self.said()
+        var under = self.chosen - self.top
         self.gather(hall)
         self.find()
         self.drawn = String()
-        if chosen < len(self.found):
-            self.chosen = chosen
-            self.top = top
+        # The line that Enter does stays that line, wherever it is now.
+        for n in range(len(self.found)):
+            if chosen and self.entries[self.found[n]].says == chosen:
+                self.chosen = n
+                self.top = max(n - under, 0)
 
     def package(self, n: Int) -> String:
         """What amy calls the line N of what was found; empty for what is none of amy's."""
@@ -455,7 +482,7 @@ struct Finder(Movable):
         var first = String("Enter: ")
         if e.size and e.size != "0":
             first += String("fetches ", e.size, " MB, then ")
-        if e.kind == PACKAGE:
+        if e.kind >= PACKAGE:
             return first + ("opens a shell that has it")
         return first + (String("opens it over the whole screen, until you quit it") if e.whole else String("opens it in this room"))
 
@@ -537,6 +564,22 @@ struct Finder(Movable):
         self.corner = (x, y, wide, high)
         stage.lay(layer, board, x, y)
         return True
+
+
+def row(guide: List[List[String]], package: String) -> List[String]:
+    """What the guide says of the package: its name, its group, its words; empty where it has none."""
+    for one in guide:
+        if one[0] == package:
+            return one.copy()
+    return [package, String(), String()]
+
+
+def own_words(guide: List[List[String]], command: String) -> String:
+    """The program that the image's own command starts, and its words."""
+    for word in command.split():
+        if "=" not in word:
+            return String(word, " ", row(guide, String(word))[2])
+    return String()
 
 
 def troubles() -> List[Tuple[String, String]]:

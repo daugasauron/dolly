@@ -71,7 +71,27 @@ diff -ruN a/src/chat/log_viewer.rs b/src/chat/log_viewer.rs
 diff -ruN a/src/chat.rs b/src/chat.rs
 --- a/src/chat.rs
 +++ b/src/chat.rs
-@@ -102,6 +102,7 @@
+@@ -13,8 +13,10 @@
+ mod tree;
+ mod usage;
+ 
++use std::cell::Cell;
+ use std::collections::{BTreeMap, HashMap, HashSet};
+ use std::path::{Path, PathBuf};
++use std::rc::Rc;
+ use std::sync::Arc;
+ use std::sync::atomic::AtomicBool;
+ use std::time::{Duration, Instant};
+@@ -24,7 +26,7 @@
+ use gpui::{
+     AnyElement, App, AsyncApp, Context, Corner, ElementId, Entity, EventEmitter, FocusHandle,
+     Focusable, FontWeight, Global, KeyBinding, ListAlignment, ListState, MouseButton, Pixels,
+-    ScrollHandle, SharedString, Subscription, Task, WeakEntity, Window, actions, anchored,
++    ScrollHandle, SharedString, Subscription, Task, WeakEntity, Window, actions, anchored, canvas,
+     deferred, div, list, px,
+ };
+ use serde_json::{Value, json};
+@@ -102,6 +104,7 @@
  const ROW_GROUP: &str = "chat-row";
  const TOOL_OUTPUT_PREVIEW_LINES: usize = 12;
  const TOOL_OUTPUT_PREVIEW_CHARS: usize = 2_000;
@@ -79,7 +99,7 @@ diff -ruN a/src/chat.rs b/src/chat.rs
  
  pub fn bind_keys(cx: &mut App) {
      cx.bind_keys([
-@@ -405,6 +406,8 @@
+@@ -405,6 +408,8 @@
      Tool {
          name: String,
          detail: String,
@@ -88,7 +108,7 @@ diff -ruN a/src/chat.rs b/src/chat.rs
          status: ToolStatus,
          output: String,
          /// Images the tool returned (e.g. `read` on a picture).
-@@ -532,6 +535,8 @@
+@@ -532,6 +537,8 @@
      loading_history: bool,
      /// A prompt was sent and pi has not started (or rejected) it yet.
      pending_prompt: bool,
@@ -97,7 +117,16 @@ diff -ruN a/src/chat.rs b/src/chat.rs
      /// Set when rows were replaced wholesale; the list must be reset, not spliced.
      needs_list_reset: bool,
      /// The history from `get_messages` is in `rows`.
-@@ -768,6 +773,7 @@
+@@ -616,6 +623,8 @@
+     _appearance_subscriptions: [Subscription; 3],
+     /// Parsed answer per assistant row, keyed by a hash of its text.
+     markdown_cache: HashMap<usize, (u64, markdown::Document)>,
++    /// The transcript's in the frame being drawn, known before its rows are.
++    list_width: Rc<Cell<Pixels>>,
+     selection: Entity<TextSelection>,
+     _selection_subscription: Subscription,
+     animation: AnimationTicker,
+@@ -768,6 +777,7 @@
              stats_notice: false,
              _usage_tick: Task::ready(()),
              pending_prompt: false,
@@ -105,7 +134,15 @@ diff -ruN a/src/chat.rs b/src/chat.rs
              needs_list_reset: false,
              history_loaded: false,
              reveal: None,
-@@ -1304,6 +1310,7 @@
+@@ -796,6 +806,7 @@
+             _details_subscription: details_subscription,
+             _appearance_subscriptions: appearance_subscriptions,
+             markdown_cache: HashMap::new(),
++            list_width: Rc::default(),
+             selection,
+             _selection_subscription: selection_subscription,
+             animation: AnimationTicker::default(),
+@@ -1304,6 +1315,7 @@
          for message in batch {
              match message {
                  JsonlMessage::Record(record) => {
@@ -113,7 +150,7 @@ diff -ruN a/src/chat.rs b/src/chat.rs
                      settled |= record["type"] == "agent_settled";
                      self.apply_record(&record, &mut changed, cx);
                  }
-@@ -1406,6 +1413,7 @@
+@@ -1406,6 +1418,7 @@
                  self.rows.push(Row::Tool {
                      name,
                      detail,
@@ -121,7 +158,7 @@ diff -ruN a/src/chat.rs b/src/chat.rs
                      status: ToolStatus::Running,
                      output: String::new(),
                      images: Vec::new(),
-@@ -1765,7 +1773,7 @@
+@@ -1765,7 +1778,7 @@
              "export_html" => {
                  if let Some(path) = data["path"].as_str() {
                      self.push_notice(Tone::Info, t!("chat-exported-to", path = path));
@@ -130,7 +167,7 @@ diff -ruN a/src/chat.rs b/src/chat.rs
                  }
              }
              _ => {}
-@@ -2692,8 +2700,16 @@
+@@ -2692,8 +2705,16 @@
  
      fn toggle_tool(&mut self, row: usize, cx: &mut Context<Self>) {
          let default = details_expanded(cx);
@@ -149,7 +186,7 @@ diff -ruN a/src/chat.rs b/src/chat.rs
              self.list_state.splice(row..row + 1, 1);
              cx.notify();
          }
-@@ -2975,8 +2991,16 @@
+@@ -2975,8 +2996,16 @@
          }
      }
  
@@ -166,7 +203,7 @@ diff -ruN a/src/chat.rs b/src/chat.rs
          if self.forking.is_some() {
              return Some(t!("chat-status-forking"));
          }
-@@ -3004,7 +3028,7 @@
+@@ -3004,7 +3033,7 @@
              _ => None,
          });
          if let Some(name) = running_tool {
@@ -175,7 +212,7 @@ diff -ruN a/src/chat.rs b/src/chat.rs
          }
          let streaming = self.active_assistant.and_then(|index| self.rows.get(index));
          Some(match streaming {
-@@ -3030,7 +3054,12 @@
+@@ -3030,7 +3059,12 @@
      pub fn status(&self) -> ChatStatus {
          match &self.connection {
              Connection::Failed(_) | Connection::Exited(_) => ChatStatus::Stopped,
@@ -189,7 +226,17 @@ diff -ruN a/src/chat.rs b/src/chat.rs
                  ChatStatus::Busy
              }
              Connection::Ready(_) => ChatStatus::Ready,
-@@ -3254,6 +3283,7 @@
+@@ -3222,8 +3256,8 @@
+                         this.child(markdown::render(
+                             &format!("{index}:md"),
+                             blocks,
++                            self.list_width.get(),
+                             &self.selection,
+-                            window,
+                             cx,
+                         ))
+                     })
+@@ -3254,6 +3288,7 @@
              Row::Tool {
                  name,
                  detail,
@@ -197,7 +244,7 @@ diff -ruN a/src/chat.rs b/src/chat.rs
                  status,
                  output,
                  images,
-@@ -3267,11 +3297,12 @@
+@@ -3267,11 +3302,12 @@
                      .as_ref()
                      .map(|call_id| self.render_plugin_view(call_id, name, cx));
                  let plugin_prompt = self.render_plugin_prompt(index, window, cx);
@@ -214,7 +261,7 @@ diff -ruN a/src/chat.rs b/src/chat.rs
                  let timing = match (running, log.started, log.duration_ms) {
                      (true, Some(started), _) => Some(format!("{} s", started.elapsed().as_secs())),
                      (false, _, Some(ms)) => Some(format_duration(ms)),
-@@ -3324,7 +3355,7 @@
+@@ -3324,7 +3360,7 @@
                                      .color(Color::Muted),
                              )
                              .child(
@@ -223,7 +270,7 @@ diff -ruN a/src/chat.rs b/src/chat.rs
                                      .size(LabelSize::Small)
                                      .weight(FontWeight::MEDIUM),
                              )
-@@ -3367,17 +3398,33 @@
+@@ -3367,17 +3403,33 @@
                                  .py(px(6.))
                                  .border_t_1()
                                  .border_color(colors.border_variant)
@@ -267,7 +314,17 @@ diff -ruN a/src/chat.rs b/src/chat.rs
                                  .when(!images.is_empty(), |this| {
                                      this.child(
                                          div().pt(px(6.)).child(thumbnails(index, images, &colors)),
-@@ -4202,6 +4249,39 @@
+@@ -3449,8 +3501,8 @@
+                         .child(markdown::render(
+                             &format!("{index}:summary"),
+                             nodes,
++                            self.list_width.get(),
+                             &self.selection,
+-                            window,
+                             cx,
+                         ))
+                 });
+@@ -4202,6 +4254,39 @@
      }
  }
  
@@ -307,7 +364,7 @@ diff -ruN a/src/chat.rs b/src/chat.rs
  impl Render for ChatView {
      fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
          if let Some((item_ix, share)) = self.reveal_within.take() {
-@@ -4229,7 +4309,12 @@
+@@ -4229,7 +4314,12 @@
                      .items_center()
                      .gap(px(10.))
                      .child(Spinner::new().size(IconSize::Large).color(Color::Muted))
@@ -321,7 +378,7 @@ diff -ruN a/src/chat.rs b/src/chat.rs
                  Connection::Ready(_) => v_flex()
                      .items_center()
                      .gap(px(8.))
-@@ -4246,12 +4331,15 @@
+@@ -4246,18 +4336,30 @@
                      ),
                  Connection::Failed(_) | Connection::Exited(_) => v_flex(),
              };
@@ -339,7 +396,22 @@ diff -ruN a/src/chat.rs b/src/chat.rs
                  .into_any_element()
          } else {
              div()
-@@ -4283,6 +4371,7 @@
+                 .relative()
+                 .flex_1()
+                 .min_h(px(0.))
++                .child({
++                    let width = self.list_width.clone();
++                    canvas(
++                        move |bounds, _, _| width.set(bounds.size.width),
++                        |_, _, _, _| {},
++                    )
++                    .absolute()
++                    .size_full()
++                })
+                 .child(
+                     list(
+                         self.list_state.clone(),
+@@ -4283,6 +4385,7 @@
  
          // Spinners and loading labels only move while pi is busy.
          let animating = self.running
@@ -347,7 +419,7 @@ diff -ruN a/src/chat.rs b/src/chat.rs
              || self.pending_prompt
              || self.loading_history
              || self.switching_model
-@@ -4484,6 +4573,7 @@
+@@ -4484,6 +4587,7 @@
                          ),
                          name,
                          detail: tool_detail(&block["arguments"]),
@@ -355,7 +427,7 @@ diff -ruN a/src/chat.rs b/src/chat.rs
                          status: ToolStatus::Running,
                          output: String::new(),
                          images: Vec::new(),
-@@ -4541,6 +4631,7 @@
+@@ -4541,6 +4645,7 @@
                  rows.push(Row::Tool {
                      name: "bash (manual)".to_string(),
                      detail: tool_detail(&json!({ "command": message["command"] })),
@@ -363,7 +435,7 @@ diff -ruN a/src/chat.rs b/src/chat.rs
                      status: if message["exitCode"].as_i64() == Some(0) {
                          ToolStatus::Done
                      } else {
-@@ -4703,12 +4794,12 @@
+@@ -4703,12 +4808,12 @@
                  .overflow_hidden()
                  .when_some(path, |this, path| {
                      this.cursor_pointer()
@@ -379,7 +451,7 @@ diff -ruN a/src/chat.rs b/src/chat.rs
                          .object_fit(gpui::ObjectFit::Contain),
                  )
          }))
-@@ -4918,8 +5009,27 @@
+@@ -4918,8 +5023,27 @@
      Vec::new()
  }
  
@@ -408,7 +480,7 @@ diff -ruN a/src/chat.rs b/src/chat.rs
          "command",
          "path",
          "file_path",
-@@ -4927,19 +5037,39 @@
+@@ -4927,19 +5051,39 @@
          "query",
          "url",
          "task",
@@ -457,7 +529,7 @@ diff -ruN a/src/chat.rs b/src/chat.rs
  }
  
  fn preview_lines(text: &str) -> String {
-@@ -5232,6 +5362,16 @@
+@@ -5232,6 +5376,16 @@
      }
  
      #[test]
@@ -1239,6 +1311,293 @@ diff -ruN a/src/main.rs b/src/main.rs
          ui::prompt::install(cx);
          text_input::bind_keys(cx);
          chat::bind_keys(cx);
+diff -ruN a/src/markdown.rs b/src/markdown.rs
+--- a/src/markdown.rs
++++ b/src/markdown.rs
+@@ -5,12 +5,13 @@
+ 
+ mod clipboard;
+ 
++use std::cell::RefCell;
+ use std::ops::Range;
+ use std::path::PathBuf;
+ use std::rc::Rc;
+ 
+ use gpui::{
+-    AnyElement, App, Bounds, Element, ElementId, Entity, FontWeight, GlobalElementId, Hsla,
++    AnyElement, App, Bounds, Element, ElementId, Entity, Font, FontWeight, GlobalElementId, Hsla,
+     LayoutId, MouseButton, Pixels, ScrollHandle, SharedString, TextRun, Window, anchored, deferred,
+     div, px,
+ };
+@@ -87,6 +88,7 @@
+ pub struct Document {
+     nodes: Rc<[Node]>,
+     pub text: SharedString,
++    places: Rc<RefCell<Option<Places>>>,
+ }
+ 
+ impl Document {
+@@ -95,6 +97,7 @@
+         Self {
+             nodes: nodes.into(),
+             text: text.into(),
++            places: Rc::default(),
+         }
+     }
+ }
+@@ -459,30 +462,29 @@
+ const PARAGRAPH_SPACING: f32 = 8.;
+ 
+ /// Renders parsed markdown. `key` must be unique and stable per message: it
+-/// identifies text blocks for selection and element ids.
++/// identifies text blocks for selection and element ids. `list_width` is that
++/// of what the message lies in: it alone decides how wide the text is.
+ pub fn render(
+     key: &str,
+     document: Document,
++    list_width: Pixels,
+     selection: &Entity<TextSelection>,
+-    window: &mut Window,
+     cx: &App,
+ ) -> AnyElement {
+-    let Document { nodes, text } = document;
++    let Document {
++        nodes,
++        text,
++        places,
++    } = document;
+     let group = Rc::new(SelectionGroup::new(key, text));
+-    let renderer = Renderer::new(selection, Some(group.clone()), cx);
+-    let last = nodes.len().saturating_sub(1);
+-    let body = v_flex()
+-        .w_full()
+-        .text_size(px(renderer.sizes.body))
+-        .line_height(px(renderer.sizes.body_line))
+-        .children(nodes.iter().enumerate().map(|(index, node)| {
+-            // The message row has its own spacing: drop the outer margins.
+-            let edge = Edges {
+-                first: index == 0,
+-                last: index == last,
+-            };
+-            renderer.node(&format!("{key}:{index}"), node, edge, window)
+-        }));
++    let body = v_flex().w_full().child(Blocks {
++        key: key.to_string(),
++        nodes: nodes.clone(),
++        places,
++        list_width,
++        group: group.clone(),
++        selection: selection.clone(),
++    });
+     let selection = selection.clone();
+     let state = selection.read(cx);
+     let menu = state.markdown_menu().and_then(|position| {
+@@ -552,6 +554,205 @@
+     .into_any_element()
+ }
+ 
++/// Where a document's blocks lay when all of them were last laid out.
++struct Places {
++    list_width: Pixels,
++    width: Pixels,
++    height: Pixels,
++    sizes: TextSizes,
++    fonts: (Font, SharedString),
++    blocks: Vec<Place>,
++}
++
++struct Place {
++    top: Pixels,
++    height: Pixels,
++    /// Where its text starts in the document's.
++    text: usize,
++}
++
++/// A document's blocks, one under the other. Once their places are known, only
++/// those in sight are built: a long answer scrolls as fast as a short one.
++struct Blocks {
++    key: String,
++    nodes: Rc<[Node]>,
++    places: Rc<RefCell<Option<Places>>>,
++    list_width: Pixels,
++    group: Rc<SelectionGroup>,
++    selection: Entity<TextSelection>,
++}
++
++impl Blocks {
++    fn block(&self, index: usize, window: &mut Window, cx: &App) -> AnyElement {
++        let renderer = Renderer::new(&self.selection, Some(self.group.clone()), cx);
++        // The message row has its own spacing: drop the outer margins.
++        let edge = Edges {
++            first: index == 0,
++            last: index + 1 == self.nodes.len(),
++        };
++        // A column, which keeps the block's margins inside.
++        v_flex()
++            .w_full()
++            .text_size(px(renderer.sizes.body))
++            .line_height(px(renderer.sizes.body_line))
++            .child(renderer.node(
++                &format!("{}:{index}", self.key),
++                &self.nodes[index],
++                edge,
++                window,
++            ))
++            .into_any_element()
++    }
++}
++
++impl IntoElement for Blocks {
++    type Element = Self;
++
++    fn into_element(self) -> Self {
++        self
++    }
++}
++
++impl Element for Blocks {
++    /// Every block with its layout and where its text starts; none if their places are known.
++    type RequestLayoutState = Vec<(AnyElement, LayoutId, usize)>;
++    type PrepaintState = Vec<AnyElement>;
++
++    fn id(&self) -> Option<ElementId> {
++        None
++    }
++
++    fn source_location(&self) -> Option<&'static core::panic::Location<'static>> {
++        None
++    }
++
++    fn request_layout(
++        &mut self,
++        _id: Option<&GlobalElementId>,
++        _inspector_id: Option<&gpui::InspectorElementId>,
++        window: &mut Window,
++        cx: &mut App,
++    ) -> (LayoutId, Self::RequestLayoutState) {
++        let settings = Settings::get(cx);
++        let sizes = TextSizes::new(settings);
++        let fonts = (
++            window.text_style().font(),
++            settings.buffer_font_family.clone(),
++        );
++        let mut style = gpui::Style::default();
++        style.size.width = gpui::relative(1.).into();
++        let known = (self.places.borrow().as_ref())
++            .filter(|places| {
++                places.list_width == self.list_width
++                    && places.sizes == sizes
++                    && places.fonts == fonts
++            })
++            .map(|places| places.height);
++        if let Some(height) = known
++            && !self.selection.read(cx).needs_every_block(&self.key)
++        {
++            style.size.height = height.into();
++            style.flex_shrink = 0.;
++            return (window.request_layout(style, [], cx), Vec::new());
++        }
++        style.display = gpui::Display::Flex;
++        style.flex_direction = gpui::FlexDirection::Column;
++        let blocks: Vec<_> = (0..self.nodes.len())
++            .map(|index| {
++                let text = self.group.start();
++                let mut block = self.block(index, window, cx);
++                let layout = block.request_layout(window, cx);
++                (block, layout, text)
++            })
++            .collect();
++        let layouts: Vec<_> = blocks.iter().map(|(_, layout, _)| *layout).collect();
++        (window.request_layout(style, layouts, cx), blocks)
++    }
++
++    fn prepaint(
++        &mut self,
++        _id: Option<&GlobalElementId>,
++        _inspector_id: Option<&gpui::InspectorElementId>,
++        bounds: Bounds<Pixels>,
++        blocks: &mut Self::RequestLayoutState,
++        window: &mut Window,
++        cx: &mut App,
++    ) -> Self::PrepaintState {
++        if !blocks.is_empty() {
++            let settings = Settings::get(cx);
++            let sizes = TextSizes::new(settings);
++            let fonts = (
++                window.text_style().font(),
++                settings.buffer_font_family.clone(),
++            );
++            let mut places = Vec::with_capacity(blocks.len());
++            let mut shown = Vec::with_capacity(blocks.len());
++            for (mut block, layout, text) in blocks.drain(..) {
++                let place = window.layout_bounds(layout);
++                places.push(Place {
++                    top: place.top() - bounds.top(),
++                    height: place.size.height,
++                    text,
++                });
++                block.prepaint(window, cx);
++                shown.push(block);
++            }
++            *self.places.borrow_mut() = Some(Places {
++                list_width: self.list_width,
++                width: bounds.size.width,
++                height: bounds.size.height,
++                sizes,
++                fonts,
++                blocks: places,
++            });
++            return shown;
++        }
++        let sight = window.content_mask().bounds;
++        let mut shown = Vec::new();
++        let places = self.places.borrow();
++        let Some(places) = places.as_ref() else {
++            return shown;
++        };
++        for (index, place) in places.blocks.iter().enumerate() {
++            let top = bounds.top() + place.top;
++            if top + place.height < sight.top() || top > sight.bottom() {
++                continue;
++            }
++            self.group.start_at(place.text);
++            let mut block = self.block(index, window, cx);
++            let space = gpui::size(bounds.size.width.into(), gpui::AvailableSpace::MinContent);
++            block.layout_as_root(space, window, cx);
++            block.prepaint_at(gpui::point(bounds.left(), top), window, cx);
++            shown.push(block);
++        }
++        if places.width != bounds.size.width {
++            // The interface's scale changed the margins: the next frame lays out all of them.
++            let stale = self.places.clone();
++            let view = window.current_view();
++            window.on_next_frame(move |_, cx| {
++                stale.take();
++                cx.notify(view);
++            });
++        }
++        shown
++    }
++
++    fn paint(
++        &mut self,
++        _id: Option<&GlobalElementId>,
++        _inspector_id: Option<&gpui::InspectorElementId>,
++        _bounds: Bounds<Pixels>,
++        _blocks: &mut Self::RequestLayoutState,
++        shown: &mut Self::PrepaintState,
++        window: &mut Window,
++        cx: &mut App,
++    ) {
++        for block in shown {
++            block.paint(window, cx);
++        }
++    }
++}
++
+ /// Renders `nodes[index]` alone, as a row of a virtualized document, with the
+ /// same element ids and margins it has in [`render`].
+ pub fn render_node(
 diff -ruN a/src/pi.rs b/src/pi.rs
 --- a/src/pi.rs
 +++ b/src/pi.rs
@@ -1437,7 +1796,43 @@ diff -ruN a/src/pty.rs b/src/pty.rs
 diff -ruN a/src/selectable.rs b/src/selectable.rs
 --- a/src/selectable.rs
 +++ b/src/selectable.rs
-@@ -1002,7 +1002,7 @@
+@@ -72,6 +72,15 @@
+         start
+     }
+ 
++    /// Where the next block's text starts in the document's.
++    pub(crate) fn start(&self) -> usize {
++        self.offset.get()
++    }
++
++    pub(crate) fn start_at(&self, offset: usize) {
++        self.offset.set(offset);
++    }
++
+     pub(crate) fn offset_for_position(&self, position: Point<Pixels>) -> Option<usize> {
+         let blocks = self.blocks.borrow();
+         // Vertical distance takes priority for indented lists and code blocks.
+@@ -192,6 +201,19 @@
+         self.find.as_ref()?.current.as_ref()
+     }
+ 
++    /// Whether the document `key` needs its blocks out of sight as well: each
++    /// reports its own matches, and the block a selection began in hears the mouse.
++    pub(crate) fn needs_every_block(&self, key: &str) -> bool {
++        let selecting = self.dragging || !self.range().is_empty();
++        self.find.is_some()
++            || selecting
++                && (self.block.as_ref()).is_some_and(|block| {
++                    block
++                        .strip_prefix(key)
++                        .is_some_and(|rest| rest.starts_with(':'))
++                })
++    }
++
+     /// Matches laid out in the last frame.
+     pub fn found(&self) -> &[FoundMatch] {
+         &self.found
+@@ -1002,7 +1024,7 @@
          .split_once(':')
          .map(|(scheme, _)| scheme.to_ascii_lowercase());
      match scheme.as_deref() {
@@ -1446,7 +1841,7 @@ diff -ruN a/src/selectable.rs b/src/selectable.rs
          Some("file") => {}
          // Other schemes (`vscode:`, `zed:`...) but not Windows-like `C:` or `src/a.rs:12`.
          Some(scheme)
-@@ -1013,12 +1013,12 @@
+@@ -1013,12 +1035,12 @@
                  && !link.contains(' ')
                  && link[scheme.len() + 1..].starts_with("//") =>
          {
@@ -1497,6 +1892,19 @@ diff -ruN a/src/settings.rs b/src/settings.rs
      }
  }
  
+diff -ruN a/src/setups.rs b/src/setups.rs
+--- a/src/setups.rs
++++ b/src/setups.rs
+@@ -162,6 +162,9 @@
+ 
+ /// The setup a project runs on, if any lists it.
+ pub fn of_project<'a>(setups: &'a [PiSetup], project: &Path) -> Option<&'a PiSetup> {
++    if setups.iter().all(|setup| setup.projects.is_empty()) {
++        return None;
++    }
+     let project = same_folder(project);
+     setups
+         .iter()
 diff -ruN a/src/ui/list_item.rs b/src/ui/list_item.rs
 --- a/src/ui/list_item.rs
 +++ b/src/ui/list_item.rs
