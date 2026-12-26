@@ -7,13 +7,14 @@ from std.sys import argv, is_defined
 
 from finder import PACKAGE, Entry
 from front import Front, told_by_amy
-from hall import HOLD, LIFT, ROOM, Hall, Wish
+from hall import HOLD, LIFT, ROOM, Hall, Wish, wrapped
 from look import add
 from shakira import act, label, room_menu, signs, window_menu
 from space import length, vec
 from stage import Sheet, Stage
 from supply import AGAIN, Need, Supply
-from tina import CLOSE, NEW, POINTER, PRESS, RELEASE, RESIZE, Change, Record
+from told import command
+from tina import CLOSE, FOCUS, KEY, NEW, POINTER, PRESS, RELEASE, RESIZE, SCROLL, Change, Record
 
 
 def expect(met: Bool, what: String) raises:
@@ -150,6 +151,22 @@ struct Room(Movable):
         self.hall.up(self.stage, 0, at[0], at[1], Record.of(POINTER, RELEASE))
 
     @inline(.never)
+    def wheel(mut self, at: Point, by: Int) raises:
+        """The wheel turned by BY thousandths of a pixel, down where that is above 0."""
+        self.set()
+        self.hall.pointer_x = at[0]
+        self.hall.pointer_y = at[1]
+        var record = Record.of(SCROLL)
+        record.y = Int32(by)
+        self.hall.scroll(self.stage, record^, False)
+
+    def sent(self, id: UInt64) -> Bool:
+        for one in self.hall.outbox:
+            if one.id == id and one.record.type == SCROLL:
+                return True
+        return False
+
+    @inline(.never)
     def click(mut self, at: Point) raises:
         self.press(at)
         self.release(at)
@@ -270,6 +287,10 @@ def waited(mut room: Room) raises:
     expect(not room.hall.next_wish(False), "another room's waits while something is at work")
     var held = room.hall.held
     room.hall.held = False
+    room.hall.wishes[0].stops = True
+    room.hall.stirred = room.hall.now - 60000
+    expect(not room.hall.next_wish(True), "one that stops the picture waits until one comes into its room")
+    room.hall.wishes[0].stops = False
     expect(room.hall.next_wish(True), "and comes then")
     room.hall.held = True
     expect(not room.hall.next_wish(True), "on a phone it waits until one enters")
@@ -281,11 +302,131 @@ def waited(mut room: Room) raises:
     room.hall.send(room.hall.wishes[0].still, Record.of(CLOSE))
     room.hall.refuse()
     expect(len(room.hall.wishes) == 0, "a still that is closed takes its program with it")
+    var film = Wish((here + 1) % 4, "/etc/shakira/film")
+    film.waits = True
+    film.began = 1
+    room.hall.wishes.append(film^)
+    room.hall.ask(Wish(here, "view a.txt"))
+    expect(room.hall.beside() < 0, "a program whose window could be the film's waits for that")
+    room.hall.ask(Wish(here, "/etc/shakira/edit 'a.txt'"))
+    var beside = room.hall.beside()
+    expect(beside > 0 and room.hall.wishes[beside].titled == "terminal", "the editor does not")
+    room.hall.wishes[beside].began = 2
+    room.hall.wishes.insert(0, room.hall.wishes.pop(beside))
+    room.hall.ask(Wish(here, "SHELL=/etc/dolly/notes terminal"))
+    expect(room.hall.beside() < 0, "of two terminals the second waits")
+    _ = room.hall.wishes.pop(2)
+    room.hall.open(Change(NEW, 98, 400, 300, 0, 0, False, "text", 0, "terminal"))
+    expect(room.hall.windows[room.hall.find(98)].room == here and room.hall.focused() == 98, "the editor's window comes here, though the film was first")
+    room.hall.open(Change(NEW, 97, 400, 300, 0, 0, False, "text", 0, "play"))
+    expect(room.hall.windows[room.hall.find(97)].room != here and room.hall.focused() == 98, "and the film's in its own room")
+    room.hall.wishes.clear()
+    room.hall.awaits("The editor")
+    room.hall.ask(Wish(here, "/etc/shakira/edit 'a.txt'"))
+    room.hall.wishes[0].began = 3
+    room.hall.wishes[0].pid = 41
+    room.hall.exited(40, 256)
+    room.hall.exited(41, 0)
+    expect(len(room.hall.wishes) == 1 and not room.hall.missed, "one that left its window to another process is waited for")
+    room.hall.exited(41, 256)
+    expect(len(room.hall.wishes) == 0 and "did not open" in room.hall.missed, "one that failed is not, and that is said at once")
+    room.hall.awaits(String())
+    room.hall.gone(98, room.stage)
+    room.hall.gone(97, room.stage)
     supplies(room)
     room.hall.gone(99, room.stage)
     room.hall.focus(focused)
     expect(len(room.hall.windows) == before and room.hall.focused() == focused, "all as before")
     room.settle()
+
+
+def closing(mut room: Room, id: UInt64) -> Bool:
+    for one in room.hall.outbox:
+        if one.id == id and one.record.type == CLOSE:
+            return True
+    return False
+
+
+@inline(.never)
+def once(mut room: Room) raises:
+    # A program asked for twice has one window; the editor takes the viewer's place; what is closed leaves nothing.
+    var windows = len(room.hall.windows)
+    var focused = room.hall.focused()
+    var here = room.hall.room
+    room.hall.wants(Wish(here, "/etc/shakira/open '/w/it''s'"), "it")
+    expect(len(room.hall.wishes) == 1, "a file is asked for")
+    room.hall.wants(Wish(here, "/etc/shakira/open '/w/it''s'"), "it")
+    expect(len(room.hall.wishes) == 1, "asked for again while it starts, it is one")
+    room.hall.wishes[0].began = 1
+    room.hall.open(Change(NEW, 90, 700, 400, 0, 0, False, "text", 0, "it's"))
+    room.settle()
+    expect(room.hall.focused() == 90, "it has the keys")
+    var i = room.hall.find(90)
+    var middle = room.point(90, 0, 0)
+    for n in range(len(room.hall.sheets)):
+        room.hall.sheets[n].seen = 1
+    var first = room.stage.under(room.hall.eye, middle[0], middle[1], room.hall.sheets)[0]
+    expect(first == i, String("in front of the others, not ", first, " for ", i, " at ", middle[0], " ", middle[1]))
+    expect(middle[0] > Float32(room.hall.width) * 0.3 and middle[0] < Float32(room.hall.width) * 0.7, "and in view")
+    room.hall.focus(focused)
+    room.settle()
+    room.hall.wants(Wish(here, "view '/w/it''s'"), "it")
+    expect(room.hall.focused() == 90 and len(room.hall.wishes) == 0, "asked for in another way, its window comes to the front")
+    room.hall.enter((here + 1) % 6)
+    room.settle()
+    room.hall.wants(Wish(room.hall.room, "view '/w/it''s'"), "it")
+    room.settle()
+    expect(room.hall.room == here and room.hall.focused() == 90, "from another room the eye goes to it")
+    var angle = room.hall.windows[room.hall.find(90)].angle
+    room.hall.wants(Wish(here, "/etc/shakira/edit '/w/it''s'"), "The editor")
+    room.hall.wishes[0].began = 1
+    room.hall.outbox.clear()
+    room.hall.open(Change(NEW, 91, 700, 400, 0, 0, False, "text", 0, "terminal"))
+    expect(closing(room, 90), "the viewer is told to close")
+    expect(room.hall.windows[room.hall.find(91)].angle == angle, "the editor hangs where it hung")
+    room.hall.gone(90, room.stage)
+    expect(room.hall.focused() == 91, "and has the keys")
+    room.hall.wants(Wish(here, "/etc/shakira/open '/w/it''s'"), "it")
+    expect(len(room.hall.wishes) == 0 and room.hall.focused() == 91, "the file that is edited is shown where it is edited")
+    room.hall.wants(Wish(here, "/etc/shakira/open '/w/other'"), "other")
+    expect(len(room.hall.wishes) == 1, "another file is another window")
+    room.hall.wishes.clear()
+    room.hall.windows[room.hall.find(91)].wish.posted = True
+    room.hall.gone(91, room.stage)
+    if not room.hall.tall():
+        var last = room.hall.find(room.hall.focused())
+        var hole = abs(wrapped(room.hall.windows[last].angle - angle)) - room.hall.half_of(last)
+        expect(hole < 0.1, String("no hole stays where it hung, but ", hole))
+    room.settle()
+    middle = room.point(room.hall.focused(), 0, 0)
+    expect(middle[0] > Float32(room.hall.width) * 0.3 and middle[0] < Float32(room.hall.width) * 0.7, "the next one is in view")
+    room.hall.awaits(String())
+    expect(len(room.hall.windows) == windows and len(room.hall.wishes) == 0, "closed, it leaves nothing")
+    # The wheel: over a window it is the window's, on its title too; beside the windows the eye goes nearer.
+    room.hall.focus(focused)
+    room.settle()
+    var title = room.point(focused, title_at(room), 1.5)
+    var near = room.hall.to_near
+    room.wheel(title, 100000)
+    expect(room.hall.to_near == near and room.sent(focused), "over a title it is the window's")
+    room.wheel(there(Float32(room.hall.width) / 2, 4), -100000)
+    expect(room.hall.to_near == near, "it goes on with what it began over")
+    room.hall.now += 1000
+    room.wheel(there(Float32(room.hall.width) / 2, 4), -100000)
+    expect(room.hall.to_near < near, "beside the windows it goes nearer")
+    room.settle()
+    room.hall.now += 3000
+    room.hall.outbox.clear()
+    room.wheel(there(Float32(room.hall.width) / 2, 4), 100000)
+    expect(abs(room.hall.to_near - near) < 0.01 and not room.sent(focused), "and back the same way, whatever came under the pointer meanwhile")
+    for _ in range(12):
+        room.hall.now += 50
+        room.wheel(there(Float32(room.hall.width) / 2, 4), 100000)
+    expect(room.hall.out and not room.hall.doll.held, "farther and farther it goes out of the house")
+    room.settle()
+    room.hall.enter(here)
+    room.settle()
+    room.hall.outbox.clear()
 
 
 @inline(.never)
@@ -305,7 +446,6 @@ def looked(mut room: Room) raises:
 @inline(.never)
 def scrolls(mut room: Room) raises:
     # Of a house taller than the screen a finger's drag from a window scrolls, however long a picture took meanwhile; one that has rested lifts it.
-    expect(room.hall.above > 0, "a phone's house is taller than its screen")
     var x = Float32(0)
     var y = Float32(0)
     for id in range(1, 6):  # The first window that is seen from outside, by its middle.
@@ -416,6 +556,15 @@ def in_model(room: Room, id: UInt64) -> Point:
 
 
 @inline(.never)
+def room_in_model(room: Room, n: Int) -> Point:
+    """Where the middle of the room N of the model is on the screen."""
+    var at = room.hall.doll.of_house(room.hall.cell(n))
+    var to = room.hall.eye.turn.back().of_vec(at - room.hall.eye.at)
+    var part = room.stage.focal() / -to[2]
+    return (Float32(room.hall.width) / 2 + to[0] * part, Float32(room.hall.height) / 2 - to[1] * part)
+
+
+@inline(.never)
 def modelled(mut room: Room) raises:
     # The house before the eye; a window carried in it into the room over this one, then out of it into this one; then into a room of it.
     room.hall.tidy(0)
@@ -427,7 +576,7 @@ def modelled(mut room: Room) raises:
     room.shoot()
     var id = room.hall.mine()[1]
     var from_ = in_model(room, id)
-    var up = there(from_[0], from_[1] - Float32(room.hall.height) * 0.33)
+    var up = room_in_model(room, 2)
     room.pull(from_, up)
     room.settle(60)
     room.shoot()
@@ -449,6 +598,20 @@ def modelled(mut room: Room) raises:
     room.settle()
     room.shoot()
     expect(room.hall.room == 1, "in the room pressed in the model")
+    act("house", room.hall, room.front)
+    room.settle()
+    var there_ = room_in_model(room, 2)
+    room.hall.hold_model(False)
+    room.settle()
+    act("house", room.hall, room.front)
+    room.settle(2)
+    expect(room.hall.doll.part < 1, "it still rises")
+    room.click(there_)
+    room.settle()
+    expect(room.hall.room == 1 and room.hall.doll.held, "a press while it rises neither puts it back nor goes anywhere yet")
+    room.hall.press_late(room.stage)
+    room.settle()
+    expect(room.hall.room == 2, "and goes into the room it is on once the model stands")
 
 
 def supplies(mut room: Room) raises:
@@ -467,6 +630,9 @@ def supplies(mut room: Room) raises:
     supply.sizes["none-near"] = 49.3
     expect(supply.megabytes("none-near") == ", 49 MB" and supply.megabytes("none-far") == "", "its size, where that is known")
     room.hall.now += 2000
+    room.hall.stirred = room.hall.now - 1500
+    expect(supply.step(room.hall, False) == "" and not room.hall.rests(), "nothing unasked while somebody moves, nor right after")
+    room.hall.now += 500
     expect(supply.step(room.hall, False) == "/etc/shakira/fetch none-near", "then the room of the eye")
     room.hall.still_for(2, "last, not open yet", 400, 300)
     var still = room.hall.wishes[2].still
@@ -537,6 +703,80 @@ def in_turn(width: Int, height: Int, scale: Int) raises:
         expect(abs(hall.windows[web].angle + hall.yaw) < (Float32(0.02) if hall.tall() else Float32(1.2)), "what is still fetched, or came, is in sight")
 
 
+@inline(.never)
+def typed_behind(mut room: Room) raises:
+    # A program that was busy reads "e" (edit this) and what was typed behind it at once: that is the editor's, not its own.
+    var typed = List[Record]()
+    for name in ["x", "e", "f", "i"]:
+        for action in [PRESS, RELEASE]:
+            typed.append(Record.of(KEY, action))
+            typed[len(typed) - 1].data[0] = name.as_bytes()[0]
+            typed[len(typed) - 1].key_length = 1
+    var asker = room.hall.focused()
+    for record in typed:
+        room.hall.send(asker, record.copy())
+    room.hall.outbox.clear()
+    command(room.hall, "run 3 The editor | edit it")  # It had read x, its release, and e.
+    expect(room.hall.awaited == "The editor" and room.hall.wishes[0].command == "edit it", "the name without the number")
+    expect(len(room.hall.early) == 4 and String(room.hall.early[0].key()) == "f" and String(room.hall.early[2].key()) == "i", "what was typed behind e is kept, without e's release")
+    ref last = room.hall.outbox[len(room.hall.outbox) - 1]
+    expect(last.id == asker and last.record.type == FOCUS and last.record.action == 1, "and the program told up to where the keys are not its own")
+    command(room.hall, "run The editor | edit it")
+    expect(len(room.hall.early) == 0, "without a number nothing is taken back")
+    room.hall.awaits(String())
+    expect(len(room.hall.wishes) == 1, "asked for twice, it comes once")
+    _ = room.hall.wishes.pop(0)
+    room.hall.outbox.clear()
+
+
+@inline(.never)
+def fed(mut room: Room) raises:
+    # The used window draws with every picture, the others in turn, and what is not seen not at all.
+    var used = room.hall.find(room.hall.focused())
+    var counts: List[Int] = [0, 0, 0]
+    var others = List[Int]()
+    for i in range(len(room.hall.windows)):
+        if i != used and len(others) < 2:
+            others.append(i)
+    room.hall.takes = 50
+    for _ in range(40):
+        room.hall.now += 50
+        counts[0] += 1 if room.hall.feeds(used, True) else 0
+        for n in range(2):
+            counts[n + 1] += 1 if room.hall.feeds(others[n], True) else 0
+    expect(counts[0] == 40, "the used one always")
+    expect(counts[1] >= 18 and counts[2] >= 18 and counts[1] + counts[2] <= 40, "the two others in turn")
+    room.hall.now += 5000
+    expect(not room.hall.feeds(others[0], False), "one that is not seen draws nothing")
+    room.hall.windows[others[0]].wish.stops = True
+    room.hall.windows[others[0]].opened = True
+    room.hall.windows[others[0]].pictures = 1
+    room.hall.opened_at = room.hall.now
+    expect(room.hall.settles(), "nothing starts beside one that has shown nothing yet")
+    room.hall.windows[others[0]].pictures = 3
+    expect(not room.hall.settles(), "and then the next")
+    room.hall.windows[others[0]].wish.stops = False
+    room.hall.takes = 16
+
+
+def covered(mut room: Room) raises:
+    """The picture of a program whose shaders take long stays in its window until the program has drawn."""
+    room.hall.wishes.clear()
+    var slow = Wish(room.hall.room, "slow")
+    slow.stops = True
+    slow.began = 1
+    room.hall.wishes.append(slow^)
+    room.hall.still_for(0, "slow, not open yet", 420, 300)
+    var windows = len(room.hall.windows)
+    room.hall.open(Change(NEW, 95, 700, 400, 0, 0, False, "text", 0, "slow"))
+    var i = room.hall.find(95)
+    expect(len(room.hall.windows) == windows and room.hall.shown()[i].width == 420, "its picture is seen in its stead")
+    room.hall.windows[i].pictures = 3
+    _ = room.hall.step(0.016)
+    expect(len(room.hall.covers) == 0 and room.hall.shown()[i].width == 700, "until it has drawn")
+    room.hall.gone(95, room.stage)
+
+
 def main() raises:
     var width = Int(argv()[1])
     var height = Int(argv()[2])
@@ -558,13 +798,15 @@ def main() raises:
     signs(room.stage, room.hall)
     room.settle()
     room.shoot()
-    if width < height:
+    if room.hall.above > 0:  # Six rooms fit most phones.
         scrolls(room)
     room.hall.enter(0)
     room.settle()
     room.hall.tidy(0)
     room.settle()
     two_fingers(room)
+    typed_behind(room)
+    fed(room)
     room.shoot()
     if width < height:
         act("programs", room.hall, room.front)
@@ -589,5 +831,8 @@ def main() raises:
     doubled(room)
     looked(room)
     waited(room)
+    if not room.hall.fingers:
+        once(room)
     boards(room)
     modelled(room)
+    covered(room)

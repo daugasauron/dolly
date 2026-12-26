@@ -80,7 +80,8 @@ test("domain packaging adds the showcase, with public navigation and pinned medi
   t.after(() => rm(root, { recursive: true, force: true }));
   await mkdir(resolve(root, "domain"));
   await writeFile(resolve(root, "domain/index.html"), await readFile(new URL("../menu.html", import.meta.url), "utf8"));
-  await packageDomain(resolve(root, "domain"));
+  const lost = await packageDomain(resolve(root, "domain"));
+  assert.match(lost[0], /^front page: no card for \S+, /, "packaging is told of the cards it lost, and stops");
   // The front page leads to the site's other pages; every relative link of it is without a version of its own.
   const front = await readFile(resolve(root, "domain/index.html"), "utf8");
   for (const path of ["agents", "images", "licences", "changelog", "docs"]) assert.match(front, new RegExp(`href="\\./${path}/"`), path);

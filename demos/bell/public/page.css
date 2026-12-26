@@ -1,0 +1,26 @@
+/* The bell kept last is there at once and leaves when the bench is on the screen. */
+@font-face { font-family: Iosevka; src: url(../dist/IosevkaTerm-SemiBold.woff2); }
+html { touch-action: none; background: #171717; color: #ccc7b8; font: 20px/1.5 Iosevka, monospace; }
+#dolly { position: fixed; inset: 0; --dolly-background: #171717; }
+#start { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #171717; cursor: pointer; }
+.blow { position: fixed; width: 10px; height: 10px; margin: -7px; border: 2px solid #f2d45c; border-radius: 50%; pointer-events: none; animation: blow 0.7s ease-out forwards; }
+@keyframes blow { to { transform: scale(9); opacity: 0; } }
+#wait { position: fixed; left: 0; top: 0; margin: 0; padding: 14px 24px 18px; background: #0e0e0ecc; pointer-events: none; }
+#bar { display: block; height: 4px; margin-top: 10px; width: 260px; background: linear-gradient(#f2d45c, #f2d45c) no-repeat #3a382f; background-size: 0 100%; transition: background-size 1.2s ease-out; }
+/* Between bench and abbey: over the tools, which are of no use then. Hung, the bell stands in the evening until the abbey is there. */
+#wait.over { right: 0; top: auto; bottom: 0; box-sizing: border-box; height: max(10.5vh, 64px); padding: 0 16px; display: flex; flex-direction: column-reverse; justify-content: center; align-items: center; gap: 8px; background: #0e0e0e; text-align: center; }
+#wait.over[hidden] { display: none; }
+#wait.over #bar { position: absolute; left: 0; top: 0; width: 100%; margin: 0; }
+.evening #start { animation: evening 25s linear forwards; }
+@keyframes evening { to { filter: brightness(0.5) saturate(0.8); } }
+@media (max-height: 520px) { #wait { font-size: 14px; padding: 8px 14px 12px; } }
+@media (pointer: coarse) { #wait.over { height: 14.5vh; } }
+@media (orientation: portrait) { #wait { top: 50px; } #wait.over { font-size: 16px; height: 28.8vw; } }
+#about { position: fixed; right: 0; top: 0; max-width: min(560px, 100vw); font-size: 15px; }
+#about summary { padding: 11px 16px; cursor: pointer; background: #0e0e0ecc; color: #ccc7b8; text-align: right; list-style: none; }
+#about summary:hover, #about button:hover { color: #f2d45c; }
+#about div { padding: 4px 20px 16px; background: #0e0e0e; max-height: 74vh; overflow: auto; touch-action: pan-y; }
+#about button { padding: 10px 0; border: 0; background: none; color: #ccc7b8; font: inherit; cursor: pointer; }
+/* The keys of a phone without a keyboard: between two programs they would take height that the next one then lacks. */
+#buttons { display: none !important; }
+[hidden] { display: none; }

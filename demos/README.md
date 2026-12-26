@@ -5,6 +5,7 @@ Applications built on the core runtime and userspace. Each directory keeps its
 README. Demos may use each other; the core never uses a demo.
 
 - [bench](bench/README.md): the header the drawn demos in C++ share.
+- [bell](bell/README.md): a bell shaped in Blender, its tones reckoned from its whole body as it is struck.
 - [chromium](chromium/README.md): an attempt at Chromium, a component at a time: GN so far.
 - [classicube](classicube/README.md): ClassiCube, a block world.
 - [closed-source-agent](closed-source-agent/README.md): Claude Code, downloaded from npm into the session after a notice.
@@ -21,10 +22,12 @@ README. Demos may use each other; the core never uses a demo.
 - [emacs](emacs/README.md): GNU Emacs for the terminal, as a package.
 - [ffmpeg](ffmpeg/README.md): FFmpeg, `ffmpeg` and `ffprobe` with its libraries, built inside Dolly by its own configure, as a package.
 - [gamedev](gamedev/README.md): raylib, Box3D and Lua 5.5, as packages.
+- [every-byte](every-byte/README.md): the computer seen from inside: its files are the ground, running programs stand on it, and beams show what passes between them.
 - [ghostty-gtk](ghostty-gtk/README.md): Ghostty's GTK application on Dolly's X server: its window, its OpenGL renderer on Mesa and a shell.
 - [go](go/README.md): Go's toolchain, ported as `GOOS=dolly GOARCH=wasm64`, rebuilt inside Dolly from its seed; gofmt and esbuild.
 - [godot](godot/README.md): Godot 4.7 and its editor, built inside Dolly by SCons: its renderers on `gpu@0` through Dolly's WebGPU driver, the Project Manager's too, its sound on `audio@0`.
 - [gravity](gravity/README.md): a city made of the source of the physics engine that holds it up: a change is compiled, and the city answers.
+- [gorge](gorge/README.md): six worlds to walk through and pull at, made and drawn on `gpu@0` by its own renderer in Rust.
 - [gridcraft](gridcraft/README.md): GridCraft, a spreadsheet in Rust built inside Dolly by Cargo, drawn on `gpu@0` or in a window on the desktop, as a package.
 - [gpui](gpui/README.md): GPUI, the Zed editor's interface library, on whitney: a platform for its programs, without X.
 - [home-planner](home-planner/README.md): plan a home with an agent in one window, the plan and its 3D view in Godot on `gpu@0`, Pi on the left; drag, raise and draw on both.
@@ -61,6 +64,7 @@ README. Demos may use each other; the core never uses a demo.
 - [tmux](tmux/README.md): tmux on pseudo-terminals, as a package; libevent and NetBSD's terminfo library as packages.
 - [tools](tools/README.md): SQLite, jq, the xz, zstd, bzip2, lz4 and pigz compressors, zip and unzip, tree, bc, xxd, base64, Meson, yacc, flex and gperf, wabt and Binaryen, toybox's grep and sed, a tar that writes archives, a small vi and the dte editor, and the libraries other demos build with (pkgconf, libpng, FreeType, Brotli, libjpeg-turbo, libtiff, expat, {fmt}), as packages built from their release archives.
 - [typst](typst/README.md): Typst, documents and PDFs from markup, with Noto Sans JP, built inside Dolly by Cargo, as packages.
+- [windfield](windfield/README.md): a field of cut paper that a drawn line fills with wind, all of it Mojo's kernels and shaders on tina.
 - [wine](wine/README.md): Wine 4.0.4 as one wasm64 process: a desktop that is a folder, with Notepad, WineMine, ReactOS Paint, GIMP 2.2, the NetSurf browser (fetching through libcurl), a Command Prompt, and an interpreter for small x86-64 Windows programs with TinyCC to compile them.
 - [wordcraft](wordcraft/README.md): WordCraft, a word processor in Rust built inside Dolly by Cargo, drawn on `gpu@0` or in a window on the desktop, as a package.
 - [workspace](workspace/README.md): a coding agent in a window on cher, which finds, installs and opens the programs a job needs beside it, for a company to make its own.

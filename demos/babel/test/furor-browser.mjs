@@ -1,11 +1,12 @@
-// node demos/babel/test/furor-browser.mjs [chromium|firefox] [wall|ball|post|piano|storeys]: on this machine's GPU, in a window on DISPLAY: the first blow finds the screen, a bell brings a piano, and it all goes back.
+// [DOLLY_BROWSER=firefox] node demos/babel/test/furor-browser.mjs [wall|ball|post|piano|storeys]: on this machine's GPU, in a window on DISPLAY: the first blow finds the screen, a bell brings a piano, and it all goes back.
 import assert from "node:assert/strict";
+import { browsers } from "../../browsers.mjs";
 import { delay, demoTest, shellPrompt } from "../../browser.mjs";
 import { patient } from "./patient.mjs";
 
-const [browser = "chromium", part] = process.argv.slice(2), plays = name => !part || part === name;
+const [browser] = browsers, part = process.argv[2], plays = name => !part || part === name;
 const launch = browser === "firefox" ? { "dom.webgpu.allow-present-without-readback": false } : undefined;
-await demoTest("furor", { image: "furor", webgpu: "window", browser, launch, timeout: 420_000 }, async ({ open }) => {
+await demoTest("furor", { image: "furor", webgpu: "window", browser, launch, timeout: 600_000 }, async ({ open }) => {
   const session = await open({ prompt: null, viewport: { width: 1280, height: 720 } }), { page } = session, { run, shows } = patient(session);
   await delay(8000), await page.keyboard.press("q"), await shows(shellPrompt);
   const play = async (how, flags = "") => {

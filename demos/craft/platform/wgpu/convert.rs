@@ -252,10 +252,11 @@ pub fn address(mode: AddressMode) -> Option<u32> {
 }
 
 /// LIMITS's feature bits, in its order, and the wgpu features they grant.
-pub const FEATURES: [(u64, wgt::Features); 9] = [
+pub const FEATURES: [(u64, wgt::Features); 10] = [
     (1, wgt::Features::DEPTH_CLIP_CONTROL),
     (2, wgt::Features::DEPTH32FLOAT_STENCIL8),
     (4, wgt::Features::TEXTURE_COMPRESSION_BC),
+    (8, wgt::Features::TIMESTAMP_QUERY.union(wgt::Features::TIMESTAMP_QUERY_INSIDE_ENCODERS)),
     (16, wgt::Features::INDIRECT_FIRST_INSTANCE),
     (32, wgt::Features::SHADER_F16),
     (64, wgt::Features::RG11B10UFLOAT_RENDERABLE),

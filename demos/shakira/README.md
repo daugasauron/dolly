@@ -3,7 +3,9 @@
 A window manager over `/dev/win` (aretha@0) in Mojo on tina. Every window is a sheet of paper or glass in space, its
 program running in it. They hang round the seat, each where it was put; a press goes through the bent sheet to the program.
 Titles, edges, double presses and the right button do what they do on any desktop. The windows light the floor and each
-other and are seen in both; glass refracts what hangs behind it. A bar, menus, hints and the finder of programs (installed
+other and are seen in both; glass refracts what hangs behind it. A program asked for that is open comes to the front, whatever way it is asked for (`same.mojo`); a
+second one is opened by its title's menu. The editor takes the viewer's place, and a window that closes leaves nothing behind.
+A bar, menus, hints and the finder of programs (installed
 ones, amy's and files; `C-x` twice removes one installed there) lie on the screen itself.
 
 The house has six rooms, three by two, on a phone two by three. In each room stands the house itself, small (`doll.mojo`): the same rooms with the same
@@ -12,7 +14,8 @@ eye, a press on a room in it moves the eye into it, and by then it is the house;
 room, or out of it into the room round it, where it is as large as life. In the model's rooms the model stands again.
 
 From outside (`arrive`) the house is cut open: a ray comes into a room, to a wall cut through, beside the house or to the
-water, which mirrors it. A window in a room nobody looks into is asked for a picture once a second.
+water, which mirrors it. Only the window in use is asked for a picture with each of the house's; the others that are seen take turns,
+and one that is not seen draws nothing (`Hall.feeds`).
 
 The card's compiler needs some seconds for the kernel. Meanwhile the processor draws the room with the same functions (`Stage.sketch`),
 coarse and then finer, and a small kernel hangs the windows in it, so the house stands and answers from the first picture.
@@ -88,6 +91,9 @@ each window `window ID X Y Z`, its middle, the direction its face looks in, its 
 
 `/tmp/shakira/command`, then SIGUSR1 to the process in `/tmp/shakira/pid`: a line each of `tidy`, `letters N` (the text's size,
 percent), `house`, `room N`, `name N TEXT`, `window ROOM [ANGLE RISE WIDTH HEIGHT HOW] COMMAND`, `poster` with the same words (only the program's picture, until it is pressed), `past`, `glass`, `evening`, `night`, `home`,
+`bring PACKAGE`, `shell PACKAGE`, `shows COMMAND` (what the window with the keys has come to show),
+`run [KEYS] NAME | COMMAND` (a program in the room before the eye, or its window that is open: what is typed until its window opens goes there, also what the
+window with the keys has been sent behind the first KEYS records of them),
 `look YAW PITCH NEAR`, `front ID`, `shelf ID`, `close ID`, `hang ID X Y Z YAW PITCH` (in screens' heights, radians). The same lines,
 in `$HOME/.config/shakira/house`, are how the house was left; `/etc/shakira/house` is the one it begins with.
 

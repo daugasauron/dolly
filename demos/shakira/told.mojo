@@ -5,7 +5,8 @@ from std.math import atan2, isfinite
 from std.os import listdir
 from std.os.path import exists
 
-from hall import ROOMS, STILLS, Hall, Wish
+from hall import ROOMS, STILLS, Hall, Wish, title_of
+from same import thing
 from sheet import GRID_X, GRID_Y
 from space import Turn, vec
 from tina import CLOSE, CREATE, READ, WRITE, File, Record
@@ -270,6 +271,7 @@ def command(mut hall: Hall, line: String) raises:
             wish.how = String(words[6])
             wish.command = String(" ").join(words[7:])
         wish.cable = hall.cables.given(wish.command)
+        wish.titled = title_of(wish.command)
         wish.waits = True
         wish.poster = word == "poster"
         hall.wishing(wish^)
@@ -277,6 +279,19 @@ def command(mut hall: Hall, line: String) raises:
         var wish = Wish(hall.room, String(" ").join(words[1:]))
         wish.began = max(hall.now, 1)
         hall.wishes.insert(0, wish^)
+    elif word == "run" and line.find(" | ") > 0:  # run [KEYS] NAME | COMMAND: asked for in the window that has the keys, which had read so many; started here, so that its window is known
+        var said = line.split(" | ", 1)
+        var had = String(words[1])
+        hall.wants(
+            Wish(hall.room, String(said[1])), String(said[0].removeprefix("run ").removeprefix(had + " " if is_number(had) else "")),
+            Int(had) if is_number(had) else -1,
+        )
+    elif (word == "bring" or word == "shell") and len(words) == 2:  # one of amy's, or a shell that has it: the one that is open, else a new one
+        hall.brings.append((word, String(words[1])))
+    elif word == "shows" and len(words) > 2:  # shows COMMAND: the window with the keys shows now what the command would open
+        var i = hall.find(hall.focused())
+        if hall.focused() != 0 and thing(hall.windows[i].wish.command).startswith("file "):
+            hall.windows[i].wish.command = String(line.removeprefix("shows "))
     elif word == "glass" and len(words) == 1:
         if not hall.glass:
             hall.glaze()

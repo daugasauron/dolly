@@ -18,7 +18,11 @@
   - `world`: a land that is twenty lines of C, to change and to fly over.
   - `gravity`: a city made of the source of the physics engine that holds it up: a change is compiled, and the city answers.
   - `dominoes`: a hall of 6,952 dominoes and one push; or your own chain, or your name.
+  - `every-byte`: this computer from inside: a command's programs stand on the bytes of its files, and what they pass on is seen to travel.
   - `lantern`: a lantern whose coloured glass grows on the graphics card, beside its Mojo source to change and compile.
+  - `gorge`: six worlds to walk through, made by the graphics card from one function each; none of their shapes is downloaded.
+  - `windfield`: a field of cut paper; draw a line over it, and the wind goes there.
+  - `bell`: a bell of bronze to shape in Blender, whose tones are reckoned from its form, and an abbey to hang it in.
   - `furor`: an office where everything breaks, walls and all. Its machines are processes, and its cables are pipes.
   - `rise`: a city of its own code, and Lua or Git as a city whose houses rise while their files are compiled.
   - `shakira`: a house whose rooms hold your windows, with programs in them.

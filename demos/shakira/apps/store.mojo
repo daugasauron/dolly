@@ -13,7 +13,7 @@ from std.sys import argv
 from aretha import Rect
 from whitney import DrawList
 
-from kit import ACCENT, BAD, GROUND, LINE, QUIET, RAISED, SIDE, TEXT, Kit, Program, cut, folded, lines_of, picture, run, shell
+from kit import ACCENT, BAD, GROUND, LINE, QUIET, RAISED, SIDE, TEXT, Kit, Program, cut, folded, lines_of, picture, run, says, shell
 
 comptime LISTED = "/tmp/shakira/amy"
 comptime APPS = "/usr/share/cher/apps"
@@ -282,7 +282,9 @@ struct Store(Program, Movable):
             self.word.append((rest, String("is asked for")))
         elif parts[0] == "open":
             var n = self.at(rest)
-            shell(String("/etc/shakira/bring ", "bring " if n >= 0 and self.packages[n].opens else "shell ", rest))
+            var asked = String("bring " if n >= 0 and self.packages[n].opens else "shell ", rest)
+            if not says(asked):
+                shell("/etc/shakira/bring " + asked)
         elif parts[0] == "remove":
             if self.sure == rest:
                 self.sure = String()

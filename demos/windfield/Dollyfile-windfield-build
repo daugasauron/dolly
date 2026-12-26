@@ -1,0 +1,44 @@
+DOLLY 8
+TOOLCHAIN windfield-build
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST threads@0
+REQUIRES HOST touch@0
+REQUIRES HOST clipboard@0
+REQUIRES HOST gpu@0
+REQUIRES HOST aretha@0
+
+# windfield (demos/windfield): a field of cut paper that a drawn line fills with wind. All of it is Mojo: its kernels and
+# its shaders, drawn with the graphics card's triangles through tina.draw and tina.passes.
+FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
+INSTALL /demos/mojo/Dollyfile-max c8d674c85a22d46cd2857efa47ff745b5b36d1d86c0254685b22cf4e00a25055
+INSTALL /demos/tina/Dollyfile-tina de393839168d73e2cdae0726e5afa9ac41ce252b8db6ed790397b0466d1d1aa0
+INSTALL /Dollyfile-libdolly-display 4c437df85e1b05422c62130ad06dbb3c751692783874c4d49d1ea1d6587fe449
+INSTALL /Dollyfile-libdolly-input f23f89e80b1d63075ca9f12628a945ee7e1dda2140446d38a0a3588a43519ac8
+INSTALL /Dollyfile-libdolly-touch 6f9f8422f5184057793279f406aecaa5b8f7e663ffcea0e5cd96317415e39653
+INSTALL /Dollyfile-libdolly-aretha beacfdbda63d0a6d0a0ac1c0b60ad6df984da0ec507283e262a7a689da0facab
+INSTALL /Dollyfile-libdolly-clipboard b30a82b76fb27c3ef15fd4ed7be8f1dffbcf92a1fc4f82a2101326adb2e60379
+REQUIRES HEADER libc
+REQUIRES TOOL cc
+REQUIRES TOOL mojo
+REQUIRES TOOL rm
+REQUIRES TOOL tar
+
+SOURCE /dist/static/windfield/source.tar 5e9a0f1d3abc3f9cede1ca32adc330794319ce5dd193ac26330bae13706e9bb6 /tmp/windfield.tar
+SLOP tar -xf /tmp/windfield.tar -C /
+SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/windfield/stb_truetype.h
+SLOP CWD /tmp/windfield cc -O2 -c text.c -o text.o
+SLOP CWD /tmp/windfield mojo build -I tina -I . windfield.mojo -Xlinker text.o -Xlinker -ltina -Xlinker -ldolly-display \
+  -Xlinker -ldolly-input -Xlinker -ldolly-clipboard -Xlinker -ldolly-touch -Xlinker --strip-all -o /usr/bin/windfield
+SLOP rm -rf /tmp/windfield /tmp/windfield.tar
+EXPORTS TOOL windfield
+FILE /usr/share/man/cat1/windfield.1
+    windfield: a field of cut paper at the end of a day, on the whole page.
+    
+    One finger, or the mouse held down, draws the wind. Two fingers look and walk; so do W A S D, the arrows, and the mouse
+    with its right button. Ctrl+C ends it. It needs a graphics card (gpu@0).
+    
+    windfield FILE: notes in FILE where the wind of each stroke came to be.
+
+ENTRY /bin/foreground -i /bin/slop

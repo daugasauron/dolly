@@ -30,6 +30,8 @@ const longest = ["lean/test/lean-browser.mjs", "desktop/test/desktop-browser.mjs
 const both = "a GPU window on a hardware adapter, in Chrome and the installed Firefox";
 const chrome = "a GPU window on a hardware adapter, in Chrome";
 const display = new Map([
+  ["bell/test/bell-browser.mjs", both],
+  ["windfield/test/windfield-browser.mjs", both],
   ["blender/test/blender-gpu-browser.mjs", both],
   ["deckcraft/test/deckcraft-gpu-browser.mjs", chrome],
   ["deep-hedger/test/deep-hedger-browser.mjs", chrome],
@@ -37,6 +39,7 @@ const display = new Map([
   ["desktop/test/desktop-clipboard-browser.mjs", both],
   ["desktop/test/desktop-gpu-window-browser.mjs", both],
   ["godot/test/godot-gpu-browser.mjs", both],
+  ["gorge/test/gorge-gpu-browser.mjs", both],
   ["gridcraft/test/gridcraft-gpu-browser.mjs", chrome],
   ["home-planner/test/home-planner-browser.mjs", chrome],
   ["local-llm/test/local-llm-browser.mjs", both],
@@ -54,17 +57,17 @@ const display = new Map([
   ["wordcraft/test/wordcraft-gpu-browser.mjs", both],
   ["xonotic/test/xonotic-browser.mjs", both],
   ["zero-ad/test/0ad-graphics-browser.mjs", both],
-  ["dominoes/test/dominoes-browser.mjs", chrome],
+  ["dominoes/test/dominoes-browser.mjs", both],
   ["dominoes/test/emptied-browser.mjs", chrome],
   ["dominoes/test/typed-browser.mjs", chrome],
-  ["machine/test/machine-browser.mjs", chrome],
   ["shakira/test/shakira-browser.mjs", both],
   ["rise/test/rise-browser.mjs", both],
+  ["every-byte/test/every-byte-browser.mjs", both],
   ["gravity/test/gravity-browser.mjs", both],
   ["tina/test/draw-browser.mjs", both],
   ["babel/test/furor-browser.mjs", both],
   ["world/test/sizes-browser.mjs", chrome],
-  ["world/test/world-browser.mjs", chrome],
+  ["world/test/world-browser.mjs", both],
 ]);
 // The longest first, as above.
 const longestDisplay = ["local-llm/test/local-llm-browser.mjs", "desktop/test/desktop-clipboard-browser.mjs", "xonotic/test/xonotic-browser.mjs",

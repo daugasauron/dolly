@@ -7,9 +7,7 @@ import { PROGRAM_IMAGE } from "../../scripts/package-domain.mjs";
 
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 const page = read("../../sites/slopshare.dev/index.html");
-// The new demos (class "new") are left out here until the round has their images: tasks/20261225-083000-landing-page.
-const listed = page.slice(page.indexOf('id="start"'));
-const windows = [...listed.matchAll(/<a [^>]*href="\.\/([^"/#]+)\/(?:#([^"]*))?"[^>]* data-window=/g)];
+const windows = [...page.matchAll(/<a [^>]*href="\.\/([^"/#]+)\/(?:#([^"]*))?"[^>]* data-window=/g)];
 const tiles = new Set([read("Dollyfile-landing-home"), read("../desktop/Dollyfile-amy-categories")]
   .flatMap(recipe => [...recipe.matchAll(/^    (\S+) \| /gm)].map(match => match[1])));
 

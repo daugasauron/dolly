@@ -101,13 +101,18 @@ export function oneColour(frame) {
 }
 
 async function picture(id, signal) {
-  // A window is there before its program has drawn in it.
-  let empty = true;
-  for (let tries = 0; empty && tries < 50; tries++) {
+  // A window is there before its program has drawn in it, and its first frames come one after another: the look is
+  // at one that two reads give alike, or at the last where they never do (a film, a game).
+  let empty = true, last;
+  for (let tries = 0, drawn = 0; tries < 50 && drawn < 10; tries++) {
     if (tries) await pause(200);
     signal?.throwIfAborted();
     // A window that is gone, or whose pixels are on the GPU: cherctl says so.
-    empty = await readFile(`/dev/win/${id}/frame`).then(oneColour, () => false);
+    const frame = await readFile(`/dev/win/${id}/frame`).catch(() => undefined);
+    empty = frame !== undefined && oneColour(frame);
+    if (!frame || !empty && last?.equals(frame)) break;
+    if (!empty) drawn++;
+    last = frame;
   }
   const file = `/tmp/look-${process.pid}-${id}.png`;
   const [width, height] = (await checked("cherctl", ["look", id, file], { signal })).trim().split(" ");
@@ -166,13 +171,16 @@ export default function programs(pi) {
       place: { type: "string", enum: ["beside", "own"] },
     }, ["name"]),
     async execute(_id, { name, file, place = "beside" }, signal, update, context) {
-      let megabytes = 0;
+      let megabytes = 0, note = "";
       const show = async (name, target) => {
         const needs = (await checked("cherctl", ["needs", name], { signal })).split(" ").map(word => word.trim()).filter(Boolean);
         if (needs.length) megabytes += await install(needs, signal, update);
         update?.(text(`Opening ${name}`));
         const beside = process.env.WORKSPACE_WINDOW;
-        return (await checked("cherctl", ["open", ...place === "beside" && beside ? ["--beside", beside] : [], name, ...target ? [target] : []], { signal })).trim();
+        const opened = (await checked("cherctl", ["open", ...place === "beside" && beside ? ["--beside", beside] : [], name, ...target ? [target] : []], { signal })).trim();
+        const [, id, blank] = /^(\d+) (has drawn nothing yet)$/.exec(opened) ?? [];
+        if (blank) note = ` It ${blank}.`;
+        return id ?? opened;
       };
       const target = file === undefined || file.includes("://") ? file : resolve(context.cwd, file);
       let window;
@@ -191,7 +199,7 @@ export default function programs(pi) {
       }
       const installed = megabytes ? ` It was installed first and takes ${Math.ceil(megabytes)} MB here.` : "";
       return text((window === "page" ? `${name} has the whole page until the person closes it.`
-        : /^\d+$/.test(window) ? `${name} is open, window ${window}.` : window) + installed, { window, megabytes });
+        : /^\d+$/.test(window) ? `${name} is open, window ${window}.` : window) + note + installed, { window, megabytes });
     },
   });
 

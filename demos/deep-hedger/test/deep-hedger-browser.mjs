@@ -1,5 +1,5 @@
 // The deep hedger on gpu@0 with a real adapter: it starts, learns from the made-up chain until its own bids and asks
-// lie near the quotes, meets them again once they are pulled up, and shows an option's hedge at a click. Its image holds no other chain.
+// lie near the quotes, meets them again once they are pulled up, says which quotes no futures can meet, and shows an option's hedge at a click. Its image holds no other chain.
 // Usage: DISPLAY=:N node demos/deep-hedger/test/deep-hedger-browser.mjs
 import assert from "node:assert/strict";
 import { browsers } from "../../browsers.mjs";
@@ -31,7 +31,7 @@ for (const browser of browsers) await demoTest("deep-hedger", { image: "deep-hed
   await prompt(shellPrompt);
   const again = start("clear; rm /tmp/hedger/state; export DOLLY_WINDOWS=/dev/win; solo & manager=$!; hedger & shown=$!; " +
     "until grep -qs '^chosen [0-9]' /tmp/hedger/state; do sleep 1; done; cp /tmp/hedger/state /tmp/chosen; " +
-    "until awk '{ now = FILENAME != \"/tmp/chosen\"; said[now, $1] = $2 } END { exit !(said[1, \"step\"] >= 20 && said[1, \"moved\"] == 1 && " +
+    "until awk '{ now = FILENAME != \"/tmp/chosen\"; said[now, $1] = $2 } END { exit !(said[1, \"step\"] >= 20 && said[1, \"moved\"] == 1 && said[1, \"against\"] >= 0 && " +
     "said[1, \"usual\"] > 8.8 && said[1, \"usual\"] > said[0, \"usual\"]) }' /tmp/chosen /tmp/hedger/state; do sleep 1; done; " +
     "cp /tmp/hedger/state /tmp/grown; kill $shown $manager; wait $shown $manager; true");
   await page.waitForFunction(() => __dolly.transport.graphicsActive());
@@ -49,7 +49,7 @@ for (const browser of browsers) await demoTest("deep-hedger", { image: "deep-hed
   await until("the pulled quotes missed", async () => !await met());
   await until("the pulled quotes met", met);
   console.log(`deep-hedger: the pulled quotes met ${Math.round((Date.now() - from) / 1000)} s after the pull`);
-  await pull(70);  // Dearer than those of 30 days: no futures can meet both.
+  await pull(70);  // Dearer than those of 30 days: no futures can meet both, and the page says so.
   await page.mouse.click(1254, 500);  // A call of 30 days.
   await until("the futures' usual move grown by the pull", async () => again.status !== null);
   assert.equal(again.status, 0, await text());

@@ -7,6 +7,7 @@ from std.os.path import exists, isdir
 
 from board import DARK, GREY, GROUND, INK, LETTERS, LINE, RAISED, YELLOW, Board, Spot, short, text_width
 from hall import STILLS, Hall
+from same import BRING, own_command, shows
 from stage import Stage
 
 comptime APPS = "/usr/share/cher/apps"  # Every program there is a window for: PACKAGE|INSTALL|MEGABYTES|window TITLE, page or page x|COMMAND.
@@ -24,6 +25,7 @@ comptime THERE = 2  # one that has a window and is not,
 comptime WORD = 3  # something the house does,
 comptime PAPERS = 4  # a file,
 comptime PACKAGE = 5  # any other package.
+comptime OPEN_IN = "open, in "  # What is said of one that has a window, before its room's name.
 
 comptime SETS: List[Tuple[String, String]] = [  # The words that set something, and what else they are looked for by.
     ("day", "settings theme light dark wallpaper"), ("larger", "settings letters text font size"),
@@ -40,6 +42,30 @@ struct Entry(Copyable, Movable):
     var size: String  # What it fetches first.
     var icon: String
     var whole: Bool  # It takes the whole screen.
+
+
+def own_icon(title: String, command: String) -> String:
+    """The picture of the image's own program that a window belongs to, by its command or its title (`terminal: a.txt`); empty: another's."""
+    for line in lines_of(OWN):
+        var said = line.split(" ", 1)
+        if len(said) == 2 and (command == said[1] or title == said[0] or title.startswith(String(said[0], ":"))):
+            return String(said[0])
+    return String()
+
+
+def is_own(command: String) -> Bool:
+    """Whether the window is one of the image's own programs, whose line says that it is open."""
+    for line in lines_of(OWN):
+        var said = line.split(" ", 1)
+        if len(said) == 2 and shows(String(said[1]), command):
+            return True
+    return False
+
+
+def where(hall: Hall, command: String) -> String:
+    """Where the program is open; empty: it is not."""
+    var i = hall.running(command)
+    return String(OPEN_IN, hall.names[hall.windows[i].room]) if i >= 0 else String()
 
 
 def rank(name: String, about: String, typed: String) -> Int:
@@ -135,13 +161,13 @@ struct Finder(Movable):
         for id in hall.order:
             var i = hall.find(id)
             var here = id == hall.focused() and not hall.out  # It has the keys already.
-            if i >= 0 and id < STILLS and not here and hall.windows[i].opened and hall.windows[i].title and not hall.windows[i].framed:
-                self.entries.append(Entry(WINDOW, hall.windows[i].title, String("window ", id), String("open, in ", hall.names[hall.windows[i].room]), String(), String(), False))
+            if i >= 0 and id < STILLS and not here and hall.windows[i].opened and hall.windows[i].title and not hall.windows[i].framed and not is_own(hall.windows[i].wish.command):
+                self.entries.append(Entry(WINDOW, hall.windows[i].title, String("window ", id), String(OPEN_IN, hall.names[hall.windows[i].room]), String(), own_icon(hall.windows[i].title, hall.windows[i].wish.command), False))
         var known = List[String]()
         for line in lines_of(OWN):
             var said = line.split(" ", 1)
             if len(said) == 2:
-                self.entries.append(Entry(HERE, String(said[0]), String("run ", said[1]), String(), String(), String(said[0]), False))
+                self.entries.append(Entry(HERE, String(said[0]), String("run ", said[1]), where(hall, String(said[1])), String(), String(said[0]), False))
                 known.append(String(said[0]))
         var names = List[Tuple[String, String]]()
         for line in lines_of(NAMES):
@@ -182,7 +208,9 @@ struct Finder(Movable):
             if is_here and name.lower() in known:
                 continue
             known.append(package)
-            self.entries.append(Entry(HERE if is_here else THERE, name, String("bring ", package), text, String() if is_here else String(said[2].split("/")[0]), String(), whole))
+            var own = own_command(package)
+            var open_ = where(hall, own if own else String(BRING, "bring ", package))
+            self.entries.append(Entry(HERE if is_here else THERE, name, String("bring ", package), open_ if open_ else text, String() if is_here else String(said[2].split("/")[0]), String(), whole))
         for one in self.words:
             var about = String()
             for set in materialize[SETS]():
@@ -268,7 +296,8 @@ struct Finder(Movable):
         return String()
 
     def megabytes(self, package: String) -> Tuple[Float64, Float64]:
-        """What the program's list says the package fetches with all that it needs, and how much that is unpacked; 0 unknown."""
+        """What the program's list says the package fetches with all that it needs, and how much that is unpacked; one that is
+        not in it (a tool) what amy's page says it fetches (apps/store.mojo); 0 unknown."""
         for line in lines_of(APPS):
             var said = line.split("|")
             if len(said) == 5 and said[0] == package:
@@ -277,6 +306,14 @@ struct Finder(Movable):
                     return (atof(sides[0]), atof(sides[len(sides) - 1]))
                 except:
                     break
+        for line in lines_of(SIZES):
+            var words = line.split()
+            for n in range(0, len(words) - 1, 2):
+                if words[n] == package:
+                    try:
+                        return (atof(words[n + 1]), 0)
+                    except:
+                        return (0, 0)
         return (0, 0)
 
     def own(self, name: String) -> String:
@@ -409,7 +446,7 @@ struct Finder(Movable):
 
     def enters(self) -> String:
         ref e = self.entries[self.found[self.chosen]]
-        if e.kind == WINDOW:
+        if e.kind == WINDOW or e.about.startswith(OPEN_IN):
             return "Enter: goes there"
         if e.kind == PAPERS:
             return "Enter: opens it"
@@ -465,11 +502,11 @@ struct Finder(Movable):
             var text_y = y + (row - Int(size * 1.25)) // 2
             var side = Int(size * 1.35)
             for icon in icons:
-                if icon[0] == (e.icon if e.icon else (String("web") if e.kind == WINDOW else String())):
+                if icon[0] == e.icon:
                     board.icon(icon[1], pad, y + (row - side) // 2, side, DARK if lit else YELLOW)
                     break
             _ = board.text(first, text_y, size, short(size, e.name, name_wide - pad), ink)
-            var right = String(e.size, " MB") if e.size and e.size != "0" else (String("open") if e.kind == WINDOW else (String("here") if e.kind == HERE or e.icon == "here" else String()))
+            var right = String(e.size, " MB") if e.size and e.size != "0" else (String("open") if e.kind == WINDOW or e.about.startswith(OPEN_IN) else (String("here") if e.kind == HERE or e.icon == "here" else String()))
             var package = self.package(n)
             var ends = self.goes(n) and (hall.fingers or lit or (n == pointed and over >= 0))
             if package in self.going:

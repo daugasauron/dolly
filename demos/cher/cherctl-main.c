@@ -20,7 +20,7 @@
 
 extern char **environ;
 
-enum { LINE = 512, SHOT = 1280, OPEN_MS = 120000 };
+enum { LINE = 512, SHOT = 1280, OPEN_MS = 120000, DRAW_MS = 5000 };
 
 static const char usage[] =
     "usage: cherctl list               the windows: ID WORKSPACE FLAGS X Y WIDTH HEIGHT NAME\n"
@@ -30,7 +30,8 @@ static const char usage[] =
     "       cherctl open [--beside TITLE] PACKAGE [FILE|URL]\n"
     "                                  opens the program, on a workspace of its own, or with --beside in\n"
     "                                  the right half of the screen, the window whose title begins with\n"
-    "                                  TITLE in the left until it closes; prints its window's ID, or page\n"
+    "                                  TITLE in the left until it closes; prints its window's ID once it\n"
+    "                                  has drawn, after 5 seconds \"ID has drawn nothing yet\", or page\n"
     "       cherctl show ID            the window shown and focused\n"
     "       cherctl close ID           the window asked to close, as its close button does\n"
     "       cherctl look ID FILE.png   its pixels, at most 1280 a side; prints WIDTH HEIGHT\n"
@@ -217,6 +218,39 @@ static void last_line(const char *path, char *into, size_t room) {
   fclose(file);
 }
 
+/* The window's own size, from its state line. */
+static int size_of(const char *id, int *width, int *height, unsigned long long *surface) {
+  char path[64], line[DOLLY_ARETHA_STATE_SIZE + 1], cursor[64];
+  int fill;
+  snprintf(path, sizeof(path), "/dev/win/%.20s/ctl", id);
+  FILE *file = fopen(path, "r");
+  const int read = file != NULL && fgets(line, sizeof(line), file) != NULL;
+  if (file != NULL) fclose(file);
+  return read && sscanf(line, "%*u %d %d %d %63s %llu", width, height, &fill, cursor, surface) == 5 && *width > 0 && *height > 0;
+}
+
+/* Whether the window's picture is one colour all over: black, or the ground an X server gave a window whose program has
+ * drawn nothing yet; or it is gone. One drawn on the GPU has no pixels here, and has drawn. */
+static int is_blank(unsigned long id) {
+  char path[64];
+  uint32_t row[4096], first = 0;
+  int width, height;
+  unsigned long long surface;
+  snprintf(path, sizeof(path), "%lu", id);
+  if (size_of(path, &width, &height, &surface) && surface != 0) return 0;
+  snprintf(path, sizeof(path), "/dev/win/%lu/frame", id);
+  const int frame = open(path, O_RDONLY);
+  if (frame < 0) return 1;
+  int blank = 1;
+  ssize_t got;
+  for (off_t at = 0; blank && (got = pread(frame, row, sizeof(row), at)) >= (ssize_t)sizeof(row[0]); at += got) {
+    if (at == 0) first = row[0];
+    for (size_t i = 0; blank && i < (size_t)got / sizeof(row[0]); ++i) blank = row[i] == first;
+  }
+  close(frame);
+  return blank;
+}
+
 /* The program run and its window looked after until it ends, in a process of its own that outlives
  * `cherctl open`: that reads the window's ID, or why there is none, from this one's output. */
 static int look_after(const char *package, const char *beside, const char *file) {
@@ -259,7 +293,7 @@ static int look_after(const char *package, const char *beside, const char *file)
     return 1;
   }
   const char *beside_placed = NULL; /* placed already, the neighbour to give the screen back to */
-  int status = 0, ended = 0, told = 0;
+  int status = 0, ended = 0, told = 0, came = 0;
   for (int waited = 0; !ended && !told; waited += 50) {
     usleep(50000);
     ended = waitpid(pid, &status, WNOHANG) == pid;
@@ -268,12 +302,17 @@ static int look_after(const char *package, const char *beside, const char *file)
       if (!ended && waited >= 1000) printf("page\n"), told = 1;
       continue;
     }
+    if (ended) break;
     cher_read(&state);
     const unsigned long id = cher_window_id(handle, &state);
     if (id > 0) {
       if (beside != NULL) side_by_side(beside, id), beside_placed = beside, beside = NULL;
       if (client && access(ready, F_OK) != 0 && waited < OPEN_MS) continue;
-      printf("%lu\n", id), told = 1;
+      /* Open is drawn: a program may end after its window came, one that draws on a GPU where there is none. */
+      if (came == 0) came = waited;
+      const int blank = is_blank(id);
+      if (blank && waited - came < DRAW_MS) continue;
+      printf("%lu%s\n", id, blank ? " has drawn nothing yet" : ""), told = 1;
     } else if (waited >= OPEN_MS) {
       printf("no window came in %d seconds; it runs on, its output in %s\n", OPEN_MS / 1000, log), told = 1;
     }
@@ -375,17 +414,6 @@ static int list(void) {
            names[i] != NULL ? names[i] : window->title);
   }
   return 0;
-}
-
-/* The window's own size, from its state line. */
-static int size_of(const char *id, int *width, int *height, unsigned long long *surface) {
-  char path[64], line[DOLLY_ARETHA_STATE_SIZE + 1], cursor[64];
-  int fill;
-  snprintf(path, sizeof(path), "/dev/win/%.20s/ctl", id);
-  FILE *file = fopen(path, "r");
-  const int read = file != NULL && fgets(line, sizeof(line), file) != NULL;
-  if (file != NULL) fclose(file);
-  return read && sscanf(line, "%*u %d %d %d %63s %llu", width, height, &fill, cursor, surface) == 5 && *width > 0 && *height > 0;
 }
 
 /* A picture's pixel is this many of the window's, at most SHOT a side. */

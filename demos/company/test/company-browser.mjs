@@ -55,9 +55,9 @@ curl -sS -o /dev/null --data-binary @bank.csv https://example.com/ 2> /dev/null;
 
 // What open_program and look_at_window answered for PROGRAM: it is open, and the picture the agent got shows its file,
 // dark writing on a white sheet. The Craft programs draw with WebGPU; without it the agent opens a copy to read.
-const webgpu = browserName => browserName !== "firefox" || Boolean(process.env.DISPLAY);
+const webgpu = page => page.evaluate(async () => Boolean(await navigator.gpu?.requestAdapter()));
 async function opens(program, opened, looked, { browserName, page }, needsWebgpu = true) {
-  assert.match(opened, needsWebgpu && !webgpu(browserName) ? /A copy to read is open instead in evince, window \d+/ : new RegExp(`^${program} is open, window \\d+`));
+  assert.match(opened, needsWebgpu && !await webgpu(page) ? /A copy to read is open instead in evince, window \d+/ : new RegExp(`^${program} is open, window \\d+`));
   assert.match(looked, /^Window \d+ now, \d+x\d+/);
   const picture = model.turns.at(-1).images.at(-1).split(",")[1];
   if (process.env.COMPANY_SHOTS) await writeFile(join(process.env.COMPANY_SHOTS, `${browserName}-${program}-window.png`), Buffer.from(picture, "base64"));
