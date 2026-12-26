@@ -31,7 +31,7 @@ INSTALL /demos/shakira/Dollyfile-shakira-build 0a4bc97660625a2de83a39b1951592e86
 INSTALL /demos/shakira/Dollyfile-shakira-apps 3af5911058513a8935a353205283082ef1455c42f9bc74a58e6ff36faebdd208
 INSTALL /demos/enya/Dollyfile-amy-guide 50ef37640948e43ac51d5a712898522d6a733885ac823199f6b960139d4a0cc2
 INSTALL /demos/adele/Dollyfile-adele ce8f42c4ca39691f8d7deb7d4c7fb8abc1297ecd1db2c012c4a9dabd1e9cc77f
-INSTALL /demos/cher/Dollyfile-cher-apps 08705e2bfad8f4424c46f8a400a58b655744e88a5fd454d2f0830821fcda6d26
+INSTALL /demos/cher/Dollyfile-cher-apps 0318ec06e62fd06261331eb89e0ad99c06a69257343009b9dda4d19e8a178d49
 INSTALL /demos/desktop/Dollyfile-amy-categories 4bb779c342ac490f201d8ce2026fc82c8179ccf97664b91e1b49269ed8ac7e69
 # What hangs for each program until it opens: a picture of its window, by the command's name.
 SOURCE /dist/static/shakira/stills.tar ec4c2714c5095448176bb1c1adf3638926ce10324032ec06fabdfef0a96011c1 /tmp/stills.tar
