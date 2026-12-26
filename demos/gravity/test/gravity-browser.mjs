@@ -66,7 +66,8 @@ for (const browser of browsers) await demoTest("gravity", { image: "gravity", we
     await press(await at(place)); await delay(900); await shot("read");
     const read = await look();
     assert(apart(stands, read, code, 0.15) > 6, "a press on a wall opened no code");
-    assert(apart(stands, read, [0.47, 0.42], 0.03) < 4, "a press on a wall broke something");
+    // The lines that run light up and the picture smooths itself: that alone changes a wall a little, a shot by several times that.
+    const wall = [0.47, 0.42], pressed = apart(stands, read, wall, 0.03);
     if (!phone) { await page.mouse.move(...await at(code)); await page.mouse.wheel(0, 360); await delay(600); assert(apart(read, await look(), code, 0.15) > 1, "the code did not scroll"); }
     await press(await at([0.1, 0.06])); await delay(700);
     assert(apart(stands, await look(), code, 0.15) < 4, "a press on the sky did not close the code");
@@ -74,6 +75,9 @@ for (const browser of browsers) await demoTest("gravity", { image: "gravity", we
     assert(!await held(), "a click took the pointer");
     const struck = await look(), there = apart(stands, struck, place, 0.1), elsewhere = apart(stands, struck, [0.1, 0.9], 0.1);
     assert(there > 6 && there > 3 * elsewhere, `the shot broke nothing where it was aimed: ${there.toFixed(1)} there, ${elsewhere.toFixed(1)} elsewhere`);
+    const shotAt = apart(stands, struck, wall, 0.03);
+    assert(pressed < shotAt / 2, `a press on a wall broke something: ${pressed.toFixed(1)}, a shot ${shotAt.toFixed(1)}`);
+    console.log(`the wall changed by ${pressed.toFixed(1)} at the press, ${shotAt.toFixed(1)} at the shot`);
     await delay(16_000); await shot("stands-again");
     const again = apart(stands, await look(), place, 0.1);
     assert(again < there / 2, `the city did not stand again: ${again.toFixed(1)} of ${there.toFixed(1)}`);
