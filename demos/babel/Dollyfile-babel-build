@@ -1,0 +1,52 @@
+DOLLY 8
+PACKAGE babel-build
+REQUIRES HOST runtime@0
+REQUIRES HOST threads@0
+REQUIRES HOST gpu@0
+REQUIRES HOST input@0
+REQUIRES HOST touch@0
+REQUIRES HOST clipboard@0
+REQUIRES HOST audio@0
+
+# furor, an office where everything breaks: Box3D 0.1.0 from upstream's unchanged source, here with its threads and, through
+# emmintrin.h, its SSE2 on WebAssembly's vectors (the box3d package is one thread without them), drawn on gpu@0.
+FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
+USE /Dollyfile-libdolly-gpu 251ccf6777a13084f02e69f40b85d2a75a1b96d94e4751486615abf61305221b
+USE /Dollyfile-libdolly-clipboard b30a82b76fb27c3ef15fd4ed7be8f1dffbcf92a1fc4f82a2101326adb2e60379
+USE /Dollyfile-libdolly-audio f09f9f30a42453a940a0649f36e87310657f5e6766f98b23d9514afb56cab8b9
+USE /Dollyfile-libdolly-input f23f89e80b1d63075ca9f12628a945ee7e1dda2140446d38a0a3588a43519ac8
+USE /Dollyfile-libdolly-touch 6f9f8422f5184057793279f406aecaa5b8f7e663ffcea0e5cd96317415e39653
+REQUIRES TOOL ar
+REQUIRES TOOL cc
+REQUIRES TOOL make
+REQUIRES TOOL mkdir
+REQUIRES TOOL mv
+REQUIRES TOOL rm
+REQUIRES TOOL tar
+
+SOURCE /dist/static/gamedev/box3d.tar 5a502138e8f7b47c5994bdd279e9dcddeae0b8e147e3b92ab79b723bd07e4377 /tmp/box3d.tar
+SOURCE /dist/static/babel/source.tar fb2d10717ef326bd15fcabf1a65861f1ed22582d88f9db6cbb8502a8cb426850 /tmp/babel.tar
+SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/stb_truetype.h
+SLOP tar -xf /tmp/box3d.tar -C / && tar -xf /tmp/babel.tar -C / && mv /tmp/stb_truetype.h /tmp/babel && mkdir -p /tmp/babel/o
+SLOP CWD /tmp/babel make -j8
+SLOP rm -rf /tmp/babel /tmp/babel.tar /tmp/box3d.tar /usr/src/box3d
+EXPORTS TOOL furor
+EXPORTS TOOL flight
+EXPORTS TOOL amber
+FILE /usr/share/man/cat1/furor.1
+    furor [-s WIDTHxHEIGHT] [-o FRAME.ppm] [-t SECONDS] [-j THREADS] [-v]
+    An office in the evening, and nobody in the building. Everything in it breaks where it is struck, its walls too. The first
+    press brings a wrecking ball in through the wall he looks at; while the button is held it goes where he looks. w a s d
+    walk, a press swings and a longer one swings harder; the numbers or the wheel choose the tool. f shows the last blow
+    again, slowly; r puts it all back; q leaves. A finger drags to look and taps to strike.
+    The two machines are processes, the cables pipes, and the screen on the wall shows the bytes that reach it, 320 by 180
+    dots as PPM. A cable sawn through stops them; e takes a loose end, which goes into a socket or to another end. A blow kills
+    a machine's process, and a process killed from any shell bursts its machine. When a reader is gone for good a spark runs up its
+    cable, and the pipe closes when it arrives: cut the cable before, and the writer lives. That delay is the room's; the kernel has none. Enter types at the desk: the lines in
+    /tmp/office/left and /tmp/office/right are what the machines run.
+FILE /usr/share/man/cat1/flight.1
+    flight
+    A flight over hills without end, picture after picture on its standard output (PPM, 320 by 180).
+FILE /usr/share/man/cat1/amber.1
+    amber
+    Pictures (PPM) from its standard input to its standard output, in six shades of amber.
