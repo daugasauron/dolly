@@ -72,10 +72,11 @@ await demoTest(name, { image: "gorge", webgpu: "window", browser, timeout: words
     await run("clear; cat /home/dolly/gorge/numbers");
     console.log(`${world}: ${(await text()).trim()}`);
   }
-  // Another program changes the world's file while one stands in it: thin columns, and the pool two metres higher.
+  // Another program changes the world's file while one stands in it: thin columns, and the pool two metres higher. It comes whole,
+  // by its name: an empty file is a world without a sun, and an error.
   await run("clear");
   const mine = "/home/dolly/gorge/canyon.wgsl", change = "s/12.4, 0.78/12.4, 0.40/; s/@ water -0.17/@ water 1.6/";
-  const changing = start(`slop -c "sleep 9; sed '${change}' /usr/share/gorge/canyon.wgsl > ${mine}" & GORGE_GATES=0 GORGE_FROM=98 ${settings} /bin/foreground /usr/bin/gorge canyon`);
+  const changing = start(`slop -c "sleep 9; sed '${change}' /usr/share/gorge/canyon.wgsl > ${mine}.new; mv ${mine}.new ${mine}" & GORGE_GATES=0 GORGE_FROM=98 ${settings} /bin/foreground /usr/bin/gorge canyon`);
   await delay(24_000);
   await picture("changed");
   await page.keyboard.press("q");
@@ -163,7 +164,7 @@ async function hand({ page, text, prompt, start, run, picture, errors }) {
   await page.keyboard.press("q"); assert.equal(await running.done, 0);
   console.log((await text()).trim()); const early = await cliff(); assert.ok(early < 131 && early > 90, `the cliff at ${early} after an early pull`);
   // The other way round: another program writes the number.
-  await run("clear"); running = start(`slop -c "sleep 20; sed 's/^const CLIFF = [0-9.]*/const CLIFF = 126.0/' /usr/share/gorge/canyon.wgsl > ${file}" & GORGE_GATES=0 GORGE_FROM=108 /bin/foreground /usr/bin/gorge canyon`);
+  await run("clear"); running = start(`slop -c "sleep 20; sed 's/^const CLIFF = [0-9.]*/const CLIFF = 126.0/' /usr/share/gorge/canyon.wgsl > ${file}.new; mv ${file}.new ${file}" & GORGE_GATES=0 GORGE_FROM=108 /bin/foreground /usr/bin/gorge canyon`);
   await delay(32_000); await picture("hand-file");
   await page.keyboard.press("q"); assert.equal(await running.done, 0);
   console.log((await text()).trim()); assert.match(await text(), /its numbers from/);
