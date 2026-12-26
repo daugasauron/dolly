@@ -58,12 +58,15 @@ await demoTest(name, { image: "gorge", webgpu: "window", browser, timeout: 540_0
     await leave();
     await going.done;
     await page.mouse.move(1, 1); // on the page, a late move of it would pull text()'s selection along
+    // As many lines at a time as the screen holds: on a phone each takes two rows. None may be missing.
+    await run(`clear; wc -l < ${says}/track`);
+    const lines = Number((await text()).match(/^\s*(\d+)\s*$/m)[1]), { cols, rows } = await page.evaluate(() => globalThis.__dolly.transport.dimensions()), some = Math.min(24, Math.floor((rows - 2) / Math.ceil(80 / cols)));
     let track = "";
-    for (let from = 1; ; from += 24) {
-      await run(`clear; sed -n '${from},${from + 23}p' ${says}/track`);
-      const lines = (await text()).split("\n").filter(line => /^\d+\.\d+ [a-z]+ (-?[\d.]+ ){7}[\d.]+$/.test(line.trim()));
-      track += `${lines.join("\n")}\n`;
-      if (lines.length < 20) break;
+    for (let from = 1; from <= lines; from += some) {
+      await run(`clear; sed -n '${from},${from + some - 1}p' ${says}/track`);
+      const read = (await text()).split("\n").filter(line => /^\d+\.\d+ [a-z]+ (-?[\d.]+ ){7}[\d.]+$/.test(line.trim()));
+      assert.equal(read.length, Math.min(some, lines - from + 1), "every line of the record is read");
+      track += `${read.join("\n")}\n`;
     }
     return track.trim().split("\n").map(line => { const [time, world, ...rest] = line.trim().split(" "), [x, y, z, yaw, pitch, lapse, near, wants] = rest.map(Number); return { time: Number(time), world, x, y, z, yaw, pitch, lapse, near, wants }; });
   };
