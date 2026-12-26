@@ -25,7 +25,7 @@ REQUIRES TOOL rm
 REQUIRES TOOL tar
 
 SOURCE /dist/static/gamedev/box3d.tar 5a502138e8f7b47c5994bdd279e9dcddeae0b8e147e3b92ab79b723bd07e4377 /tmp/box3d.tar
-SOURCE /dist/static/babel/source.tar fb2d10717ef326bd15fcabf1a65861f1ed22582d88f9db6cbb8502a8cb426850 /tmp/babel.tar
+SOURCE /dist/static/babel/source.tar b989e24a9a2f65a62aa5323974b4d5d0a1e4c94e9e86b1aad98fef36464accd9 /tmp/babel.tar
 SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/stb_truetype.h
 SLOP tar -xf /tmp/box3d.tar -C / && tar -xf /tmp/babel.tar -C / && mv /tmp/stb_truetype.h /tmp/babel && mkdir -p /tmp/babel/o
 SLOP CWD /tmp/babel make -j8

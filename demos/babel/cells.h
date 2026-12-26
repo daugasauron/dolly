@@ -329,6 +329,9 @@ static void part(int body, vec at, vec push, float far) {
   for (int i = 0; i < s->count; i++) { const int r = ROOT(s->cells[i]); much[r] += cells[s->cells[i]].volume; }
   if (!fixed) for (int i = 0; i < s->count; i++) { const int r = ROOT(s->cells[i]); if (much[r] > most) most = much[r], stays = r; } /* The largest keeps the body. */
   const vec speed = fixed ? (vec){0} : from3(b3Body_GetLinearVelocity(s->id)), spin = fixed ? (vec){0} : from3(b3Body_GetAngularVelocity(s->id)), centre = fixed ? s->at : from3(b3Body_GetWorldCenterOfMass(s->id));
+  /* Every shape that goes over reads all contacts of the body it leaves: a wall with rubble against it has thousands. They end all at once, and the next step finds them anew. */
+  int leave = 0; for (int i = 0; i < s->count; i++) { const int r = ROOT(s->cells[i]); leave += !(fixed ? held[r] : r == stays); }
+  const int anew = leave > 4 && b3Body_IsEnabled(s->id) && leave * b3Body_GetContactCapacity(s->id) > 6000; if (anew) b3Body_Disable(s->id);
   const int first = solid_count;
   int kept = 0;
   for (int i = 0; i < s->count; i++) {
@@ -346,6 +349,7 @@ static void part(int body, vec at, vec push, float far) {
     if (to == body) s->bonds[bonds++] = b, s->held += b.b < 0; else if (b.b < 0 || cells[b.b].body == to) put_bond(&solids[to], b);
   }
   s->bond_count = bonds;
+  if (anew) b3Body_Enable(s->id);
   if (!fixed) weigh(s->id);
   for (int n = first; n < solid_count; n++) {
     solid *o = &solids[n];
