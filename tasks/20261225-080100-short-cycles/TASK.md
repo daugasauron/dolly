@@ -49,6 +49,9 @@ Build times are calculated from 22 December's, four builds at a time; tests are 
 
 ## The steps, the one that wins most for least first
 
+**Steps 1 and 3 are refused.** The owner, 26 December: "YES IVE TOLD THIS MULTIPLE TIMES. ITS THE DESIGN OF THIS SYSTEM", to whether every image must be rebuilt
+when the kernel changes. A new base rebuilds what stands on it. `round/kernel-alone` is not merged. What is left is step 2 and doing the round less often.
+
 1. **The kernel makes no image stale.** No program holds it; what programs are built for is the contracts, whose digest stays compared everywhere. Written on
    round/kernel-alone. It ends the rule of 22 December ("When the kernel changes all images should rebuild"), so it waits for the owner.
 2. **A test that passed is not run again while everything it read is the same.** The tests' own server knows each file it gave out. When a test passes, it

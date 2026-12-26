@@ -108,3 +108,10 @@ All images but Lean and Codex are built; cher, workspace, Pi GPUI, landing image
   landing ran in cher. With agent 01 on `swarm/plain-programs`: one small image that runs the named program alone; rise and Every byte are looked at too.
 - (21:52) "Yes download it upgrading llama is high prio." llama.cpp 1.2.0 (41 MB) and its Dawn headers are in `.cache` since 21:53. With agent 03 on
   `swarm/local-pi`: built first, every offered model tried again on it, 1.1.1 only if one gets worse.
+- (about 21:57, answers to nine questions) "1. yes 2. yes. 3. no just wait for next release. 4. no 5. if you couldn't find anything forget this for now. 6. yes 7. YES IVE
+  TOLD THIS MULTIPLE TIMES. ITS THE DESIGN OF THIS SYSTEM 8. yes 9. no". That is:
+  1. The five new npm tools are published with this release. 2. The npm name `dolly-build` is registered; the owner approves it at npm's login.
+  3. The README's npm lines are not pushed early; they go with this release. 4. RTS Arena and ClassiCube's agent stay out.
+  5. Neovim in cher: no more questions; closed unless something is found. 6. The 61 leftover build containers go.
+  7. **When the kernel changes, every image rebuilds. Permanent; never asked again.** 8. The OpenRouter key may be used for the paper desk's test, at most $1.
+  9. Granite is not downloaded.
