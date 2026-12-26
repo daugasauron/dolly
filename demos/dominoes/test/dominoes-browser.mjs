@@ -1,14 +1,15 @@
 // dominoes: the evening pushed once falls to its bell, and is heard; a line drawn with the pointer is a chain that runs, in
 // a window as small as the landing page's; saved through the page and opened again it is the same chain; one with a gap is
 // said to stop there; a text that is none is refused; and it draws at many sizes of the page, and while its edge is dragged.
-// Usage: node demos/dominoes/test/dominoes-browser.mjs, in the browser DOLLY_BROWSER names, on a display with a GPU.
+// Usage: node demos/dominoes/test/dominoes-browser.mjs, in the browser DOLLY_BROWSER names or in both, on a display with a GPU.
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { browsers } from "../../browsers.mjs";
 import { acceptDownload, demoTest, heardAudio, meterAudio, shellPrompt, writeCommand } from "../../browser.mjs";
 
 const gap = "line -70,20 -60,20\nline -40,20 -30,20\n";
 
-await demoTest("dominoes", { image: "dominoes", webgpu: "window", browser: process.env.DOLLY_BROWSER ?? "chromium", timeout: 600_000 }, async ({ open }) => {
+for (const browser of browsers) await demoTest("dominoes", { image: "dominoes", webgpu: "window", browser, timeout: 600_000 }, async ({ open }) => {
   const { page, prompt, run, start, submit, text } = await open({ prompt: null, viewport: { width: 640, height: 400 }, setup: page => page.addInitScript(meterAudio) });
   // The program's picture is in #gpu-display, its width rounded up to a multiple of 32 (host/gpu/worker.mjs); the terminal's is in #display.
   const shows = (width, height) => page.waitForFunction(([width, height]) => {

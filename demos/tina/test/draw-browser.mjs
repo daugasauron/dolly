@@ -2,9 +2,10 @@
 // is on the page, and Ctrl+C ends it. On gpu@0 with a real adapter.
 // Usage: [DOLLY_BROWSER=firefox] node demos/tina/test/draw-browser.mjs
 import assert from "node:assert/strict";
+import { browsers } from "../../browsers.mjs";
 import { demoTest } from "../../browser.mjs";
 
-await demoTest("tina's examples", { image: "default", browser: process.env.DOLLY_BROWSER ?? "chromium", webgpu: "window", timeout: 600_000 }, async ({ open }) => {
+for (const browser of browsers) await demoTest("tina's examples", { image: "default", browser, webgpu: "window", timeout: 600_000 }, async ({ open }) => {
   const { page, run, start } = await open();
   await run("amy install tina-mojo > /tmp/amy.log 2>&1");
   for (const name of ["triangle", "knot", "lantern"]) {

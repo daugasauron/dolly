@@ -4,11 +4,12 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
 import { heardAudio, launchInstalledFirefox, meterAudio } from "../../../test/browser.mjs";
+import { browsers } from "../../browsers.mjs";
 import { delay, gpuWindow } from "../../browser.mjs";
 
 process.env.DOLLY_PORT ??= "0";
 const { server } = await import("../serve.mjs");
-const name = process.env.DOLLY_BROWSER ?? "chromium", W = 1280, H = 800;
+const [name] = browsers, W = 1280, H = 800;
 const wide = Math.min(W / 10, H * 0.16), tool = i => [W / 2 + (i - 4.5) * wide, H - wide * 0.31]; // The bench's row of tools (bell.py).
 
 const parts = {

@@ -87,4 +87,4 @@ picture. On a phone's settings one world takes 431 MB at 1600x900 and 634 at 256
 is about 210. Counted in Chrome at every texture and buffer made and destroyed (25 December 2026); the snow's next world was not
 finished in time when it was read, its two last numbers are the others'.
 
-`node demos/gorge/test/gorge-gpu-browser.mjs chromium memory` measures the table, `full` plays on a card that refuses.
+`node demos/gorge/test/gorge-gpu-browser.mjs memory` measures the table, `full` plays on a card that refuses.
