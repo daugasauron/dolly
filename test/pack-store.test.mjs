@@ -35,9 +35,10 @@ class File {
   contents = new Blob([]);
   async getFile() { return this.contents; }
   async createWritable() {
+    await making();
     const pieces = [];
     return {
-      write: async data => { pieces.push(typeof data === "string" ? data : data.slice()); },
+      write: async data => { await writing(); pieces.push(typeof data === "string" ? data : data.slice()); },
       close: async () => { this.contents = new Blob(pieces); },
       abort: async () => {},
     };
@@ -53,7 +54,7 @@ class Locks { // of one name
   }
 }
 
-let directory, root, fetches, serving, opening;
+let directory, root, fetches, serving, opening, making, writing;
 const nodeFetch = globalThis.fetch, nodeNavigator = Object.getOwnPropertyDescriptor(globalThis, "navigator"), unhandled = [];
 const onUnhandled = error => unhandled.push(error);
 before(async () => {
@@ -76,6 +77,7 @@ function browser(open = async () => {}) {
   fetches = [];
   serving = async () => {};
   opening = open;
+  making = writing = async () => {};
   const locks = new Locks();
   Object.defineProperty(globalThis, "navigator", { configurable: true,
     value: { locks, storage: { getDirectory: async () => { await opening(); return root; } } } });
@@ -186,5 +188,41 @@ test("without a network a start waits for a late store's packs", async () => {
   serving = async () => { throw new TypeError("no network"); };
   await start(metadata);
   await settled(locks);
+  assert.deepEqual(unhandled, []);
+});
+
+// The disk's answer for the packs, not for the image's record before them.
+const packs = answer => async () => { if ((await files()).size) await answer(); };
+
+test("a disk that takes a file late holds no start up, and has every pack in the end", async () => {
+  const locks = browser(), metadata = image("a", [100, 70_000, 200_000]);
+  let take;
+  const taken = new Promise(resolve => { take = resolve; });
+  making = packs(() => taken);
+  assert.ok(await start(metadata) < 5000);
+  assert.deepEqual(await kept(metadata), []);
+  assert.equal(locks.holders, 1);
+  take();
+  await settled(locks);
+  assert.deepEqual(await kept(metadata), [0, 1, 2]);
+  assert.deepEqual(unhandled, []);
+});
+
+test("a pack the disk does not take, or whose write fails, goes unkept and holds nothing up", async () => {
+  const locks = browser(), metadata = image("a", [40_000_000, 40_000_000]);
+  let take;
+  const taken = new Promise(resolve => { take = resolve; });
+  writing = packs(() => taken);
+  await start(metadata);
+  take();
+  await settled(locks);
+  // The second would have been more than 64 MiB not yet written.
+  assert.deepEqual(await kept(metadata), [0]);
+  const failing = image("b", [100, 70_000]);
+  root = new Directory();
+  writing = packs(async () => { throw new Error("over the quota"); });
+  await start(failing);
+  await settled(locks);
+  assert.deepEqual(await kept(failing), []);
   assert.deepEqual(unhandled, []);
 });
