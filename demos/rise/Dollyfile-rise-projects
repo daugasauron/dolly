@@ -71,14 +71,18 @@ FOLDER /home/dolly/quickjs
 FOLDER /home/dolly/ninja
 FOLDER /home/dolly/zstd
 FOLDER /home/dolly/jq
-# What Ninja builds and jq reads, tried.
+# What Ninja builds and jq reads, tried. Ninja starts a command in a process group of its own, which Dolly has none of, but
+# not one of the console's pool.
 FILE /home/dolly/hello/build.ninja
     rule cc
       command = cc -O1 -c $in -o $out
+      pool = console
     rule link
       command = cc $in -o $out
+      pool = console
     rule run
       command = ./$in
+      pool = console
     build hello.o: cc hello.c
     build name.o: cc name.c
     build hello: link hello.o name.o

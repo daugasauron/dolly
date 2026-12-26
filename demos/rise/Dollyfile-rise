@@ -19,7 +19,7 @@ COPY /demos/cher/Dollyfile-cher-build 941e1fd1568b1d1edc8a5e340e94258f4548ddcd07
 INSTALL /demos/rise/Dollyfile-rise-build 4b5b007fd7251b54c266776ec55f1cec56c314bfc5d70939d8cfe7a3000347cb
 INSTALL /demos/rise/Dollyfile-rise-seen efb434c55a351e1564bc8d296f9f54091e2f5e4ed33c44625327bc03e216bc5c
 INSTALL /demos/rise/Dollyfile-rise-git d59768e351694091176f52006e788a55f439e45c9a39ccabd8475867a5629966
-INSTALL /demos/rise/Dollyfile-rise-projects ac2c1af68b19efdedc67871f2affbc6e8c8bc82e6f1e5233e911641b53cab22d
+INSTALL /demos/rise/Dollyfile-rise-projects 8808b2dd06bdaa131a72e7799d1cbcdc23df14b33e1980fd7e9f87faf36e4356
 # The one window over the whole page, shown by solo.
 FILE /etc/dolly/init.slop
     export DOLLY_WINDOWS=/dev/win
