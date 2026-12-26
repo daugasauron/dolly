@@ -81,6 +81,7 @@ FILE /usr/share/amy/guide
     sendmail|tool: Web|Send a mail from a script|email|1|
     html|tool: Web|Show a page or a form, and get what was filled in|form dialog popup|1|
     transfer|tool: Web|Give a file to your computer, take one from it|download upload file save|0|
+    href|tool: Web|Open a web address in a new tab of your browser|link url address tab open|1|$ href https://example.com
     clip|tool: Web|Copy a command's output to your clipboard|copy paste clipboard|1|$ echo hello | clip
     secretenv|tool: Web|Ask for a key without showing it, for one command alone|password token secret api|1|$ secretenv KEY "Your key: " env
     nvim|tool: Write|The text editor for the keyboard: Neovim, a vi|vim edit text code|9|$ nvim notes.txt

@@ -10,6 +10,7 @@
 // as docs/embedding.md writes it, with default's modules but nena@0 and no `http` option; (e) the
 // same with a rule admitting the CORS listener.
 // Usage: node test/perimeter-browser.mjs [chromium|firefox ...]
+import { setTimeout as delay } from "node:timers/promises";
 import assert from "node:assert/strict";
 import { browserTest, routeAttributes, workbench } from "./browser.mjs";
 import { siteReference } from "../page/static-asset.mjs";
@@ -41,7 +42,7 @@ async function handle(request, response, path, headers) {
 // callers that ask the policy (amy's /leak/, curl's /curl/, a build's /source/), never with the page's cookie or a
 // referer; DIRECTORIES are amy's, EXTRA(submit, page) further commands.
 async function hostileGuest(label, page, api, origin, recorded, { http = false, allowed = [],
-  directories = [`${silent.origin}/leak/${marker}/`, `${answering.origin}/leak/${marker}/`, `${origin}/leak/${marker}/`], extra } = {}) {
+  directories = [`${silent.origin}/leak/${marker}/`, `${answering.origin}/leak/${marker}/`, `${origin}/leak/${marker}/`], extra, offered } = {}) {
   const submit = command => page.evaluate(([api, command]) => globalThis[api].submit(command), [api, command]);
   assert.equal(await page.evaluate(api => globalThis[api].hostModules.includes("http@0"), api), http, label);
   const title = await page.title();
@@ -59,7 +60,7 @@ async function hostileGuest(label, page, api, origin, recorded, { http = false, 
   // nena@0: names that are no module.
   await submit(`nena enable '${marker}<img src=x>'; nena enable ${silent.origin}/nena; nena disable '../${marker}'`);
   await page.waitForTimeout(1000);
-  await checkLedger(label, page, origin, recorded, { allowed, devtools });
+  await checkLedger(label, page, origin, recorded, { allowed, offered, devtools });
   assert.equal(await page.title(), title, label);
   await page.close();
 }
@@ -113,6 +114,8 @@ async function guestProgram(submit, page, origin) {
   assert.equal(consoled.status, 0, JSON.stringify(consoled));
 }
 
+// The addresses hostileLinks gives that the page's note may show, as the browser reads them.
+const givenAddresses = ["https://example.com/%3Cimg%20src=x%3E?a=%22b#c", "https://example.com/"];
 // href@0: a name that is not the page's offers nothing, whatever it holds; the page's own offers its
 // own URL and text, whatever header comes with it, and opens no tab: only the user's click does.
 async function hostileLinks(submit, page, origin) {
@@ -131,6 +134,32 @@ async function hostileLinks(submit, page, origin) {
   assert.equal(page.context().pages().length, tabs);
   await page.locator("#href-offer").getByRole("button", { name: "Dismiss" }).click();
   assert.equal(await offer(), null);
+  // An address of the guest's own: none but a web address elsewhere is offered, whole and as text, and
+  // neither a click too early nor an Enter opens it.
+  const give = address => submit(`curl -sSf --data-binary '${address}' ${service}/`);
+  for (const address of ["javascript:alert(1)", "data:text/html,x", "blob:https://example.com/x", "file:///etc/passwd", "/docs/",
+    "http://localhost:8000/", "http://127.1/", "http://[::1]/", "http://2130706433/", "https://user:word@example.com/", `${origin}/docs/`,
+    `https://example.com/${"x".repeat(2048)}`]) {
+    assert.notEqual(await give(address), 0, address);
+  }
+  assert.equal(await offer(), null);
+  assert.equal(await give("https://example.com/<img src=x>?a=\"b#c"), 0);
+  const [whole] = givenAddresses;
+  assert.equal(await offer(), whole);
+  assert.equal(await page.locator("#href-offer a").textContent(), "Open example.com in a new tab ↗");
+  assert.equal((await page.locator("#href-offer span").textContent()).trim(), whole);
+  assert.equal(await page.locator("#href-offer img").count(), 0);
+  await page.keyboard.press("Enter");
+  assert.equal(await offer(), whole, "an Enter meant for the program does nothing");
+  await page.locator("#href-offer a").click();
+  assert.equal(await offer(), whole, "nor does a click before half a second without a press");
+  assert.equal(page.context().pages().length, tabs);
+  await delay(700);
+  await page.locator("#href-offer").getByRole("button", { name: "Dismiss" }).click();
+  assert.equal(await offer(), null);
+  assert.equal(await give("https://example.com/"), 0);
+  await page.keyboard.press("a");
+  assert.equal(await offer(), null, "typing on declines");
 }
 
 await browserTest("perimeter, http@0", { image: "system", timeout: 900_000, launch,
@@ -153,7 +182,7 @@ await browserTest("perimeter, http@0", { image: "system", timeout: 900_000, laun
   assert.deepEqual((await page.evaluate(() => __dolly.hostModules)).toSorted(),
     hostManifests.map(({ name, version }) => `${name}@${version}`).toSorted());
   await hostileGuest("(b) the site, system with every module", page, "__dolly", origin, recorded, {
-    http: true, allowed: ["/leak/", "/curl/", "/source/"],
+    http: true, allowed: ["/leak/", "/curl/", "/source/"], offered: givenAddresses,
     directories: [`${silent.origin}/leak/${marker}/`, `${answering.origin}/leak/${marker}/`],
     async extra(submit, page) {
       await hostileLinks(submit, page, origin); // Before the builds, whose panel covers the note.

@@ -12,7 +12,7 @@ for it: `amy install` brings the package, `nena` enables the host modules the pa
   system holds at that moment (`/proc/memory`).
 - cher's bar with a tab for each window, and how each tile's program runs, are
   [cher](../cher/README.md)'s (`cher-apps`).
-- [`href.c`](href.c): `href NAME` names one of the page's links (`href@0`, [`host/href`](../../host/href/href.mjs)).
+- `href` ([`Dollyfile-href`](../../Dollyfile-href)): `href NAME` names one of the page's links (`href@0`, [`host/href`](../../host/href/href.mjs)).
   The page owns the list ([`site/links.json`](../../site/links.json), and the demo videos where
   the site has them); a program only names one, and the page offers it in its own words. The
   click that opens the new tab is the visitor's, on the page's own note.

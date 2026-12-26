@@ -1333,7 +1333,7 @@ diff -ruN a/src/pi_updates.rs b/src/pi_updates.rs
 diff -ruN a/src/platform.rs b/src/platform.rs
 --- a/src/platform.rs
 +++ b/src/platform.rs
-@@ -192,6 +192,56 @@
+@@ -192,6 +192,79 @@
      Err(t!("trash-no-tool"))
  }
  
@@ -1362,14 +1362,27 @@ diff -ruN a/src/platform.rs b/src/platform.rs
 +    }
 +}
 +
-+/// Opens a link in the browser. Dolly may have none installed: the link is copied then, and that said.
++/// Opens a link outside. On Dolly the page offers it in a note of its own, whose click opens a new tab
++/// (`href`); an address it does not take, Dolly's own `localhost` among them, opens in the browser here,
++/// or is copied where none is installed.
 +pub fn open_url(cx: &gpui::App, url: &str) {
-+    if OPENS_FILES || crate::pi::find_on_path("ladybird").is_some() {
++    if OPENS_FILES {
 +        return cx.open_url(url);
 +    }
 +    let url = url.to_string();
++    let offered = cx.background_executor().spawn({
++        let url = url.clone();
++        async move { offered_by_page(&url) }
++    });
 +    cx.spawn(async move |cx| {
++        if offered.await {
++            return None;
++        }
 +        cx.update(|cx| {
++            if crate::pi::find_on_path("ladybird").is_some() {
++                cx.open_url(&url);
++                return None;
++            }
 +            let detail = format!(
 +                "{url}\n\nThe link is copied. A browser comes with: amy install ladybird-whitney"
 +            );
@@ -1385,6 +1398,16 @@ diff -ruN a/src/platform.rs b/src/platform.rs
 +        .ok()
 +    })
 +    .detach();
++}
++
++fn offered_by_page(url: &str) -> bool {
++    use std::process::{Command, Stdio};
++    let mut href = Command::new("href");
++    href.arg(url)
++        .stdin(Stdio::null())
++        .stdout(Stdio::null())
++        .stderr(Stdio::null());
++    href.status().is_ok_and(|status| status.success())
 +}
 +
  /// Shows the file in Finder, Explorer or the Linux file manager.

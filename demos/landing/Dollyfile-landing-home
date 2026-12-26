@@ -5,18 +5,15 @@ REQUIRES HOST aretha@0
 REQUIRES HOST http@0
 
 # The landing's own programs (demos/landing), in C on tina: home, a screen of tiles that fetches
-# what a tile needs (amy) and runs it; href, which names
-# one of the page's links (href@0). How each tile runs on cher is cher-apps's
+# what a tile needs (amy) and runs it. How each tile runs on cher is cher-apps's
 # (/usr/share/cher/apps), whose bar the landing has too.
 FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
 USE /demos/tina/Dollyfile-tina de393839168d73e2cdae0726e5afa9ac41ce252b8db6ed790397b0466d1d1aa0
-USE /Dollyfile-libdolly-http 300082668a12e9dbee8f8213c0294d92059c702f8f9c068542fd54e7b1ccb3c5
+INSTALL /Dollyfile-href 3d86346562e2101e875181c30af6b5c3b76b21a2016be76bd23e0c73c87c744a
 INSTALL /demos/cher/Dollyfile-cher-apps 85e26b2f03461d01288a9ded870ce12263b6fd25586bdb845e5b3d648618b845
 REQUIRES HEADER libc
 REQUIRES HEADER tina
-REQUIRES HEADER http
 REQUIRES LIB tina
-REQUIRES LIB dolly-http
 REQUIRES TOOL cc
 REQUIRES TOOL cp
 REQUIRES TOOL mkdir
@@ -32,13 +29,11 @@ SOURCE /dist/static/desktop/amy-gui/nanosvgrast.h 79a9c5f4db19debf9f3a648a1589e9
 SLOP CWD /tmp/landing cc -O2 -c ui.c -o ui.o
 SLOP CWD /tmp/landing cc -O2 -c cherctl.c -o cherctl.o
 SLOP CWD /tmp/landing cc -O2 home.c scroll.c ui.o cherctl.o -ltina -o /usr/bin/home
-SLOP CWD /tmp/landing cc -O2 href.c -ldolly-http -o /usr/bin/href
 SLOP mkdir -p /usr/share/landing/tour && cp /tmp/landing/tour.html /usr/share/landing/tour/index.html
 SLOP cp /tmp/landing/keys /usr/share/landing/keys
 SLOP mkdir -p /usr/share/landing/icons && cp /tmp/landing/icons/* /usr/share/landing/icons/
 SLOP rm -rf /tmp/landing /tmp/landing.tar
 EXPORTS TOOL home
-EXPORTS TOOL href
 
 # The landing's own first tiles, before amy's categories (amy-categories, the X desktop's list), in
 # that list's form: a group's name, then "PACKAGE | NAME" a line.
@@ -112,7 +107,3 @@ FILE /usr/share/man/cat1/home.1
     says how a line reads). A tap, a click or Enter opens a tile: the packages the session lacks
     are fetched first by amy, then the tile's command runs, a window of cher's or a program that
     takes the page. Its last tiles are the page's links (href).
-FILE /usr/share/man/cat1/href.1
-    href [NAME]: the links out of the page (href@0). Without NAME, the page's list: each name, a
-    tab and its text. With NAME, the page offers that link in its own words; a click there opens
-    it in a new tab. A program names a link and never an address.
