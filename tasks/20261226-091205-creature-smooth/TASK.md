@@ -28,3 +28,5 @@ The faults, with times, are at the end of tasks/20261224-033500-abbey-creature/T
 A newcomer's ten minutes without a fault; no stop above 100 ms while it runs; sharing and opening a shared one work in Chrome, Firefox and at phone size; a card on the landing page.
 
 The owner's whole message and the plan: 20261226-091200-owner-comments-release.
+
+10:40: the trial of the clay alone in Godot holds 60 pictures a second in Chrome and Firefox (204,096 points, on this PC, phone size emulated), and the same strokes give the same creature in 5 of 5 runs. Go given for the pull, the eyes, the abbey, then the link. Numbers: branch swarm/creature-5, 911d7e27b.
