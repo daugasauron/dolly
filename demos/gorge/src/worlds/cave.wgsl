@@ -1,5 +1,5 @@
 // A cavern under the mountain: what light there is comes from crystals, from small things that live here, and from one hole in
-// the roof. This file is the whole world: change it while you stand in it and it is made again. Lines with an at sign are for the engine.
+// the roof. This file is the whole world. Lines with an at sign are for the engine.
 //@ sun 0.7 1.22
 //@ walk 14 140 13 4
 //@ water -0.12
@@ -8,11 +8,6 @@
 //@ glances
 //@ from 0 3.9 18 0 1.7 3.9
 //@ gate minster 0 4.0 146.5 0 1.7 3.9
-//@ light 1.8 33
-//@ light 5.2 52
-//@ light 1.9 66
-//@ light -2.6 79
-//@ light -5.0 98
 const SUN = vec3f(60.0, 53.0, 41.0);
 const HAZE = vec3f(0.80, 0.92, 1.0);
 const DAWN = vec3f(0.03, 0.10, 0.12); // the picture shown while all this is compiled
@@ -27,9 +22,9 @@ const DOME = 14.0;   // how high the great hall is
 const DRIPS = 3.6;   // the longest a dripstone hangs
 fn middle(z: f32) -> f32 { return 3.6 * sin((z - 18.0) * 0.055) * (1.0 - smoothstep(116.0, 136.0, z)); } // the way
 fn hall(z: f32) -> f32 { return smoothstep(56.0, 72.0, z) * (1.0 - smoothstep(98.0, 114.0, z)); }
-// The day comes down one shaft: narrow, and as wide as its hole when all the lanterns burn.
+// The day comes down one shaft: as wide as its hole.
 fn aside(p: vec3f) -> f32 { let o = p - vec3f(-1.5, 0.0, 85.0); return length(o - SHAFT * dot(o, SHAFT)); }
-fn day(p: vec3f) -> f32 { let wide = 1.9 + 3.6 * smoothstep(0.0, 1.0, burning()); return smoothstep(wide + 0.9, wide - 1.1, aside(p) + 0.45 * noise(p * vec3f(0.9, 0.1, 0.9))); }
+fn day(p: vec3f) -> f32 { return smoothstep(6.4, 4.4, aside(p) + 0.45 * noise(p * vec3f(0.9, 0.1, 0.9))); }
 // Who stands in the light sees out of it: the air is thinner round him than it looks from outside.
 fn haze(p: vec3f, drift: f32) -> f32 { return select(0.013 * (0.4 + 1.3 * drift) * select(1.0 - 0.72 * hall(p.z), mix(0.1, mix(0.22, 1.0, smoothstep(3.0, 11.0, aside(viewer()))), day(p)), aside(p) < 7.0), 0.0, p.y > TOP); }
 fn sky(way: vec3f, sun: vec3f) -> vec3f {
@@ -132,7 +127,7 @@ fn colour(which: f32) -> vec3f { return mix(vec3f(0.10, 0.85, 1.0), vec3f(0.62, 
 fn lent(p: vec3f, face: vec3f, way: vec3f, wet: f32) -> array<vec3f, 2> { // and what wet stone shows of them
   var light = vec3f(0); var shine = vec3f(0); let back = reflect(way, face);
   for (var i = 0; i < turns(7, p); i++) {
-    var at = vec3f(-3.9, 0.6, 81.0); var much = vec3f(1.0, 0.90, 0.74) * mix(30.0, 60.0, burning()); var reach = 38.0;
+    var at = vec3f(-3.9, 0.6, 81.0); var much = vec3f(1.0, 0.90, 0.74) * 60.0; var reach = 38.0;
     if (i < 6) { let d = druse(i); at = d.xyz + vec3f(0.0, 1.0, 0.0); much = colour(d.w) * 5.0; reach = 13.0; }
     let v = at - p; let far = length(v); let fades = max(1.0 - far / reach, 0.0);
     light += much * fades * fades * max(0.72 * dot(face, v) / max(far, 0.1) + 0.28, 0.0) / (far * far + 1.0);
@@ -144,7 +139,7 @@ fn worms(p: vec3f) -> f32 { return smoothstep(5.0, 7.5, p.y) * smoothstep(-0.05,
 fn coarse(p: vec3f, slope: vec3f) -> array<vec3f, 2> {
   let c = crystals(p); if (c.x < 0.30) { return array<vec3f, 2>(vec3f(0.3), colour(c.y) * 1.0); }
   let m = select(0.0, 1.0, mushrooms(p, bed(p.x, p.z)) < 0.06);
-  return array<vec3f, 2>(vec3f(0.42, 0.37, 0.32) * select(1.0, mix(0.02, 0.6 * burning(), day(p)), aside(p) < 7.0), vec3f(0.10, 0.80, 0.55) * 0.07 * worms(p) * smoothstep(0.2, -0.3, slope.y) + gleam_of(group(p.xz).y) * 0.35 * m);
+  return array<vec3f, 2>(vec3f(0.42, 0.37, 0.32) * select(1.0, mix(0.02, 0.6, day(p)), aside(p) < 7.0), vec3f(0.10, 0.80, 0.55) * 0.07 * worms(p) * smoothstep(0.2, -0.3, slope.y) + gleam_of(group(p.xz).y) * 0.35 * m);
 }
 // Stones that lie on the floor, angular, of two sizes: a slope, how much of one is here, the dark at its foot, its shade.
 struct Stone { slope: vec3f, much: f32, foot: f32, shade: f32 }

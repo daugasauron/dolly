@@ -1,5 +1,5 @@
 // A forest of pines at night, in falling snow, under northern lights: a lake that is frozen over, a hut whose windows are lit, and
-// a wall of ice with a way through. This file is the whole world: change it while you stand in it and it is made again.
+// a wall of ice with a way through. This file is the whole world.
 //@ sun 0.9 0.62
 //@ walk 12 144 26 5
 //@ snow
@@ -11,11 +11,6 @@
 //@ thing person on 63.5 -2.7 yaw 0.5 size 1.74 colour 0.30 0.05 0.04
 //@ thing person on 64.2 -3.6 yaw 0.7 size 1.15 colour 0.06 0.10 0.20
 //@ thing person on 100.6 4.4 yaw 2.7 size 1.78 colour 0.05 0.09 0.07
-//@ light 4.6 36
-//@ light -1.5 62
-//@ light 5.5 80
-//@ light 5.6 102
-//@ light -3.0 126
 const SUN = vec3f(0.62, 0.78, 1.15); // the moon
 const HAZE = vec3f(0.75, 0.95, 1.15);
 const DAWN = vec3f(0.10, 0.30, 0.34); // the picture shown while all this is compiled
@@ -28,7 +23,7 @@ fn sky(way: vec3f, sun: vec3f) -> vec3f {
     let moon = max(dot(way, sun), 0.0); light += vec3f(0.5, 0.65, 0.9) * (0.10 * pow(moon, 40.0) + 0.5 * pow(moon, 900.0));
     // The lights: curtains that hang along the lines where a slow noise is nought, green below and violet above.
     let grained = grain_on(way * 3.0 + 0.37, vec3f(1), 0.0); let flat = all(grained == vec4f(0)); // where light is gathered there is no grain, and what the curtains give is even
-    let more = 1.0 + 1.8 * burning(); // the lights grow when all lanterns burn
+    let more = 2.8;
     if (flat) { light += vec3f(0.030, 0.052, 0.080) * more; }
     for (var i = 0; i < turns(6, way) && !flat; i++) {
       let high = f32(i) / 5.0; let q = way.xz / (way.y + 0.16) * (1.0 + 0.32 * high);

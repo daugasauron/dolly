@@ -43,7 +43,7 @@ fn swims(p: vec3f, n: vec3f, dye: vec3f, wet: f32) -> Speck {
   let where_ = (p - frame.low.xyz) / (frame.probes.xyz * frame.low.w); let sun = textureSampleLevel(sunlit, smoothly, where_, 0.0).r;
   let fill = vec3f(textureSampleLevel(red, smoothly, where_, 0.0).w, textureSampleLevel(green, smoothly, where_, 0.0).w, textureSampleLevel(blue, smoothly, where_, 0.0).w);
   let far = length(p - frame.eye.xyz); let glint = pow(max(dot(n, normalize(frame.sun.xyz - normalize(p - frame.eye.xyz))), 0.0), 24.0);
-  let lit = dye * exp(-far * vec3f(0.045, 0.012, 0.006)) * (shining() * sun * (0.30 + 0.45 * max(dot(n, frame.sun.xyz), 0.0)) + fill * 1.2) + shining() * sun * glint * wet;
+  let lit = dye * exp(-far * vec3f(0.045, 0.012, 0.006)) * (SUN * sun * (0.30 + 0.45 * max(dot(n, frame.sun.xyz), 0.0)) + fill * 1.2) + SUN * sun * glint * wet;
   let mist = exp(-far * 0.019); return Speck(view.matrix * vec4f(p, 1), vec2f(0), vec4f(mix(sky(normalize(p - frame.eye.xyz) * vec3f(1, 0.3, 1), frame.sun.xyz) * 0.6, lit, mist), 1));
 }
 // One whale, ten metres long, that goes its slow round over the reef. Nothing it is made of hides what lies behind, so its far fin
@@ -72,9 +72,8 @@ fn whale(v: u32, i: u32) -> Speck {
 }
 struct Speck { @builtin(position) at: vec4f, @location(0) corner: vec2f, @location(1) light: vec4f }
 @vertex fn flying(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> Speck {
-  burnt = frame.state.x; dawned = frame.state.y;
   if (i < MOTES && RAIN) {
-    if (v > 5u || f32(i) >= f32(MOTES) * raining()) { // it stops as the night goes
+    if (v > 5u || f32(i) >= f32(MOTES) * frame.state.x) { // it rains now harder, now less
       return Speck(vec4f(0, 0, -1, 1), vec2f(0), vec4f(0)); }
     let a = unpack4x8unorm(scatter(vec2u(i, 3u))); let b = unpack4x8unorm(scatter(vec2u(i, 4u)));
     let box = vec3f(9.0, 7.0, 9.0); let falling = vec3f(0.5, -7.5 - 2.0 * b.w, 0.3);
@@ -101,8 +100,8 @@ struct Speck { @builtin(position) at: vec4f, @location(0) corner: vec2f, @locati
     let r = max(true_size, pixel);
     let toward = max(dot(normalize(p - frame.eye.xyz), frame.sun.xyz), 0.0);
     let bright = min(true_size * true_size / (r * r) * 1.6, 1.0) * (0.35 + 2.0 * pow(toward, 5.0)) * smoothstep(0.5, 0.36, length(off)) * smoothstep(0.25, 0.6, c.w) * sun;
-    var light = shining() * bright;
-    if (SNOW) { let at = (p - frame.low.xyz) / (frame.probes.xyz * frame.low.w); let sky_ = vec3f(textureSampleLevel(red, smoothly, at, 0.0).w, textureSampleLevel(green, smoothly, at, 0.0).w, textureSampleLevel(blue, smoothly, at, 0.0).w); light = (shining() * (0.12 + 0.3 * sun) + sky_ * 1.2) * 1.5 * min(true_size * true_size / (r * r), 1.0) * smoothstep(0.5, 0.36, length(off)) * smoothstep(0.4, 1.0, c.w); }
+    var light = SUN * bright;
+    if (SNOW) { let at = (p - frame.low.xyz) / (frame.probes.xyz * frame.low.w); let sky_ = vec3f(textureSampleLevel(red, smoothly, at, 0.0).w, textureSampleLevel(green, smoothly, at, 0.0).w, textureSampleLevel(blue, smoothly, at, 0.0).w); light = (SUN * (0.12 + 0.3 * sun) + sky_ * 1.2) * 1.5 * min(true_size * true_size / (r * r), 1.0) * smoothstep(0.5, 0.36, length(off)) * smoothstep(0.4, 1.0, c.w); }
     return Speck(vec4f(c.xy + corner * r * c.w * vec2f(frame.size.y / frame.size.x, 1.0) * 2.0, c.zw), corner, vec4f(light, 0));
   }
   if (FISH) { // shoals of sixty that go round, each fish after its own neighbours
@@ -140,7 +139,7 @@ struct Speck { @builtin(position) at: vec4f, @location(0) corner: vec2f, @locati
   let mirror = select(1.0, -1.0, v >= 18u);
   let p = at + ahead * one.y + wing * one.x * mirror + bank * (one.z * beat * 0.6);
   let sun = textureSampleLevel(sunlit, smoothly, (p - frame.low.xyz) / (frame.probes.xyz * frame.low.w), 0.0).r;
-  return Speck(view.matrix * vec4f(p, 1), vec2f(0), vec4f(vec3f(0.05, 0.05, 0.06) + shining() * sun * 0.025, 1));
+  return Speck(view.matrix * vec4f(p, 1), vec2f(0), vec4f(vec3f(0.05, 0.05, 0.06) + SUN * sun * 0.025, 1));
 }
 @fragment fn speck(in: Speck) -> @location(0) vec4f {
   let soft = clamp(fwidth(in.corner.x), 0.01, 0.3);
