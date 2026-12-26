@@ -23,3 +23,6 @@ at least three quarters of what it got before. While the browser refuses nothing
 
 Not covered: the declared maximum fits at the first try with less than that room left; and what grows later, such as another program's
 memory, can still take the room before the threads start.
+
+Left for the next version: `docs/process-model.md` ("A program's memory") should say it; a change there rebuilds `dolly-docs`, so it waited.
+Better still: ask for the room of one Worker before each thread's start and answer EAGAIN without it, which covers both cases above.

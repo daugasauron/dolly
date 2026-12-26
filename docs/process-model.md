@@ -106,9 +106,7 @@ guest can exhaust its own tab as any page can, which the browser bounds.
   A program's memory: a program without threads gets an unshared memory, which
   grows as it is used and reserves nothing. A threaded program's is shared, and
   reserves its ceiling at once, until it ends: its declared maximum, no more than
-  the process's address limit (`RLIMIT_AS`). Where the browser refuses that size it gets
-  half, or half of that, less the room for a thread's Worker on each processor where that
-  would not fit beside it. A process inherits that limit; a
+  the process's address limit (`RLIMIT_AS`). A process inherits that limit; a
   program sets its own with `setrlimit`, and `prlimit --as=4G COMMAND` runs a
   command with one. Where the browser gives shared memories little room (WebKit
   on iOS: 16 GiB in all), the page starts processes with a limit of 512 MiB and
