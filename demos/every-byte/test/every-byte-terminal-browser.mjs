@@ -31,8 +31,9 @@ for (const browser of browsers) await demoTest("every-byte's terminal", { image:
   const says = (what, check, timeout = 12_000) => until(what, async () => { last = await told(); return last.text.length && check(last) && last; }, timeout)
     .catch(error => { throw new Error(`${error.message}; there is\n${last.text.join("\n")}`); });
   const { keyboard, mouse } = page;
-  const line = async text => { await keyboard.type(text); await keyboard.press("Enter"); };
-  const press = async (key, count) => { for (let n = 0; n < count; n++) await keyboard.press(key); };
+  const line = async text => { await keyboard.type(text, { delay: 15 }); await keyboard.press("Enter"); };
+  // Fifty keys at once are more than the page keeps for a program that draws.
+  const press = async (key, count) => { for (let n = 0; n < count; n++) await keyboard.press(key, { delay: 15 }); };
   // What stands from the only prompt on, its rows joined as the line they are.
   const typed = state => state.text.filter(row => row.startsWith(prompt)).length === 1 && state.text.slice(state.text.findIndex(row => row.startsWith(prompt))).join("").trimEnd();
   const empty = state => typed(state) === prompt.trimEnd() && state.text[0].startsWith(prompt);
@@ -59,12 +60,12 @@ for (const browser of browsers) await demoTest("every-byte's terminal", { image:
 
   const checks = {
     async "a line longer than its row, shortened"() {
-      await keyboard.type(`echo ${word}`);
+      await keyboard.type(`echo ${word}`, { delay: 15 });
       await press("Backspace", 3);
       await says("three letters less, and one line still", state => typed(state) === `${prompt}echo ${word.slice(0, -3)}`);
     },
     async "a line longer than its row, changed in the middle and given from its start"() {
-      await keyboard.type(`echo ${word}`);
+      await keyboard.type(`echo ${word}`, { delay: 15 });
       await press("ArrowLeft", 60);
       await keyboard.type("A");
       await press("ArrowRight", 50);
