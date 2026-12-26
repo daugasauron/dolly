@@ -125,7 +125,9 @@ export function needsWebgpu(page, picture) {
 `;
 }
 
+// The site's own pages over SITE, and a line for each card the front page lost for want of its image.
 export async function packageDomain(site) {
+  const lost = [];
   const domain = new URL("../sites/slopshare.dev/", import.meta.url), read = path => readFile(new URL(path, domain), "utf8");
   const images = (await readdir(site, { withFileTypes: true })).filter(entry => entry.isDirectory()).map(({ name }) => name);
   const menu = await readFile(resolve(site, "index.html"), "utf8");
@@ -133,7 +135,7 @@ export async function packageDomain(site) {
     await cp(new URL(folder, domain), resolve(site, folder), { recursive: true, force: false, errorOnExist: true });
   }
   const listed = [...menu.matchAll(/ data-image="([a-z0-9-]+)"/g)].map(([, image]) => image);
-  const pages = { "index.html": frontPage(await read("index.html"), listed), "images/index.html": imagesPage(menu),
+  const pages = { "index.html": frontPage(await read("index.html"), listed, line => lost.push(line)), "images/index.html": imagesPage(menu),
     "docs/index.html": documentsPage(menu, await read("../../README.md"), DOLLY_VERSION) };
   pages["agents/index.html"] = inWindows(recordingsPage(await read("agents/index.html"), pages["index.html"]), listed);
   const sessions = await readFile(resolve(site, "sessions/index.html"), "utf8").catch(() => null);
@@ -155,9 +157,11 @@ export async function packageDomain(site) {
     const address = resolve(site, image, "index.html");
     await writeFile(address, needsWebgpu(await readFile(address, "utf8"), picture));
   }
+  return lost;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   if (!process.argv[2]) throw Error("usage: package-domain.mjs STAGED_SITE");
-  await packageDomain(process.argv[2]);
+  const lost = await packageDomain(process.argv[2]);
+  if (lost.length) throw Error(lost.join("\n"));
 }
