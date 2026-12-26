@@ -4,8 +4,8 @@
 // the pointer, the third row clicked twice (selected, then picked), and its bar's last button (cancel).
 // Then adele over the same folder, wide enough for its preview: beside an empty folder nothing, beside
 // a file its lines, q ends it.
-// And a file opens in the program a package names for it (/usr/share/adele/open), or in the person's
-// (~/.config/adele/open), where that names one too.
+// And a file opens in the program a package names for it (/usr/share/adele/open), before what enya, which is there,
+// would fetch for it, or in the person's (~/.config/adele/open), where that names one too.
 // In Chrome alone, or in the browser DOLLY_BROWSER names: how keys and clicks reach a window in either browser is cher's tests'.
 // Usage: node demos/adele/test/adele-browser.mjs
 import assert from "node:assert/strict";
@@ -29,7 +29,7 @@ const selected = page => page.evaluate(async () => {
 });
 
 await demoTest("adele", { image: "system", browser: process.env.DOLLY_BROWSER ?? "chromium" }, async ({ server, open }) => {
-  const { page, submit, text } = await open(await windowSession(server, ["adele", "whitney-fonts"]));
+  const { page, submit, text } = await open(await windowSession(server, ["adele", "whitney-fonts", "enya"]));
   assert.equal(await submit("mkdir -p /tmp/files/sub && echo a > /tmp/files/a.txt && echo b > /tmp/files/b.txt"), 0, await text());
   // A pick under solo, `act` done once adele's window shows its first row selected; its status and output.
   const pick = async (flags, act) => {
@@ -72,7 +72,7 @@ await demoTest("adele", { image: "system", browser: process.env.DOLLY_BROWSER ??
   assert.equal(await ended, 0, await text());
   // The third row's file, b.txt, opened while browsing: which program ran, and with what.
   assert.equal(await submit("mkdir -p /usr/share/adele/open ~/.config/adele; for who in package person; do printf '#!/bin/sh\\necho %s $1 > /tmp/opened\\n' $who > /usr/bin/by-$who; done; " +
-    "echo '.txt by-package' > /usr/share/adele/open/viewer"), 0, await text());
+    "echo '.txt by-package' > /usr/share/adele/open/mariah"), 0, await text());
   const opened = async () => {
     const before = await frames(page);
     const ended = submit("rm -f /tmp/opened; export DOLLY_WINDOWS=/dev/win; solo > /tmp/solo.out 2>&1 & s=$!; adele /tmp/files; " +
