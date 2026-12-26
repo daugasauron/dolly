@@ -130,7 +130,7 @@ class App {
     bool ahead = false, behind = false;
     for (const Piece &o : course->pieces) if (&o != &p && o.stone && !o.woke) if (const V3 d = o.at - p.at; std::fabs(d.x) < 1.2f && std::fabs(d.z) < 1.2f && std::fabs(d.y) < 1) (dot(d, w) > 0 ? ahead : behind) = true;
     const float to = ahead != behind ? (ahead ? 1 : -1) : dot(p.at - at, w) < 0 ? -1 : 1;
-    if (i == course->first && !moved_once) film.eye = {at - backward(yaw, lift) * sharp, yaw, lift, sharp}, film.follows = true;
+    if (!runs && !moved_once && i < int(course->pieces.size() - mine.size())) front.at = p.at, film.eye = {at - backward(yaw, lift) * sharp, yaw, lift, sharp}, film.follows = true;
     course->push(i, to), runs = stale = true;
     printf("dominoes: pushed stone %d\n", i), fflush(stdout);
   }
@@ -399,7 +399,7 @@ class App {
     const float clip[4][4] = {{right.x / w, up.x / h, 0, -b.x}, {right.y / w, up.y / h, 0, -b.y}, {right.z / w, up.z / h, 0, -b.z}, {-dot(right, at) / w, -dot(up, at) / h, n, dot(b, at)}};
     memcpy(world.clip, clip, sizeof clip);
     four_of(world.eye, at, float(std::fmod(clock, 1000.0))), four_of(world.right, right, w), four_of(world.up, up, h), four_of(world.back, b, ease.fewer_shadows());
-    world.focus[0] = sharp, world.focus[1] = 0.007f, world.focus[2] = (small ? 14 : 28) / (ease.fewer_blurs() ? 2 : 1);
+    world.focus[0] = sharp, world.focus[1] = 0.0045f, world.focus[2] = (small ? 14 : 28) / (ease.fewer_blurs() ? 2 : 1);
   }
   float reach = 0;                                         // of the shadows' map: what the eye is near, in few sizes, by whole texels
   V3 shadowed() {
@@ -507,7 +507,8 @@ class App {
     strip = std::min<uint32_t>(height, edge * 2 + high_ + int(help.size()) * (size + px(8)));
     canvas.width = width, canvas.height = strip, canvas.pixels.assign(size_t(width) * strip, 0);
     again = {};
-    int y = edge / 2;
+    int y = strip - edge - int(std::count_if(help.begin(), help.end(), [](const std::string &l) { return !l.empty(); })) * (size + px(8));
+    if (offers && tall()) y -= high_ + edge / 2;             // above the button, where they have no room side by side
     for (const std::string &line : help) if (!line.empty()) {
       const int size_ = std::min(size, size * int(width - 2 * edge - px(16)) / std::max(1, letters.width(size, line)));
       canvas.box(edge, y, letters.width(size_, line) + px(16), size + px(8), 0xd80a0c0eu), letters.draw(canvas, edge + px(8), y + px(4), size_, line, 0xffd7e3e8u), y += size + px(8);

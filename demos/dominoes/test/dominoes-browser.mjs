@@ -30,7 +30,7 @@ for (const browser of browsers) await demoTest("dominoes", { image: "dominoes", 
 
   // W and S go there and back along the look, D to its right; the button turns and the wheel comes down, never through the floor.
   const moves = places(await played(async () => {
-    await look(200, 60), await hold("w"), await hold("s"), await hold("d"), await mouse.move(640, 500);
+    await look(-200, 60), await hold("w"), await hold("s"), await hold("d"), await mouse.move(640, 500);
     for (let i = 0; i < 40; i++) await mouse.wheel(0, -120), await delay(20);
     await delay(800);
   }));
@@ -39,7 +39,7 @@ for (const browser of browsers) await demoTest("dominoes", { image: "dominoes", 
   const along = [-Math.sin(turned[3]), -Math.cos(turned[3])], gone = [ahead[0] - turned[0], ahead[2] - turned[2]], aside = [right[0] - back[0], right[2] - back[2]];
   assert.ok(far(ahead, turned) > 3 && Math.abs(gone[0] * along[1] - gone[1] * along[0]) < 0.3, "W went ahead");
   assert.ok(far(back, turned) < far(ahead, turned) / 2, "S came back");
-  assert.ok(aside[0] * -along[1] + aside[1] * along[0] > 3, "D went to the right");
+  assert.ok(aside[0] * -along[1] + aside[1] * along[0] > 3, `D went to the right: ${JSON.stringify(moves)}`);
   assert.ok(turned.every((n, i) => i === 1 ? right[1] === n : true) && right[3] === turned[3], "walking keeps the height and the look");
   assert.ok(near[1] < right[1] && near[1] >= 1.6, "the wheel came down to the floor and not through it");
 
@@ -59,7 +59,7 @@ for (const browser of browsers) await demoTest("dominoes", { image: "dominoes", 
   assert.ok(row >= 6, built);
   assert.match(built, /pushed stone \d+/);
   assert.deepEqual([...built.matchAll(/(\d+) stones stand, (\d+) of them/g)].map(one => one.slice(1).map(Number)), [[6952, 0], [6953 + row, 1 + row], [6952, 0]]);
-  await run("clear; grep -o '[0-9]* of [0-9]* lie' /tmp/said | sort -n | tail -n 1");
+  await run("clear; sed -n 's/.* s, \\([0-9]* of [0-9]* lie\\).*/\\1/p' /tmp/said | sort -n | tail -n 1");
   assert.match(await text(), new RegExp(`^${row} of ${6953 + row} lie`, "m"), "the row fell, the stone beside it and the evening stood");
 
   // The evening, to its end: the first stone glows left of the middle, and a row begun beside its first bend falls with it.
@@ -68,11 +68,12 @@ for (const browser of browsers) await demoTest("dominoes", { image: "dominoes", 
     await mouse.click(width * 0.34, height * 0.63), await delay(85_000);
   });
   const rowed = Number(evening.match(/a row of (\d+)/)?.[1]);
-  await run("clear; grep -o '[0-9]* of [0-9]* lie, [0-9]* of [0-9]*' /tmp/said | tail -n 1");
+  await run("clear; sed -n 's/.* s, \\([0-9]* of [0-9]* lie, [0-9]* of [0-9]*\\).*/\\1/p' /tmp/said | tail -n 1");
   const [lie, all, ownLie, own] = (await text()).match(/(\d+) of (\d+) lie, (\d+) of (\d+)/).slice(1).map(Number);
   assert.ok(own > 4 && own === rowed && all === 6952 + own && ownLie === own, `${ownLie} of one's own ${own} lie`);
   assert.ok(lie > all - 40, `${lie} of ${all} lie`);
-  assert.ok(Math.min(...await heardAudio(page)) > 0.01, "nothing was heard");
+  const heard = await heardAudio(page);
+  assert.ok(Math.min(...heard) > 0.01, `the evening was heard at ${heard}`);
 
   // Sizes: its first picture fills one packet to the GPU, about, so where that is cut hangs on a few pixels (1098x650 ended it).
   for (const [width, height] of [[320, 240], [333, 251], [390, 844], [641, 401], [1024, 768], [1098, 648], [1098, 650], [1099, 651], [1366, 768], [1599, 899], [1920, 1080]]) {
