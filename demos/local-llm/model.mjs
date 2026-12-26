@@ -20,13 +20,14 @@ const retries=3;
 // A model with no package comes from its source, through the page's HTTP broker: written as it
 // arrives and kept only if its SHA-256 is the description's. status(text) tells how far it is.
 // A break keeps the file, and a range request continues it: retried here, then when the model
-// is chosen again.
-export async function download(model,status) {
+// is chosen again, or after signal stopped it. progress(bytes) says how much has come.
+export async function download(model,status,{signal,progress=()=>{}}={}) {
   const {url,sha256}=model.source,host=new URL(url).host,part=`${model.path}.part`;
   for(let retry=1;;retry++) try {
-    if(sizeOf(part)<model.bytes)await receive(model,part,status);
+    if(sizeOf(part)<model.bytes)await receive(model,part,{signal,progress});
     break;
   } catch(error) {
+    if(signal?.aborted)throw Error('stopped');
     const bytes=error.code==='EIO'?sizeOf(part):0;
     if(!bytes)try{unlinkSync(part);}catch{}
     if(error.code!=='EIO')throw error;
@@ -46,9 +47,9 @@ export async function download(model,status) {
 }
 
 // Appends to the file from its end: only a 206 for exactly the rest is appended, a 200 starts over.
-async function receive(model,part,status) {
+async function receive(model,part,{signal,progress}) {
   const {url}=model.source,host=new URL(url).host,offset=sizeOf(part);
-  const response=await fetch(url,offset?{headers:{range:`bytes=${offset}-`}}:{});
+  const response=await fetch(url,{signal,...offset && {headers:{range:`bytes=${offset}-`}}});
   const range=response.headers.get('content-range');
   const append=response.status===206 && range===`bytes ${offset}-${model.bytes-1}/${model.bytes}`;
   if(!append && response.status!==200)throw Error(`${host} answered ${response.status}${range?` (${range})`:''} for ${url}${offset?` from byte ${offset}`:''}`);
@@ -59,7 +60,7 @@ async function receive(model,part,status) {
       bytes+=writeSync(file,chunk.value);
       if(Date.now()-shown<500)continue;
       shown=Date.now();
-      status(`Downloading ${model.id} from ${host}: ${megabytes(bytes)} of ${megabytes(model.bytes)} MB`);
+      progress(bytes);
     }
   } finally {closeSync(file);}
 }

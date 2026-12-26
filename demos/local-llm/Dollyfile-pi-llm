@@ -12,15 +12,22 @@ REQUIRES HOST upload@0
 # /local installs and switches models, and Pi's /model chooses among them. It
 # installs no model and chooses none: pi-local bundles Qwen3.5-2B and chooses it.
 FROM /Dollyfile-system-build d4c1931ad75222edbccb91ddebb27885f415283ad3768da4441b46d18572cc93
-INSTALL /demos/pi/Dollyfile-pi-dolly d57dde227415eb8a02493fe4cd7c0a1809f1b586401170d8316d8f92197c3ddb
+USE /Dollyfile-libdolly-gpu 251ccf6777a13084f02e69f40b85d2a75a1b96d94e4751486615abf61305221b
+INSTALL /demos/pi/Dollyfile-pi-dolly cfcc90174b484d9483906335447b2e390137a8a78e00504ef75c2ec2e8a256b6
 INSTALL /demos/local-llm/Dollyfile-llama 72a73e201597894a22ed0865979f4d3b76de6e837617b46a34b8561def477d1f
 
 REQUIRES TOOL tar
+REQUIRES TOOL cc
+REQUIRES TOOL rm
+REQUIRES LIB dolly-gpu
 REQUIRES TOOL dolly-llama
 
 SOURCE /dist/static/llama/provider.tar 7a7e9d62ab7979796fd329bbb5dfa9551c938fa8adb46e1880d8540b83d9775b /tmp/llm-provider.tar
 SLOP tar -xf /tmp/llm-provider.tar -C /
+SLOP cc -O1 -o /usr/bin/gpu-room /tmp/gpu-room.c
+SLOP rm /tmp/gpu-room.c /tmp/llm-provider.tar
 
+EXPORTS TOOL gpu-room
 EXPORTS FOLDER local-llm /usr/lib/dolly-llm
 EXPORTS FILE local-model-provider /home/dolly/.pi/agent/extensions/local-model-provider.js
 # /local lists the release's models by their descriptions, each the same file

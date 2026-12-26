@@ -21,8 +21,10 @@
   - `every-byte`: this computer from inside: a command's programs stand on the bytes of its files, and what they pass on is seen to travel.
   - `gorge`: six worlds to walk through, made by the graphics card from one function each; none of their shapes is downloaded.
   - `rise`: a city of its own code, and Lua or Git as a city whose houses rise while their files are compiled.
-  - `chat`: language models from five makers to try on your own graphics card, and the same question put to each of them.
   - `shakira`: a house whose rooms hold your windows, with programs in them.
+- `pi-local` opens at once and holds no model: Pi shows a few that run on your graphics card, with their size and the
+  memory they need, and downloads the one you choose. `/local` changes the model and how much it keeps in mind, 32,768
+  tokens where the card has the room (16,384 before).
 - `tina-mojo`: draw triangles on the graphics card from a Mojo program, in a window or on the page; `man tina-mojo` begins
   with an example.
 - `pi-durable` gives an agent work that goes on after a crash or a closed tab. `amy install pi-durable`.
