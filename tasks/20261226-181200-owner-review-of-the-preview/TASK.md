@@ -133,3 +133,4 @@ All images but Lean and Codex are built; cher, workspace, Pi GPUI, landing image
 - (22:54) "Also, X11 is showing twice now on the landing page." The small tile goes, the card under Start stays. On 9600 since 22:54; the branch with 01.
 - 22:58, found by 02: on 9701 (and 9600 since 22:37) every real build in rise fails to start: make is begun in a process group of its own, which the libc refuses with ENOTSUP. Rebuild stays at "make begins", a save compiles nothing; what rises is the record. The coordinator had told the owner that Rebuild works: wrong. Fix building.
 - (22:59) "Also. The house of windows demos needs updates, the christmas thing and sweep are no longer in scope so replace them with something else."
+- (22:59) "Also I want the gorge thing to start in the city world (tokyo)". With 05, in its clean build of tonight.
