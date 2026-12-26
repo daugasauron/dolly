@@ -44,7 +44,13 @@ for (const browser of browsers) for (const hand of hands) await demoTest(`rise, 
     const enter = async path => until(`${path} open`, async () => {
       const { houses, open: is } = await state(), house = houses.find(house => house.path === path);
       if (is === path) return true;
-      if (house) await press(await framePoint(page, house.x, house.y + 2));
+      const at = house && await framePoint(page, house.x, house.y + 2), { width, height } = page.viewportSize();
+      if (at && at[0] > 0 && at[0] < width && at[1] > 0 && at[1] < height) await press(at); // the eye may be elsewhere: it comes back
+      await delay(1500);
+      if (small || (await state()).open === path) return false;
+      const from = await framePoint(page, 300, 300), to = await framePoint(page, 300, 500); // another house stands before it: seen from higher, and from farther
+      await page.mouse.move(...from), await page.mouse.down(), await page.mouse.move(...to, { steps: 5 }), await page.mouse.up();
+      await page.mouse.wheel(0, 240);
       await delay(2000);
     });
     const type = async text => {
@@ -146,9 +152,10 @@ for (const browser of browsers) for (const hand of hands) await demoTest(`rise, 
         await type("/**/");
         await press(await framePoint(page, 40, 700));
         await comes("one file alone", now => now.how === "stands" && now.done === 1 && !now.open);
-        await enter("lauxlib.c");
+        await enter("lzio.c");
         await page.keyboard.press("Control+Home");
-        await type('__attribute__((constructor)) static void hello(void) { __builtin_printf("changed here\\n"); } // ');
+        await type('__attribute__((constructor)) static void hello(void) { __builtin_printf("changed here\\n"); }');
+        await page.keyboard.press("Enter");
         await button("Try it");
         await says("the program as it was changed, run once it is compiled", "changed here");
         await button("close");
@@ -156,6 +163,13 @@ for (const browser of browsers) for (const hand of hands) await demoTest(`rise, 
         await page.mouse.move(...await framePoint(page, 800, 500));
         for (let i = 0; i < 5; ++i) await page.mouse.wheel(0, -120);
         await until("the city nearer, by the wheel", async () => { const xs = (await state()).houses.map(({ x }) => x); return Math.max(...xs) - Math.min(...xs) > away * 1.3; });
+        await shell(page, "mv /usr/bin/make /usr/bin/make.away");
+        await button("Rebuild");
+        await comes("a build that cannot begin told as failed", now => now.how === "failed" && now.done === 0);
+        await shot("5-no-make");
+        await shell(page, "mv /usr/bin/make.away /usr/bin/make");
+        await button("Rebuild");
+        await stands(all);
       }
     } catch (error) {
       await shot("failed");
