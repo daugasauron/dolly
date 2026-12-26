@@ -54,3 +54,9 @@ with Neovim in cher against the plain terminal: the search finds `system-monitor
 
 Evening, by R4: every picture in the house opens in Chrome and in Firefox, each looked at. In Firefox the word `city` finds the snow globe; tried again with
 the new search. Dominoes merged (7c9f0a428), its test 10 of 10 in Chrome. Agent 07 has begun with every byte's terminal.
+
+Every byte's terminal, found by agent 07 in Chrome on 26 December, being mended in demos/every-byte: 1. a command longer than its row leaves copies when
+edited; 2. no scrolling back; 3. no selecting or copying; 4. Ctrl+D or exit ends the demo; 5. reversed and coloured text unreadable; 6. the cursor
+vanishes while typing; 7. flying words cover the text; 8. a tap on a phone brings no keyboard. The first is Slop's (redraw_line clears one row, so
+/default/ has it too): core, for the next version.
+City of its own code 9615 and the models page 9618 are with the owner; both merged (c0601211e, 489d597b2). "Twenty lines of C" stays as it is.
