@@ -94,7 +94,7 @@ static void follow(void) {
   float at[3];
   const float far = city_middle(at);
   if (!first_far) first_far = far, first_up = at[1];
-  to.at[0] = at[0], to.at[1] = at[1] + 0.5f - 0.5f * fmaxf(0, at[1] - first_up), to.at[2] = at[2];
+  to.at[0] = at[0], to.at[1] = at[1] + 0.5f - 0.2f * fmaxf(0, at[1] - first_up), to.at[2] = at[2];
   to.away = (narrow() ? 54 : 50) * fmaxf(1, fminf(2.2f, far / first_far));
 }
 
@@ -134,7 +134,7 @@ static void move_eye(float dt) {
   if (want[0] || want[1]) take();
   if (!follows && fabsf(speed[0]) + fabsf(speed[1]) > 0.02f) go(right, speed[0] * dt), go(ahead, speed[1] * dt);
   if (follows) follow(), to.yaw += 0.035f * dt, to.pitch = 0.24f;
-  const float part = 1 - expf(-dt * (follows ? 1.6f : 16));
+  const float part = 1 - expf(-dt * (!follows ? 16 : gravity_is_up() ? 4 : 1.6f));
   for (int k = 0; k < 3; k++) eye.at[k] += (to.at[k] - eye.at[k]) * part;
   eye.yaw += (to.yaw - eye.yaw) * part, eye.pitch += (to.pitch - eye.pitch) * part, eye.away += (to.away - eye.away) * part;
   frame_of();

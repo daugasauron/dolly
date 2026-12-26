@@ -15,12 +15,11 @@ for (const browser of browsers) await demoTest("gravity", { image: "gravity", we
   page.on("console", message => console.log(`page: ${message.text().slice(0, 300)}`));
   let n = 10;
   // The picture, small, to see whether it is another one.
-  const look = () => page.evaluate(() => {
-    const frame = document.querySelector("#display"), canvas = Object.assign(document.createElement("canvas"), { width: 64, height: 64 });
-    const context = canvas.getContext("2d");
-    context.drawImage(frame, 0, 0, 64, 64);
-    return [...context.getImageData(0, 0, 64, 64).data].filter((_, i) => i % 4 === 1);
-  });
+  const look = async () => page.evaluate(async png => {
+    const picture = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob()), canvas = new OffscreenCanvas(64, 64);
+    canvas.getContext("2d").drawImage(picture, 0, 0, 64, 64);
+    return [...canvas.getContext("2d").getImageData(0, 0, 64, 64).data].filter((_, i) => i % 4 === 1);
+  }, (await page.screenshot()).toString("base64"));
   const apart = (a, b) => a.reduce((sum, v, i) => sum + Math.abs(v - b[i]), 0) / a.length;
   const shot = async what => { if (shots) await page.screenshot({ path: `${shots}/gravity-${browser}-${phone ? "phone" : "pc"}-${++n}-${what}.png` }); console.log(`${what}: ${since()}`); };
   const finger = phone && await hand(browser, page), press = point => phone ? finger.tap(point) : page.mouse.click(...point);
