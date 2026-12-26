@@ -27,3 +27,10 @@
 - Given out: dominoes to 09, six worlds to 05, local models to 03, the city of its own code to 10 (after Pi GPUI's scrolling).
   Next, as soon as one of the five has ended: every byte's terminal (07), Neovim in cher against the plain terminal (01).
 - Cut on the way: gravity loses its code panel, so nobody can type a change of their own into the engine any more.
+
+## The owner, 26 December, 18:21
+
+"I wan the local demo showcase to be able to try different models"
+
+So the models are the centre of that page: in sight from the start, of different makers, one press to get one and one to switch, the same question
+put to another one, each answer with its model's name and speed. Agent 03 has it.
