@@ -477,8 +477,9 @@ FILE /etc/dolly/init.slop
     /etc/shakira/early nvim nvim --headless -c q &
     # As cher's session does (demos/cher/Dollyfile-cher-session): ended by itself it starts again, at most three times in a
     # minute, since a browser may take the graphics device from the page. Why it ended is in /tmp/shakira.ends, a line each.
+    # On the terminal: the house takes its Ctrl+C there, for the window with the keys.
     since=0
-    /bin/slop -c 'shakira > /tmp/shakira.log 2>&1' &
+    /bin/slop -c 'shakira < /dev/tty > /tmp/shakira.log 2>&1' &
     manager=$!
     until wait $manager
     do
@@ -498,7 +499,7 @@ FILE /etc/dolly/init.slop
         break
       fi
       printf 'It starts again. Windows drawn on a lost graphics device are gone.\n'
-      /bin/slop -c 'shakira >> /tmp/shakira.log 2>&1' &
+      /bin/slop -c 'shakira < /dev/tty >> /tmp/shakira.log 2>&1' &
       manager=$!
     done
     printf '\n  \033[33mThe house has ended.\033[0m Load the page again to start it; /tmp/shakira.ends says why.\n'
