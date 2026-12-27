@@ -1,6 +1,6 @@
 # Mojo's WebGPU kernels run 12 to 19 times slower than the same kernel with ifs and loops
 
-- STATUS: OPEN
+- STATUS: DONE
 - PRIORITY: 300
 - TAGS: mojo,gpu,performance,unlock
 
@@ -64,3 +64,11 @@ The city's picture kernel (`demos/sweep`, 218 blocks) on a bare page in Chrome, 
 | 2560x1440 | 49.95, 50.29, 50.26 ms | 1.37, 1.75, 1.37 ms | 0 of 14,745,600 |
 
 36 to 42 times faster. So it is not the room's kernel alone. Not measured: the frame rate inside Dolly with it, and small kernels.
+
+## Closed, 27 December
+
+The printer writes ifs and loops since round/mojo (merged into the release branch 25 December, 4fb514827), and the release's catalog is built with it: the compiler's
+image is of 26 December, 14:13, and in the images of cher, the house, enya, adele, gravity, every-byte, world, rise, Pi GPUI and the landing no kernel is a loop over
+block numbers any more (`work/swarm/scratch-00/house/kernels.mjs`, 27 December). On this PC's card the room at 2560x1440 went from 20.7 to 0.77 ms and a window
+composed at 1600x900 from 0.146 to 0.027 ms. What is left is a factor of 1.4 to 4 to native code in the deep hedger's fit (forward 35 to 9 ms, adjoint 129 to 63,
+sums 15 to 11): measured once, its cause not looked for.
