@@ -284,3 +284,16 @@ Open: the tests of the landing and the front page, the release's checklist and b
 - New test `front-live-browser.mjs`; the landing's tests run without a graphics card. All of the landing's pass in Chrome and Firefox.
 - Documents, changelog, checklist step 3 and the boot check of a published version follow. The 13 images that hold the documentation are built again; the plan is empty.
 - 9600 shows this version (frozen copy `serve-F2`).
+
+## 27 December, 15:57: the owner on the front page in Dolly, and the yes to the release
+
+> It looks good. I'm looking through the links at the bottom. I want you to update the "every image" page so all text is shown, nothing should get hidden. also when I try the "buiold an image" page I get [DOLLY / CUSTOM / REBUILD FROM SOURCE, FATAL, Quota exceeded]. Also, "a sandbox of your own" should link to the correct detailed readme not the top one. Also /docs doesnt work. Apart from that, this is ready for release.
+
+Read as: these four, then the merge to main and everything made ready. Publishing stays the owner's word. Done on `round/unlock`:
+
+- Every image: all text wraps and none is cut, at 1440, 900 and 390 wide; no raw Markdown.
+- Build an image: Firefox refused the write once this site was over its storage limit, and nothing caught it (reproduced with small limits). Now a build
+  takes its room at once, old built images go where there is too little, else the image is held in memory. New test `test/build-room-browser.mjs`.
+- A sandbox of your own: the guide moved out of README.md into `docs/sandbox.md`; the link opens that.
+- /docs/: the packed site always had the page, the preview on 9600 did not. Its links are GitHub's at the release's tag, so they work from the push on;
+  9600 shows the same documents from the release's files meanwhile.
