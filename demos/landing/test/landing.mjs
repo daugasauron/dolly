@@ -5,6 +5,10 @@ import { delay, pageState } from "../../browser.mjs";
 
 const projectDir = new URL("../../..", import.meta.url).pathname;
 
+// Chrome with no adapter, as on a computer without a graphics card. One in software loses its device, after which
+// the front page starts the image again (site/front.mjs), but the image alone does not.
+export const noCard = { chromium: ["--disable-software-rasterizer"] };
+
 export const accent = [0xf2, 0xd4, 0x5c];
 export const seconds = milliseconds => (milliseconds / 1000).toFixed(1);
 export const mebibytes = bytes => (bytes / 1024 / 1024).toFixed(1);

@@ -3,9 +3,9 @@
 // Usage: node demos/landing/test/find-browser.mjs [chromium|firefox ...]
 import assert from "node:assert/strict";
 import { browserTest } from "../../../test/browser.mjs";
-import { arrive, home, shell, tiles, until } from "./landing.mjs";
+import { arrive, home, noCard, shell, tiles, until } from "./landing.mjs";
 
-await browserTest("home's typing", { image: "landing", timeout: 300_000 }, async ({ server, open }) => {
+await browserTest("home's typing", { image: "landing", launch: noCard, timeout: 300_000 }, async ({ server, open }) => {
   const { page } = await open({ prompt: null, context: { viewport: { width: 1280, height: 800 } } });
   const { homeTab } = await arrive(page, Date.now(), server);
   await home(page, homeTab);

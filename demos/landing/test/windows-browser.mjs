@@ -13,7 +13,7 @@
 import assert from "node:assert/strict";
 import { delay } from "../../browser.mjs";
 import { browserTest, phone, phoneContext } from "../../../test/browser.mjs";
-import { accent, arrive, home, openTile, share, shell, tiles, until } from "./landing.mjs";
+import { accent, arrive, home, noCard, openTile, share, shell, tiles, until } from "./landing.mjs";
 
 const shade = [0x3a, 0x3a, 0x3a];
 
@@ -74,7 +74,7 @@ async function watched(page) {
 }
 
 for (const device of ["desktop", "phone"]) {
-  await browserTest(`cher's windows on a ${device}`, { image: "landing", timeout: 600_000 }, async ({ name: browser, server, open }) => {
+  await browserTest(`cher's windows on a ${device}`, { image: "landing", launch: noCard, timeout: 600_000 }, async ({ name: browser, server, open }) => {
     const { page } = await open({ prompt: null, context: device === "phone" ? phoneContext(browser) : { viewport: { width: 1280, height: 800 } } });
     const { box, homeTab } = await arrive(page, Date.now(), server);
     const scale = await page.evaluate(() => devicePixelRatio);

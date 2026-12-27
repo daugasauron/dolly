@@ -3,7 +3,7 @@
 // Usage: node demos/landing/test/first-key-browser.mjs [chromium|firefox ...]
 import assert from "node:assert/strict";
 import { browserTest, composed, routeAttributes } from "../../../test/browser.mjs";
-import { accent, firstFrame, frameBox, share, shell, until } from "./landing.mjs";
+import { accent, firstFrame, frameBox, noCard, share, shell, until } from "./landing.mjs";
 
 const slowBar = `#!/bin/slop
 while ! grep -q ' home$' /tmp/cher/state; do sleep 0.02; done
@@ -11,7 +11,7 @@ while ! grep -q ' home$' /tmp/cher/state; do sleep 0.02; done
 exec /usr/bin/tabs
 `;
 
-await browserTest("home's first key", { image: "landing", timeout: 600_000 }, async ({ open }) => {
+await browserTest("home's first key", { image: "landing", launch: noCard, timeout: 600_000 }, async ({ open }) => {
   const { page } = await open({ prompt: null, context: { viewport: { width: 1280, height: 800 } },
     ...await composed(["console"], [], { base: "landing", files: { "/bin/tabs": slowBar }, entry: "/bin/foreground /usr/bin/cher tabs & home",
       setup: page => routeAttributes(page, { links: { images: { href: "/images/", text: "The images" } } }) }) });
