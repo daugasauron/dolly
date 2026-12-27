@@ -49,9 +49,8 @@ export const share = (page, box, [red, green, blue]) => page.evaluate(async ([bo
 export async function lightShare(page, clip) {
   const png = (await page.screenshot({ clip })).toString("base64");
   return page.evaluate(async png => {
-    const image = new Image();
-    image.src = `data:image/png;base64,${png}`;
-    await image.decode();
+    // From its bytes: the site's policy lets no page load a data: address.
+    const image = await createImageBitmap(new Blob([Uint8Array.from(atob(png), byte => byte.charCodeAt(0))]));
     const context = Object.assign(document.createElement("canvas"), { width: image.width, height: image.height })
       .getContext("2d", { willReadFrequently: true });
     context.drawImage(image, 0, 0);
