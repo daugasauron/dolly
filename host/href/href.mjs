@@ -1,16 +1,18 @@
 // Links out of the page. A program asks for one and the page offers it in a note of its own, which
 // only the user's click opens, in a new tab: nothing here opens a tab itself. The embedding lists
-// links by name (boot()'s `links`: { NAME: { href, text } }), and with `openLinks: true` also lets a
+// links by name (boot()'s `links`: { NAME: { href, text, open } }), and with `openLinks: true` also lets a
 // program give an address. No Wasm import: the module owns a reserved origin of the HTTP broker
 // (host/http/local-services.mjs), as build@0 does.
 //   GET https://href.dolly.invalid/      the names and their texts, "NAME\tTEXT\n" each
 //   GET https://href.dolly.invalid/NAME  offers that link (204), or 404
+// A link of the list with an `open` function is the embedding's to open by it, without a note and only
+// within the moment the browser counts as the user's own press or key (navigator.userActivation).
 //   POST https://href.dolly.invalid/     offers the address in the body (204), or 403
 // A name is matched whole against the list's keys. An address is the guest's: outsideAddress admits
 // it, and the note shows the site's name and the whole of it as the browser reads it.
 const ORIGIN = "https://href.dolly.invalid";
-const MAX_LINKS = 32, NAME = /^[a-z0-9-]{1,32}$/, MAX_TEXT = 80, MAX_ADDRESS = 2048;
-const LIMITS = Object.freeze({ maxRequestBytes: MAX_ADDRESS, maxResponseBytes: 8 * 1024, timeoutMilliseconds: 10_000,
+const MAX_LINKS = 128, NAME = /^[a-z0-9-]{1,32}$/, MAX_TEXT = 80, MAX_ADDRESS = 2048;
+const LIMITS = Object.freeze({ maxRequestBytes: MAX_ADDRESS, maxResponseBytes: 16 * 1024, timeoutMilliseconds: 10_000,
   credentialHeaders: new Set() });
 
 // The embedding's list, checked: each link's URL (http or https, resolved against the page) and text.
@@ -21,7 +23,7 @@ function listed(links) {
     const url = new URL(link?.href, document.baseURI);
     if (!NAME.test(name) || !["http:", "https:"].includes(url.protocol) || typeof link.text !== "string" ||
         !link.text || link.text.length > MAX_TEXT || /[\t\n\r]/.test(link.text)) throw new Error(`invalid link ${name}`);
-    return [name, { href: url.href, text: link.text }];
+    return [name, { href: url.href, text: link.text, open: link.open }];
   }));
 }
 
@@ -98,7 +100,8 @@ export function browser({ links, openLinks = false, answersOnlyWhenStill, keyboa
       if (url.pathname === "/") return answer(url, 200, [...table].map(([name, { text }]) => `${name}\t${text}\n`).join(""));
       const link = table.get(url.pathname.slice(1));
       if (!link) return answer(url, 404);
-      offer(link, true);
+      if (typeof link.open === "function" && navigator.userActivation?.isActive) link.open();
+      else offer(link, true);
       return answer(url, 204);
     },
   };

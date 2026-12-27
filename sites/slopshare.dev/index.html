@@ -98,6 +98,15 @@
         .card:hover, .tiles a:hover { border-color: #f2d45c; background: #30302c; }
         footer a:hover, header a:hover { color: #f2d45c; }
       }
+      /* The page as a program (site/front.mjs) lies over this one once it has drawn. Until then its name and words, and after
+         4 s, or where nothing runs, all of the page. */
+      .computer { position: fixed; z-index: 10; inset: 0; width: 100%; height: 100%; border: 0; opacity: 0; pointer-events: none; }
+      .live .computer { opacity: 1; pointer-events: auto; }
+      .live, .live body { overflow: hidden; height: 100%; }
+      .live .page { display: none; }
+      main, footer, .jump { animation: later 0s 4s both; }
+      .plain :is(main, footer, .jump) { animation: none; }
+      @keyframes later { from { visibility: hidden; } }
       footer { margin-top: 2.6rem; padding-top: 1.2rem; border-top: 1px solid #55524c; }
       footer ul { display: flex; flex-wrap: wrap; gap: 0 1.6rem; margin: 0 0 1rem; padding: 0; list-style: none; }
       footer li a { display: inline-block; padding: 0.6rem 0; }
@@ -117,13 +126,13 @@
         <p>It is free, needs no account and installs nothing. The programs run on your device, not on a server.</p>
         <p class="quiet">What you pick is downloaded and opens in a window here. The large ones say their size.</p>
         <p class="jump"><a href="#start">Start</a> <a href="#demos">Demos</a> <a href="#programs">Programs</a></p>
-        <noscript><p>The programs need JavaScript. This page, the videos and the documentation do not.</p></noscript>
+        <noscript><style>main, footer, .jump { animation: none; }</style><p>The programs need JavaScript. This page, the videos and the documentation do not.</p></noscript>
       </header>
       <main>
         <nav aria-labelledby="start">
           <h2 id="start">Start</h2>
           <div class="cards start">
-          <a class="card" href="./default/" data-window="Terminal" data-prompt><img src="./front/default-page.webp" srcset="./front/default-page-small.webp 480w, ./front/default-page.webp 800w" sizes="(min-width: 44rem) min(20rem, 23vw), 10rem" style="background:linear-gradient(#2b2b2b,#333332,#2f302f,#323231,#313130)" alt="" width="800" height="500" loading="lazy" decoding="async">
+          <a class="card" href="./default/" data-here="terminal" data-window="Terminal" data-prompt><img src="./front/default-page.webp" srcset="./front/default-page-small.webp 480w, ./front/default-page.webp 800w" sizes="(min-width: 44rem) min(20rem, 23vw), 10rem" style="background:linear-gradient(#2b2b2b,#333332,#2f302f,#323231,#313130)" alt="" width="800" height="500" loading="lazy" decoding="async">
             <b>Terminal</b> <span>A command line. Its program amy installs the others.</span></a>
           <a class="card" href="./cher/" data-window="Desktop"><img src="./front/cher-page.webp" srcset="./front/cher-page-small.webp 480w, ./front/cher-page.webp 800w" sizes="(min-width: 44rem) min(20rem, 23vw), 10rem" style="background:linear-gradient(#2f2f2f,#2b2b2b,#2c2c2c,#2b2b2b,#2b2b2b)" alt="" width="800" height="500" loading="lazy" decoding="async">
             <b>Desktop</b> <span>Windows side by side. Its menu finds and opens most programs below.</span></a>
@@ -142,9 +151,9 @@
             <b>A city that rises while a compiler works</b> <span>A house for each file. The longer it took, the taller. 59 MB.</span></a>
           <a class="card" href="./pi-local/" data-window="Pi on your own graphics card" data-prompt data-needs-webgpu><img src="./front/pi-local-page.webp" srcset="./front/pi-local-page-small.webp 480w, ./front/pi-local-page.webp 800w, ./front/pi-local-page-large.webp 1280w" sizes="auto, (min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#2f2c2d,#373433,#2d2a2a,#2b292b,#2c292a)" alt="" width="800" height="500" loading="lazy" decoding="async">
             <b>An AI agent on your own graphics card</b> <span>Choose a model, then let it write and run programs. From 1.1 GB.</span></a>
-          <a class="card" href="./gorge/" data-window="Six worlds" data-still data-needs-webgpu><img src="./front/gorge-page.webp" srcset="./front/gorge-page-small.webp 800w, ./front/gorge-page.webp 1280w" sizes="(min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#3e2d24,#2c2624,#44342b,#6a5242,#503d2f)" alt="" width="1280" height="800" decoding="async">
+          <a class="card" href="./gorge/" data-window="Six worlds" data-still data-needs-webgpu><img src="./front/gorge-page.webp" srcset="./front/gorge-page-small.webp 800w, ./front/gorge-page.webp 1280w" sizes="(min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#3e2d24,#2c2624,#44342b,#6a5242,#503d2f)" alt="" width="1280" height="800" loading="lazy" decoding="async">
             <b>Six worlds to walk through</b> <span>A street in the rain, a reef, a canyon, snow, crystals, a cathedral.</span></a>
-          <a class="card" href="./dominoes/" data-window="Dominoes" data-still data-needs-webgpu><img src="./front/dominoes-page.webp" srcset="./front/dominoes-page-small.webp 800w, ./front/dominoes-page.webp 1280w" sizes="(min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#c8a576,#a87d66,#7f6755,#825835,#805330)" alt="" width="1280" height="800" fetchpriority="high" decoding="async">
+          <a class="card" href="./dominoes/" data-window="Dominoes" data-still data-needs-webgpu><img src="./front/dominoes-page.webp" srcset="./front/dominoes-page-small.webp 800w, ./front/dominoes-page.webp 1280w" sizes="(min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#c8a576,#a87d66,#7f6755,#825835,#805330)" alt="" width="1280" height="800" loading="lazy" decoding="async">
             <b>Dominoes, one evening long</b> <span>Set stones where you like, push one, and watch them all go.</span></a>
           <a class="card" href="./world/" data-window="Twenty lines of C" data-still data-needs-webgpu><img src="./front/world-page.webp" srcset="./front/world-page-small.webp 480w, ./front/world-page.webp 800w" sizes="auto, (min-width: 44rem) min(40rem, 47vw), 16rem" style="background:linear-gradient(#4f5f7e,#908e8e,#7b6d57,#72654e,#524f3e)" alt="" width="800" height="500" loading="lazy" decoding="async">
             <b>A world made of twenty lines of C</b> <span>Change a number and the mountains move. 39 MB.</span></a>
@@ -252,6 +261,7 @@
         <p class="quiet">A tribute to Gary Bernhardt's <a href="https://www.destroyallsoftware.com/talks/the-birth-and-death-of-javascript">The Birth &amp; Death of JavaScript</a>.</p>
       </footer>
     </div>
+    <script type="module" src="./site/front.mjs"></script>
     <script type="module" src="./site/windows.mjs"></script>
   </body>
 </html>

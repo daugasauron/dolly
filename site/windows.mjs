@@ -335,7 +335,7 @@ const prompts = ({ terminal, inputTransport, transport }) => terminal.foreground
   !inputTransport.leased() && !transport.graphicsActive();
 
 // Whether the display's frame, ImageData, shows something: the first is often one dark field, or that and a bar.
-function drawn({ data }) {
+export function drawn({ data }) {
   const field = (data.length >> 3) * 4, step = 97 * 4;
   let other = 0;
   for (let at = 0; at < data.length; at += step) if ([0, 1, 2].some(part => Math.abs(data[at + part] - data[field + part]) > 48)) other++;
@@ -494,22 +494,26 @@ addEventListener("resize", () => {
     view.turned ||= innerWidth !== view.wide;
   }
 }, { passive: true });
+// The window of LINK, a card of the page; OPENER has the focus again once it is closed.
+export function openFrom(link, keyboard, opener = link) {
+  // The picture the link shows; an icon is none. Behind the front page's Dolly (front.mjs) none has loaded yet.
+  const picture = link.querySelector("img"), shown = picture?.naturalWidth ? picture.currentSrc : opener === link ? "" : picture?.src ?? "";
+  const cover = link.dataset.still !== undefined ? { still: shown } : picture?.width > 100 ? { card: shown } : {};
+  return openWindow({ href: link.href, title: link.dataset.window || link.textContent.trim(), ...cover, ground: picture?.style.background,
+    asks: link.dataset.needsWebgpu !== undefined, prompt: link.dataset.prompt !== undefined, keyboard }, opener);
+}
 document.addEventListener("click", event => {
   const link = event.target.closest?.("a[data-window]");
   // A page that cannot have shared memory leads to the image's own page, which says why.
   if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !crossOriginIsolated) return;
   event.preventDefault();
-  // The picture the link shows, where it has loaded; an icon is none.
-  const picture = link.querySelector("img"), shown = picture?.naturalWidth ? picture.currentSrc : "";
-  const cover = link.dataset.still !== undefined ? { still: shown } : picture?.width > 100 ? { card: shown } : {};
-  openWindow({ href: link.href, title: link.dataset.window || link.textContent.trim(), ...cover, ground: picture?.style.background,
-    asks: link.dataset.needsWebgpu !== undefined, prompt: link.dataset.prompt !== undefined, keyboard: event.detail === 0 || event.pointerType === "" }, link);
+  openFrom(link, event.detail === 0 || event.pointerType === "");
 });
 // The pictures further down come once the first screen is whole, so that a flick finds them there.
 function fetchPictures() {
   for (const picture of document.querySelectorAll('img[loading="lazy"]')) Object.assign(picture, { fetchPriority: "low", loading: "eager" });
 }
-if (!navigator.connection?.saveData) {
+if (!navigator.connection?.saveData && !document.querySelector("iframe.computer")) {
   if (document.readyState === "complete") fetchPictures(); else addEventListener("load", fetchPictures, { once: true });
 }
 await isolated().catch(error => console.warn(error.message));

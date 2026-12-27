@@ -4,16 +4,19 @@ REQUIRES HOST runtime@0
 REQUIRES HOST aretha@0
 REQUIRES HOST http@0
 
-# The landing's own programs (demos/landing), in C on tina: home, a screen of tiles that fetches
-# what a tile needs (amy) and runs it. How each tile runs on cher is cher-apps's
+# The front page's program (demos/landing), in C on tina: home, a page of pictures and tiles that fetches
+# what a tile needs (amy) and runs it. How each program runs on cher is cher-apps's
 # (/usr/share/cher/apps), whose bar the landing has too.
 FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
 USE /demos/tina/Dollyfile-tina de393839168d73e2cdae0726e5afa9ac41ce252b8db6ed790397b0466d1d1aa0
+USE /demos/tools/Dollyfile-libwebp 0
 INSTALL /Dollyfile-href 3d86346562e2101e875181c30af6b5c3b76b21a2016be76bd23e0c73c87c744a
 INSTALL /demos/cher/Dollyfile-cher-apps 80b0e1fc3a3a3501e0032d38ced8e74946db6a6808e569fa9e14141ad0b52241
 REQUIRES HEADER libc
 REQUIRES HEADER tina
 REQUIRES LIB tina
+REQUIRES HEADER webp
+REQUIRES LIB webpdecoder
 REQUIRES TOOL cc
 REQUIRES TOOL cp
 REQUIRES TOOL mkdir
@@ -28,79 +31,18 @@ SOURCE /dist/static/desktop/amy-gui/nanosvg.h e34fd5d084be106cea972d19ce5d27fd96
 SOURCE /dist/static/desktop/amy-gui/nanosvgrast.h 79a9c5f4db19debf9f3a648a1589e96d92854f245a5cb4f3d823f263785234d8 /tmp/landing/nanosvgrast.h
 SLOP CWD /tmp/landing cc -O2 -c ui.c -o ui.o
 SLOP CWD /tmp/landing cc -O2 -c cherctl.c -o cherctl.o
-SLOP CWD /tmp/landing cc -O2 home.c scroll.c ui.o cherctl.o -ltina -o /usr/bin/home
-SLOP mkdir -p /usr/share/landing && cp /tmp/landing/keys /usr/share/landing/keys
-SLOP mkdir -p /usr/share/landing/icons && cp /tmp/landing/icons/* /usr/share/landing/icons/
+SLOP CWD /tmp/landing cc -O2 home.c scroll.c picture.c ui.o cherctl.o -ltina -lwebpdecoder -lm -o /usr/bin/home
+SLOP mkdir -p /usr/share/landing && cp /tmp/landing/keys /tmp/landing/list /usr/share/landing/ && cp -r /tmp/landing/pictures /usr/share/landing/pictures
 SLOP rm -rf /tmp/landing /tmp/landing.tar
 EXPORTS TOOL home
 
-# The landing's own first tiles, before amy's categories (amy-categories, the X desktop's list), in
-# that list's form: a group's name, then "PACKAGE | NAME" a line.
-FILE /usr/share/landing/first
-    Start
-    terminal | Terminal
-    adele | Files
-    pi-gpui | Pi GPUI
-    padu | Padu
-# What each tile is, in as few words as a phone's tile has room for beside its size.
-FILE /usr/share/landing/about
-    terminal | a shell
-    adele | file browser
-    pi-gpui | coding agent
-    padu | coding agents
-    pi-dolly | coding agent
-    codex | coding agent
-    pi-desktop | sees the screen
-    classicube-game | block world
-    seven-kingdoms | strategy
-    xonotic-game | shooter
-    zero-ad-game | strategy
-    ladybird | web browser
-    netsurf | web browser
-    nvim | text editor
-    emacs-gtk | text editor
-    mousepad | notepad
-    geany | code editor
-    tmux | split shells
-    python | its prompt
-    cyndi | data and plots
-    go | compiler
-    mojo | compiler
-    rust | compiler
-    zig-llvm | compiler
-    lean | proofs
-    ocaml | its prompt
-    godot-editor | game editor
-    blender | 3D
-    photocraft | photo editor
-    mtpaint | painting
-    gpicview | pictures
-    gridcraft | spreadsheet
-    wordcraft | documents
-    deckcraft | slides
-    evince | PDF reader
-    galculator | calculator
-    system-monitor | what runs
-    donna | Dolly in Dolly
-    pcmanfm | file browser
-# The images that are whole workspaces, shown after those with their icon where the page links them
-# (href): the group's name, then "LINK | NAME | WHAT IT IS".
-FILE /usr/share/landing/workspaces
-    Whole workspaces, each a page of its own
-    home-planner | Home planner | Draw a flat and furnish it with an agent: the plan and its 3D view side by side.
-    workspace | Workspace with an agent | An agent in a window that finds, installs and opens the programs a job needs.
+# What it shows: the front page's words, cards, programs and links (demos/landing/page-list.mjs).
+FILE /usr/share/landing/list
 # cher's keys for the landing (demos/landing/keys), which the landing's recipe copies to cher's place.
 FILE /usr/share/landing/keys
-# The icons of tiles amy's categories have none for that home reads.
-FOLDER /usr/share/landing/icons
-FILE /usr/share/licenses/landing-home/NOTICE
-    padu.svg      Padu, its logo.svg in Dolly's colours; GPL-3.0-only
-    netsurf.png   NetSurf, frontends/gtk/res/netsurf.xpm as a PNG; GPL-2.0-only
-    pi-gpui.svg   Pi's logo in a window, drawn by Dolly; MIT
-    terminal.svg, adele.svg, home-planner.svg, workspace.svg  Drawn by Dolly; MIT
+FOLDER /usr/share/landing/pictures
 FILE /usr/share/man/cat1/home.1
-    home: the landing's screen of tiles: /usr/share/landing/first and amy's categories
-    (/usr/share/amy-categories), each run as /usr/share/cher/apps says (the recipe's comment
-    says how a line reads). A tap, a click or Enter opens a tile: the packages the session lacks
-    are fetched first by amy, then the tile's command runs, a window of cher's or a program that
-    takes the page. Its last tiles are the page's links (href).
+    home: the front page: /usr/share/landing/list, a line each (lead, quiet: its words; start, cards,
+    tiles: a group; note; tile LINK|PACKAGE|PICTURE|NAME|WORDS; foot LINK|NAME). A tap, a click or Enter
+    opens a tile: PACKAGE as /usr/share/cher/apps says, in a window here, fetched first by amy where the
+    session lacks it; else LINK, one of the page's (href). Typing finds.
