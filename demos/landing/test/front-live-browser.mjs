@@ -1,11 +1,12 @@
 // The front page as a visitor meets it: Dolly drawn over the page's HTML (site/front.mjs), under the site's own policy.
 // It opens a card in a window by a key and Back closes it; where the graphics card is one in software it starts once more
-// without it; the HTML is what is left where the image does not come, and what ?plain asks for.
+// without it; a program opens a link of the page's only right after the visitor's press, else the page asks; the HTML is what is left where the image does not come, and what ?plain asks for.
 // Usage: node demos/landing/test/front-live-browser.mjs [chromium|firefox ...]
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { siteContentSecurityPolicy } from "../../../scripts/serve.mjs";
 import { browserTest } from "../../../test/browser.mjs";
+import { delay } from "../../browser.mjs";
 
 const domain = new URL("../../../sites/slopshare.dev/", import.meta.url);
 let gone = false; // the image's page does not come
@@ -37,6 +38,18 @@ await browserTest("the front page in Dolly", { image: "landing", timeout: 120_00
   await page.waitForFunction(() => !document.querySelector(".dolly-window"));
   assert.equal(new URL(page.url()).pathname, "/");
   assert.equal(await shown(), "live");
+
+  // A terminal, whose command names the same card long after the last key: a note asks, and nothing opens.
+  await page.keyboard.press("Escape");
+  await page.keyboard.type("terminal", { delay: 60 });
+  await page.keyboard.press("Enter");
+  await delay(3000);
+  const card = await page.evaluate(() => Object.entries(document.querySelector(".computer").dollyLinks).find(([, { href }]) => href.endsWith("/shakira/"))[0]);
+  await page.keyboard.type(`sleep 7; href ${card}`);
+  await page.keyboard.press("Enter");
+  await delay(10_000); // In silence: a look by Playwright counts as the visitor's press.
+  await dolly.locator("#href-offer a").waitFor({ timeout: 5_000 });
+  assert.equal(await page.locator(".dolly-window").count(), 0, "a program opened a window without a press");
 
   await page.goto(`${server.origin}/?plain`);
   assert.ok(await page.locator("main").isVisible() && !await page.locator(".computer").count(), "?plain is not the HTML alone");
