@@ -9,7 +9,7 @@ REQUIRES HOST http@0
 # (/usr/share/cher/apps), whose bar the landing has too.
 FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
 USE /demos/tina/Dollyfile-tina de393839168d73e2cdae0726e5afa9ac41ce252b8db6ed790397b0466d1d1aa0
-USE /demos/tools/Dollyfile-libwebp 0
+USE /demos/tools/Dollyfile-libwebp 63949810599fe7df4056b9ac3cd2e06ffb12b60ed4252678f29a1c1433a6d066
 INSTALL /Dollyfile-href 3d86346562e2101e875181c30af6b5c3b76b21a2016be76bd23e0c73c87c744a
 INSTALL /demos/cher/Dollyfile-cher-apps 80b0e1fc3a3a3501e0032d38ced8e74946db6a6808e569fa9e14141ad0b52241
 REQUIRES HEADER libc
