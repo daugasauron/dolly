@@ -1,8 +1,8 @@
 # Going back to a Dolly page can show its last picture with nothing alive behind it
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 120
-- TAGS: audit,page,mobile,ux
+- TAGS: audit,page,mobile,ux,parked
 
 ## State
 Found by reading, 24 December 2026, at main 069e5a4c0. Not run. Nothing is changed. Still so on round/0.1.12 (edf841846).
@@ -22,3 +22,8 @@ The work of the tab is gone, as when leaving any other way. That loss is not new
 
 ## Done when
 In Chrome, Firefox and WebKit: open `/default/`, follow a link, go back. The page is new, or the program answers. The test says for each browser whether `persisted` was true.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

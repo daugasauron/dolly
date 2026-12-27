@@ -1,8 +1,8 @@
 # MCP servers in a company's workspace
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 70
-- TAGS: npm,docs,agents
+- TAGS: npm,docs,agents,parked
 
 - Atlassian, GitHub, Slack and many in-house platforms offer MCP servers; the company guide says nothing of them. Agent 09, `swarm/company-mcp`.
 - Found on 23 December, in Node only: Pi 1.10.0, in the workspace image already, has a whole MCP client (`~/.pi/agent/mcp.json`). The guide's
@@ -25,3 +25,8 @@
 - e75fb93cf, the final commit: MCP, the API clients and the comparison of Janis with Node each 10 of 10 in Chrome and in Firefox, against stand-ins.
   Not tried: a cut stream resumed, a server with only a sign-in page, any real server. Left: merging after 0.1.12.
 - For the version after 0.1.12. Done when the test passed ten times in both browsers and the guide has its section.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

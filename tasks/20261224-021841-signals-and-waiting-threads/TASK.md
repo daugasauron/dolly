@@ -1,8 +1,8 @@
 # A threaded program's signal handler doesn't run while its main thread waits for a thread's work
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 160
-- TAGS: audit,core,libc,bug
+- TAGS: audit,core,libc,bug,parked
 
 ## State
 Found by reading, 24 December 2026, at main e65e5edec (kernel, libc, include and abi are the same on round/0.1.12). Nothing is changed. Read from the code, not run. The first half was noted as open in 20260930-230009-rust-threads, which is closed; no open task holds it.
@@ -30,3 +30,8 @@ shapes of a threaded program break on that.
 
 ## Done when
 A `-pthread` fixture whose main thread stands in `pthread_cond_wait` runs its SIGTERM handler and exits 0, and one with a `sigwait` thread gets the signal there.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

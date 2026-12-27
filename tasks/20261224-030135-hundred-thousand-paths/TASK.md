@@ -1,8 +1,8 @@
 # An image can hold no more than 100,000 paths
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 190
-- TAGS: core,packages,unlock
+- TAGS: core,packages,unlock,parked
 
 ## State
 
@@ -32,3 +32,8 @@ Folders count too: of the 95,183 paths that fit now, 8,588 are folders. Natively
 3. Today, without a change: carry the folder as one archive and unpack it as the image starts. What that costs at each start was not measured.
 
 **How to know it's done.** The recipe above, with 100,560 files, builds and opens; a record count over the new bound is still refused by the page.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

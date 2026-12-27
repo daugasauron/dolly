@@ -1,8 +1,8 @@
 # What stays half done when something runs out
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 90
-- TAGS: audit,core,kernel,aretha,small
+- TAGS: audit,core,kernel,aretha,small,parked
 
 ## State
 24 December 2026, at main 81a4fc781. Nothing is changed. All five were seen in native runs of the unchanged kernel (`work/swarm/audit/scratch-A1/k/`: `nth.c`, `limits.c`, `screen.c`), not in a browser.
@@ -27,3 +27,8 @@ Beyond the two known faults (`open` in 20261224-024615, `rename` in 20261222-001
 
 ## Done when
 `nth.c`'s cases give no line but the known ones, exec answers E2BIG for the script above, and a refused save names the folder.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

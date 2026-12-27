@@ -1,8 +1,8 @@
 # The contracts and documents of the core say things the code doesn't do
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 110
-- TAGS: audit,core,docs,abi,cleanup
+- TAGS: audit,core,docs,abi,cleanup,parked
 
 ## State
 Found by reading, 24 December 2026, at main e65e5edec (kernel, libc, include and abi are the same on round/0.1.12). Nothing is changed. Each was read on both sides. More of the kind, `take_raised` among them, is in A2-contracts-that-no-longer-hold.
@@ -28,3 +28,8 @@ Found by reading, 24 December 2026, at main e65e5edec (kernel, libc, include and
 
 ## Done when
 `git grep -nE "WasmFS|today's (two )?libc|file-blocks|build-host|DESIGN.md 2.2" -- kernel libc include abi programs` finds nothing, and `docs/kernel.md` says what a save holds.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

@@ -1,8 +1,8 @@
 # What a solver on the card met in gpu@0 (agent 04, 24 December)
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 150
-- TAGS: gpu,docs
+- TAGS: gpu,docs,parked
 
 ## State
 
@@ -21,3 +21,8 @@ rounds a picture. gpu@0 carries it: no fault of the module, four things that cos
 3. At most 256 records a packet without LARGE_BATCH: a pass is five records, so 51 passes. Not in the header beside SUBMIT.
 4. A binding a shader doesn't use is dropped by the automatic layout, and the bind group that names it is refused. That is
    WebGPU's own rule; the message should name the binding.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

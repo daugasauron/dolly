@@ -1,8 +1,8 @@
 # X11 out of Dolly: what still takes it, and the order to take it out
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 180
-- TAGS: x11,cher,unlock
+- TAGS: x11,cher,unlock,parked
 
 ## State
 
@@ -73,3 +73,8 @@ image. Weigh it against leaving dialogs inside their window, which works today a
 
 **How to know it's done.** `x-inventory.py` prints 0 packages; no file of `demos/*/Dollyfile-*` names `demos/x11`; each program of the
 table has a passing browser test under cher in Chrome and Firefox, at a PC's and a phone's size.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

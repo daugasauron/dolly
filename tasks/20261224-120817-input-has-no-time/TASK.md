@@ -1,8 +1,8 @@
 # An input record doesn't say when it happened, so a click during a slow frame isn't one
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 220
-- TAGS: input,host-modules,cher,unlock
+- TAGS: input,host-modules,cher,unlock,parked
 
 ## State
 
@@ -28,3 +28,8 @@ time was not the cause, and the same click worked in the next runs. How often a 
 3. cher, solo and tina pass on whatever comes; a time that the manager takes would only be a little better than the program's.
 
 **How to know it's done.** A program that sleeps 500 ms after each record is sent a click of 50 ms and prints 45 to 60 ms.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

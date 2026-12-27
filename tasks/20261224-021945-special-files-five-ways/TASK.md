@@ -1,8 +1,8 @@
 # The kernel recognises its own files in five ways, at every open, and they answer stat, ls and seek differently
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 130
-- TAGS: audit,core,kernel,cleanup
+- TAGS: audit,core,kernel,cleanup,parked
 
 ## State
 Found by reading, 24 December 2026, at main e65e5edec (kernel, libc, include and abi are the same on round/0.1.12). Nothing is changed. Read from the code, not run. The cost in microseconds is not measured.
@@ -29,3 +29,8 @@ What the kernel answers itself in `/dev` and `/proc` is found by five separate p
 
 ## Done when
 An open of an ordinary file makes no lookup but its own; `stat` and `fstat` of `/proc/memory` name the same type; a new `/proc` file is one table row and one function.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

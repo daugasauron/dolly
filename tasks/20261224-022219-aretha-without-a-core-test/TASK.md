@@ -1,8 +1,8 @@
 # aretha@0 is a module of the core, and only a demo's tests hold its contract
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 140
-- TAGS: audit,test,aretha,display
+- TAGS: audit,test,aretha,display,parked
 
 ## State
 Found by reading, 24 December 2026, at main e9130c6ac (the code is 069e5a4c0's). Not run. Nothing is changed. The same on round/0.1.12.
@@ -27,3 +27,8 @@ changes merged until read, and that `scanout` ends when the window resizes. (Sea
 
 ## Done when
 A core test fails when `host/aretha/kernel.c` breaks one of the promises above.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

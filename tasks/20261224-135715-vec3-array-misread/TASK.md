@@ -1,8 +1,8 @@
 # On the NVIDIA card an element of a constant `vec3f` array is misread inside a function
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 230
-- TAGS: gpu,correctness,shaders,unlock
+- TAGS: gpu,correctness,shaders,unlock,parked
 
 ## State
 
@@ -53,3 +53,8 @@ SwiftShader in the same Chrome: all sixteen lines of `array8.mjs` right. That te
 3. Look at a demo's shader on the real card before its image is built: `scratch-03/wgsl/card.mjs` does this in a few seconds from a WGSL file and two dumped buffers.
 
 **How to know it's done.** `array8.mjs` gives "right" on every line on the card, or no shader in the demos reads a constant `vec3f` array at a running index.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

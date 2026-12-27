@@ -9,3 +9,5 @@
   the owner's overview page (`work/swarm/overview/index.html`), 23 December.
 - Being added to `swarm/next-0.1.12-full`: only the list changes, no image. New names on npm need the owner.
 - Done when a project made by the guide adds it and runs `npm install` and `npm test` in both browsers against a registry on this PC.
+
+State, 27 December 2026. On `config/npm-images.txt` since tonight (fix/answer-loops, for round/unlock). Left: the run against a registry on this PC, with the npm packing.

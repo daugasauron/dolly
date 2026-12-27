@@ -1,8 +1,8 @@
 # Two of fifteen starts took 3.9 and 7.5 seconds; the cause is open
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 90
-- TAGS: startup,site
+- TAGS: startup,site,parked
 
 ## State
 
@@ -58,3 +58,8 @@ had ended by 0.51 s. There the time goes between the page and the picture, and I
 
 **Learned on the way:** the first FRAME after a window's damage is sent at once (`demos/cher/pace.mojo`), so it does not say that
 the picture is on the screen; the second does. Whoever shows a still picture and then blocks the card must wait for the second.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

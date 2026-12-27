@@ -1,8 +1,8 @@
 # When the browser takes the GPU away, the page tells every program how to come back, and no program does
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 210
-- TAGS: audit,gpu,cher,whitney,godot,craft,phone
+- TAGS: audit,gpu,cher,whitney,godot,craft,phone,parked
 
 ## State
 Found by reading, 24 December 2026, at main 4a8ea7f9a. Not run. Nothing is changed. The page's side was made on 14 December (20261213-005832-chromium-device-lost-load), which left "programs take up recovery one at a time". None has: `git grep ENODEV`
@@ -38,3 +38,8 @@ Or: a manager that ends is started again by the session. Its windows' programs l
 
 ## Done when
 With the test's `gpu-lost-worker.mjs`, a device destroyed under cher with a terminal and one whitney window: both windows are on the screen again within five seconds and take keys.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

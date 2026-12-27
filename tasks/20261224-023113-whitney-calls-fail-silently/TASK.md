@@ -1,8 +1,8 @@
 # Drawing an image that does not exist ends a whitney program, and other small faults of the Mojo stack
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 170
-- TAGS: audit,whitney,aretha,tina
+- TAGS: audit,whitney,aretha,tina,parked
 
 ## State
 Found by reading, 24 December 2026, at main f238e231c (code as 069e5a4c0; the same on round/0.1.12). Nothing is changed.
@@ -24,3 +24,8 @@ Recommended: 1 with the check that is there, a draw of a dead image being none, 
 
 ## Done when
 A program that blits image -1 and image 99 still presents its other draws, and `imgui-whitney` left alone presents nothing for ten seconds.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

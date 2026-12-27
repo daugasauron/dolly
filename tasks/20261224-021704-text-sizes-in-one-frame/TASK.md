@@ -1,8 +1,8 @@
 # whitney: two sizes of text in one frame garble each other
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 200
-- TAGS: bug,whitney,unlock
+- TAGS: bug,whitney,unlock,parked
 
 ## State
 
@@ -38,3 +38,8 @@ triangles from an image of 1024 by 1024 which holds every size, 4 MB a program. 
 2. An atlas a size, in a `Dict`: five lines, a mask of 1 MB for each size used.
 
 **Done when** `demos/whitney/test/c-window.c` draws two sizes in a frame and the test's picture has both.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

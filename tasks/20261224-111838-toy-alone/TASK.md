@@ -1,8 +1,8 @@
 # One program with the page to itself: 9.6 MB instead of 195
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 240
-- TAGS: cher,performance,images,unlock
+- TAGS: cher,performance,images,unlock,parked
 
 ## State
 
@@ -32,3 +32,8 @@ The times scatter by a factor of three to five in both, with the machine's load;
 **Ways to do it.** Take the recipe as it is. For Dolly itself: open the program first and bring the agent's packages afterwards (amy), so that the desk opens as fast.
 
 **How to know it's done.** The same table on a quiet machine, with the desk as near to the toy alone as its own first frame allows.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

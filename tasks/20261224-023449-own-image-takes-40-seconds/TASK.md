@@ -1,8 +1,8 @@
 # From a chosen set of tools to one's own running image: 40 seconds, 5 of them building
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 250
-- TAGS: packages,performance,npm,unlock
+- TAGS: packages,performance,npm,unlock,parked
 
 ## State
 
@@ -35,3 +35,8 @@ hold evidence or a first try and are not merged. Lines of code are those of comm
 3. Packages digested by WebCrypto piece by piece: each pack has its own digest already, and it is small enough to hold.
 
 **How to know it's done.** The same recipe under 12 seconds on the first visit and under 6 on the second, in both browsers, and a changed byte in any package still stops the build.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

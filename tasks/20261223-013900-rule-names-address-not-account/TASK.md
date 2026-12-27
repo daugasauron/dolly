@@ -1,6 +1,6 @@
 # An HTTP rule names an address, not whose account it is
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 80
 - TAGS: security,http,npm,docs,0.1.12
 
@@ -16,3 +16,5 @@
   `--model NAME` adds one. Projects that exist keep their rows.
 - Later, if a small company asks for it: the page's policy holding a credential itself, so that no gateway is needed.
 - Done when: the guide is merged, and the released READMEs say this where they show an `HTTP` row.
+
+Closed, 27 December 2026. In the release: 813163d86; `init` writes no public provider unless `--model` names it.

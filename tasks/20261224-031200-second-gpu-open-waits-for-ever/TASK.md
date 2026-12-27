@@ -1,8 +1,8 @@
 # A program that opens the GPU a second time waits for ever
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 190
-- TAGS: audit,core,kernel,gpu,craft,godot
+- TAGS: audit,core,kernel,gpu,craft,godot,parked
 
 ## State
 24 December 2026, at main 35cb5208e; the same on round/0.1.12 and swarm/core-batch. Seen in native runs of the kernel against a stand-in that answers as `host/gpu/worker.mjs` does
@@ -30,3 +30,8 @@ Who can meet it, from reading:
 
 ## Done when
 A fixture that opens twice gets EBUSY the second time, its first scope still draws, and a program started after it opens the GPU.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

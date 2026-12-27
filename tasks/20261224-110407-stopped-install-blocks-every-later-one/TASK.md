@@ -1,8 +1,8 @@
 # After an install that hangs is stopped with Ctrl+C, amy does nothing more until the page is reloaded
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 190
-- TAGS: audit,packages,network,ux
+- TAGS: audit,packages,network,ux,parked
 
 ## State
 
@@ -37,3 +37,8 @@ How long it lasts: until the browser itself gives the connection up. It was stil
 ## Done when
 
 With a server that stops midway: Ctrl+C, then `amy install tree` works at once, in Chrome and Firefox.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

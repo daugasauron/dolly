@@ -1,8 +1,8 @@
 # GLib cannot start a program in another directory, so each GTK application works around it alone
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 110
-- TAGS: audit,gtk,cleanup
+- TAGS: audit,gtk,cleanup,parked
 
 ## State
 Found by reading, 24 December 2026, at main 069e5a4c0 (the same on round/0.1.12). Not run. Nothing is changed. GLib's own rule is taken from the recipes' words and its upstream code as known, not from a run.
@@ -23,3 +23,8 @@ which Dolly has not. Dolly's `posix_spawn` can set the directory (`libc/musl/src
 
 ## Done when
 Geany's build command runs in the file's directory without a `spawn.c` hunk, and a small GLib program does `g_spawn_sync("/tmp", {"pwd"}, ...)` with default flags.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

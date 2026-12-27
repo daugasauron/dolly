@@ -1,8 +1,8 @@
 # The page's buttons are 26 pixels high under a finger
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 200
-- TAGS: phone,input,host-modules,unlock
+- TAGS: phone,input,host-modules,unlock,parked
 
 ## State
 
@@ -26,3 +26,8 @@ hold evidence or a first try and are not merged. Lines of code are those of comm
 **On the PC too** (25 December): the coordinator, at 1920 wide, calls still-life's seven buttons tiny. They are the same 26 pixels there, letters of 15, under a picture 950 high. A program can't ask for larger ones; `dolly_touch_buttons` takes labels only. A size that follows the page's height, as the terminal's letters do, would serve both.
 
 **How to know it's done.** On an emulated phone the buttons' boxes are at least 44 high; on a 1920x1080 page they can be read from a metre away (a guess: letters of 20).
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

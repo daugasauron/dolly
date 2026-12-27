@@ -10,8 +10,28 @@
 
 ## State, 26 December 2026
 
-In charge: 07. Branches `swarm/inside` (on 0.1.12's images, played) and `swarm/inside-unlock` (on round/unlock, with the landing card; handed to R4 at 6020aa74c, not built yet). Frozen as played: work/swarm/serve-07-inside2. demos/every-byte; demos/machine and the aquarium are gone.
+Not begun. First in charge: 07.
 
+- The aquarium with the fish goes.
+- `machine` as a demo of its own goes; what it shows (programs, the kernel, what passes between them) moves into Every byte.
+- The graphics get simpler: the language of `rise` (Git being compiled), with beams for what passes between the parts.
+- From the finger to the changed picture took 0.4 to 0.5 s on 26 December: something answers within 50 ms.
+
+## Done when
+
+One card on the landing page; no fish; no machine card; played in Chrome, Firefox and at phone size.
+
+The owner's whole message and the plan: 20261226-091200-owner-comments-release.
+
+16:15, agent 07: after `cc`, a.out sometimes gets no lot in Firefox. Cause: Firefox's clock steps by 0.02 ms, so the last write and the
+close can carry the same time, and the sort in the demo's story.mojo may swap them. Seven Firefox recordings replayed 100 times each: the
+three with equal times lost the lot in 50 to 76 of 100, the other four never; with a sort that keeps the order none did. Pressing `cc` in
+the browser test did not catch it (10 of 10 passed on the old images), so the test also replays 20 files with equal times. Still to come:
+that test red ten times on the old images, then on the mended ones ten times in Firefox and five in Chrome.
+
+## The branch's record
+
+In charge: 07. Branches `swarm/inside` (on 0.1.12's images, played) and `swarm/inside-unlock` (on round/unlock, with the landing card; handed to R4 at 6020aa74c, not built yet). Frozen as played: work/swarm/serve-07-inside2. demos/every-byte; demos/machine and the aquarium are gone.
 - The ground is every file, a light for so many of its bytes. A program that runs is its own file, stood up; those of a command stand in a row as they began, the shell and `banner` behind them. Beams are what the calls carried, from the programs' tapes, with the names or words on them.
 - First touch: a letter of `banner`, a running program, pulled up or down. It is a byte of its memory, and the banner goes on with it.
 - `cc` makes a.out: the new file gets its lot, time slows there, then a.out stands up.
@@ -27,17 +47,4 @@ In charge: 07. Branches `swarm/inside` (on 0.1.12's images, played) and `swarm/i
 - On the release's images (R4's copy, 26 December 15:28, one play each): all three commands play in Chrome at PC size (load 6 to 19) and phone size (24 to 40) and in Firefox at PC size (12 to 19). `curl` showed its error only: no network in the box.
 - There a.out's lot was missing after `cc` in Firefox in 4 of 10 openings, in Chrome in none of 12. Firefox's clock moves by 0.02 ms: in 3 of 14 recordings of `cc` the last write into a.out and the close have one time, and the demo's sort did not keep equal times in order, so the file was closed before it was written. Replayed 100 times each, those three lost the lot in 50 to 76 replays, with a stable sort in none.
 - The test gives the demo a recording of 20 files, each opened, written and closed at one time: on the images without the mend red 10 of 10 in Firefox. `cc` alone, as the test first had it, was green 10 of 10 there and proves nothing. With the mend, on `round`'s images: green 10 of 10 in Firefox (load 42 to 60) and 5 of 5 in Chrome (42 to 54).
-
-
 The order:
-
-- The aquarium with the fish goes.
-- `machine` as a demo of its own goes; what it shows (programs, the kernel, what passes between them) moves into Every byte.
-- The graphics get simpler: the language of `rise` (Git being compiled), with beams for what passes between the parts.
-- From the finger to the changed picture took 0.4 to 0.5 s on 26 December: something answers within 50 ms.
-
-## Done when
-
-One card on the landing page; no fish; no machine card; played in Chrome, Firefox and at phone size.
-
-The owner's whole message and the plan: 20261226-091200-owner-comments-release.

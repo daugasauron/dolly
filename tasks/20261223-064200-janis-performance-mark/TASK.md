@@ -1,6 +1,6 @@
 # Janis has no performance.mark, and Claude Code asks for it in about one start of 200
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 70
 - TAGS: janis,agents,0.1.12
 
@@ -15,3 +15,5 @@
 - Done when `performance` and `perf_hooks` in Janis have the User Timing functions Node has (`mark`, `measure`, `getEntries*`, `clear*`,
   or as many as programs here call), compared with Node's own answers by the oracle test, and Claude Code starts with its profiling
   forced on.
+
+Closed, 27 December 2026. In the release: Janis has `mark`, `measure`, `clearMarks` and the `getEntries` functions, the last ones empty. The whole timeline (swarm/janis-user-timing, one commit) is not in.

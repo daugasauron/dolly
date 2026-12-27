@@ -1,8 +1,8 @@
 # gpu@0: a program whose shader is refused learns a number, not the line
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 240
-- TAGS: gpu,host-modules,unlock
+- TAGS: gpu,host-modules,unlock,parked
 
 ## State
 
@@ -22,3 +22,8 @@ hold evidence or a first try and are not merged. Lines of code are those of comm
 - The text comes back in the BATCH's reply, which is empty today.
 
 **Done when** a program that sends a shader with a wrong word can print the line, the column and the message.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

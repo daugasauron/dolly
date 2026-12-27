@@ -1,8 +1,8 @@
 # No program can tell which process a window belongs to
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 80
-- TAGS: kernel,aretha,unlock
+- TAGS: kernel,aretha,unlock,parked
 
 ## State
 
@@ -21,3 +21,8 @@ goes on beneath each one. `/proc/processes` tells who runs; nothing tells which 
 **How to know it's done.** Two terminals open: the file names both windows with the numbers `/proc/processes` gives.
 
 Taken out of 20261224-020039-seeing-pipes, which is closed into 20261225-005614-a-pipe-from-outside.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

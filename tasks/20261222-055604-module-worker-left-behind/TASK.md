@@ -1,8 +1,8 @@
 # Two programs that exec the same large module at once leave a Worker behind for ever
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 150
-- TAGS: page,process,memory,0.1.11
+- TAGS: page,process,memory,0.1.11,parked
 
 Found by Codex (22 December, ca6ac9516, Chromium): two exec callers of one 96 MB compiler at the same
 time; both end well, and after the cache's 5 s one dolly-module Worker stays. Four pairs in one tab
@@ -18,3 +18,8 @@ the grace, in both browsers, with a small deterministic test that fails on the o
 ([1, 2] Workers for [1]) and passes in Chrome and Firefox here. Closed when the round passes with it.
 
 Codex: 10 of 10 in Chromium (median 8.9 s) and Firefox (13.5 s) on 27b9d7117's bytes.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

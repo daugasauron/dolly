@@ -1,8 +1,8 @@
 # Three small places where a person's work is safe and the page says it badly
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 80
-- TAGS: audit,sessions,ux,small
+- TAGS: audit,sessions,ux,small,parked
 
 ## State
 
@@ -33,3 +33,8 @@ A save with `persisted()` false says so; the address the note names opens the li
 - **Saving:** a full store (a 700 MB disk of its own, Chrome and Firefox) says "this browser has no room left for the site", the earlier save opens whole, the page asks before leaving, and after making room it saves again. The browser killed at three moments of a save: always a whole save, the old or the new. Two tabs: asked in both browsers, and "no" changes nothing. A program that writes all the while, and tmux's socket file, don't stop a save.
 - **Files:** 3 GB up and down, empty files, spaces, umlauts, quotes, a leading dot, a name twice (refused, never overwritten), a slash (refused).
 - **Network:** refused, cut, a 500 and a login page instead of a package end with an error, nothing half installed is left, and a second try works. The words are "I/O error" (20261224-024055).
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

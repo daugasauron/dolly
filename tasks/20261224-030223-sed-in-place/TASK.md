@@ -1,8 +1,8 @@
 # `sed -i` needs a package in Dolly, and agents reach for it before they read that
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 120
-- TAGS: commands,agent-experience
+- TAGS: commands,agent-experience,parked
 
 ## State
 
@@ -24,3 +24,8 @@ Recommended: 1.
 ## Done when
 
 In every image with an agent `sed -i s/a/b/ FILE` changes the file, and a test of those images says so.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

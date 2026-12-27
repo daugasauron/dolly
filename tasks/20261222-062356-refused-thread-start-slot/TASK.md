@@ -2,7 +2,7 @@
 
 - STATUS: OPEN
 - PRIORITY: 80
-- TAGS: page,threads,0.1.12
+- TAGS: page,threads,0.1.13
 
 Found by Codex (22 December, on 27b9d7117; launch-mailbox.patch here, sha256 13ab96c1). Between
 threads@0 giving a Worker and thread.worker being set, a refused mailbox allocation or registration ends

@@ -1,8 +1,8 @@
 # Upload and packages carry the same file transfer twice
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 90
-- TAGS: audit,core,upload,packages,cleanup
+- TAGS: audit,core,upload,packages,cleanup,parked
 
 ## State
 Found by reading, 24 December 2026, at main 069e5a4c0. Not run. Nothing is changed. Still so on round/0.1.12 (edf841846).
@@ -28,3 +28,8 @@ it: a second upload is EBUSY (`upload/kernel.c:82,85`), a second package waits (
 
 ## Done when
 One function writes a piece into a temporary file and one renames it; the tests of both modules pass unchanged.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

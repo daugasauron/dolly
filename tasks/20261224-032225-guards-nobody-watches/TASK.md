@@ -1,6 +1,6 @@
 # The GPU Worker's checks and most of the small modules' can be deleted and every node test still passes
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 200
 - TAGS: audit,test,boundary,security,gpu
 
@@ -42,3 +42,5 @@ Not tried: `page/packaged-snapshot.mjs` (too slow here), `page/process-abi.mjs`,
 
 ## Done when
 `node --test test/gpu-worker.test.mjs` fails with `:1801` or `:1698` made true, and `test/page-network.test.mjs` with `page/network.mjs:46` made true.
+
+Closed, 27 December 2026. In the release: tests of the GPU Worker's checks and of the small modules' (test/*.test.mjs, 601 pass).

@@ -2,7 +2,7 @@
 
 - STATUS: OPEN
 - PRIORITY: 100
-- TAGS: gpui,padu,landing,performance,0.1.12
+- TAGS: gpui,padu,landing,performance,0.1.13
 
 - A shadow costs a frame. Padu's slowest frame is its first, 71 ms, most of it its welcome dialog's shadow: 29 ms drawn
   on the CPU in `gpui_whitney::shapes::shadow`, 20 ms uploaded in `Atlas::take_up`, nearly all in `setMemory`. One run in

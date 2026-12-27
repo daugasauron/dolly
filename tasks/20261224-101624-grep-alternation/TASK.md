@@ -1,8 +1,8 @@
 # grep without -E takes `a\|b` as the letters, so an agent's filter quietly keeps what it should drop
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 240
-- TAGS: tools,agents,libc,unlock
+- TAGS: tools,agents,libc,unlock,parked
 
 ## State
 
@@ -23,3 +23,8 @@ hold evidence or a first try and are not merged. Lines of code are those of comm
 - **Ways to do it.** In libc's regcomp if it is missing there (the seed, all images); in toybox's package if it is lost there (its images only);
   at the least a line in the agents' instructions: "grep and sed: use -E for or".
 - **How to know it's done.** The two commands above give what GNU grep gives, for grep and for `sed 's/a\|b/x/'`.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

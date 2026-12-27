@@ -1,6 +1,6 @@
 # DuckDB as a package: SQL straight over CSV, JSON, Parquet and SQLite files
 
-- STATUS: DONE
+- STATUS: CLOSED
 - PRIORITY: 450
 - TAGS: packages,building-block,0.1.11
 
@@ -72,3 +72,7 @@ the CSV, and writes the totals as a workbook and reads them back: 10 of 10 alone
 
 In main with round 11q's merge (d0855cbe7), which passed every suite: the branches above are ancestors of
 main. Verified with `git merge-base --is-ancestor`.
+
+## Closed (26 December 2026)
+
+Its work is in v0.1.11 (the merge is in that tag's history).

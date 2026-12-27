@@ -2,7 +2,7 @@
 
 - STATUS: OPEN
 - PRIORITY: 60
-- TAGS: sources,0.1.12
+- TAGS: sources,0.1.13
 
 gitlab.freedesktop.org now answers the pinned address of shared-mime-info 2.5.1 (`demos/gtk/source-pins.sh`) with bzip2 under the
 `.tar.gz` name: 8,008,103 bytes, SHA-256 b75b420d…, where the pin is gzip, 8,873,027 bytes, ea248ea1…. The tar inside is the same

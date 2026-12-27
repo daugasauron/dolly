@@ -1,8 +1,8 @@
 # Eighteen recipes say Slop cannot run configure and keep its answers by hand; it has run since 5 December
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 120
-- TAGS: audit,build,cleanup,docs
+- TAGS: audit,build,cleanup,docs,parked
 
 ## State
 Found by reading, 24 December 2026, at main 069e5a4c0 (the same on round/0.1.12). Not run. Nothing is changed.
@@ -27,3 +27,8 @@ Not a gain everywhere: `configure` took 24 s for zsh in Chromium (pkg-04), more 
 
 ## Done when
 `git grep -E "not run .*configure|Slop cannot run" -- demos 'Dollyfile*'` finds only X11's, and xz and jq hold no `config.h` of their own.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

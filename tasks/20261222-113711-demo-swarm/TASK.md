@@ -1,8 +1,8 @@
 # Ten agents go through the applications and demos, on branches
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 100
-- TAGS: demos,agents
+- TAGS: demos,agents,parked
 
 The owner, 22 December: "I want 10 dedicated opus56 subagents to run until my token limit runs out. I want to max my usage. This is
 unrelated to getting the release done, all subagents should use opus5.6 and do all work on branches. I want them to go through the
@@ -54,3 +54,8 @@ What the demos lacked in the system is filed as tasks of 24 December, tagged `un
 - Owner: "Continue working like this same amount of agents through the night. I'll check in tomorrow morning at 7am."
 - The same ten agents go on, demos on the same page, nothing merged. The night goes into depth rather than number: known faults first, then one large step in each field. Last build 05:30, all committed 06:15, summary ready for 07:00.
 - Mended by 22:10: the jumping jack's New shows its sheet at once (`serve-03-jack4`, goes round solo); the storm's 824 sound gaps came from the test reading every frame back, not from the demo (0 gaps in two plays of 40 s without it, 281 and 307 with it); the worlds' sign to the next lantern is plain (`tree-05p`).
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

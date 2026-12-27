@@ -1,6 +1,6 @@
 # On a full filesystem programs fail to read or start: the kernel's 128 MiB reserve is compiled away
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 95
 - TAGS: kernel,fs,0.1.12
 
@@ -17,3 +17,5 @@
 - A kernel change rebuilds every image: it waits for the next core batch, with `sort-options-after-key`.
 - Done when: `test/cases/fs-growth.json` fills with ordinary writes and then runs `cat`, fails on 0.1.11's kernel and passes
   on the new one, and `company-full` passes in both browsers.
+
+Closed, 27 December 2026. In the release: 01d4227dc.

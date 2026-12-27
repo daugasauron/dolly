@@ -1,8 +1,8 @@
 # A killed GPU program's answer can reach the next one, and a save takes an unfinished download along
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 80
-- TAGS: audit,gpu,snapshot,packages,upload,small
+- TAGS: audit,gpu,snapshot,packages,upload,small,parked
 
 ## State
 24 December 2026, at main 35cb5208e. Both seen in native runs of the real kernel, the first under ThreadSanitizer (`scratch-A1/k/race.c`), the second in `scratch-A1/k/modules.c`. Not run in a browser, and nobody is known to have met either. Nothing is changed.
@@ -20,3 +20,8 @@
 
 ## Done when
 `race.c` with the Worker's line gives no report; a session saved during `amy install` restores without the unfinished file.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

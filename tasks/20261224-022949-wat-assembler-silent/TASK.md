@@ -1,8 +1,8 @@
 # Dolly's own WAT assembler drops `offset=` without a word, and hangs on a misspelt local
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 80
-- TAGS: audit,build,abi,toolchain,small
+- TAGS: audit,build,abi,toolchain,small,parked
 
 ## State
 Proven by running `assemble` of `scripts/wat.mjs` on small texts, 24 December 2026, at main e65e5edec
@@ -32,3 +32,8 @@ and a type not in `valueTypes` throw, as an unknown instruction does. Five lines
 
 ## Done when
 Each row of the table is an error with the name in it, and `npm run build:runtime` writes the same contracts as before.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

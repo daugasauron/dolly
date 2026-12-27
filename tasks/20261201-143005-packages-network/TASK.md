@@ -97,3 +97,11 @@ Left for the next image round: amy's message for EACCES says "this page's HTTP p
 admit it" also when `http@0` is off (`programs/commands/amy.c:75`); the page's notice names
 `http@0`. The documents (`docs/packages.md`, `docs/browser-boundary.md`) are pinned in
 `Dollyfile-dolly-docs` and change with arch-03's step 3.
+
+## The owner, 26 December 2026, 08:41
+
+Asked why amy does not simply use `http@0`. To my reason that every sandbox that installs would then need network access: "where else would
+they get the packages?... offline host? that argument doesnt make sense to me, but I'm still ok to keep packages and http separate for now."
+The owner is right: fetching a package is network access, and an `http@0` row for the page's own directory alone would allow the same requests.
+What is left for the module is that the page already has the code that finds, checks and joins an image's packs. **Kept apart for now**; no security
+reason is to be given for it.

@@ -1,8 +1,8 @@
 # Every program on whitney writes the same dozen helpers, and C cannot do what Mojo can
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 240
-- TAGS: audit,whitney,unlock,design,phone
+- TAGS: audit,whitney,unlock,design,phone,parked
 
 ## State
 Found by reading, 24 December 2026, at main f238e231c (code as 069e5a4c0; the same on round/0.1.12). Not run: a comparison of sources. Nothing is changed. Compared with the programs on `swarm/apart` (590a361c8: light, live, play, splice, talk) and the `swarm/mojo-app-*` branches (strata, every-moment, time-block, every-byte, tunnel).
@@ -40,3 +40,8 @@ All rebuild whitney and what links it, no core (3 perhaps the page).
 
 ## Done when
 One of the ten, in C and one in Mojo, is rewritten on 1 and 2 with none of the helpers named, and looks the same at scale 1 and 2.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

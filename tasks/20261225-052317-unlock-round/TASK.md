@@ -75,6 +75,51 @@ size only, so before the site or an npm package is made, and after the last buil
 3. The key search has read every image's bytes. release-checklist.sh as it stands passes over an image without a snapshot
    and says nothing, so its green counts only with R3's `next/read-packs` in, which reads the packs instead.
 
+## SIMD (decided 25 December, 05:50)
+
+Almost no package is built with `-msimd128`; bare kernels gain 1.7 to 5.6 times in Chrome from it, float to bytes loses 1.7 times.
+This round sets it per package, where a loop is hot and a test shows the same results. As the compiler's default (one line in
+`programs/compiler.cpp`) it is the first candidate for the next round: it changes about 100 packages at once, and why Dolly's
+integer row stays at 1.30 Gop/s against 3.9 in a bare kernel is still open.
+
+## Graphics in Mojo (the owner, 25 December, 05:58)
+
+"Yes explore whats needed for good graphics in mojo without chaning the current engine demo. Triangles in tina does sounds nice.
+I'm thinking the mojo compiler should be able to optimize a lot of GPU pipeline code with the WGSL stuff?"
+
+An agent of its own explores it on `swarm/mojo-triangles`, for the next round: vertex and fragment stages in the printer, one
+call in tina, and what the compiler gains, measured. gpu@0 already has the records (Godot and wgpu use them).
+
+## A demo of how Dolly works (the owner, 25 December, 05:41)
+
+"It would also be really cool with a 3d demo that shows off how dolly works. Visualized processes, memory, kernel, bytes flowing,
+filesystem etc. Ideally with a terminal or something so you can vizualise the complete result of writing a command."
+
+Agent 07 does it, on what its demos of every byte, every call, every moment and the glass pipes know. Everything shown is
+recorded from the running kernel and programs; any command one types works.
+
+## Our own old demos leave the codebase (the owner, 25 December, 05:30)
+
+"I want to remove all previous "demos" from the codebase to save space and iteration time. They should be persisted in git/the videos anyway? This does not apply to external programs and things that are a part of the toolchain of course, only things like airtime, voxel, slopyard etc."
+
+- Done on branch `round/fewer` (00a5f4937): 322 files, about 36,000 lines; lint and source tests pass, Seven Kingdoms, Truck Town and the Godot editor's image are to be built in the round. Out: Slopyard, Airtime, Voxel Flyover (with its Blender image), Lantern Drift, ClassiCube's agent world, RTS Arena, their shared agent code.
+- Stay: external programs and libraries (Godot and its own sample games, Blender, Seven Kingdoms, ClassiCube, Xonotic, 0 A.D., Box3D, raylib, Lua) and the toolchain.
+  The owner, 05:32: "The X11 desktop and cher etc stays of course, I also want to keep wine."
+- The owner, 05:39: "That list was very short, things like trucktown etc should go as well". So a second, wider cut: everything that only shows something off.
+- Done (round/fewer, second commit): Truck Town, Dodge the Creeps, the Godot editor's page, fingers, Dollyfile Studio, the six
+  personas. The company examples stay and keep their sample company.
+- The owner, 05:45: "Actually, I want to keep the deep hedger and include that as one of the main ideas for the next rount. Take
+  that idea (and refer to other stuff on this computer, theres lot of local projects/ideas etc so you should be able to understand
+  what I want out of that project, refer to whats on this PC) and create a new demo based on it." and "But rework the GUI from
+  scratch (for deep hedger)". An agent of its own does it on `swarm/deep-hedger`.
+- The owner, 05:50, on the first sketches: "It seems you're focusing on the wrong part. There should be no "choose how much you
+  trade" reread the local material and research so you understand the point of the project." The point, from their own words since
+  February: from one day's bids and asks find the law of the stock's future under which hedging each contract costs its quoted
+  bid and ask; the generator is the unknown, the hedger learns by itself. Each day's quotes are made backward from the next
+  day's, and the hedger may trade the stock and every option at them. So the new demo carries options as hedge instruments
+  (deferred so far), and its screen is about the whole chain's calibration, not about one contract or a person's trading.
+- All of it is in the public repository's history (checked: the last commit of each is in origin/main).
+
 ## Done when
 
 The round has passed on its branch, the measurements of `/hardware` before and after stand here, and the demos above run on the new images.
@@ -107,3 +152,30 @@ The round has passed on its branch, the measurements of `/hardware` before and a
   gave 3 to 7 frames; no run with two was caught. It now waits for the picture (34e41eb70). The same wait, `drawing` in
   demos/cher/test/windows.mjs, stands in cher-browser, cher-touch, sdl-cher, dolly-window and ladybird-whitney. A red there with a whole
   picture is this fault and gets the same mend, not another run. For the next version: mend `drawing` itself.
+
+## Log
+
+- 25 December, 07:11: wave 1 started on `round/unlock` 5a0e4ffa7: 142 images (12 of them on Mojo's compiler, after `round/mojo` is green). The new kernel
+  and libc passed process, pty, sockets and threads in Chrome and Firefox and the storm in Chrome (41,599 programs, 0 bad) before it. Held back: the
+  sound ring (a test failed once in two), threads and SIMD in more packages, display@0 by pixel count. Wave 2: Ladybird and cher, directly after.
+- 07:27: started again on 5481c0ed4 with motion@0 in it (12 minutes lost). Open: in Firefox a page hung after a green storm with 512 Workers alive.
+
+### What compiled code costs (R1, 25 Dec, 07:45)
+
+Time a call, native `-O2` with vectors (clang 21) = 1; best of two runs at load 20 to 28, so less than about 10 % means nothing. Five small loops, not our programs.
+"cc" is the binary of Dolly's own compiler (clang 24, `-O2`), on the same bare page.
+
+| | Chrome 156: wasm32 | wasm64 | cc | cc `-msimd128` | Firefox 155: wasm32 | wasm64 | cc | cc `-msimd128` |
+|---|---|---|---|---|---|---|---|---|
+| float matrices | 2.8 | 2.9 | 2.8 | 1.5 | 3.0 | 3.2 | 2.7 | 1.5 |
+| walking a tree | 1.3 | 1.4 | 1.4 | 1.5 | 1.5 | 1.6 | 1.5 | 1.5 |
+| sorting | 1.4 | 1.5 | 1.8 | 1.7 | 1.8 | 2.7 | 2.1 | 2.0 |
+| hashing | 1.4 | 1.6 | 2.1 | 2.2 | 1.4 | 2.6 | 1.7 | 2.0 |
+| virtual calls | 1.7 | 1.7 | 1.7 | 1.7 | 1.2 | 1.3 | 1.35 | 1.4 |
+
+No switch is worth changing for everything. `-msimd128` belongs to the packages whose time is in float vectors (1.8 times), not to the default (a loop of 64-bit products
+ran 2.7 times slower). `-O3` and `-pthread`: nothing clear. Open: in Chrome cc's sorting and hashing take 20 to 30 % longer than clang 21's.
+
+### Firefox keeps the threads of ended Workers (R3, 25 Dec, 07:45)
+
+Main has it too. The first mend, to end a Worker only once it has said that it runs, did not hold: 514 threads stayed after a storm. Not part of wave 1.

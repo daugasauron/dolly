@@ -1,8 +1,8 @@
 # An image or a save too large for the device is reported as a damaged one
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 110
-- TAGS: audit,page,memory,mobile,ux
+- TAGS: audit,page,memory,mobile,ux,parked
 
 ## State
 Found by reading, 24 December 2026, at main 069e5a4c0. Not run. Nothing is changed. Still so on round/0.1.12 (edf841846).
@@ -24,3 +24,8 @@ The size is known beforehand: `metadata.byteLength` for an image. A save's recor
 
 ## Done when
 `boot()` with `memory: { kernel: "64M" }` and an image larger than that ends with a sentence that names memory; so does a save. A damaged pack still says that it is damaged.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

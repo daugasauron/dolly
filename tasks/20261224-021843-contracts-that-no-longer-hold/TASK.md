@@ -1,8 +1,8 @@
 # Thirteen places where a contract or a document says what the code no longer does
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 150
-- TAGS: audit,docs,abi,boundary
+- TAGS: audit,docs,abi,boundary,parked
 
 ## State
 Found by reading, 24 December 2026, at main 069e5a4c0. Not run. Nothing is changed. Still so on round/0.1.12 (edf841846).
@@ -47,3 +47,8 @@ Also `docs/host-modules.md` and `host/README.md` each describe the fields of `mo
 
 ## Done when
 Each of the thirteen says what the code does, and `git grep -n "EDQUOT" host` finds nothing but the errno table.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

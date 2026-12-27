@@ -1,8 +1,8 @@
 # The resize event carries the screen's scale, and the header calls the word "reserved"
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 140
-- TAGS: input,phone,contracts
+- TAGS: input,phone,contracts,parked
 
 ## State
 
@@ -29,3 +29,8 @@ hold evidence or a first try and are not merged. Lines of code are those of comm
 The first with the next batch that touches `input.h`.
 
 **How to know it's done.** The header says where the scale is, the WAT's description agrees, and a test reads 3000 from a page at scale 3.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

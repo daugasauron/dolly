@@ -1,8 +1,8 @@
 # The phone shell measures its gestures in raw pixels, so on a phone's screen its bar and edges are a third of the size meant
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 170
-- TAGS: audit,bug,cher,phone,input
+- TAGS: audit,bug,cher,phone,input,parked
 
 ## State
 Found by reading, 24 December 2026, at main f238e231c (code as 069e5a4c0; the same on round/0.1.12). Nothing is changed.
@@ -25,3 +25,8 @@ Recommended: `css()` moves from the desk to where both take it, and all these nu
 
 ## Done when
 `demos/cher/test/phone-desk.mojo` passes with the same finger paths at scale 1 and, three times as long, at scale 3; and a press followed by a change of app gives its release to the first app.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

@@ -1,8 +1,8 @@
 # The cc driver is a hand-kept list of clang's flags, and each missing one costs two rounds
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 150
-- TAGS: audit,compiler,architecture,toolchain,compatibility
+- TAGS: audit,compiler,architecture,toolchain,compatibility,parked
 
 ## State
 Found by reading `programs/compiler.cpp` whole, 24 December 2026, at main e65e5edec; not run. The round branch does not
@@ -52,3 +52,8 @@ Either the trial's figures are written down with a decision, or the silent diffe
 That task has the table of options that stopped a build, and two demos that need LLVM's text (`cc -S -emit-llvm -fno-discard-value-names`, refused 14 times
 of 14). A way between the two above: an option `cc` does not know by name goes through Clang's own option table (`getDriverOptTable`), what cc1 knows is
 passed on, the rest is refused by name as today. Done also when tmux builds with `-iquote`, Poppler with `-fno-check-new`, and `cc -fno-such-thing` still fails.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

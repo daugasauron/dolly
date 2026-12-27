@@ -1,6 +1,6 @@
 # A path rule let the sandbox out of its prefix on Java servers
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 100
 - TAGS: security,http,0.1.12
 
@@ -14,3 +14,5 @@
 - Fixed in `page/http-policy.mjs` (swarm/company-policy-path, merged on main): page side only, no image is rebuilt.
 - Left: a browser test against such a server, the other server families' path oddities, the release that carries it, and the
   release note for those on 0.1.11 (do not rely on a path prefix on a Java server; limit the key instead).
+
+Closed, 27 December 2026. In the release, page side.

@@ -1,8 +1,8 @@
 # Five packages and five images that no test starts: the round checks that their files exist, or that the page comes up
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 110
-- TAGS: audit,packages,tests
+- TAGS: audit,packages,tests,parked
 
 ## State
 Found by reading, 24 December 2026: recipes and tests of round/0.1.12 (edf841846), its `suites.log` (23 December) and `gpu.log`; a test that skipped there counts as none. Nothing was run, nothing is changed.
@@ -40,3 +40,8 @@ Recommended, tests only, no rebuild:
 
 ## Done when
 Each package and image named here is started by a test of the round, or is gone.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

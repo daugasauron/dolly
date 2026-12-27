@@ -1,8 +1,8 @@
 # Every program converts the wheel by itself, and some get it wrong
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 110
-- TAGS: input,mojo,unlock
+- TAGS: input,mojo,unlock,parked
 
 ## State
 
@@ -33,3 +33,8 @@ are thousandths of it. Two of the four, written by the same hand within a day, h
 The first is enough.
 
 **How to know it's done.** A test posts the same stroke as one record of 3 lines, one of 120 pixels and forty of 3 pixels: enya's selection ends at the same entry each time.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

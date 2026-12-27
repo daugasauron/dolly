@@ -84,3 +84,9 @@ resource headers are the same. So the whole table applies, not only the images o
 programs differ, 20 to 120 bytes each at the same length, and the ones looked at (gofmt, compile, link) differ only in the
 ID that Go writes into a binary: its last part, and in link also the first two, a digest of the tools it was built with.
 The code is the same byte for byte, so Go alone would settle with one more build of `go`.
+
+## Decided by the owner, 26 December 2026, 08:41
+
+"Yes rebuild the compilers." For 0.1.12, whose compilers are not a fixed point (Rust's and Cargo's differ in 2 of 393 files, the C compiler's in 2
+of 300, Go's in 10 of 22). Done in the order recommended here: the closure of the five seed images first, pinned until the pins hold, then the catalog
+once. The full pass of the tests comes after it. The stage itself goes into `scripts/round.sh` if the order holds by hand.

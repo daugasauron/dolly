@@ -1,8 +1,8 @@
 # donna accepts a save it cannot make
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 100
-- TAGS: donna
+- TAGS: donna,parked
 
 Found by Codex (22 December 05:36, both current Donna zips): `serve --save /tmp/private.dolly-session` on
 a custom app with no snapshot@0 is accepted; Donna advertises the socket and the session works, and
@@ -19,3 +19,8 @@ saves; a test for both. For Donna's next zips; no change to the browser's round.
 the session cannot save, before a selection, a command or a socket. Codex's evidence in the commit
 (regression fails on ea023c7, 10x alone; cli tests 12/12 against sealed 21g; default saves and
 restores). For Donna's next zips; closed once they are built with it.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

@@ -1,8 +1,8 @@
 # A Godot scene of 2,500 draws takes three to four times as long a frame in Dolly as natively
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 240
-- TAGS: gpu,godot,performance,unlock
+- TAGS: gpu,godot,performance,unlock,parked
 
 ## State
 
@@ -111,3 +111,8 @@ After each a new program ran as it should. CLOSE could carry the refusal, which 
 **This is the owner's decision.** An answer of 0 would mean "accepted" where today it means "done". That is a change of the contract, not of the page alone, and programs that take a batch's answer as proof that it ran have to be looked for first.
 
 **How to know it's done.** `SIZE=480,360 PACK=1 PACKNAME=abbey-bench5.pck SCENE=res://bench.tscn COUNT=1 bash work/swarm/scratch-06/real/dolly.sh chrome NAME "level=3 hour=1.4 still at=0,-12,3.3,0.12,-0.02,9 swap=7"` prints SWAP lines, plain, card asked and no plants in turns; the plain one near the native 20 to 22 ms.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

@@ -1,8 +1,8 @@
 # A program can send the page more than it takes, or take the focus again and again
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 110
-- TAGS: audit,boundary,host-modules,runtime
+- TAGS: audit,boundary,host-modules,runtime,parked
 
 ## State
 Found by reading, 24 December 2026, at main 069e5a4c0. Not run: that the page falls behind is a guess, that nothing holds the sender back is
@@ -34,3 +34,8 @@ None of these gives a program any authority. They can fill or annoy the tab. Two
 - A page without `display@0` that runs `yes` for a minute keeps a bounded memory, measured in both browsers.
 - An offer made within 2 s of a Dismiss does not show.
 - The boundary document says what holds for a full tab.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

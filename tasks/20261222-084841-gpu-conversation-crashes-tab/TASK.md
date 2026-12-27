@@ -1,6 +1,6 @@
 # A hostile GPU conversation ends Chrome's tab
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 140
 - TAGS: gpu,security,page,0.1.12
 
@@ -32,3 +32,5 @@ name; Firefox gives none), each run with a lost device, and the whole hostile-ke
 Firefox; in Chrome it runs nothing. The plain page does not crash Chrome on the card: there the first present works and
 no device is lost. A real loss, such as a driver's reset, followed by the same copy was not tried. Close when the round
 passes.
+
+Closed, 27 December 2026. In the release: be49e0cc8.

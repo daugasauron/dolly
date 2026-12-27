@@ -1,8 +1,8 @@
 # Small faults of the kernel found by random runs and in the modules' kernel sides
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 70
-- TAGS: audit,core,kernel,small
+- TAGS: audit,core,kernel,small,parked
 
 ## State
 24 December 2026, at main e65e5edec. Nothing is changed. The first five were seen in native runs (A1-kernel-runs-without-a-browser), the last two are read
@@ -26,3 +26,8 @@ from the code. No port is known to suffer from any.
 
 ## Done when
 Each line is mended or stands in the document, and the native test covers the first five.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

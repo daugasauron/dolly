@@ -1,6 +1,6 @@
 # A restored session leaves 16 to 22 MiB of the guest's file capacity unused
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 60
 - TAGS: page,snapshot,memory,0.1.12
 
@@ -10,3 +10,5 @@ Firefox for each restored workspace, with nothing piling up over 12 restores in 
 file capacity in /proc/memory, not the browser's own memory (RSS), which was not what it measured.
 Its source test fails on the old code, and both tests pass with the patch (Codex's runs, not repeated here).
 The next batch.
+
+Closed, 27 December 2026. Not done: 16 to 22 MiB of file room after a restored session, as in 0.1.11.

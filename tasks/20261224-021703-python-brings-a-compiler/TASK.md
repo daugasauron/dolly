@@ -1,8 +1,8 @@
 # Half of what pandas weighs is a C compiler
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 210
-- TAGS: python,packages,phone,unlock
+- TAGS: python,packages,phone,unlock,parked
 
 ## State
 
@@ -34,3 +34,8 @@ The start every sandbox has (cher, Pi, shell) is 198 MB. Reports with pandas com
 2. A second kind of row, "goes well with" (`SUGGESTS`), that `amy info` and a composer can show and `amy install` leaves out. A change to the Dollyfile format; also serves Blender (it brings Python and thereby `cc`).
 
 **How to know it's done.** `amy install pandas` in a fresh session adds under 125 MB, `python -c "import pandas"` runs, and `pip install` of a package without a wheel names the one command that is missing.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

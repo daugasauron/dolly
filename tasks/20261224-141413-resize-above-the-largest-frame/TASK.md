@@ -1,8 +1,8 @@
 # On an upright phone at scale 3 the resize event names a size the GPU then refuses
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 250
-- TAGS: phone,gpu,display,input,unlock
+- TAGS: phone,gpu,display,input,unlock,parked
 
 ## State
 
@@ -54,3 +54,8 @@ Lying (844x390) all four ran. At 412x850 and scale 2.625 (2,231 high) chimes ran
 3. In any case let the client name the refused size on stderr, so that whoever ports a program sees more than "Invalid argument".
 
 **How to know it's done.** A program that takes the event's size as it comes draws on at 390x844 and scale 3. No test at edf841846 has the words `deviceScaleFactor: 3`; tina's fix was tried at 393x852, by hand (its task doesn't name a test for it).
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

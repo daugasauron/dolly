@@ -1,8 +1,8 @@
 # Opening /dev/tty gives the shell's own open file, so a program's O_NONBLOCK outlives it
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 120
-- TAGS: audit,core,kernel,ports
+- TAGS: audit,core,kernel,ports,parked
 
 ## State
 Found by reading, 24 December 2026, at main e65e5edec (kernel, libc, include and abi are the same on round/0.1.12). Nothing is changed. The damage was measured on 13 October 2026 in 20261012-130814-tmux (closed), which went around it; the cause was left.
@@ -23,3 +23,8 @@ What works around it: libc has no `ttyname` any more (libuv would take this way 
 
 ## Done when
 A fixture opens `/dev/tty` with O_NONBLOCK and exits; `cat` in the same shell waits for input, at the display's terminal and in a tmux pane.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

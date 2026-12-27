@@ -1,8 +1,8 @@
 # A tab the phone puts away loses its work, and the page that comes back does not say so
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 160
-- TAGS: audit,page,snapshot,mobile,persistence,ux
+- TAGS: audit,page,snapshot,mobile,persistence,ux,parked
 
 ## State
 Found by reading, 24 December 2026, at main 069e5a4c0. Not run. Nothing is changed. Still so on round/0.1.12 (edf841846).
@@ -28,3 +28,8 @@ Decided before, and not questioned here: a tab never saved is not asked about on
 
 ## Done when
 A named session with a new file, the tab ended with `chrome://discards` or by killing its process: the file is there after coming back, or the page says what is missing and since when.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

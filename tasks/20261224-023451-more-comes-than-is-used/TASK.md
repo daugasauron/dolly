@@ -1,8 +1,8 @@
 # To use pandas, 244 MB come into memory and 56 are read
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 230
-- TAGS: packages,phone,performance,unlock
+- TAGS: packages,phone,performance,unlock,parked
 
 ## State
 
@@ -28,3 +28,8 @@ hold evidence or a first try and are not merged. Lines of code are those of comm
 2. A file's bytes come when it is first opened: the image brings names, sizes and digests, the packs follow. This is the large one: open or the first read then waits for the page, a program can meet a failing network in the middle, and the kernel, the packages interface and the snapshot format change. It would make every image start sooner too. Not tried; whether a gzip pack per file group stays small enough is open.
 
 **How to know it's done.** For 1: `amy install ffmpeg` adds under 45 MB. For 2: a session that only ran `import pandas` holds under 90 MB more than before.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

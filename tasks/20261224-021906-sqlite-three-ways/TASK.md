@@ -1,8 +1,8 @@
 # SQLite is made safe without shared memory in three ways, and the package's way locks other programs out
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 130
-- TAGS: audit,agent-experience,cleanup
+- TAGS: audit,agent-experience,cleanup,parked
 
 ## State
 Found by reading, 24 December 2026, at main 069e5a4c0 (the same on round/0.1.12). Not run. Nothing is changed.
@@ -25,3 +25,8 @@ stale data or damage the file (a guess from the mapping's meaning; not tried).
 
 ## Done when
 In a session, a Python program that has inserted a row and still runs does not keep `sqlite3` from reading and writing the same file, and `PRAGMA journal_mode=WAL` answers `delete`.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

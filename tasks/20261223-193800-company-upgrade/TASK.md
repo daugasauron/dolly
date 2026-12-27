@@ -1,6 +1,6 @@
 # A company that moves from 0.1.11 to 0.1.12
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 80
 - TAGS: 0.1.12,npm,docs
 
@@ -50,3 +50,5 @@
 - For a later version: a list of every older save, `older-saves.md` in this folder on `swarm/company-upgrade`.
 - If a run shows work lost, or a workspace that does not start, 0.1.12 waits.
 - Done when the upgrade, the way back and the open tab have run in both browsers, and `docs/company.md` says what a company has to do.
+
+Closed, 27 December 2026. In the release: `docs/company.md`, fb4f93912; the upgrade ran in both browsers on 23 December. The npm runs of the candidate repeat it.

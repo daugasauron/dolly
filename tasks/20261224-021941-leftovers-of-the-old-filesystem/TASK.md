@@ -1,8 +1,8 @@
 # The kernel still works around a filesystem it no longer has
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 90
-- TAGS: audit,core,kernel,cleanup
+- TAGS: audit,core,kernel,cleanup,parked
 
 ## State
 Found by reading, 24 December 2026, at main e65e5edec (kernel, libc, include and abi are the same on round/0.1.12). Nothing is changed. Follows from 20261215-072154-no-emscripten (closed), which brought `kernel/fs.c`.
@@ -22,3 +22,8 @@ Found by reading, 24 December 2026, at main e65e5edec (kernel, libc, include and
 
 ## Done when
 `kernel/` has no `S_ISVTX`, no `chmod("/dev")` and no EINTR loop; the lifecycle, sockets and image tests pass.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

@@ -1,8 +1,8 @@
 # A Dollyfile row takes one name and an archive takes three rows, so a third of the catalog's rows repeat
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 110
-- TAGS: audit,dollyfile,recipes,maintainability
+- TAGS: audit,dollyfile,recipes,maintainability,parked
 
 ## State
 Counted over the 387 recipes of main e65e5edec, 24 December 2026, by script. The round branch leaves the language alone.
@@ -39,3 +39,8 @@ rebuilds them anyway.
 ## Done when
 `Dollyfile-system-build` names each of its commands no more than twice, and the decision on `REQUIRES TOOL` is in
 `docs/dollyfile.md`.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

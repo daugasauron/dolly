@@ -1,8 +1,8 @@
 # A package's files that no EXPORTS line names are left out of the image, and nothing says so
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 210
-- TAGS: dollyfile,errors,agents
+- TAGS: dollyfile,errors,agents,parked
 
 ## State
 
@@ -25,3 +25,8 @@ hold evidence or a first try and are not merged. Lines of code are those of comm
 Not measured: how many recipes on main leave out a file they need. How the engine treats `/usr/share/man` pages, which are not exported by name either, I have not looked into.
 
 **Done when** a package that writes `/usr/share/x/data` without exporting it is named by a build or a test.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

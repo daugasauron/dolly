@@ -1,6 +1,6 @@
 # gpu@0: a surface that wants the newest frame (a window manager's), beside one paced in turn (Godot's)
 
-- STATUS: DONE
+- STATUS: CLOSED
 - PRIORITY: 955
 - TAGS: core,contract,gpu,cher,performance,owner
 
@@ -100,3 +100,7 @@ spaces, surface and nest on the displays, capture without one. feature/cher-newe
 main (9e579ddff): SHOW_NEWEST in the contract since round 19 (a57c5a262), cher presenting without
 waiting for its frame, Firefox at the target row (88.6%, 26.5 ms, its 95th 32 ms). Its recipes'
 pins follow at the next round's seed stage.
+
+## Closed (26 December 2026)
+
+Its work is in v0.1.11 (the merge is in that tag's history).

@@ -1,8 +1,8 @@
 # Emacs is built without optimisation for a reason Dolly can now remove
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 80
-- TAGS: audit,performance
+- TAGS: audit,performance,parked
 
 ## State
 Found by reading, 24 December 2026, at main 069e5a4c0 (the same on round/0.1.12). Not run. Nothing is changed.
@@ -21,3 +21,8 @@ That Emacs gains is a guess, though a likely one: `-O0` code reads and writes me
 
 ## Done when
 `emacs --batch` byte-compiling a large file is measured before and after, and the recipe's collector check passes at `-O2`; if it is not faster, this is closed with the numbers.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

@@ -1,8 +1,8 @@
 # Four packages do without threads because of a rule that does not hold: a library built with -pthread does not make a program need threads@0
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 120
-- TAGS: audit,threads,docs
+- TAGS: audit,threads,docs,parked
 
 ## State
 Found by reading, 24 December 2026, at main 8b5d1dc35 (the same on round/0.1.12). Proven from the driver, libc and the page's loader, and by a run in Dolly the same day. Nothing is changed.
@@ -32,3 +32,8 @@ Recommended: build libraries with `-pthread` and let the program choose; one sen
 
 ## Done when
 The comments are gone, and `libquickjs.a` is compiled once.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

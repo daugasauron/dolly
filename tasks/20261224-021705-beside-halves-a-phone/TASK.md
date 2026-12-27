@@ -1,8 +1,8 @@
 # A phone sometimes starts with its screen split in two halves of 200 pixels
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 200
-- TAGS: bug,cher,phone,unlock
+- TAGS: bug,cher,phone,unlock,parked
 
 ## State
 
@@ -24,3 +24,8 @@ hold evidence or a first try and are not merged. Lines of code are those of comm
 2. The page tells cher the screen's true size before the first program starts, so that nothing starts at 1200x800. Saves every program its first drawing in the wrong size too.
 
 **How to know it's done.** Twenty starts in phone mode, with the narrow size sent at any moment between cher's start and the program's first window: never two windows side by side.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

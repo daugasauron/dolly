@@ -1,6 +1,6 @@
 # `sort` ignores options given after its key
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 100
 - TAGS: core,commands,0.1.12
 
@@ -36,3 +36,5 @@ Left as they are:
 **In Dolly** (24 December, one run each): the shell cases pass in Chrome and Firefox with these commands and fail with the old ones.
 A review (agent 05) then found that `s/a/b/ # comment` had become an error; mended with a case, and `s//x/I` and `od -t x9` are refused as in GNU's.
 That last change has only been run natively: 287 of the forms compared then give GNU's output, as before it.
+
+Closed, 27 December 2026. In the release: e5163c3bf.

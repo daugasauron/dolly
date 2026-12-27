@@ -1,8 +1,8 @@
 # In Ladybird a page and its Web Worker share one queue of IndexedDB requests, because our script skips static variables in headers
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 200
-- TAGS: audit,ladybird,threads
+- TAGS: audit,ladybird,threads,parked
 
 ## State
 Found by reading, 24 December 2026, at main 028f52172 (the sources are those staged for edf841846, round/0.1.12). Nothing is changed.
@@ -31,3 +31,8 @@ Two more are shared and harmless today, since all tabs live in one WebContent he
 
 ## Done when
 A page and its worker each open the same database 300 times in Dolly's Ladybird, and all 600 succeed.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

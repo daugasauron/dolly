@@ -1,6 +1,6 @@
 # Xonotic at ultra: weapon lights ask for shadow shaders that have no WGSL
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 100
 - TAGS: xonotic,gpu,0.1.12
 
@@ -9,3 +9,5 @@ for shadow shaders with no WGSL; Drawn() in demos/xonotic's dpgpurast.c then als
 cube from the frame. One of three GPU runs showed it, so the test keeps bots at the default preset.
 Done when those shaders exist, or such a light is drawn without its shadow and nothing else is lost,
 and xonotic-browser plays with bots at ultimate again, 10 times.
+
+Closed, 27 December 2026. Not done: Xonotic plays at the settings it starts with; ultra is the player's choice.

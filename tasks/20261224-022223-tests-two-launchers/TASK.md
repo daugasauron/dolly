@@ -1,8 +1,8 @@
 # The core's and the demos' browser tests have two launchers, and each demo its own waiting and pixel reading
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 130
-- TAGS: audit,test,ports
+- TAGS: audit,test,ports,parked
 
 ## State
 Found by reading, 24 December 2026, at main e9130c6ac (the code is 069e5a4c0's). Not run. Nothing is changed. Task 20261223-020600-tests-ignore-the-browser-asked is one result of it and stays its own.
@@ -31,3 +31,8 @@ The cost: a fix reaches one copy (the browser that was asked for is one case), a
 
 ## Done when
 One function opens an image, and `git grep "function until"` finds one definition outside the desktop's tests.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

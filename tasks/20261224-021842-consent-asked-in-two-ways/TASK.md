@@ -1,8 +1,8 @@
 # The page asks for the microphone with a hand-made question that can pile up, outlive its program and not be answered by keyboard
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 170
-- TAGS: audit,core,microphone,boundary,host-modules
+- TAGS: audit,core,microphone,boundary,host-modules,parked
 
 ## State
 Found by reading, 24 December 2026, at main 069e5a4c0. Not run. Nothing is changed. Still so on round/0.1.12 (edf841846).
@@ -36,3 +36,8 @@ is the better of the two, and has no `claimsKey` either. A camera or a location 
 - A program that opens and closes the microphone 20 times shows one question; after Refuse it shows none; when it ends, the question goes.
 - Tab and Enter answer it, and the program sees neither key.
 - One function in the page draws both modules' question.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

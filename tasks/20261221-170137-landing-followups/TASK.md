@@ -1,8 +1,8 @@
 # landing follow-ups after the first release
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 100
-- TAGS: landing
+- TAGS: landing,parked
 
 Left by the landing's stream A (final report, 22 December 02:00, feature/landing 99e70de06):
 - Godot games have no way back to home.
@@ -18,3 +18,8 @@ The key bar's re-layout under the first touch is its own task (key-bar-relayout)
   (d7de11d3f): the note fades after ten seconds and returns when a program finds no GPU. Its link
   comes first since a2ee76e5e, so a click on a program's buttons in the corner goes through the text. Its test
   passed 10 of 10 in Chrome and in Firefox (22 December, load 22 to 40).
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

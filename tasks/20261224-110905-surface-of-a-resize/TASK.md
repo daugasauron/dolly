@@ -1,8 +1,8 @@
 # A window that grows makes cher ask for a buffer that has gone
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 130
-- TAGS: cher,gpu,errors
+- TAGS: cher,gpu,errors,parked
 
 ## State
 
@@ -24,3 +24,8 @@ hold evidence or a first try and are not merged. Lines of code are those of comm
 2. In cher: import only when the window's size and the surface's arrive together.
 
 **How to know it's done.** The tests of the paper demos pass without the exception for `opcode 55`.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

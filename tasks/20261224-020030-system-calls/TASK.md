@@ -1,8 +1,8 @@
 # A system call takes 7 to 11 microseconds
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 230
-- TAGS: kernel,performance,unlock
+- TAGS: kernel,performance,unlock,parked
 
 ## State
 
@@ -41,3 +41,8 @@ Again: `./hardware system` (`swarm/hardware`).
 4. In programs, today: larger pieces. 4 KiB to 1 MiB is a factor of 3 (write) to 12 (read) in Chrome.
 
 **How to know it's done.** The byte there and back takes less than half as long in both browsers on the same machine under the same load, and no other row gets slower.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

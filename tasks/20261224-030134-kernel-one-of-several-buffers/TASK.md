@@ -1,8 +1,8 @@
 # A kernel that reads one of several buffers by an `if` isn't compiled for WebGPU
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 170
-- TAGS: mojo,gpu,compiler,unlock
+- TAGS: mojo,gpu,compiler,unlock,parked
 
 ## State
 
@@ -30,3 +30,8 @@ On this PC it compiles and runs. In Dolly the compiler makes one read of the fou
 3. At least to say the kernel's name without its types, and the program's line.
 
 **How to know it's done.** A kernel of twenty lines with that `if` over four buffers compiles in Dolly and gives what it gives natively; `time-block` with `part_of` (glass.mojo) taken out builds.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

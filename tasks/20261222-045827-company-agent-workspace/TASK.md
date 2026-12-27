@@ -1,8 +1,8 @@
 # A company's coding-agent workspace on cher, the agent a window and not a terminal
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 300
-- TAGS: cher,pi,workspace,owner,0.1.11
+- TAGS: cher,pi,workspace,owner,0.1.11,parked
 
 The owner, 22 December 2026, 14:00, leaving for the day: "Keep swarming with 5 opus56 agents focusing on
 getting the release ready. I want to be able to ship a cher based company coding agent workspace using
@@ -91,3 +91,8 @@ Every workspace test 10 of 10 in Chrome and Firefox, 18:21: phone, programs, fir
 tests' change (0b0540e66, in round/22), keeping and the persona before it, all on the same images, headless. adele's window
 fills a phone's screen 13 to 92 ms after it opens (20 runs, load 5 to 8). On WebGPU: landing-gpu twice in each browser,
 the persona once in Firefox. Not shown: a real model, a real account, a real phone. adele's text is very small on a phone.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

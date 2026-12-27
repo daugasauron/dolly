@@ -1,8 +1,8 @@
 # Two packages that hold the same file overwrite each other in silence, and a file in place of a folder removes the folder
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 110
-- TAGS: audit,dollyfile,packages,build
+- TAGS: audit,dollyfile,packages,build,parked
 
 ## State
 Overwriting proven in Dolly, 24 December 2026 (`work/swarm/audit/scratch-A3/dolly-run.mjs`); the folder case only read. The code is the same on round/0.1.12. Nothing is changed.
@@ -31,3 +31,8 @@ It is the engine, so it waits for a core round. The sentence does not.
 
 ## Done when
 A build that installs `toybox` over `posix` says which files changed hands, and the document gives the rule.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

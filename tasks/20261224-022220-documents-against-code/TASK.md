@@ -1,8 +1,8 @@
 # Documents that say what the code no longer does: links to headings that are gone, counts, lists and comments
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 120
-- TAGS: audit,docs
+- TAGS: audit,docs,parked
 
 ## State
 Found by reading, 24 December 2026, at main e9130c6ac (the code is 069e5a4c0's). Not run. Nothing is changed. Each was looked up in the code. Links checked by a script over every tracked `.md` outside `tasks/`. What the documents say of the kernel's build is in
@@ -50,3 +50,8 @@ Checked and true: the limits table of process-model.md, the module table of host
 
 ## Done when
 The rows above are mended, and the script finds no dead heading.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

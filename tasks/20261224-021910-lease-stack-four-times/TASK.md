@@ -1,8 +1,8 @@
 # The rule "a descendant takes over from its holder" is written four times, and the four differ
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 140
-- TAGS: audit,core,architecture,cleanup,display,input
+- TAGS: audit,core,architecture,cleanup,display,input,parked
 
 ## State
 Found by reading, 24 December 2026, at main e65e5edec (code as 069e5a4c0). Not run. Nothing is changed. Still so on round/0.1.12.
@@ -32,3 +32,8 @@ kind: 20261221-161915-nested-lease-rotate (the covered lease misses a resize), a
 
 ## Done when
 `git grep -c 'lease_depth' host` counts one file.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

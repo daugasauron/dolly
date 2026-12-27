@@ -1,6 +1,6 @@
 # The release's site check downloads the whole site, and the PC crashed twice during it
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 100
 - TAGS: release,tools,0.1.12
 
@@ -23,3 +23,5 @@
 - Boots in Chromium and Firefox on slopshare.dev and daugasauron.com, v0.1.10 and v0.1.11 (all eight passed before the crash).
 - The served `deployment.sha256` equals the tested one; 151 of 7,385 files were compared, all equal; none differed in
   the earlier, cut-off runs either.
+
+Closed, 27 December 2026. In the release: `published-version.mjs check` receives 16 MiB at most; `verify` is gone.

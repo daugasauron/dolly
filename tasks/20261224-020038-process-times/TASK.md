@@ -1,8 +1,8 @@
 # A process has no start time and no processor time
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 150
-- TAGS: kernel,agent-experience,unlock
+- TAGS: kernel,agent-experience,unlock,parked
 
 ## State
 
@@ -31,3 +31,8 @@ programs at work with their age.
 2. Processor time as well: only an estimate is possible, the time between a program's calls into the kernel. Guess: it is not worth it, since a program that computes without calling is what one looks for.
 
 **How to know it's done.** `sleep 5 & sleep 2; ps -o etime= -p $!` prints `00:02`.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

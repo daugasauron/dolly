@@ -1,8 +1,8 @@
 # What the ports go round, ranked by cause: the list that says what the next core rounds are worth
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 200
-- TAGS: audit,core,ports,unlock
+- TAGS: audit,core,ports,unlock,parked
 
 ## State
 Found by reading, 24 December 2026, at main 069e5a4c0; round/0.1.12 differs in pins, not in these. Not run. Nothing is changed.
@@ -98,3 +98,8 @@ Each of 1 and 2 changes the seed, so every image: one round, with the ports' wor
 
 ## Done when
 After that round each port named in rows 2, 3, 8, 10 and 16 has lost its workaround, or its recipe says anew why not.
+
+## Closed, not done (26 December 2026)
+
+Parked: nobody works on it, and the open list holds only what is being worked on (the owner, 9 December). The finding stands as written
+and was not checked against 0.1.12 one by one. `tatr ls -c :parked` lists these; take one up by setting it OPEN.

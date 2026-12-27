@@ -1,6 +1,6 @@
 # `npm run image` narrows a tree's catalog to one build's closure, breaking every test started meanwhile
 
-- STATUS: DONE
+- STATUS: CLOSED
 - PRIORITY: 300
 - TAGS: tooling,build,tests
 
@@ -26,3 +26,7 @@ script left 20 images; with this one, 351, and dist/dolly-images.json and amy-in
 to before. test/dollyfile-catalog.test.mjs holds the rule (a rebuilt record replaces, the others stay,
 gone recipes drop); catalog, image and graph tests 28/28. A checkout whose catalog was already
 narrowed stays so until a full `npm run image`.
+
+## Closed (26 December 2026)
+
+Its work is in v0.1.11 (the merge is in that tag's history).
