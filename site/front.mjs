@@ -21,6 +21,12 @@ else {
     href: link.href, text: (link.querySelector("b") ?? link).textContent.trim(),
     open: () => link.dataset.window === undefined ? void window.open(link.href, "_blank", "noopener") : windows.openFrom(link, false, frame),
   }]));
+  // Which graphics card it draws on is no part of the page, nor that there is none: it draws without one too.
+  frame.addEventListener("load", () => {
+    const quiet = new frame.contentWindow.CSSStyleSheet();
+    quiet.replaceSync("#gpu-status { display: none !important; }");
+    frame.contentDocument.adoptedStyleSheets.push(quiet);
+  });
   document.body.append(frame);
   windows = await import("./windows.mjs");
   const watch = setInterval(async () => {

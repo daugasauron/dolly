@@ -1,4 +1,4 @@
-// slopshare.dev's front page as the domain's packaging makes it (scripts/package-domain.mjs), served
+// slopshare.dev's front page in HTML (?plain) as the domain's packaging makes it (scripts/package-domain.mjs), served
 // at the checkout's root: every link of it is answered, each program it names by a fragment is one
 // that is started there, and each image it opens in a window starts there, one after the other, and
 // is closed again by Back, the page's address and place unchanged. Images this checkout does not
@@ -34,7 +34,7 @@ const programs = new Set([await read("demos/cher/Dollyfile-cher-apps"), await re
 await browserTest("the front page's links", { image: null, timeout: 1_800_000,
   server: { handle, responseHeaders: { "content-security-policy": siteContentSecurityPolicy } } }, async ({ name, browser, server }) => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-  await page.goto(`${server.origin}/`);
+  await page.goto(`${server.origin}/?plain`);
   await page.waitForFunction(() => document.querySelector('link[href$="windows.css"]')?.sheet);
   const links = await page.locator("a").evaluateAll(anchors => anchors.map(({ href, dataset }) => ({ href, inWindow: dataset.window !== undefined })));
   const built = image => existsSync(new URL(`dist/dolly-${image}-system-snapshot.json`, project));
@@ -84,7 +84,7 @@ await browserTest("the front page's links", { image: null, timeout: 1_800_000,
   const inside = tell => held.waitForFunction(tell, null, { timeout: 180_000 });
   const release = Promise.withResolvers();
   packsHeld = release.promise;
-  await held.goto(`${server.origin}/`);
+  await held.goto(`${server.origin}/?plain`);
   await held.waitForFunction(() => document.querySelector('link[href$="windows.css"]')?.sheet);
   await held.locator('a.card[href="./default/"]').click();
   await inside(() => document.querySelector(".dolly-window iframe")?.contentDocument?.querySelector("#bootstrap-log")?.textContent.includes("loading precompiled userspace snapshot"));

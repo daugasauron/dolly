@@ -12,8 +12,8 @@ await browserTest("home's typing", { image: "landing", timeout: 300_000 }, async
   const names = async () => Object.keys(await tiles(page));
   const all = await names();
   const shows = (what, check) => until(what, async () => check(await names()), 10_000);
-  await page.keyboard.type("spr");
-  await shows("the spreadsheet alone", found => found.length === 1 && found[0] === "GridCraft");
+  await page.keyboard.type("pdf");
+  await shows("the PDF reader alone", found => found.length === 1 && found[0] === "Evince");
   for (let i = 0; i < 3; i++) await page.keyboard.press("Backspace");
   await shows("every tile after Backspace", found => found.length === all.length);
   await page.keyboard.type("zzz");

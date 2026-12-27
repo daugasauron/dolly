@@ -1,4 +1,4 @@
-// The front page under a phone's fingers, in Chrome: a flick that starts on a card or a program scrolls and opens
+// The front page in HTML (?plain) under a phone's fingers, in Chrome: a flick that starts on a card or a program scrolls and opens
 // nothing, on phones, one on its side and a tablet; nothing moves when the font comes late; text at twice its size
 // leaves no room to the side; no word is broken in two; no script hears of the scrolling. However many demos there are, no row of them has a hole.
 // The page alone, without an image.
@@ -30,7 +30,7 @@ await browserTest("the front page on a phone", { image: null, browsers: ["chromi
     });
     // The font arrives when the page has been read with the device's own.
     await context.route(FONT, async route => { await delay(600); await route.continue(); });
-    await page.goto(`${server.origin}/`);
+    await page.goto(`${server.origin}/?plain`);
     // Asked before Playwright's own scripts come, which listen for touches themselves.
     for (const [expression, depth] of [["window", 1], ["document", -1]]) {
       const { result: { objectId } } = await devtools.send("Runtime.evaluate", { expression });
@@ -74,7 +74,7 @@ await browserTest("the front page on a phone", { image: null, browsers: ["chromi
   // Packaging leaves out the demos whose image is missing: any of them, here the first ones.
   for (const width of [320, 390, 600, 740, 820, 1280, 1920]) {
     const page = await browser.newPage({ viewport: { width, height: 900 } });
-    await page.goto(`${server.origin}/`);
+    await page.goto(`${server.origin}/?plain`);
     const holes = await page.evaluate(() => {
       const demos = document.querySelector(".new"), found = [];
       for (; demos.children.length > 3; demos.firstElementChild.remove()) {

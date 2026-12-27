@@ -26,6 +26,7 @@
 #include <time.h>
 
 #include "cherctl.h"
+#include "page.h"
 #include "picture.h"
 #include "scroll.h"
 #include "ui.h"
@@ -433,14 +434,14 @@ static void draw(void) {
   for (int i = 0; i < tile_count; ++i) draw_tile(i);
   draw_facts();
   pictures_read = 0;
-  ui_show(&frame);
+  page_show(&frame);
   write_state();
 }
 
 static void show_tile(int index) {
   if (index < 0) return;
   draw_tile(index);
-  ui_show(&frame);
+  page_show(&frame);
   write_state();
 }
 
@@ -456,8 +457,7 @@ static void scroll_to(int wanted) {
   if (wanted > most + pull) wanted = most + pull;
   if (wanted < -pull) wanted = -pull;
   if (wanted == frame.scroll) return;
-  ui_scroll(&frame, wanted);
-  ui_show(&frame);
+  page_scroll(&frame, wanted);
   write_state();
 }
 
@@ -811,21 +811,21 @@ int main(void) {
   cher_names_clear();
   read_list();
   read_apps();
-  if (tina_window_open(&frame.window, "home", frame.width, frame.height) != 0) return perror("home: new window"), 1;
-  tina_window_command(&frame.window, "fill 1");
+  if (page_open(&frame, "home") != 0) return perror("home: new window"), 1;
   if (ui_font_open() != 0) fputs("home: no font: the tiles go without words\n", stderr);
   char *list[] = {"/usr/bin/href", NULL};
   if (start(list, &links_fd, NULL) < 0) links_fd = -1, links_ended();
   read_facts();
   int pressed = -1, wait = -1, asked = 0;
+  int ahead = 1; /* the card may lack a part of the page */
   for (;;) {
-    struct pollfd ready[3] = {{.fd = frame.window.events, .events = POLLIN}, {.fd = fetch_fd, .events = POLLIN}, {.fd = links_fd, .events = POLLIN}};
+    struct pollfd ready[3] = {{.fd = page_events(), .events = POLLIN}, {.fd = fetch_fd, .events = POLLIN}, {.fd = links_fd, .events = POLLIN}};
     /* The first frame waits a moment for the screen's size and scale, which cher sends a full
      * window; once it is shown the pictures are read, one a turn, while nothing else asks. */
     const int scrolling = scroll_want != NO_SCROLL || scroll.down || wait >= 0;
-    const int polled = poll(ready, 3, !sized ? 100 : scroll_want != NO_SCROLL ? (frame_owed ? 4 : 0) : pictures_read < tile_count && !scrolling ? 0 : wait >= 0 && wait < 250 ? wait : 250);
-    if (!sized && polled <= 0) sized = 1, ui_resize(&frame, frame.width, frame.height), draw();
-    if (sized && polled <= 0 && !scrolling) read_picture();
+    const int polled = poll(ready, 3, !sized ? 100 : scroll_want != NO_SCROLL ? (frame_owed ? 4 : 0) : (ahead || pictures_read < tile_count) && !scrolling ? 0 : wait >= 0 && wait < 250 ? wait : 250);
+    if (!sized && polled <= 0) sized = 1, page_resize(&frame, frame.width, frame.height), draw();
+    if (sized && polled <= 0 && !scrolling && !read_picture()) ahead = page_ahead(&frame);
     if (ready[1].revents) {
       const ssize_t got = read(fetch_fd, fetch_text + fetch_length, sizeof(fetch_text) - 1 - fetch_length);
       if (got > 0) fetch_length += (size_t)got, fetch_text[fetch_length] = 0, fetch_progress();
@@ -847,17 +847,17 @@ int main(void) {
     }
     /* Nothing is drawn under an application that has the page: cher then has nothing to show. The
      * facts once a second: each read is the kernel's, which a scroll's turns should not wait for. */
-    if (sized && !page_taken() && now_ms() - facts_at >= 1000 && (facts_at = now_ms(), read_facts())) draw_facts(), ui_show(&frame);
+    if (sized && !page_taken() && now_ms() - facts_at >= 1000 && (facts_at = now_ms(), read_facts())) draw_facts(), page_show(&frame);
     if (!ready[0].revents) continue;
     tina_record records[32];
-    const int got = tina_window_read(&frame.window, records, 32);
+    const int got = page_read(records, 32);
     if (got < 0) break;
     for (int i = 0; i < got; ++i) {
       const tina_record *record = &records[i];      if (record->type == DOLLY_ARETHA_RESIZE && record->x > 0 && record->y > 0) {
         const int before = frame.scroll;
         if (record->a > 0) frame.scale = record->a;
         sized = 1;
-        ui_resize(&frame, (uint32_t)record->x, (uint32_t)record->y);
+        page_resize(&frame, (uint32_t)record->x, (uint32_t)record->y);
         draw();
         scroll_to(before);
       } else if (record->type == DOLLY_ARETHA_FRAME) {
@@ -882,7 +882,7 @@ int main(void) {
           hovered = over;
           if (before >= 0) draw_tile(before);
           if (over >= 0) draw_tile(over);
-          ui_show(&frame);
+          page_show(&frame);
         }
       } else if (record->type == DOLLY_ARETHA_POINTER && record->action == DOLLY_ARETHA_RELEASE) {
         const int over = tile_at(record->x, record->y);

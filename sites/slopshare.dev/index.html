@@ -104,6 +104,8 @@
       .live .computer { opacity: 1; pointer-events: auto; }
       .live, .live body { overflow: hidden; height: 100%; }
       .live .page { display: none; }
+      /* The name where the program has it, under its bar. */
+      :root:not(.plain) .page { padding-top: 4rem; }
       main, footer, .jump { animation: later 0s 4s both; }
       .plain :is(main, footer, .jump) { animation: none; }
       @keyframes later { from { visibility: hidden; } }
