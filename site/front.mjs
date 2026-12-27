@@ -35,9 +35,12 @@ else {
       clearInterval(watch);
       return plain(frame);
     }
-    if (!dolly?.transport.graphicsActive()) return;
-    const image = await dolly.frame().catch(() => null);
-    if (!image || !windows.drawn(image) || root.classList.contains("live")) return;
+    if (!dolly || root.classList.contains("live")) return;
+    // Two pictures of the graphics card's (the manager's own first one is empty), or one on the display that shows something.
+    if (!(dolly.gpu?.stats?.presents > 1)) {
+      const image = dolly.transport.graphicsActive() && await dolly.frame().catch(() => null);
+      if (!image || !windows.drawn(image) || root.classList.contains("live")) return;
+    }
     clearInterval(watch);
     // Someone who already reads or uses the page beneath keeps it.
     if (scrollY > 0 || document.querySelector(".dolly-window")) return plain(frame);
