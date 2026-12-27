@@ -273,3 +273,14 @@ systems and programs that take the page open in the page's windows: a link of `h
 Measured on this PC, from localhost: live after 0.4 to 0.8 s; 59 pictures of 60 a second while a finger drags at 1440x900, 1280x800 at 2x and 412x840 at 2.6x; at
 2560x1300 42 (the browser's own scrolling of the HTML there: 22, the virtual screen's limit). Firefox without WebGPU works, on the processor.
 Open: the tests of the landing and the front page, the release's checklist and boot check, the documents of `href@0`, the owner's word.
+
+### 15:35: the front page is robust, and in the release's catalog (`round/unlock` 726141a89)
+
+- A graphics card in software, or one lost while the page is up (Chrome's graphics process crashed on purpose), ended the image. Now the page starts it
+  once more on the processor, 0.8 s later; programs that were open in it are gone then. If that ends too, the HTML page is shown. `/landing/` and `/cher/` opened alone
+  still go black or end when the device is lost: cher does not take a new device. Next version.
+- A program opens a link of the page's by itself only within the browser's own moment after a press or key (about 5 s); later the page asks. Tested in both browsers.
+- On a phone a swipe no longer brings the row of keys (`input@0`, every image) and lights no card.
+- New test `front-live-browser.mjs`; the landing's tests run without a graphics card. All of the landing's pass in Chrome and Firefox.
+- Documents, changelog, checklist step 3 and the boot check of a published version follow. The 13 images that hold the documentation are built again; the plan is empty.
+- 9600 shows this version (frozen copy `serve-F2`).
