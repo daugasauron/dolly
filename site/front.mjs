@@ -15,36 +15,51 @@ function plain(frame) {
 if (new URLSearchParams(location.search).has("plain") || navigator.connection?.saveData) plain();
 else if (!crossOriginIsolated); // windows.mjs loads the page again with it, or the HTML stays.
 else {
-  const frame = Object.assign(document.createElement("iframe"), { className: "computer", title: "Dolly", src: `./landing/${location.hash}` });
-  let windows;
-  frame.dollyLinks = Object.fromEntries([...document.querySelectorAll("main a[href], footer li a[href]")].map(link => [linkName(link.getAttribute("href")), {
+  const links = Object.fromEntries([...document.querySelectorAll("main a[href], footer li a[href]")].map(link => [linkName(link.getAttribute("href")), {
     href: link.href, text: (link.querySelector("b") ?? link).textContent.trim(),
-    open: () => link.dataset.window === undefined ? void window.open(link.href, "_blank", "noopener") : windows.openFrom(link, false, frame),
+    open: () => link.dataset.window === undefined ? void window.open(link.href, "_blank", "noopener") : windows.openFrom(link, false, document.querySelector(".computer")),
   }]));
-  // Which graphics card it draws on is no part of the page, nor that there is none: it draws without one too.
-  frame.addEventListener("load", () => {
-    const quiet = new frame.contentWindow.CSSStyleSheet();
-    quiet.replaceSync("#gpu-status { display: none !important; }");
-    frame.contentDocument.adoptedStyleSheets.push(quiet);
-  });
-  document.body.append(frame);
-  windows = await import("./windows.mjs");
-  const watch = setInterval(async () => {
-    const page = frame.contentDocument, dolly = page && frame.contentWindow.__dolly;
-    if (page?.documentElement?.dataset.dollyStatus === "failed") {
-      clearInterval(watch);
-      return plain(frame);
+  const windowing = import("./windows.mjs");
+  let windows;
+  start();
+  windows = await windowing;
+
+  // On the graphics card, or on the processor alone (tina's own setting): where the card is one in software, or is lost
+  // while the page is up, as by a driver that starts again, the computer starts once more without it.
+  function start(processor = false) {
+    const frame = Object.assign(document.createElement("iframe"), { className: "computer", title: "Dolly", src: `./landing/${location.hash}` });
+    frame.dollyLinks = links;
+    if (processor) frame.dollyFiles = { "/home/dolly/.config/tina/device": "cpu\n" };
+    // Which graphics card it draws on is no part of the page, nor that there is none: it draws without one too.
+    frame.addEventListener("load", () => {
+      const quiet = new frame.contentWindow.CSSStyleSheet();
+      quiet.replaceSync("#gpu-status { display: none !important; }");
+      frame.contentDocument.adoptedStyleSheets.push(quiet);
+    });
+    document.body.append(frame);
+    void watch(frame, processor);
+  }
+  async function watch(frame, processor) {
+    for (let live = false; frame.isConnected; await new Promise(done => setTimeout(done, live ? 500 : 40))) {
+      const page = frame.contentDocument, dolly = page && frame.contentWindow.__dolly, status = page?.documentElement?.dataset.dollyStatus;
+      if (status === "failed") return plain(frame);
+      if (status === "exited" || !processor && (page?.querySelector("#gpu-status")?.dataset.gpu === "software" || /device lost/.test(dolly?.gpu?.error))) {
+        if (processor) return plain(frame);
+        frame.remove();
+        root.classList.remove("live");
+        return start(true);
+      }
+      if (!dolly || !windows || live) continue;
+      // Two pictures of the graphics card's (the manager's own first one is empty), or one on the display that shows something.
+      if (!(dolly.gpu?.stats?.presents > 1)) {
+        const image = dolly.transport.graphicsActive() && await dolly.frame().catch(() => null);
+        if (!image || !windows.drawn(image)) continue;
+      }
+      // Someone who already reads or uses the page beneath keeps it.
+      if (scrollY > 0 || document.querySelector(".dolly-window")) return plain(frame);
+      live = true;
+      root.classList.add("live");
+      frame.focus();
     }
-    if (!dolly || root.classList.contains("live")) return;
-    // Two pictures of the graphics card's (the manager's own first one is empty), or one on the display that shows something.
-    if (!(dolly.gpu?.stats?.presents > 1)) {
-      const image = dolly.transport.graphicsActive() && await dolly.frame().catch(() => null);
-      if (!image || !windows.drawn(image) || root.classList.contains("live")) return;
-    }
-    clearInterval(watch);
-    // Someone who already reads or uses the page beneath keeps it.
-    if (scrollY > 0 || document.querySelector(".dolly-window")) return plain(frame);
-    root.classList.add("live");
-    frame.focus();
-  }, 40);
+  }
 }

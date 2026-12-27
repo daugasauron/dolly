@@ -7,7 +7,7 @@
 // (data-http-policy, data-http-relays: JSON, as boot() takes them; docs/http.md). The links out
 // of the page that href@0 offers by name are the site's (data-links, a JSON object of
 // NAME: { href, text }, each href a path of the site or a whole URL); an address a program gives is
-// offered too; in the front page's own frame they are that page's (front.mjs). With data-ask-before-leaving the
+// offered too; in the front page's own frame they are that page's, as are files it starts with (front.mjs). With data-ask-before-leaving the
 // browser asks before the page is left without a save; after the first, snapshot@0 asks for later changes.
 import { isolated } from "./isolation.mjs";
 
@@ -35,7 +35,7 @@ if (ready) {
   try {
     // What the address's fragment names, for a program that opens it: a name and nothing else of the address.
     const named = /^#([a-z0-9-]{1,48})$/.exec(location.hash)?.[1];
-    options = { image, mode, files: named ? { "/tmp/opened-with": named } : {}, loadSession: loadSession === "true", records: json(imageRecords), images: assets.href, site: assets.href,
+    options = { image, mode, files: { ...named && { "/tmp/opened-with": named }, ...window.frameElement?.dollyFiles }, loadSession: loadSession === "true", records: json(imageRecords), images: assets.href, site: assets.href,
       named: modules?.split(" "), http: { policy: json(httpPolicy), relays: json(httpRelays) },
       openLinks: true, links: window.frameElement?.dollyLinks ?? Object.fromEntries(Object.entries(json(links) ?? {}).map(([name, { href, text }]) => [name, { href: new URL(href, assets).href, text }])) };
     ({ bootRoute } = await import("./site.mjs"));
