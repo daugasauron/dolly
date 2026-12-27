@@ -255,3 +255,11 @@ round/unlock faf5c93e9. To try: http://127.0.0.1:9600 (preview) and http://127.0
   X11 desktop were tried too and pass the key to their terminals.
 - **Landing page:** `/landing/` (demos/landing/home.c, 957 lines) is a running Dolly and in the candidate; it was the front page in 0.1.11, and became HTML on 25 December (983784efa).
   It lacks the demos' cards, their pictures and the page's newer list. The estimate went to the owner; not begun.
+
+## The owner, 27 December, about 14:45
+
+"Why is mojo still slow? I thought that was fixed? 1. yes - if the landing page doesn't work nicely in dolly.. then whats the point of the system?... 2. yes. ~~ whats the current status fof the mojo rendering stack?"
+
+- **1, decided:** the front page runs in Dolly, built now, and the release is held for it. HTML stays only as the fallback for a browser that can't run Dolly.
+- **2, decided:** 0.1.10 leaves the site with this release.
+- Ctrl+C in the house: mended, its test green in both browsers, on 9600 since 14:38 (serve-N4, 9745).
