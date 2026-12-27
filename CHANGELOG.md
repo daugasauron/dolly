@@ -15,6 +15,7 @@
 - Work saved in the browser with 0.1.11 does not open in 0.1.12. On the site it still opens at
   `/v0.1.11/`. A page of your own can start afresh with the old save's files (`recover` of `boot()`): its `/home`
   and `/workspace` are then in `/workspace/recovered-NAME`.
+- 0.1.10 leaves the site: work saved with it, at `/v0.1.10/`, no longer opens there. 0.1.11 stays at `/v0.1.11/`.
 - The front page is a program: Dolly draws it, with its cards, pictures and links. A terminal, Python and most other programs
   open there as windows of that same computer; a demo or a whole desktop opens in a window of the page, which can be moved, resized
   and closed. Where a browser does not run Dolly, or with `/?plain`, the same page is there in HTML.
