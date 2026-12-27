@@ -297,3 +297,9 @@ Read as: these four, then the merge to main and everything made ready. Publishin
 - A sandbox of your own: the guide moved out of README.md into `docs/sandbox.md`; the link opens that.
 - /docs/: the packed site always had the page, the preview on 9600 did not. Its links are GitHub's at the release's tag, so they work from the push on;
   9600 shows the same documents from the release's files meanwhile.
+
+## 27 December, 16:24: merged; the owner: "Yes merge to main and prepare everything so I can just give a go ahead once you're ready."
+
+- Merged into local main; the release is commit 406ff02a8 (`work/swarm/round` stands on it). Not pushed.
+- npm: 137 packages in `scratch-R4/npm-6`, installed and run in Chrome and Firefox. Site: `scratch-R4/site-3`, being accepted. Notes: `work/release-0.1.12/NOTES.md`.
+- Left: the deployment put together and booted, then the owner's go for push, tag, GitHub release and Pages; npm needs the owner's sign-in.
