@@ -418,9 +418,9 @@ with zipfile.ZipFile(sys.argv[1], "w") as wheel:
   await writeFile(join(dataApp, "public/index.html"), page.replace("./node_modules/@daugasauron/dolly/page/browser.mjs", "./dolly/page/browser.mjs")
     .replace("./node_modules/@daugasauron/dolly-image-default/index.mjs", "./image/index.mjs"));
 
-  // The README alone, by somebody in a folder of another project: its first command makes the project's own
+  // docs/sandbox.md alone, by somebody in a folder of another project: its first command makes the project's own
   // folder and leaves the other as it was; the example's files are its blocks that name one.
-  const readme = await readFile(resolve(projectDir, "README.md"), "utf8"), own = readme.slice(readme.indexOf("## A sandbox of your own"));
+  const own = await readFile(resolve(projectDir, "docs/sandbox.md"), "utf8");
   const [[firstWay, , startLine], [agentsInit], [buildLine, checkLine], [exampleInit]] = [...own.matchAll(/```sh\n([\s\S]*?)```/g)].map(([, text]) => text.trim().split("\n"));
   const other = join(work, "other"), otherManifest = '{ "name": "other" }\n';
   await mkdir(join(other, "deep"), { recursive: true });
@@ -429,7 +429,7 @@ with zipfile.ZipFile(sys.argv[1], "w") as wheel:
   assert.equal(startLine, "npm start");
   assert.ok(JSON.parse(await readFile(join(other, "deep/my-agent/package.json"), "utf8")).scripts.start);
   assert.deepEqual(await readdir(join(other, "deep")), ["my-agent"]);
-  // What the README tells an agent to begin with.
+  // What it tells an agent to begin with.
   const asked = join(work, "asked");
   await mkdir(asked);
   await npm(asked, agentsInit);

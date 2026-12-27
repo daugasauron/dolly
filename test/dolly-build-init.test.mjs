@@ -21,10 +21,10 @@ test("init's recipe admits no request until a provider is named, and then its ow
   }
 });
 
-test("the README's example admits its API", async () => {
-  const readme = await readFile(new URL("../README.md", import.meta.url), "utf8");
-  const block = name => new RegExp(`^\`\`\`\\w+ ?${name}\\n([^]*?)^\`\`\`$`, "m").exec(readme)[1];
-  const { httpPolicy } = inspectDollyfile(written(/^```Dollyfile\n([^]*?)^```$/m.exec(readme)[1]));
+test("the sandbox guide's example admits its API", async () => {
+  const guide = await readFile(new URL("../docs/sandbox.md", import.meta.url), "utf8");
+  const block = name => new RegExp(`^\`\`\`\\w+ ?${name}\\n([^]*?)^\`\`\`$`, "m").exec(guide)[1];
+  const { httpPolicy } = inspectDollyfile(written(/^```Dollyfile\n([^]*?)^```$/m.exec(guide)[1]));
   const [asked] = /https:[^\s`|]+/.exec(block("public/skills/kestrel-api/SKILL.md"));
   assert(httpPolicy.rules.some(({ origin, pathPrefix }) => pathPrefix && asked.startsWith(origin + pathPrefix)));
 });

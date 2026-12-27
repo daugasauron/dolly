@@ -136,7 +136,7 @@ async function installedBy(image) {
   return closureOfImage.find(definition => definition.image === image).parsed.artifacts
     .filter(({ operation }) => operation === "install").map(({ location }) => catalog.find(entry => siteReference(entry.dollyfile) === location).image);
 }
-const sandboxGuide = "https://github.com/daugasauron/dolly#a-sandbox-of-your-own";
+const sandboxGuide = "https://github.com/daugasauron/dolly/blob/main/docs/sandbox.md";
 // A package's example: the block under its name in config/npm-examples.md.
 const examples = new Map([...(await readFile(resolve(projectDir, "config/npm-examples.md"), "utf8"))
   .matchAll(/^## (\S+)\n\n(```sh\n[\s\S]*?^```\n)/gm)].map(([, name, block]) => [name, block]));

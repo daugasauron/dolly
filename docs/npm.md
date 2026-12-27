@@ -2,7 +2,7 @@
 
 `dolly-build` builds an image of your own, from packages you install with npm,
 into a static site: by default Pi, a coding agent, in a sandbox with the tools
-you choose. [The README](https://github.com/daugasauron/dolly#a-sandbox-of-your-own) is the way in: one command
+you choose. [A sandbox of your own](sandbox.md) is the way in: one command
 that makes the project, an example, and what one can change. This page is about the rest: a project in a folder
 that has a `package.json` already, the site's files, CI, updates. To put an existing image in your own page, see
 [Embedding](embedding.md); for a workspace against a company's own model and

@@ -63,7 +63,7 @@ export function documentsPage(menu, readme, version) {
   const rows = readme.split("## Docs")[1].split("\n## ")[0].split("\n").filter(line => line.startsWith("| ["));
   if (!rows.length) throw Error("README.md lists no documents");
   const at = `https://github.com/daugasauron/dolly/blob/v${version}/`;
-  const linked = cell => attribute(cell.trim()).replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, name, path) => `<a href="${at}${path}">${name}</a>`);
+  const linked = cell => attribute(cell.trim()).replace(/`([^`]*)`/g, "<code>$1</code>").replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, name, path) => `<a href="${at}${path}">${name}</a>`);
   return `${menu.slice(0, menu.indexOf("<body>")).replaceAll('"./', '"../').replace(/<title>.*<\/title>/, "<title>Documents · Dolly</title>")}<body>
     <main>
       <p><a href="../">Dolly →</a></p>

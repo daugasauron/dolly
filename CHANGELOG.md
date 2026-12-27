@@ -41,7 +41,7 @@
 - On a phone, `Save` in the row of buttons below an image keeps the session, as `Ctrl+Shift+S` does.
 - A build at `/custom/` no longer ends with `Quota exceeded` where the browser has little room left for the site: old
   built images make room, and else the image is held in memory.
-- `README.md` alone leads to a sandbox of your own: "A sandbox of your own" has every step, a complete example, and what
+- `docs/sandbox.md` alone leads to a sandbox of your own: it has every step, a complete example, and what
   to do when something fails.
 - `dolly-build init NAME TOOLS` in an empty folder makes the project's folder. `npm start` builds, serves and builds again
   after a change; `npm run check` starts the page in a browser and says whether it works.
