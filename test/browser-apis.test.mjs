@@ -17,6 +17,7 @@ const allowed = {
   dso: ["fetch"],
   gpu: ["navigator.gpu", "Worker", "transferControlToOffscreen"],
   html: ["fetch", "createImageBitmap", "URL.createObjectURL", "click()"],
+  href: ["navigator.userActivation"],
   http: ["fetch"],
   input: ["navigator.clipboard", "requestPointerLock"],
   microphone: ["navigator.mediaDevices", "AudioContext", "audioWorklet", "AudioWorkletNode"],
@@ -136,7 +137,7 @@ const sinkCounts = {
   snapshot: { "insertAdjacentHTML": 1, ".href =": 1, "location.": 2 },
   upload: { "innerHTML": 1, "cssText": 1 },
   page: { "setAttribute(": 5, "location.": 1, "import(": 4, "createObjectURL": 3, "replaceSync": 2, "cssText": 2 },
-  site: { ".href =": 3, "setAttribute(": 3, "window.open": 1, "location.": 10, "import(": 13, "createObjectURL": 2, "replaceSync": 1 },
+  site: { ".href =": 3, "setAttribute(": 3, "window.open": 2, "location.": 12, "import(": 14, "createObjectURL": 2, "replaceSync": 2 },
 };
 
 const sinks = {
