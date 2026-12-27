@@ -263,3 +263,13 @@ round/unlock faf5c93e9. To try: http://127.0.0.1:9600 (preview) and http://127.0
 - **1, decided:** the front page runs in Dolly, built now, and the release is held for it. HTML stays only as the fallback for a browser that can't run Dolly.
 - **2, decided:** 0.1.10 leaves the site with this release.
 - Ctrl+C in the house: mended, its test green in both browsers, on 9600 since 14:38 (serve-N4, 9745).
+
+## 27 December, 15:15: a first version of the front page in Dolly, on 9600
+
+Commits b92f2d45a to 8b4b84bf4 and after on `round/unlock`. The image `landing` in a frame over the page (`site/front.mjs`); its program home draws
+the page's own words, cards, programs and links, from one list made of the HTML (`demos/landing/page-list.mjs`), which stays beneath for a
+browser that does not run it, `?plain`, and a start of more than 4 s. Programs that have a window of cher's open in the page's own Dolly; demos, whole
+systems and programs that take the page open in the page's windows: a link of `href@0` with `open`, only right after the visitor's own press or key.
+Measured on this PC, from localhost: live after 0.4 to 0.8 s; 59 pictures of 60 a second while a finger drags at 1440x900, 1280x800 at 2x and 412x840 at 2.6x; at
+2560x1300 42 (the browser's own scrolling of the HTML there: 22, the virtual screen's limit). Firefox without WebGPU works, on the processor.
+Open: the tests of the landing and the front page, the release's checklist and boot check, the documents of `href@0`, the owner's word.
