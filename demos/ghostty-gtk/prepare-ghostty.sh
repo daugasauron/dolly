@@ -13,7 +13,7 @@ release="$(bash "${project_dir}/scripts/fetch-pinned-archive.sh" ghostty_release
 recipe_hash="$(cd "${project_dir}" && sha256sum demos/ghostty-gtk/prepare-ghostty.sh config/ghostty-dolly.patch \
   demos/ghostty-gtk/ghostty-dolly.patch demos/ghostty-gtk/libxev-dolly.patch \
   demos/ghostty-gtk/translate-c-dolly.patch demos/ghostty-gtk/zig-packages.txt | sha256sum | cut -c1-16)"
-output="${project_dir}/build/generated/ghostty-gtk-${DOLLY_GHOSTTY_RELEASE_SHA256:0:16}-${recipe_hash}"
+output="${project_dir}/.cache/ghostty-gtk-${DOLLY_GHOSTTY_RELEASE_SHA256:0:16}-${recipe_hash}"
 if [[ -d "${output}" ]]; then
   printf '%s\n' "${output}"
   exit 0

@@ -1,0 +1,10 @@
+--- a/tail.c
++++ b/tail.c
+@@ -194,6 +194,7 @@
+ 			}
+ 			if (many)
+ 				printf("%s==> %s <==\n", newline ? "\n" : "", *argv);
++			fflush(stdout); /* what follows is written past stdio */
+ 			if (fstat(fd, &st1) < 0)
+ 				eprintf("fstat %s:", *argv);
+ 			if (!(S_ISFIFO(st1.st_mode) || S_ISREG(st1.st_mode)))

@@ -1,0 +1,22 @@
+DOLLY 8
+APPLICATION gravity
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST touch@0
+REQUIRES HOST clipboard@0
+REQUIRES HOST gpu@0
+REQUIRES HOST threads@0
+REQUIRES HOST aretha@0
+REQUIRES HOST audio@0
+
+# A city made of the source of the engine that holds it up (demos/gravity): shoot at it, and it falls apart into its lines.
+INSTALL /Dollyfile-core 814a3d89110fb893dcc7680be615f0cd91628c02cd1896a8d49a93fa0004c907
+INSTALL /Dollyfile-posix eda4c39e4a1729a2f8ac1b8e3c54318ee57e150a3f90368d35cb1a4ccb49bdcf
+INSTALL /demos/gravity/Dollyfile-gravity-build e594518c2e3530367fae27691668be9b73a9bb6fd6fd9245247b56d875fe80aa
+FILE /etc/dolly/init.slop
+    gravity /usr/src/gravity /usr/src/gravity/build
+    printf 'gravity /usr/src/gravity /usr/src/gravity/build shows it again.\n'
+    /bin/foreground -i /bin/slop
+
+ENTRY /bin/foreground -i /bin/slop /etc/dolly/init.slop

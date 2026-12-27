@@ -13,28 +13,27 @@ REQUIRES HOST packages@0
 REQUIRES HOST nena@0
 REQUIRES HOST gpu@0
 
-INSTALL /Dollyfile-core 6c130f8ff989e265e0c55be5a1bc82b1240e8af86b3c1d4d7b8e87dae1c2cb7f
-INSTALL /Dollyfile-posix 240a33ca1590ed2a593564a1a8e19be20d36cc4da7ef8dd4f021984d6b338e1b
+INSTALL /Dollyfile-core 814a3d89110fb893dcc7680be615f0cd91628c02cd1896a8d49a93fa0004c907
+INSTALL /Dollyfile-posix eda4c39e4a1729a2f8ac1b8e3c54318ee57e150a3f90368d35cb1a4ccb49bdcf
 # The tools Pi's dolly skill teaches: cc and make with the host modules' client
 # libraries, Git, curl.
-INSTALL /Dollyfile-cc 40e0a8dfb7fafc6492dd7ac563af8cbe54df62d5d1c80ed3d89c3d80dea40a1b
-INSTALL /Dollyfile-libdolly-display 73485bc888e1de94b19bb79fd896a39c3fb91decd3a1d4188fa9d3024bc16ee9
-INSTALL /Dollyfile-libdolly-input d2d37680f40a051722e32d898ddefe6bfc2d6464f88bf85428ae21abaac955b8
-INSTALL /Dollyfile-libdolly-download db86b24855c5d51a49649c82be5e2041fe93c7cb9f8a776dba5afe7c3485470e
-INSTALL /Dollyfile-libdolly-upload f6d86f528bff5d653bbba0d204d8e27e1b86b8540bb92312420061c97e07ed7c
-INSTALL /Dollyfile-libdolly-threads 60cedc5354b106fefab3f46a523284a9e7fba9498e93eb1eab28702a00e4f023
-INSTALL /Dollyfile-git 8ec72ba5487c2f3a54fba67eb3cf5bd3942aa41f01f8298811d0829c027dc683
-INSTALL /Dollyfile-curl 1c90679bfec7f716ed73737cadd589291f51990718d2736c1203500fccbffc07
-INSTALL /Dollyfile-amy 7cbe1d6db888d47b2bb34c93edf5127fe4cc7e61729f3fa6d04f9b9bd3d1b8a9
+INSTALL /Dollyfile-cc ff5aec1c92b386eeb4f883872c6e859447f2ffaabb2d9649f71d6c258ac01b53
+INSTALL /Dollyfile-libdolly-display 4c437df85e1b05422c62130ad06dbb3c751692783874c4d49d1ea1d6587fe449
+INSTALL /Dollyfile-libdolly-input f23f89e80b1d63075ca9f12628a945ee7e1dda2140446d38a0a3588a43519ac8
+INSTALL /Dollyfile-libdolly-download 008ea9f50e413dd3d8babaae4ce93f396881cbfb67e01d8b6196327d039df3db
+INSTALL /Dollyfile-libdolly-upload 386dbfd5630d9e8a7a1e10445cea64ab911b53c1c3473bff2c2920c774ed775f
+INSTALL /Dollyfile-libdolly-threads 3ed5836abdef00c1870d5e18abf5355bf6d0c7c0d734e65389a558630547b93d
+INSTALL /Dollyfile-git 933d03731661f550d64a5e094814dc9ce0e66b98f1ee9a63daae2f0311a2fff7
+INSTALL /Dollyfile-curl 50ea4de78f2973c0b695f3cd8b6c28226b701776cee1f2b9dfe84193c330b7d8
+INSTALL /Dollyfile-amy b93f7e8e877ad0339bffabceb28178c677fc9ace2f6c56157f81c192c034c18f
 # nena enables the host modules a package needs beyond these.
-INSTALL /Dollyfile-nena 167724598a9d9c8d082ef9243647c15adb05f6d96f4af4a2a9716a468e3bf965
+INSTALL /Dollyfile-nena 5ef8637929e8b7552705403c8abfab037ab4f172f1d3f0ee6cdc9e8d03163ad9
 # Pi with its provider of the models it runs in the tab (pi-dolly and
-# dolly-llama), and the bundled Qwen3.5-2B, which Pi's settings here choose,
-# with a context its compaction keeps within.
-INSTALL /demos/local-llm/Dollyfile-pi-llm b06930f49cd839bc3d88980d0cb63a0486ead2a650a89a8b7b9a0498147f0755
-INSTALL /demos/local-llm/Dollyfile-qwen3.5-2b 125ecf377dbcf233b475c44d2e72bec7c612ca13c5d5b7fc83121d15814cb9e0
+# dolly-llama). No model is bundled: Pi opens with the choice of one, and
+# downloads it then.
+INSTALL /demos/local-llm/Dollyfile-pi-llm 2b94be3b83eed418ad6a59c196d9f8b436a9658b650c48bfb183c6d0c50b6625
 FILE /home/dolly/.pi/agent/settings.json
-    {"enableInstallTelemetry":false,"images":{"autoResize":false},"shellPath":"/bin/slop","theme":"dolly","tuiMode":"regular","defaultProvider":"webgpu","defaultModel":"qwen3.5-2b","defaultThinkingLevel":"off","compaction":{"reserveTokens":4096,"keepRecentTokens":6144}}
+    {"enableInstallTelemetry":false,"images":{"autoResize":false},"shellPath":"/bin/slop","theme":"dolly","tuiMode":"regular","quietStartup":"header","defaultProvider":"webgpu","defaultModel":"qwen3.5-2b","defaultThinkingLevel":"off","compaction":{"reserveTokens":8192,"keepRecentTokens":12288}}
 
 FILE /etc/dolly/init.slop
     if test -f "$HOME/.dollyrc"; then
@@ -55,10 +54,5 @@ FILE /etc/dolly/init.slop
     done
     printf '\nDolly: image entry exited; entering the recovery Slop shell.\n'
     /bin/foreground -i /bin/slop
-
-FILE /home/dolly/.dollyrc
-    printf '\033[33mDOLLY / PI\033[0m\n'
-    printf 'Pi and every command run inside the browser Wasm sandbox.\n'
-    printf 'Try: ask Pi about /workspace | ! ls | ! git status | /help\n\n'
 
 ENTRY /bin/foreground -i /bin/slop /etc/dolly/init.slop

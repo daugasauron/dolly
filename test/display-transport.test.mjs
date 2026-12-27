@@ -53,3 +53,23 @@ test("the presenter refuses a malformed published frame", () => {
     assert.throws(() => bounded.paint(), /invalid framebuffer/, `${width}x${height}`);
   }
 });
+
+test("the terminal draws in the animation frame that paints it", () => {
+  const buffer = new SharedArrayBuffer(16384), transport = new Display(buffer, 64, 3072, { copyCapacity: 1024 }), done = [];
+  const frames = [], request = globalThis.requestAnimationFrame, image = globalThis.ImageData;
+  globalThis.requestAnimationFrame = frame => frames.push(frame);
+  globalThis.ImageData = class { constructor(width, height) { Object.assign(this, { width, height, data: new Uint8ClampedArray(width * height * 4) }); } };
+  try {
+    const presenter = new FramebufferPresenter({ getContext: () => ({ putImageData: () => done.push("painted") }) }, buffer, [8192, 12288], 1024,
+      transport, { fatal: assert.fail, painted() {}, cursor() {}, draw() {
+        done.push("drawn");
+        for (const [field, value] of [["WIDTH", 4], ["HEIGHT", 4], ["STRIDE", 16], ["SEQUENCE", 1]]) {
+          transport.words[transport.word + A[`DOLLY_DISPLAY_WORD_FRAME_${field}`]] = value;
+        }
+      } });
+    presenter.start();
+    frames.shift()(performance.now());
+    assert.deepEqual(done, ["drawn", "painted"]);
+    presenter.stop();
+  } finally { Object.assign(globalThis, { requestAnimationFrame: request, ImageData: image }); }
+});

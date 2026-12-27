@@ -1,14 +1,15 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
 import { gzipSync } from "node:zlib";
 import { browserTest } from "./browser.mjs";
+import { readSnapshot } from "../scripts/image-snapshot.mjs";
 import { decodeSnapshotRecords, encodeSnapshotRecords } from "../page/snapshot-records.mjs";
 import original from "../dist/dolly-default-system-snapshot.json" with { type: "json" };
 
 // Interleaved records and reversed parts require the canonical image hash, not
 // the digest of a concatenation or the last successful download.
-const records = decodeSnapshotRecords(await readFile(new URL("../dist/dolly-default-system.snapshot", import.meta.url)));
+const records = decodeSnapshotRecords(await readSnapshot(resolve(import.meta.dirname, "../dist"), "default"));
 const groups = [new Map(), new Map()];
 let index = 0;
 for (const [path, record] of records) groups[index++ % 2].set(path, record);

@@ -4,7 +4,9 @@
 // serve; the image's other packs are the ones in dist/.
 import { sha256 as digest } from "../../scripts/sha256.mjs";
 import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
 import { gzipSync } from "node:zlib";
+import { readSnapshot } from "../../scripts/image-snapshot.mjs";
 import { metadataJson } from "../../scripts/image-directory.mjs";
 import { decodeSnapshotRecords, encodeSnapshotRecords } from "../../page/snapshot-records.mjs";
 
@@ -13,7 +15,7 @@ export const LARGE_INPUT_BYTES = 520 * 1024 * 1024;
 
 export async function largePublishedInput(image) {
   const metadata = JSON.parse(await readFile(new URL(`../../dist/dolly-${image}-system-snapshot.json`, import.meta.url), "utf8"));
-  const records = decodeSnapshotRecords(await readFile(new URL(`../../dist/dolly-${image}-system.snapshot`, import.meta.url)));
+  const records = decodeSnapshotRecords(await readSnapshot(resolve(import.meta.dirname, "../../dist"), image));
   const large = { kind: 2, data: new Uint8Array(LARGE_INPUT_BYTES) };
   const pack = encodeSnapshotRecords(new Map([[LARGE_INPUT_PATH, large]]));
   const encoded = gzipSync(pack, { level: 1 });

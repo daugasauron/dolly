@@ -1,16 +1,13 @@
-/* home: the landing's first window, the whole screen under the bar. A tile for each thing a
- * visitor may open, in the groups of amy's categories (/usr/share/amy-categories/categories, the
- * X desktop's list, after the landing's own first ones, /usr/share/landing/first), each with its
- * icon; how a tile runs on cher is cher-apps's to say (/usr/share/cher/apps). A tap, a click
- * or Enter opens the tile: packages the session lacks are fetched first (amy install, which has
- * nena enable the host modules they need), showing how much has come; then its command runs, a
- * window of cher's (cherctl.h), which the bar's tab and the tile lead back to, or a program
- * that takes the page until it quits. Below, the page's links (href), each offered by the page
- * itself, and what the system holds right now (/proc/memory). A tile's program writes its output to
- * /tmp/landing/log/PACKAGE; one that fails (amy's install, or the program ending with an error)
- * says why on its tile, in the last line written. Its tiles are in /tmp/landing/home for anyone, a
- * line each: its state (ready, fetching, open, failed, absent), where it is in the window (X Y
- * WIDTH HEIGHT) and its name, then a tab and why it failed where it did. Usage: home */
+/* home: the front page, a window as large as the screen under cher's bar. What it shows is a list
+ * (/usr/share/landing/list, made of the front page's HTML by page-list.mjs): a few words, then groups of
+ * tiles, each a picture, a name and what it is. A tap, a click or Enter opens one. What runs in a window of
+ * cher's (/usr/share/cher/apps) runs here: packages the session lacks are fetched first (amy install, which
+ * has nena enable the host modules they need), showing how much has come. Everything else, a whole system
+ * or a program that takes the page, is one of the page's links (href), which the page opens in a window of its own.
+ * Typing shows only what has a word that begins so. A tile's program writes its output to
+ * /tmp/landing/log/PACKAGE; one that fails says why on its tile, in the last line written. The tiles are in
+ * /tmp/landing/home for anyone, a line each: its state (ready, fetching, open, failed, absent), where it is in
+ * the window (X Y WIDTH HEIGHT) and its name, then a tab and why it failed where it did. Usage: home */
 #include <ctype.h>
 #include <errno.h>
 #include <limits.h>
@@ -21,6 +18,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -28,34 +26,46 @@
 #include <time.h>
 
 #include "cherctl.h"
+#include "page.h"
+#include "picture.h"
 #include "scroll.h"
 #include "ui.h"
 
 extern char **environ;
 
-enum { MAX_TILES = 96, MAX_GROUPS = 16, NARROW = 700, LINE = 512 };
+enum { MAX_TILES = 128, MAX_GROUPS = 24, MAX_WORDS = 8, NARROW = 748, WIDEST = 1360, LINE = 512 };
 enum { READY, FETCHING, OPEN, FAILED, ABSENT };
+/* How a group's tiles look: START and CARDS have a large picture, TILES an icon, FOOT is links in a row. */
+enum { START, CARDS, TILES, FOOT };
 
 typedef struct {
-  char package[48], name[96], install[160], command[256], link[40], note[160];
+  char link[40], package[48], image[48], name[96], words[200]; /* as the list has them; no link, package or image: "" */
+  char install[160], command[256], note[160];
   char title[48]; /* its command opens a window of cher's, whose title begins so; none: it takes the page */
-  int megabytes, group;
+  int group, listed; /* listed: the page has its link */
   int state, window; /* its window's handle (cherctl.h), 0 for none */
   pid_t pid;
   double came, size; /* megabytes of the package being fetched */
   int x, y, width, height; /* where it is in the page */
-  ui_icon icon;
-  int icon_read;
+  int large; /* a card over two columns */
+  picture shown;
+  int hidden; /* it has not what was typed */
 } tile;
+
+typedef struct {
+  char name[48], note[160];
+  int kind, y; /* y: where its name is, -1 where it shows nothing */
+} group;
 
 static ui_frame frame = {.width = 800, .height = 600, .scale = 1000};
 static tile tiles[MAX_TILES];
-static char groups[MAX_GROUPS][48];
-static int group_y[MAX_GROUPS];
-static int tile_count, group_count, selected, hovered = -1, facts_top, hint_top, icons_read;
-static int keys_seen; /* a key came: the hints name keys */
+static group groups[MAX_GROUPS];
+static struct { char text[240]; int quiet; } words[MAX_WORDS]; /* under the name */
+static int tile_count, group_count, word_count, selected, hovered = -1, facts_top, facts_bottom, pictures_read;
+static int keys_seen; /* a key came: the selected tile is marked */
 static int sized; /* the screen's size is known, or was waited for: frames are drawn */
 static char facts[160];
+static char wanted[32]; /* what was typed: only the tiles that have it are shown */
 static scroller scroll; /* the page's scroll by a held pointer (scroll.h) */
 /* The page's top asked for and not yet shown (NO_SCROLL: none; a pull past the top is below 0): one
  * scroll is shown a frame of cher's, the moves that come meanwhile added up; and whether cher still
@@ -67,11 +77,16 @@ static long long owed_since, facts_at;
 static pid_t fetch_pid;
 static int fetch_status = -1; /* amy's, once reaped */
 static int fetch_fd = -1, fetching = -1, links_fd = -1;
-static char fetch_text[LINE], links_text[4096], fetch_error[160];
+static char fetch_text[LINE], links_text[16384], fetch_error[160];
 static size_t fetch_length, links_length, fetch_scanned;
 
 static int narrow(void) { return (int)frame.width * 1000 < NARROW * (int)frame.scale; }
 static int px(int css) { return ui_px(&frame, css); }
+static int line(void) { return px(1) > 0 ? px(1) : 1; }
+static int margin(void) {
+  const int side = px(narrow() ? 16 : 24), spare = ((int)frame.width - px(WIDEST)) / 2;
+  return spare > side ? spare : side;
+}
 
 /* A field of a `|` separated line, copied without the blanks around it; the rest of the line. */
 static char *field(char *at, char *into, size_t room) {
@@ -84,36 +99,50 @@ static char *field(char *at, char *into, size_t room) {
 }
 
 static tile *tile_of(const char *package) {
+  if (!package[0]) return NULL;
   for (int i = 0; i < tile_count; ++i)
     if (strcmp(tiles[i].package, package) == 0) return &tiles[i];
   return NULL;
 }
 
-/* A list as amy's categories are: a group's name on a line, then its tiles, "PACKAGE | NAME" each
- * (what follows the name there is the X desktop's way to open it, not cher's). */
-static void read_list(const char *path) {
+/* What the page shows: page-list.mjs says how a line reads. */
+static void read_list(void) {
+  static const char *const kinds[] = {"start ", "cards ", "tiles "};
   char line[LINE];
-  FILE *file = fopen(path, "r");
-  if (file == NULL) return;
+  FILE *file = fopen("/usr/share/landing/list", "r");
+  if (file == NULL) return perror("home: /usr/share/landing/list");
   while (fgets(line, sizeof(line), file) != NULL) {
-    if (line[0] == '\n' || line[0] == '#') continue;
-    if (strchr(line, '|') == NULL) {
-      if (group_count < MAX_GROUPS) field(line, groups[group_count++], sizeof(groups[0]));
-      continue;
+    line[strcspn(line, "\n")] = 0;
+    char *text = strchr(line, ' ');
+    if (text == NULL) continue;
+    ++text;
+    const int quiet = strncmp(line, "quiet ", 6) == 0, foot = strncmp(line, "foot ", 5) == 0;
+    if ((quiet || strncmp(line, "lead ", 5) == 0) && word_count < MAX_WORDS) {
+      words[word_count].quiet = quiet;
+      snprintf(words[word_count++].text, sizeof(words[0].text), "%s", text);
     }
-    if (tile_count == MAX_TILES - 16 || group_count == 0) continue;
-    tile *made = &tiles[tile_count];
-    char *at = field(line, made->package, sizeof(made->package));
-    field(at, made->name, sizeof(made->name));
-    if (tile_of(made->package) != NULL) continue; /* Listed twice: once is enough. */
+    for (int kind = START; kind <= TILES; ++kind)
+      if (strncmp(line, kinds[kind], 6) == 0 && group_count < MAX_GROUPS - 1) {
+        groups[group_count].kind = kind;
+        snprintf(groups[group_count++].name, sizeof(groups[0].name), "%s", text);
+      }
+    if (foot && group_count > 0 && group_count < MAX_GROUPS && groups[group_count - 1].kind != FOOT) groups[group_count++].kind = FOOT;
+    if (strncmp(line, "note ", 5) == 0 && group_count > 0) snprintf(groups[group_count - 1].note, sizeof(groups[0].note), "%s", text);
+    if ((!foot && strncmp(line, "tile ", 5) != 0) || group_count == 0 || tile_count == MAX_TILES) continue;
+    tile *made = &tiles[tile_count++];
     made->group = group_count - 1, made->state = ABSENT;
-    ++tile_count;
+    char *at = field(text, made->link, sizeof(made->link));
+    if (!foot) at = field(field(at, made->package, sizeof(made->package)), made->image, sizeof(made->image));
+    at = field(at, made->name, sizeof(made->name));
+    if (!foot) field(at, made->words, sizeof(made->words));
+    if (strcmp(made->package, "-") == 0) made->package[0] = 0;
+    if (strcmp(made->image, "-") == 0) made->image[0] = 0;
   }
   fclose(file);
 }
 
 /* How each runs on cher: PACKAGE|INSTALL|MEGABYTES|window TITLE or page|COMMAND, INSTALL the
- * packages amy installs first (- for none). A tile the file does not name stays absent. */
+ * packages amy installs first (- for none). */
 static void read_apps(void) {
   char line[LINE], package[48], number[16], kind[64];
   FILE *file = fopen("/usr/share/cher/apps", "r");
@@ -127,7 +156,6 @@ static void read_apps(void) {
     at = field(at, number, sizeof(number));
     at = field(at, kind, sizeof(kind));
     field(at, app->command, sizeof(app->command));
-    app->megabytes = atoi(number);
     if (strncmp(kind, "window ", 7) == 0) snprintf(app->title, sizeof(app->title), "%s", kind + 7);
     app->state = READY;
   }
@@ -181,7 +209,7 @@ static pid_t start(char *const argv[], int *output, const char *log) {
 /* TEXT in lines of at most `width`, from (x, y); the y after the last. With `draw` 0, only measured. */
 static int paragraph(int x, int y, int width, int size, const char *text, uint32_t colour, int draw) {
   char line[LINE] = "";
-  const int advance = size + size / 2;
+  const int advance = size * 7 / 5;
   for (const char *at = text; *at;) {
     const size_t word = strcspn(at, " ");
     char tried[LINE];
@@ -203,49 +231,72 @@ static int paragraph(int x, int y, int width, int size, const char *text, uint32
   return y;
 }
 
-static void status_of(const tile *app, char *text, size_t room, uint32_t *colour) {
-  *colour = UI_QUIET;
+/* Whether it opens here, in this system: a window of cher's, or a program that takes the page where the page has no window for it. */
+static int here(const tile *app) { return app->command[0] && (app->title[0] || !app->listed); }
+
+/* What a tile says of itself where it is not as it was: 0 where its words stand. */
+static int status_of(const tile *app, char *text, size_t room, uint32_t *colour) {
+  *colour = UI_ACCENT;
   if (app->state == FETCHING && app->size > 0) snprintf(text, room, "%.1f of %.1f MB", app->came, app->size);
   else if (app->state == FETCHING) snprintf(text, room, "%s", app->note[0] ? app->note : "fetching");
-  else if (app->state == OPEN) snprintf(text, room, "open"), *colour = UI_ACCENT;
+  else if (app->state == OPEN) snprintf(text, room, "open");
   else if (app->state == FAILED) snprintf(text, room, "%s", app->note), *colour = UI_ALERT;
-  else if (app->state == ABSENT) snprintf(text, room, "not on cher yet");
-  else if (app->link[0]) snprintf(text, room, "a new tab ↗");
-  else if (installed(app)) snprintf(text, room, "ready");
-  else snprintf(text, room, "fetches %d MB", app->megabytes);
+  else return 0;
+  return 1;
+}
+
+/* Where a tile's picture and its words are, and how high it is for its width: its look, in one place. */
+typedef struct { int picture_x, picture_y, picture_width, picture_height, x, y, width, name_size, size, height; } look;
+static look look_of(const tile *app) {
+  const int kind = groups[app->group].kind, beside = kind == START && narrow(), edge = line();
+  look at = {.picture_x = edge, .picture_y = edge, .x = px(10), .name_size = px(kind == CARDS && app->large && !narrow() ? 21 : 17), .size = px(15)};
+  if (kind == FOOT) return (look){.name_size = px(17), .size = px(17), .width = app->width, .y = px(10), .height = px(44)};
+  if (kind == TILES) {
+    at.picture_width = at.picture_height = px(40);
+    at.picture_x = px(10), at.x = px(10 + 40 + 10), at.y = px(12), at.size = px(14);
+  } else {
+    at.picture_width = beside ? app->width * 38 / 100 : app->width - 2 * edge;
+    at.picture_height = at.picture_width * 5 / 8;
+    if (beside) at.x += at.picture_width, at.y = px(8);
+    else at.y = edge + at.picture_height + px(8);
+  }
+  at.width = app->width - at.x - px(8);
+  const int text = paragraph(0, paragraph(0, at.y, at.width, at.name_size, app->name, 0, 0) + px(3), at.width, at.size, app->words, 0, 0) + px(9);
+  const int least = kind == TILES ? px(68) : beside ? at.picture_height + 2 * edge : 0;
+  at.height = text > least ? text : least;
+  if (kind == TILES) at.picture_y = (at.height - at.picture_height) / 2;
+  return at;
 }
 
 static void draw_tile(int index) {
   const tile *app = &tiles[index];
-  const int x = app->x, y = app->y, width = app->width, height = app->height, pad = px(10);
-  const int lit = index == selected || index == hovered;
-  ui_fill(&frame, x, y, width, height, lit ? UI_RAISED : UI_BACKGROUND);
-  ui_border(&frame, x, y, width, height, px(1) > 0 ? px(1) : 1, index == selected ? UI_ACCENT : UI_QUIET);
-  char status[160];
-  uint32_t colour;
-  status_of(app, status, sizeof(status), &colour);
-  /* A link's text is the page's, as long as the page made it: in lines. */
-  if (app->link[0]) {
-    paragraph(x + pad, y + pad, width - 2 * pad, px(14), app->name, UI_ACCENT, 1);
-    ui_text(&frame, x + pad, y + height - pad - px(14), px(12), status, colour, width - 2 * pad);
+  if (app->hidden || !app->height) return;
+  const int x = app->x, y = app->y, width = app->width, height = app->height;
+  const int kind = groups[app->group].kind, lit = index == hovered || (keys_seen && index == selected);
+  const look at = look_of(app);
+  ui_fill(&frame, x, y, width, height, lit && kind != FOOT ? UI_RAISED : UI_BACKGROUND);
+  if (kind == FOOT) {
+    const int after = ui_text(&frame, x, y + at.y, at.size, app->name, lit ? UI_ACCENT : UI_TEXT, 0);
+    ui_fill(&frame, x, y + at.y + at.size + px(5), after - x, line(), UI_ACCENT);
     return;
   }
-  const int icon = px(36), left = x + pad + icon + pad;
-  if (app->icon.pixels != NULL) {
-    ui_icon_draw(&frame, x + pad, y + (height - icon) / 2, &app->icon);
+  ui_border(&frame, x, y, width, height, line(), lit ? UI_ACCENT : UI_QUIET);
+  if (app->shown.pixels != NULL && app->shown.width == at.picture_width && app->shown.height == at.picture_height) {
+    picture_draw(&frame, x + at.picture_x, y + at.picture_y, &app->shown);
+  } else if (kind != TILES) {
+    ui_fill(&frame, x + at.picture_x, y + at.picture_y, at.picture_width, at.picture_height, UI_SUNKEN);
   } else {
     /* Until its icon is read, and where it has none: its first letter. */
     char letter[2] = {(char)toupper((unsigned char)app->name[0]), 0};
-    ui_border(&frame, x + pad, y + (height - icon) / 2, icon, icon, px(1) > 0 ? px(1) : 1, UI_QUIET);
-    ui_text(&frame, x + pad + (icon - ui_text_width(px(20), letter)) / 2, y + (height - icon) / 2 + px(6), px(20), letter, UI_SOFT, 0);
+    ui_border(&frame, x + at.picture_x, y + at.picture_y, at.picture_width, at.picture_height, line(), UI_QUIET);
+    ui_text(&frame, x + at.picture_x + (at.picture_width - ui_text_width(px(22), letter)) / 2, y + at.picture_y + px(7), px(22), letter, UI_ACCENT, 0);
   }
-  ui_text(&frame, left, y + pad, px(16), app->name, app->state == ABSENT ? UI_QUIET : UI_ACCENT, x + width - pad - left);
-  ui_text(&frame, left, y + pad + px(24), px(12), status, colour, x + width - pad - left);
-  if (app->state == FETCHING && app->size > 0) {
-    const int bar = px(3), full = width - 2 * pad;
-    ui_fill(&frame, x + pad, y + height - bar - px(3), full, bar, UI_SUNKEN);
-    ui_fill(&frame, x + pad, y + height - bar - px(3), (int)(full * (app->came / app->size)), bar, UI_ACCENT);
-  }
+  const int below = paragraph(x + at.x, y + at.y, at.width, at.name_size, app->name, UI_ACCENT, 1) + px(3);
+  char status[160];
+  uint32_t colour;
+  if (!status_of(app, status, sizeof(status), &colour)) paragraph(x + at.x, below, at.width, at.size, app->words, UI_SOFT, 1);
+  else ui_text(&frame, x + at.x, below, at.size, status, colour, at.width);
+  if (app->state == FETCHING && app->size > 0) ui_fill(&frame, x, y + height - px(3), (int)(width * (app->came / app->size)), px(3), UI_ACCENT);
 }
 
 /* What the system holds now (/proc/memory): its programs, its files, the kernel's memory. */
@@ -267,51 +318,89 @@ static int read_facts(void) {
   return 1;
 }
 
-static const char *lead = "A small computer, running in this page. Nothing is installed on your device and no server runs "
-                          "it: the page's files are the whole system.";
-static const char *pick = "Pick something. It is fetched once, then starts.";
-static const char *hint(void) {
-  return keys_seen ? "Keys: arrows and Enter; a letter goes to the next name that begins with it. ` then a key reaches the windows: ` shows which."
-                   : "Tap or click a tile. The bar at the top leads to what is open.";
+/* The line that says what the page is: a program, and what runs beside it; what was typed in its place. */
+static void draw_facts(void) {
+  char typed[LINE];
+  snprintf(typed, sizeof(typed), "> %s%s", wanted, tiles[selected].hidden ? "  (nothing has it; Escape shows everything)" : "");
+  ui_fill(&frame, 0, facts_top, (int)frame.width, facts_bottom - facts_top, UI_BACKGROUND);
+  paragraph(margin(), facts_top, (int)frame.width - 2 * margin(), px(wanted[0] ? 17 : 15), wanted[0] ? typed : facts, wanted[0] ? UI_ACCENT : UI_QUIET, 1);
 }
 
-static void draw_facts(void) {
-  const int margin = px(narrow() ? 14 : 28), width = (int)frame.width - 2 * margin;
-  ui_fill(&frame, 0, facts_top, (int)frame.width, hint_top - facts_top, UI_BACKGROUND);
-  paragraph(margin, facts_top, width, px(13), facts, UI_QUIET, 1);
+/* The name and what this is: the y after them. */
+static int top(int draw) {
+  const int left = margin(), width = (int)frame.width - 2 * left, text = width < px(780) ? width : px(780);
+  int y = px(narrow() ? 24 : 34);
+  if (draw) ui_text(&frame, left, y, px(44), "DOLLY", UI_ACCENT, 0);
+  y += px(44 + 18);
+  for (int i = 0; i < word_count; ++i) y = paragraph(left, y, text, px(17), words[i].text, words[i].quiet ? UI_SOFT : UI_TEXT, draw) + px(12);
+  facts_top = y;
+  facts_bottom = y + px(narrow() ? 46 : 26);
+  return facts_bottom;
+}
+
+/* The group's tiles in rows from Y on, in COLUMNS (a large one takes two, or a phone's whole width), each row as high as its highest. */
+static int place(int group, int y, int columns, int gap) {
+  const int left = margin(), width = (int)frame.width - 2 * left, column = (width - gap * (columns - 1)) / columns;
+  int at = 0, high = 0, begun = 0;
+  for (int i = 0; i <= tile_count; ++i) {
+    tile *app = &tiles[i];
+    if (i < tile_count && (app->group != group || app->hidden)) continue;
+    const int span = i < tile_count && app->large ? 2 : 1;
+    if (i == tile_count || at + span > columns) {
+      for (int j = begun; j < i; ++j)
+        if (tiles[j].group == group && !tiles[j].hidden) tiles[j].height = high;
+      if (at > 0) y += high + gap;
+      at = high = 0, begun = i;
+      if (i == tile_count) break;
+    }
+    app->x = left + at * (column + gap), app->y = y, app->width = column * span + gap * (span - 1);
+    /* The last column ends where the page's others do. */
+    if (at + span == columns) app->width = left + width - app->x;
+    const int height = look_of(app).height;
+    if (height > high) high = height;
+    at += span;
+  }
+  return y;
+}
+
+/* The links at the page's end, one after the other. */
+static int place_links(int group, int y) {
+  const int left = margin(), end = (int)frame.width - left;
+  int x = left;
+  for (int i = 0; i < tile_count; ++i) {
+    tile *app = &tiles[i];
+    if (app->group != group || app->hidden) continue;
+    app->width = ui_text_width(px(17), app->name), app->height = px(44);
+    if (x > left && x + app->width > end) x = left, y += app->height;
+    app->x = x, app->y = y;
+    x += app->width + px(28);
+  }
+  return y + px(44);
 }
 
 /* Where everything is, for the window's width: the page's height. */
 static int layout(void) {
-  const int margin = px(narrow() ? 14 : 28), gap = px(narrow() ? 8 : 12), width = (int)frame.width - 2 * margin;
-  const int text_width = width < px(760) ? width : px(760);
-  int y = margin + px(48);
-  y = paragraph(margin, y, text_width, px(16), lead, 0, 0);
-  y = paragraph(margin, y + px(4), text_width, px(16), pick, 0, 0) + px(6);
-  int columns = (width + gap) / (px(narrow() ? 150 : 210) + gap);
-  if (columns < 1) columns = 1;
-  if (columns > 6) columns = 6;
-  const int tile_width = (width - gap * (columns - 1)) / columns;
-  for (int group = 0; group < group_count; ++group) {
-    int count = 0;
-    for (int i = 0; i < tile_count; ++i) count += tiles[i].group == group;
-    group_y[group] = -1;
+  const int width = (int)frame.width - 2 * margin();
+  int y = top(0);
+  for (int g = 0; g < group_count; ++g) {
+    int count = 0, seen = 0;
+    for (int i = 0; i < tile_count; ++i) count += tiles[i].group == g && !tiles[i].hidden;
+    groups[g].y = -1;
     if (count == 0) continue;
-    group_y[group] = y + px(12);
-    y += px(36);
-    const int height = px(tiles[0].link[0] || strcmp(groups[group], "More") == 0 ? 76 : 60);
-    int at = 0;
-    for (int i = 0; i < tile_count; ++i) {
-      if (tiles[i].group != group) continue;
-      tiles[i].x = margin + at % columns * (tile_width + gap), tiles[i].y = y + at / columns * (height + gap);
-      tiles[i].width = tile_width, tiles[i].height = height;
-      ++at;
-    }
-    y += (count + columns - 1) / columns * (height + gap);
+    const int kind = groups[g].kind;
+    /* 2 to 5 large cards, as their number asks, so that no row of four has a hole. */
+    const int large = kind != CARDS ? 0 : count < 3 ? count : 2 + (4 - (count + 2) % 4) % 4;
+    for (int i = 0; i < tile_count; ++i)
+      if (tiles[i].group == g && !tiles[i].hidden) tiles[i].large = seen++ < large;
+    y += px(kind == FOOT ? 22 : 24);
+    groups[g].y = y;
+    if (kind == FOOT) { y = place_links(g, y); continue; }
+    y += px(28);
+    if (groups[g].note[0]) y = paragraph(margin(), y, width, px(15), groups[g].note, 0, 0) + px(8);
+    const int across = kind == START ? (narrow() ? 1 : 4) : kind == CARDS ? (narrow() ? 2 : 4) : width / px(narrow() ? 150 : 238);
+    y = place(g, y, across > 0 ? across : 1, px(narrow() ? 10 : kind == TILES ? 9 : 15));
   }
-  facts_top = y + px(12);
-  hint_top = paragraph(margin, facts_top, width, px(13), facts, 0, 0) + px(4);
-  return paragraph(margin, hint_top, width, px(13), hint(), 0, 0) + margin;
+  return y + px(40);
 }
 
 static void write_state(void) {
@@ -319,39 +408,40 @@ static void write_state(void) {
   mkdir("/tmp/landing", 0755);
   FILE *file = fopen("/tmp/landing/home.new", "w");
   if (file == NULL) return;
-  for (int i = 0; i < tile_count; ++i)
+  for (int i = 0; i < tile_count; ++i) {
+    if (tiles[i].hidden) continue;
     fprintf(file, "%s %d %d %d %d %s%s%s\n", states[tiles[i].state], tiles[i].x, tiles[i].y - frame.scroll, tiles[i].width, tiles[i].height,
             tiles[i].name, tiles[i].state == FAILED ? "\t" : "", tiles[i].state == FAILED ? tiles[i].note : "");
+  }
   fclose(file);
   rename("/tmp/landing/home.new", "/tmp/landing/home");
 }
 
 /* Everything, laid out and drawn. */
 static void draw(void) {
-  const int margin = px(narrow() ? 14 : 28), width = (int)frame.width - 2 * margin, text_width = width < px(760) ? width : px(760);
   ui_rows(&frame, (uint32_t)layout());
   ui_fill(&frame, 0, 0, (int)frame.width, (int)frame.rows, UI_BACKGROUND);
-  ui_text(&frame, margin, margin, px(34), "DOLLY", UI_ACCENT, 0);
-  int y = paragraph(margin, margin + px(48), text_width, px(16), lead, UI_TEXT, 1);
-  paragraph(margin, y + px(4), text_width, px(16), pick, UI_SOFT, 1);
-  for (int group = 0; group < group_count; ++group) {
-    if (group_y[group] < 0) continue;
+  top(1);
+  for (int g = 0; g < group_count; ++g) {
+    if (groups[g].y < 0) continue;
     char name[48];
-    snprintf(name, sizeof(name), "%s", groups[group]);
+    snprintf(name, sizeof(name), "%s", groups[g].name);
     for (char *at = name; *at; ++at) *at = (char)toupper((unsigned char)*at);
-    ui_text(&frame, margin, group_y[group], px(13), name, UI_QUIET, 0);
+    ui_text(&frame, margin(), groups[g].y, px(15), name, UI_SOFT, 0);
+    if (groups[g].note[0]) paragraph(margin(), groups[g].y + px(28), (int)frame.width - 2 * margin(), px(15), groups[g].note, UI_SOFT, 1);
+    if (groups[g].kind == FOOT) ui_fill(&frame, margin(), groups[g].y - px(10), (int)frame.width - 2 * margin(), line(), UI_QUIET);
   }
   for (int i = 0; i < tile_count; ++i) draw_tile(i);
   draw_facts();
-  paragraph(margin, hint_top, width, px(13), hint(), UI_QUIET, 1);
-  ui_show(&frame);
+  pictures_read = 0;
+  page_show(&frame);
   write_state();
 }
 
 static void show_tile(int index) {
   if (index < 0) return;
   draw_tile(index);
-  ui_show(&frame);
+  page_show(&frame);
   write_state();
 }
 
@@ -367,8 +457,7 @@ static void scroll_to(int wanted) {
   if (wanted > most + pull) wanted = most + pull;
   if (wanted < -pull) wanted = -pull;
   if (wanted == frame.scroll) return;
-  ui_scroll(&frame, wanted);
-  ui_show(&frame);
+  page_scroll(&frame, wanted);
   write_state();
 }
 
@@ -442,7 +531,8 @@ static void fetch(int index) {
 
 static void activate(int index) {
   tile *app = &tiles[index];
-  if (app->link[0]) {
+  if (!here(app)) {
+    if (!app->listed) return;
     char *argv[] = {"/usr/bin/href", app->link, NULL};
     start(argv, NULL, NULL);
   } else if (app->state == OPEN && app->title[0]) {
@@ -528,26 +618,37 @@ static void fetch_ended(void) {
   }
 }
 
-/* The page's links, as href lists them: a tile each in a last group, the demo videos first. */
+/* Whether href's list, as far as it came, has the link. */
+static int listed(const char *link) {
+  const size_t length = strlen(link);
+  for (const char *line = links_text; *line; line += strcspn(line, "\n"), line += *line == '\n')
+    if (strncmp(line, link, length) == 0 && line[length] == '\t') return 1;
+  return 0;
+}
+
+/* The page's links, as href lists them: a tile that neither runs here nor has a link goes, and a link the
+ * list does not name joins the last ones. */
 static void links_ended(void) {
-  close(links_fd);
+  if (links_fd >= 0) close(links_fd);
   links_fd = -1;
-  if (group_count == MAX_GROUPS) return;
-  snprintf(groups[group_count], sizeof(groups[0]), "More");
-  for (int pass = 0; pass < 2; ++pass) {
-    for (char *line = links_text; *line && tile_count < MAX_TILES;) {
-      const size_t length = strcspn(line, "\n"), name = strcspn(line, "\t\n");
-      const int videos = name == 6 && strncmp(line, "videos", 6) == 0;
-      if (line[name] == '\t' && name < sizeof(tiles[0].link) && videos == (pass == 0)) {
-        tile *made = &tiles[tile_count++];
-        snprintf(made->link, sizeof(made->link), "%.*s", (int)name, line);
-        snprintf(made->name, sizeof(made->name), "%.*s", (int)(length - name - 1), line + name + 1);
-        made->group = group_count, made->icon_read = 1;
-      }
-      line += length + (line[length] == '\n');
+  for (int i = tile_count - 1; i >= 0; --i) {
+    tiles[i].listed = listed(tiles[i].link);
+    if (tiles[i].listed || tiles[i].command[0]) {
+      if (tiles[i].state == ABSENT) tiles[i].state = READY;
+      continue;
     }
+    memmove(&tiles[i], &tiles[i + 1], (size_t)(--tile_count - i) * sizeof(tile));
+    selected -= selected > i, fetching -= fetching > i;
   }
-  ++group_count;
+  for (char *line = links_text; *line; line += strcspn(line, "\n"), line += *line == '\n') {
+    tile made = {.group = group_count - 1, .listed = 1};
+    snprintf(made.link, sizeof(made.link), "%.*s", (int)strcspn(line, "\t\n"), line);
+    const char *name = line + strcspn(line, "\t\n");
+    snprintf(made.name, sizeof(made.name), "%.*s", (int)strcspn(name + (*name == '\t'), "\n"), name + (*name == '\t'));
+    int known = groups[made.group].kind != FOOT || tile_count == MAX_TILES;
+    for (int i = 0; i < tile_count; ++i) known |= strcmp(tiles[i].link, made.link) == 0;
+    if (!known) tiles[tile_count++] = made;
+  }
   if (sized) draw();
 }
 
@@ -586,22 +687,22 @@ static void reap(void) {
 
 static int page_taken(void) {
   for (int i = 0; i < tile_count; ++i)
-    if (tiles[i].state == OPEN && !tiles[i].title[0] && !tiles[i].link[0]) return 1;
+    if (tiles[i].state == OPEN && !tiles[i].title[0]) return 1;
   return 0;
 }
 
-/* The next tile's icon, read at the size it is drawn; 0 once every one is. */
-static int read_icon(void) {
-  for (; icons_read < tile_count; ++icons_read) {
-    tile *app = &tiles[icons_read];
-    if (app->icon_read) continue;
-    char path[160];
-    app->icon_read = 1;
-    for (const char *const *extension = (const char *const[]){"png", "svg", NULL}; *extension != NULL && app->icon.pixels == NULL; ++extension) {
-      snprintf(path, sizeof(path), "/usr/share/amy-categories/icons/%s.%s", app->package, *extension);
-      if (access(path, R_OK) == 0) app->icon = ui_icon_read(path, px(36));
-    }
-    if (app->icon.pixels != NULL) show_tile(icons_read);
+/* The next tile's picture, read at the size it is drawn; 0 once every one is. */
+static int read_picture(void) {
+  for (; pictures_read < tile_count; ++pictures_read) {
+    tile *app = &tiles[pictures_read];
+    if (!app->image[0] || app->hidden) continue;
+    const look at = look_of(app);
+    if (app->shown.width == at.picture_width && app->shown.height == at.picture_height) continue;
+    char path[128];
+    snprintf(path, sizeof(path), "/usr/share/landing/pictures/%s", app->image);
+    free(app->shown.pixels);
+    app->shown = picture_read(path, at.picture_width, at.picture_height);
+    show_tile(pictures_read++);
     return 1;
   }
   return 0;
@@ -618,7 +719,7 @@ static long long now_ms(void) {
 static int tile_at(int x, int y) {
   y += frame.scroll;
   for (int i = 0; i < tile_count; ++i)
-    if (x >= tiles[i].x && x < tiles[i].x + tiles[i].width && y >= tiles[i].y && y < tiles[i].y + tiles[i].height) return i;
+    if (!tiles[i].hidden && x >= tiles[i].x && x < tiles[i].x + tiles[i].width && y >= tiles[i].y && y < tiles[i].y + tiles[i].height) return i;
   return -1;
 }
 
@@ -640,11 +741,35 @@ static void move(int dx, int dy) {
   long best_distance = 0;
   for (int i = 0; i < tile_count; ++i) {
     const int x = tiles[i].x + tiles[i].width / 2, y = tiles[i].y + tiles[i].height / 2;
-    if (i == selected || (dx && ((x - fx) * dx <= 0 || y != fy)) || (dy && (y - fy) * dy <= 0)) continue;
+    if (i == selected || tiles[i].hidden || (dx && (x - fx) * dx <= 0) || (dy && (y - fy) * dy <= 0)) continue;
     const long distance = labs((long)(x - fx)) + 4 * labs((long)(y - fy));
     if (best < 0 || distance < best_distance) best = i, best_distance = distance;
   }
   select_tile(best);
+}
+
+/* Whether TEXT has a word that begins as WANTED, whichever the case. */
+static int begins_word(const char *text, const char *word) {
+  for (const char *at = text; *at; ++at)
+    if ((at == text || !isalnum((unsigned char)at[-1])) && strncasecmp(at, word, strlen(word)) == 0) return 1;
+  return 0;
+}
+
+/* The tiles that have what was typed: in their name, their group's or what they are. The selected one
+ * is the first whose name begins so, else the first. */
+static void find(void) {
+  int first = -1, named = -1;
+  for (int i = 0; i < tile_count; ++i) {
+    tile *app = &tiles[i];
+    app->hidden = wanted[0] && !begins_word(app->name, wanted) && !begins_word(app->words, wanted) &&
+                  !begins_word(groups[app->group].name, wanted);
+    if (!app->hidden && first < 0) first = i;
+    if (!app->hidden && named < 0 && strncasecmp(app->name, wanted, strlen(wanted)) == 0) named = i;
+  }
+  hovered = -1;
+  if (wanted[0] && (named >= 0 || first >= 0)) selected = named >= 0 ? named : first;
+  draw();
+  scroll_to(0);
 }
 
 static void key(const tina_record *record) {
@@ -656,36 +781,51 @@ static void key(const tina_record *record) {
   else if (strcmp(name, "ArrowRight") == 0) move(1, 0);
   else if (strcmp(name, "ArrowUp") == 0) move(0, -1);
   else if (strcmp(name, "ArrowDown") == 0) move(0, 1);
-  else if (strcmp(name, "Enter") == 0 || strcmp(name, " ") == 0) activate(selected);
-  else if (name[1] == 0 && isalnum((unsigned char)name[0])) {
-    /* The next tile after the selected one whose name begins with the letter, round from the first. */
-    for (int step = 1; step <= tile_count; ++step) {
-      const int i = (selected + step) % tile_count;
-      if (tolower((unsigned char)tiles[i].name[0]) == tolower((unsigned char)name[0])) return select_tile(i);
-    }
+  else if (strcmp(name, "Enter") == 0 || (strcmp(name, " ") == 0 && !wanted[0])) {
+    if (tiles[selected].hidden) return;
+    activate(selected);
+    if (wanted[0]) wanted[0] = 0, find();
   }
+  else if (strcmp(name, "Escape") == 0 && wanted[0]) wanted[0] = 0, find();
+  else if (strcmp(name, "Backspace") == 0 && wanted[0]) wanted[strlen(wanted) - 1] = 0, find();
+  else if (name[1] == 0 && isprint((unsigned char)name[0]) && name[0] != '`' && strlen(wanted) < sizeof(wanted) - 1)
+    wanted[strlen(wanted) + 1] = 0, wanted[strlen(wanted)] = name[0], find();
+}
+
+/* The tile the page's address names (LANDING/#python; the route leaves the name in this file). Anyone
+ * can write an address, so the name only picks among the tiles: another does nothing. */
+static void open_asked(void) {
+  char name[64] = "";
+  FILE *asked = fopen("/tmp/opened-with", "r");
+  if (asked == NULL) return;
+  if (fgets(name, sizeof(name), asked) == NULL) name[0] = 0;
+  fclose(asked);
+  unlink("/tmp/opened-with");
+  const tile *app = tile_of(name);
+  if (app == NULL || !app->command[0]) return;
+  select_tile((int)(app - tiles));
+  activate((int)(app - tiles));
 }
 
 int main(void) {
   cher_names_clear();
-  read_list("/usr/share/landing/first");
-  read_list("/usr/share/amy-categories/categories");
+  read_list();
   read_apps();
-  if (tina_window_open(&frame.window, "home", frame.width, frame.height) != 0) return perror("home: new window"), 1;
-  tina_window_command(&frame.window, "fill 1");
+  if (page_open(&frame, "home") != 0) return perror("home: new window"), 1;
   if (ui_font_open() != 0) fputs("home: no font: the tiles go without words\n", stderr);
   char *list[] = {"/usr/bin/href", NULL};
-  if (start(list, &links_fd, NULL) < 0) links_fd = -1;
+  if (start(list, &links_fd, NULL) < 0) links_fd = -1, links_ended();
   read_facts();
-  int pressed = -1, wait = -1;
+  int pressed = -1, wait = -1, asked = 0;
+  int ahead = 1; /* the card may lack a part of the page */
   for (;;) {
-    struct pollfd ready[3] = {{.fd = frame.window.events, .events = POLLIN}, {.fd = fetch_fd, .events = POLLIN}, {.fd = links_fd, .events = POLLIN}};
+    struct pollfd ready[3] = {{.fd = page_events(), .events = POLLIN}, {.fd = fetch_fd, .events = POLLIN}, {.fd = links_fd, .events = POLLIN}};
     /* The first frame waits a moment for the screen's size and scale, which cher sends a full
-     * window; once it is shown the icons are read, one a turn, while nothing else asks. */
+     * window; once it is shown the pictures are read, one a turn, while nothing else asks. */
     const int scrolling = scroll_want != NO_SCROLL || scroll.down || wait >= 0;
-    const int polled = poll(ready, 3, !sized ? 100 : scroll_want != NO_SCROLL ? (frame_owed ? 4 : 0) : icons_read < tile_count && !scrolling ? 0 : wait >= 0 && wait < 250 ? wait : 250);
-    if (!sized && polled <= 0) sized = 1, ui_resize(&frame, frame.width, frame.height), draw();
-    if (sized && polled <= 0 && !scrolling) read_icon();
+    const int polled = poll(ready, 3, !sized ? 100 : scroll_want != NO_SCROLL ? (frame_owed ? 4 : 0) : (ahead || pictures_read < tile_count) && !scrolling ? 0 : wait >= 0 && wait < 250 ? wait : 250);
+    if (!sized && polled <= 0) sized = 1, page_resize(&frame, frame.width, frame.height), draw();
+    if (sized && polled <= 0 && !scrolling && !read_picture()) ahead = page_ahead(&frame);
     if (ready[1].revents) {
       const ssize_t got = read(fetch_fd, fetch_text + fetch_length, sizeof(fetch_text) - 1 - fetch_length);
       if (got > 0) fetch_length += (size_t)got, fetch_text[fetch_length] = 0, fetch_progress();
@@ -697,6 +837,7 @@ int main(void) {
       else if (got == 0 || errno != EAGAIN) links_ended();
     }
     reap();
+    if (sized && !asked) asked = 1, open_asked();
     /* What the scroll does by itself (after a finger lifts): its turn. */
     if (sized && scroll_step(&scroll, (int)frame.rows - (int)frame.height, now_ms(), &wait)) scroll_want = scroll.top;
     /* The scroll asked for, once cher has shown the last (FRAME), or 50 ms on where it says nothing. */
@@ -706,26 +847,17 @@ int main(void) {
     }
     /* Nothing is drawn under an application that has the page: cher then has nothing to show. The
      * facts once a second: each read is the kernel's, which a scroll's turns should not wait for. */
-    if (sized && !page_taken() && now_ms() - facts_at >= 1000 && (facts_at = now_ms(), read_facts())) draw_facts(), ui_show(&frame);
+    if (sized && !page_taken() && now_ms() - facts_at >= 1000 && (facts_at = now_ms(), read_facts())) draw_facts(), page_show(&frame);
     if (!ready[0].revents) continue;
     tina_record records[32];
-    const int got = tina_window_read(&frame.window, records, 32);
+    const int got = page_read(records, 32);
     if (got < 0) break;
     for (int i = 0; i < got; ++i) {
       const tina_record *record = &records[i];      if (record->type == DOLLY_ARETHA_RESIZE && record->x > 0 && record->y > 0) {
         const int before = frame.scroll;
-        /* Icons are read again at the new scale's size. */
-        if (record->a > 0 && record->a != frame.scale) {
-          for (int at = 0; at < tile_count; ++at) {
-            free(tiles[at].icon.pixels);
-            tiles[at].icon = (ui_icon){0, NULL};
-            tiles[at].icon_read = tiles[at].link[0] != 0;
-          }
-          icons_read = 0;
-          frame.scale = record->a;
-        }
+        if (record->a > 0) frame.scale = record->a;
         sized = 1;
-        ui_resize(&frame, (uint32_t)record->x, (uint32_t)record->y);
+        page_resize(&frame, (uint32_t)record->x, (uint32_t)record->y);
         draw();
         scroll_to(before);
       } else if (record->type == DOLLY_ARETHA_FRAME) {
@@ -737,6 +869,7 @@ int main(void) {
         const int unit = record->action == 0 ? 1 : record->action == 1 ? px(40) : (int)frame.height;
         scroll_want = page_top((scroll_want != NO_SCROLL ? scroll_want : frame.scroll) + (int)((long long)record->y * unit / 1000));
       } else if (record->type == DOLLY_ARETHA_POINTER && record->action == DOLLY_ARETHA_PRESS) {
+        if (keys_seen) keys_seen = 0, show_tile(selected);
         pressed = tile_at(record->x, record->y);
         scroll.slack = px(6), scroll.unit = (int)frame.scale;
         scroll_press(&scroll, record->y, frame.scroll, now_ms());
@@ -744,12 +877,12 @@ int main(void) {
         /* A press that moves far is a scroll, not a tap: a finger's drag, or the mouse's. */
         if (scroll_move(&scroll, record->y, now_ms())) scroll_want = scroll.top;
         const int over = scroll.dragging ? -1 : tile_at(record->x, record->y);
-        if (over != hovered && !scroll.down) {
+        if (over != hovered && (!scroll.down || scroll.dragging)) { /* a finger that scrolls lights nothing */
           const int before = hovered;
           hovered = over;
           if (before >= 0) draw_tile(before);
           if (over >= 0) draw_tile(over);
-          ui_show(&frame);
+          page_show(&frame);
         }
       } else if (record->type == DOLLY_ARETHA_POINTER && record->action == DOLLY_ARETHA_RELEASE) {
         const int over = tile_at(record->x, record->y);

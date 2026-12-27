@@ -334,6 +334,7 @@ static int64_t pty_terminal(dolly_kernel_socket *shared, const dolly_process_ter
     case DOLLY_PROCESS_TERMINAL_MODE_SET:
       if ((request->flags & ~DOLLY_TERMINAL_MODE_BITS) != 0) return -EINVAL;
       pty->mode = request->flags;
+      dolly_kernel_wake(); /* What a line held back can be read at once. */
       return 0;
     case DOLLY_PROCESS_TERMINAL_SIZE:
       response->columns = pty->columns;
@@ -346,8 +347,18 @@ static int64_t pty_terminal(dolly_kernel_socket *shared, const dolly_process_ter
   return -EINVAL;
 }
 
+static size_t pty_waiting(const dolly_kernel_socket *shared) {
+  const pty_end *end = (const pty_end *)shared;
+  dolly_pty *pty = end->pty;
+  if (end == &pty->master) return end->size;
+  fill(pty);
+  if ((pty->mode & DOLLY_TERMINAL_CANONICAL) == 0) return pty->line.size + end->size;
+  type_line(pty);
+  return pty->line.ready;
+}
+
 static const dolly_kernel_socket_kind pty_kind = {
-    DOLLY_PROCESS_FILE_CHARACTER_DEVICE, DOLLY_PROCESS_FD_STATUS_READ | DOLLY_PROCESS_FD_STATUS_WRITE, pty_close, pty_receive, pty_send, pty_poll, pty_terminal};
+    DOLLY_PROCESS_FILE_CHARACTER_DEVICE, DOLLY_PROCESS_FD_STATUS_READ | DOLLY_PROCESS_FD_STATUS_WRITE, pty_close, pty_receive, pty_send, pty_poll, pty_terminal, pty_waiting};
 
 static dolly_pty *pty_new(uint32_t rows, uint32_t columns) {
   dolly_pty *pty = calloc(1, sizeof(*pty));

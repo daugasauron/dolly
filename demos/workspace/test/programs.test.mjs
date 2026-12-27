@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { matching, readCategories } from "../programs.js";
+import { matching, oneColour, readCategories } from "../programs.js";
 
 const categories = readCategories("Office\ngridcraft | GridCraft | !gridcraft\nevince | Evince\nTools\ntmux | tmux | tmux\n");
 const packages = [
@@ -21,4 +21,11 @@ test("A category names its programs; every word asked must match", () => {
   assert.deepEqual(names("office").sort(), ["evince", "gridcraft"]);
   assert.deepEqual(names("rust spreadsheet"), ["gridcraft"]);
   assert.deepEqual(names("database"), []);
+});
+
+test("A window not drawn in yet is told from one with a single dot", () => {
+  const window = Buffer.concat(Array(12).fill(Buffer.from([10, 20, 30, 255])));
+  assert.equal(oneColour(window), true);
+  window[46] = 31;
+  assert.equal(oneColour(window), false);
 });

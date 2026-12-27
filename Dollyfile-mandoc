@@ -8,8 +8,8 @@ REQUIRES HOST runtime@0
 # man, apropos and makewhatis the same program can be are not installed: man
 # is the core's, and prints a page of text. A package that ships upstream's
 # pages uses this one to format them with text-page when it is built.
-FROM /Dollyfile-system-tools 2175dc9e240c228c0ccbd65790b58c2aba542a7d1cef7d8a6425030af49fac0e
-USE /Dollyfile-zlib 5cdd0b8427b667c8912c1ee0a5e43c8d3c5d1027ace427ff8e4ffe2e0d8d280c
+FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
+USE /Dollyfile-zlib 7d9d20071a5f57276cac944616e7901267d9bc415fe4425beedf42ff7edf3085
 
 REQUIRES HEADER libc
 REQUIRES HEADER zlib

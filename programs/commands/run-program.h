@@ -52,6 +52,8 @@ static int start_program(int argc, char **argv, const char *search,
   if (path != found) free(found);
   if (path == NULL) return -errno;
   char *empty[] = {NULL};
+  // What was printed before it stands before what the program prints.
+  fflush(stdout);
   const int pid = dolly_spawn_mapped(path, argc, argv,
                                      environ == NULL ? empty : environ, NULL,
                                      DOLLY_PROCESS_INHERIT_FDS_ALL, NULL, 0,

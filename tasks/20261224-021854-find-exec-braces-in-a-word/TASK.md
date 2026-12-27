@@ -51,3 +51,7 @@ Other: refuse a word that holds `{}` with something else around it. It loses no 
 ## Done when
 In a directory of three files the `mv` above leaves three `.bak` files, and
 `find . -type f -print -exec cat {} \; | cat` prints each name before its contents.
+
+## Done on round/core, 25 December 2026
+
+`find` replaces `{}` inside a word too. 41 lines of `find` and `xargs` give what GNU's give, natively; the case is in `test/cases/shell.json`.

@@ -6,26 +6,34 @@ or remote fallback.
 
 ## Images
 
-- `pi-local`: Pi with the bundled Qwen3.5-2B; `/local` switches models. Requires WebGPU.
+- `pi-local`: Pi with a choice of models for the visitor's graphics card. Requires WebGPU.
 - `pi-llm`: Pi with a provider for models `dolly-llama` runs in the tab (`gpu@0`).
 - `llama-cpp`: llama.cpp's libraries with ggml's WebGPU backend; they need `gpu@0`.
 - `llama`: `dolly-llama`, serving a GGUF model over stdin and stdout on `gpu@0`.
 - `qwen3.5-2b`: Model package: Qwen3.5-2B weights, description and license.
 - `lfm3`: Model package: LFM3-1.7B weights, description and license.
 
-Open `/pi-local/` and ask; the first prompt loads the
-bundled model. In Pi, `/local` lists every model of the release with the GPU
-memory it needs on this adapter and its state. Choosing one that is not
-installed installs it and switches to it: `amy install` for a model with a
-package, else a download from its publisher's Hugging Face repository; choosing an
-installed one switches; **Parameters** changes sampling, context size and
-output limit; **Unload** frees the GPU. `/model` and `/thinking` are Pi's own:
-any provider's models, and reasoning on or off. Build with
+Open `/pi-local/`. Nothing is downloaded yet: Pi shows four models with their size, the
+graphics memory they need and a word on each, the recommended one first and larger ones
+below. Enter takes one: Pi asks the card for that much memory, downloads the model into the
+tab with its progress (Esc stops it), puts it on the card and offers a few things to try.
+A model comes by `amy install` where it has a package, else from its publisher's Hugging Face
+repository. Without WebGPU, Pi says so in place of the list.
+
+In Pi, `/local` shows the same list for another model, and for the one in use:
+
+- **Context**: how much it keeps in mind, with the memory each size takes. It starts with
+  32,768 tokens where the card has the room, else 16,384. The longest answer (a quarter of it,
+  at most 8,192) and Pi's compaction follow it.
+- **Settings**: sampling and the longest answer.
+- **Take the model off the card**.
+
+`/model` and `/thinking` are Pi's own: any provider's models, and reasoning on or off. Build with
 `npm run image -- pi-local`.
 
 | Model | Install | Download | GPU memory, f16 / f32 | Task, Chrome / Firefox | Tokens/s, Chrome / Firefox |
 | --- | --- | ---: | ---: | ---: | ---: |
-| Qwen3.5-2B | `qwen3.5-2b` (bundled) | 1.40 GB | 2.1 / 2.3 GB | 8 of 8 / 4 of 4 | 63 / 5 |
+| Qwen3.5-2B | `qwen3.5-2b` | 1.40 GB | 2.1 / 2.3 GB | 8 of 8 / 4 of 4 | 63 / 5 |
 | LFM3-1.7B | `lfm3` | 1.10 GB | not run / 2.1 GB | 3 of 3 / not run | 112 / not run |
 | MiniCPM5-2B (2.6B parameters) | Hugging Face | 1.56 GB | 2.4 / 3.4 GB | 8 of 8 / 4 of 4 | 61 / 5 |
 | Qwen3.5-4B | Hugging Face | 3.01 GB | 4.0 / 4.7 GB | not run again | 48 / 27, one short answer |
@@ -66,15 +74,15 @@ A model is `/usr/share/dolly/llm/ID.json` beside its weights; the provider
 lists that directory and names no model. `pi-llm` holds every model's
 description, so that `/local` lists them before they are installed, with the
 licence texts they name (`/usr/lib/dolly-llm/licenses`); it installs no model
-and chooses none, and `pi-local` installs `qwen3.5-2b` and chooses it in Pi's
-settings. A small model is a package too, for tests and offline use: it installs
+and chooses none, and `pi-local` names `qwen3.5-2b` in Pi's settings, which Pi
+then offers first. A small model is a package too, for tests and offline use: it installs
 the same description beside its weights and licence. The others are downloads:
 this site does not redistribute them, and `/local` fetches the `source` file through the page's HTTP broker (Janis's
 `fetch`), writes it as it arrives, continues it with a range request where it
 broke off, and keeps it only if `sha256sum` gives the
 pinned digest ([`model.mjs`](model.mjs)). Adding one is
-[`models/ID.json`](models/) and its `FILE` row in
-[`Dollyfile-pi-llm`](Dollyfile-pi-llm); a package adds its recipe and a row in
+[`models/ID.json`](models/), its `FILE` row in
+[`Dollyfile-pi-llm`](Dollyfile-pi-llm) and its word in [`choices.json`](choices.json); a package adds its recipe and a row in
 [`upstreams.json`](upstreams.json). The description holds what no upstream file
 knows:
 
@@ -86,6 +94,10 @@ knows:
 - `pi`: a Pi model definition (Pi's `docs/models.md`), passed through:
   context, output limit, whether it reasons, and the publisher's sampling where
   the GGUF carries none.
+
+[`choices.json`](choices.json) is `/local`'s own: which models it offers first, which it recommends,
+a word on each, the default context and the graphics memory measured at each context size.
+A size with no measured memory is not offered.
 
 Everything else is the GGUF's, read by llama.cpp's own code in `dolly-llama`:
 the chat template and its special tokens, the tool-call syntax, grammar and
@@ -131,16 +143,18 @@ which saves memory.
   [`model.mjs`](model.mjs): the Pi extension. Pi's own OpenAI chat-completions
   adapter talks to the engine through a `fetch` bound to its pipes; the
   extension adds `/local`. One engine serves every session of a Pi process.
-  A small model can repeat itself: a third identical tool call after two
-  identical results is not run and the model reads why; if it insists, the run
-  stops and Pi says so
-  ([the loop](../../tasks/20261005-215204-pi-local-loop/TASK.md)).
-- [`SYSTEM.md`](SYSTEM.md): the guidance for a session that starts on a local
-  model, with the commands on `PATH`, in place of Pi's Dolly guidance written
-  for large models; a bash result that says `command not found` adds that the
-  prompt lists the installed commands. A 2B model answers from its prompt and
-  seldom reads the `dolly` skill
-  ([measurements](../../tasks/20261023-160000-pi-local-smooth/TASK.md)).
+  A small model can go in circles: a tool call that gave the same result twice since a
+  file last changed is not run and the model reads why; at the third such call the run
+  stops and Pi says so ([the loop](../../tasks/20261005-215204-pi-local-loop/TASK.md)).
+  A command gets two minutes unless the model asks for more.
+- [`gpu-room.c`](gpu-room.c): asks the card for a model's memory in pieces and gives it back,
+  before the download: WebGPU does not say how much is free. At most 6 GB, so a larger model can
+  still find no room.
+- [`SYSTEM.md`](SYSTEM.md), [`skills/`](skills/): for a session that starts on a local model,
+  the guidance with the commands on `PATH` in place of Pi's Dolly guidance written for large
+  models, and three short skills in place of the 14 KB `dolly` skill, which a 2B model seldom
+  read ([measurements](../../tasks/20261023-160000-pi-local-smooth/TASK.md)). A bash result
+  that says `command not found` adds what to use instead.
 - [`prepare-local-llm.sh`](prepare-local-llm.sh) fetches sources and Dawn
   headers; [`prepare-local-llm-weights.mjs`](prepare-local-llm-weights.mjs)
   stages weights from their descriptions;
@@ -152,10 +166,10 @@ which saves memory.
 ## Limits
 
 - Needs HTTPS or localhost and a WebGPU adapter; there is no CPU-only path.
-  Firefox settles each GPU wait on a 100 ms timer
-  ([bug 1870699](https://bugzilla.mozilla.org/show_bug.cgi?id=1870699)), and a
-  token waits twice, so it generates about 5 tokens/s where Chrome generates
-  25-80.
+- The table's Firefox speeds are of older versions, which settled each GPU wait on a 100 ms timer
+  ([bug 1870699](https://bugzilla.mozilla.org/show_bug.cgi?id=1870699)). Firefox 162.0.1 is as fast as Chrome:
+  Qwen3.5-2B wrote 21-24 tokens/s in it and 19-27 in Chrome, both on a computer busy with builds
+  (26 December 2026).
 - `gpu@0` gives what the device gives: weights, KV cache and scratch together
   fit the card or the engine ends with "out of GPU memory". Qwen3.5-4B Q8_0
   (4.48 GB, `qwen3.5-4b-q8`) loads at 16,384 tokens of context in 5.9 GB of an RTX

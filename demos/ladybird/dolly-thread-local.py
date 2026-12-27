@@ -80,6 +80,15 @@ def main():
             total += count
             if count and dry_run:
                 print(f"{count:3} {path.relative_to(root)}")
+    # What LibWeb's generators write is made when it is built: their tables, filled as they are asked for
+    # (a property's initial value, whose references are not counted atomically), are per thread too.
+    for path in sorted((root / "Meta/Generators").glob("generate_libweb_*.py")):
+        text, count = re.subn(r"^    static (?=NeverDestroyed<)", "    static thread_local ", path.read_text(), flags=re.M)
+        total += count
+        if count and dry_run:
+            print(f"{count:3} {path.relative_to(root)}")
+        elif count:
+            path.write_text(text)
     print(f"{total} static variables made per thread")
 
 

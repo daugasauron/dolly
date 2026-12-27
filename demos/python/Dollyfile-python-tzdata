@@ -6,8 +6,8 @@ REQUIRES HOST http@0
 REQUIRES HOST threads@0
 
 # tzdata, the IANA time zones python-dateutil and pandas read, from the wheel PyPI publishes.
-FROM /demos/tools/Dollyfile-tools-build b368fa205ceda56e90f5b76803a43829baff0da23bc4c20bbe28dd95d389d5fd
-INSTALL /demos/python/Dollyfile-python 413f17f1fa5c3b38c54733935cf971e243ea3415d540ac3f4eb21b5b64dcd328
+FROM /demos/tools/Dollyfile-tools-build d65da3ce9c220f2aa70fda53c16c4c9b482fcead0ba822c106e793d1a5ebfbff
+INSTALL /demos/python/Dollyfile-python 3cddffd9583c60b55c6f72ba81de0f27169085e47d0e11dafd555b3521dc19d1
 REQUIRES TOOL pip
 
 SOURCE /dist/static/python-data/tzdata-2026.6-py2.py3-none-any.whl 0a10eec6e13ef16b627fabed9a5f2ba61a62b1c67f327305f4e7e412a70b4aec /tmp/tzdata-2026.6-py2.py3-none-any.whl

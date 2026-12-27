@@ -82,7 +82,27 @@ await browserTest("terminal", { image: "system", server }, async ({ name, server
   await page.mouse.move(400, 300);
   await page.mouse.wheel(0, -cellHeight * 20);
   await waitForText(new RegExp(`DOLLY-SCROLL-${String(top - 1).padStart(3, "0")}`));
-  await page.evaluate(() => __dolly.inputTransport.pushScroll(100000, 1));
+  await clearSelection();
+  // It moves the rows by the pixels it was moved, not by whole rows.
+  const upperRows = async () => {
+    await snapshotDisplay(page);
+    return page.evaluate(() => {
+      const { paddingY, cellHeight } = __dolly.transport.geometry();
+      const { data } = displaySnapshot.getContext("2d").getImageData(0, paddingY, 256, cellHeight * 10);
+      return Array.from({ length: cellHeight * 10 }, (_, row) => data.slice(row * 1024, row * 1024 + 1024).join());
+    });
+  };
+  const still = await upperRows();
+  await page.mouse.wheel(0, -5);
+  for (const deadline = Date.now() + 10_000; ; await page.waitForTimeout(50)) {
+    const moved = await upperRows();
+    if (still.slice(0, -5).every((row, y) => row === moved[y + 5])) break;
+    assert.ok(Date.now() < deadline, "the rows did not move by five pixels");
+  }
+  // A key shows the line it is typed in.
+  await page.keyboard.press("x");
+  await waitForText(/DOLLY-SCROLL-099/);
+  await page.keyboard.press("Backspace");
   await clearSelection();
 
   await snapshotDisplay(page);

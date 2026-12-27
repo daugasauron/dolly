@@ -1,0 +1,28 @@
+DOLLY 8
+PACKAGE rise-git
+REQUIRES HOST runtime@0
+REQUIRES HOST threads@0
+
+# Git, built from its sources under seen's eyes, so that its city stands at once and shows how it went up.
+FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
+USE /Dollyfile-zlib 7d9d20071a5f57276cac944616e7901267d9bc415fe4425beedf42ff7edf3085
+USE /demos/rise/Dollyfile-rise-seen efb434c55a351e1564bc8d296f9f54091e2f5e4ed33c44625327bc03e216bc5c
+REQUIRES HEADER libc
+REQUIRES HEADER zlib
+REQUIRES LIB z
+REQUIRES TOOL cc
+REQUIRES TOOL make
+REQUIRES TOOL seen
+REQUIRES TOOL tar
+REQUIRES TOOL mkdir
+REQUIRES TOOL rm
+SOURCE /dist/static/rise/git.tar 9e7afe7628daac7a65057a222ce77211087c67ec0d59b80fe001aee46c33cfd6 /tmp/git.tar
+SLOP mkdir -p /home/dolly /usr/share/rise && tar -xf /tmp/git.tar -C /home/dolly && rm /tmp/git.tar
+SLOP cd /home/dolly/git && export SEEN=/usr/share/rise/Git.seen && seen make -j6 && make -q
+FILE /usr/share/rise/Git.seen
+FOLDER /home/dolly/git
+# A repository of its own to look at, tried.
+SLOP mkdir /home/dolly/garden && cd /home/dolly/garden && export HOME=/home/dolly GIT_AUTHOR_NAME=Rosa GIT_AUTHOR_EMAIL=rosa@example.org GIT_COMMITTER_NAME=Rosa GIT_COMMITTER_EMAIL=rosa@example.org && g=/home/dolly/git/git && export GIT_AUTHOR_DATE='2026-03-01T09:00:00Z' GIT_COMMITTER_DATE='2026-03-01T09:00:00Z' && \
+  $g init -q -b main && printf 'tomatoes\nbeans\n' > beds && $g add beds && $g commit -q -m 'Two beds' && $g switch -q -c pond && printf 'one metre deep\n' > pond && $g add pond && $g commit -q -m 'Dig a pond' && \
+  $g switch -q main && printf 'tomatoes\nbeans\npeas\n' > beds && $g commit -q -a -m 'Peas beside the beans' && $g merge -q -m 'The pond is in' pond && $g --no-pager log --oneline
+FOLDER /home/dolly/garden

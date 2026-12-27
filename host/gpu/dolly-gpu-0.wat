@@ -7,7 +7,7 @@
 
   (global (export "DOLLY_GPU_VERSION") i32 (i32.const 0))
   (global (export "DOLLY_GPU_PROCESS_OP") i32 (i32.const 128))
-  (global (export "DOLLY_GPU_SLOTS") i32 (i32.const 8))
+  (global (export "DOLLY_GPU_SLOTS") i32 (i32.const 56))
   (global (export "DOLLY_GPU_REPLY_BYTES") i32 (i32.const 262144))
   (global (export "DOLLY_GPU_PACKET_BYTES") i32 (i32.const 1048576))
   (global (export "DOLLY_GPU_HEADER_BYTES") i32 (i32.const 32))
@@ -101,7 +101,7 @@
   ;; A device leased per process: each call is a packet, a
   ;; dolly_device_header (runtime.h) and the body below, answered in a
   ;; reply slot of dolly-supervisor-0.wat. Sizes in brackets are of bodies.
-  ;; A lease is in slot (scope-1)%8. All fields are little-endian.
+  ;; A lease is in slot (scope-1)%56. All fields are little-endian.
   ;; OPEN body: u32 width,height,flags,reserved. Flag OPEN_OFFSCREEN, with width and
   ;; height 0: a surface the page never shows, drawn into a texture of its own;
   ;; each SUBMIT that presents keeps its frame, rows of width*4 bytes rounded up
@@ -142,7 +142,7 @@
   ;; Copies the current batch's rendered surface rectangle, before SUBMIT, to
   ;; buffer offset zero. Four bytes/pixel, row stride ceil(width*4/256)*256.
   ;; Surface lease required; no other surfaces or browser content are accessible.
-  ;; MAP_READ[32]: u64 buffer,offset,bytes. Completes only after mapping is ready.
+  ;; MAP_READ[32]: u64 buffer,offset,bytes. The buffer's next READ waits until it is mapped.
   ;; UNMAP/RELEASE[16]: u64 object. SUBMIT[8]: finish/submit this batch's encoder.
   ;; TEXTURE[48]: u64 id; u32 width,height,layers,mips,format,usage; u64 reserved.
   ;; Layers 1 or 6; cube faces must be square. Dimensions <=8192 and device limit.
@@ -353,7 +353,8 @@
   ;; 16 indirect-first-instance,32 shader-f16,64 rg11b10ufloat-renderable,
   ;; 128 float32-filterable,256 float32-blendable,512 subgroups,
   ;; 1024 texture-component-swizzle,2048 texture-formats-tier1,
-  ;; 4096 texture-formats-tier2.
+  ;; 4096 texture-formats-tier2,8192 clip-distances,16384 primitive-index (a
+  ;; shader asks for these two with enable).
   ;; GPU timestamps are optional, asynchronously sampled per submitted encoder;
   ;; zero samples means unavailable/pending. They include passes, not CPU work.
   ;; One encoder per batch unless continued, explicit SUBMIT. No replay or

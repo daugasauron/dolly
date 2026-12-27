@@ -8,11 +8,12 @@
 import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
+import { readSnapshot } from "./image-snapshot.mjs";
 import { decodeSystemSnapshot } from "./system-snapshot-format.mjs";
 import { DOLLY_VERSION } from "../page/version.mjs";
 
 const project = resolve(import.meta.dirname, "..");
-const { files } = decodeSystemSnapshot(await readFile(join(project, "dist/dolly-kernel-system.snapshot")));
+const { files } = decodeSystemSnapshot(await readSnapshot(join(project, "dist"), "kernel"));
 const kernel = files.get("/usr/lib/dolly/kernel.wasm");
 if (!kernel) throw new Error("the kernel image holds no /usr/lib/dolly/kernel.wasm");
 const sha256 = createHash("sha256").update(kernel).digest("hex");

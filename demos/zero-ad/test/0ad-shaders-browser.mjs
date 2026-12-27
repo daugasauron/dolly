@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {chromium} from 'playwright-core';
+import {resolve} from 'node:path';
+import {readSnapshot} from '../../../scripts/image-snapshot.mjs';
 import {decodeSystemSnapshot} from '../../../scripts/system-snapshot-format.mjs';
 import {browsers} from '../../browsers.mjs';
 
@@ -10,7 +12,7 @@ if(browsers[0]==='firefox'){console.log("0ad shaders: firefox skipped: it needs 
 
 // The shaders zero-ad-data translated, as its snapshot holds them.
 const translated=/^\/usr\/share\/zero-ad\/shaders\/(mod|public)\/shaders\/wgsl\/([^/]+)$/;
-const content=decodeSystemSnapshot(await readFile(new URL('../../../dist/dolly-zero-ad-data-system.snapshot',import.meta.url)));
+const content=decodeSystemSnapshot(await readSnapshot(resolve(import.meta.dirname,'../../../dist'),'zero-ad-data'));
 const shaders={}, pairs=new Map(), computes=[];
 const borderHelper=await readFile(new URL('../toolchain/border-sampler.wgsl',import.meta.url),'utf8');
 let canvas;

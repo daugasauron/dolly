@@ -1,6 +1,7 @@
 import { DOLLY_IMAGE_BUILD_ID } from "../page/generated.mjs";
 import { checkedImageArtifact, loadImageArtifact, sha256 } from "./image-artifact.mjs";
 import { inspectDollyfile } from "./dollyfile-view.mjs";
+import { inWords } from "../page/refused-storage.mjs";
 
 export async function loadCustomImage(source, descriptor) {
   inspectDollyfile(source);
@@ -32,14 +33,15 @@ export function openCustomImage({ source, ...inherited }) {
     target.location.replace(new URL("../custom/run/", import.meta.url));
   } catch (error) {
     target.close();
-    throw error;
+    throw inWords(error);
   }
 }
 
 // The custom image this tab was opened with: its Dollyfile and, after a build,
 // what it inherits; undefined when the tab has none.
 export function storedCustomImage() {
-  const source = sessionStorage.getItem("dolly-custom-source");
+  let source;
+  try { source = sessionStorage.getItem("dolly-custom-source"); } catch (error) { throw inWords(error); }
   if (!source) return undefined;
   return { source, ...JSON.parse(sessionStorage.getItem("dolly-custom-inherited") ?? "{}") };
 }

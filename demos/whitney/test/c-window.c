@@ -1,8 +1,11 @@
 /* A C program on whitney's C ABI (whitney.h): its text put on the clipboard and read back, then a
  * window with a fill, a triangle of three colours, a textured quad of two triangles and a line of
- * text, drawn again at each size it is given; `q` ends it. Usage: c-window. */
+ * text, drawn again at each size it is given; `q` ends it. With a LOG it writes
+ * "contact CONTACT down|move|up first|further" there as each finger changes, of every finger where
+ * "contacts" follows. Usage: c-window [LOG [contacts]] */
 #include <poll.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "whitney.h"
@@ -21,7 +24,11 @@ static void draw(whitney_window *window, int32_t texture) {
   whitney_present(window, 0, 0, width, height);
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+  FILE *log = argc > 1 ? fopen(argv[1], "w") : NULL;
+  int32_t (*read_records)(whitney_window *, whitney_record *, int32_t) =
+      argc > 2 && strcmp(argv[2], "contacts") == 0 ? whitney_read_contacts : whitney_read;
+  uint32_t moving = 0;
   static const char text[] = "whitney from C";
   char back[64];
   if (whitney_clip_write(text, strlen(text)) != 0) return 2;
@@ -40,9 +47,17 @@ int main(void) {
     struct pollfd ready = {whitney_fd(window), POLLIN, 0};
     poll(&ready, 1, -1);
     whitney_record records[16];
-    const int32_t count = whitney_read(window, records, 16);
+    const int32_t count = read_records(window, records, 16);
     for (int32_t i = 0; i < count; i++) {
       const whitney_record *r = &records[i];
+      if (log && r->type == DOLLY_ARETHA_POINTER) {
+        // A finger's moves are one line.
+        const uint32_t was = moving, one = 1u << r->a % 32;
+        moving = r->action == DOLLY_ARETHA_MOVE ? moving | one : moving & ~one;
+        if (r->action != DOLLY_ARETHA_MOVE || was != moving)
+          fprintf(log, "contact %u %s %s\n", r->a, r->action == DOLLY_ARETHA_PRESS ? "down" : r->action == DOLLY_ARETHA_MOVE ? "move" : "up",
+                  r->flags & DOLLY_ARETHA_PRIMARY ? "first" : "further"), fflush(log);
+      }
       if (r->type == 1 && r->action == 1 && r->key_length == 1 && r->data[0] == 'q') {
         if (whitney_image_release(window, texture) != 0 ||
             whitney_image_resize(window, texture, 16, 16) != -1 ||

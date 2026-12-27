@@ -2,12 +2,19 @@ import { createGpuBridge } from "./bridge.mjs";
 import { DOLLY_ERRNO as E } from "./abi.mjs";
 export { DOLLY_GPU_ABI_DIGEST as digest } from "./abi.mjs";
 
-// The page names the adapter gpu@0 programs get before any of them runs, or
-// says that there is none. The module is admitted either way: without a
-// device it grants nothing, and OPEN fails with ENODEV, so a program can fall
-// back. A switch after boot passes `signal`, aborted once the registry stops
-// waiting: late, it shows nothing, since nena says why.
+// The page names the adapter gpu@0 programs get before any of them runs. That
+// there is none it says once a program opens the GPU (worker.mjs getDevice), or
+// at a switch after boot, which asked for it: an image whose programs draw
+// without one starts without a warning. The module is admitted either way:
+// without a device it grants nothing, and OPEN fails with ENODEV, so a program
+// can fall back. That switch passes `signal`, aborted once the registry stops
+// waiting: late, it shows nothing, since nena says why. At boot nothing waits
+// for the adapter, which the browser's GPU process answers for once it is up.
 export async function check({ signal: abandoned, ...page }) {
+  const named = nameAdapter(page, abandoned);
+  return abandoned ? named : null;
+}
+async function nameAdapter(page, abandoned) {
   let adapter, reason = null;
   if (!globalThis.navigator?.gpu) reason = "WebGPU is unavailable in this browser";
   else try {
@@ -15,49 +22,54 @@ export async function check({ signal: abandoned, ...page }) {
     if (!adapter) reason = "the browser did not provide a GPU adapter";
   } catch (error) { reason = `GPU adapter initialization failed: ${error.message}`; }
   const { vendor, architecture, description, isFallbackAdapter } = adapter?.info ?? {};
-  if (abandoned?.aborted) return null;
-  indicate(page, { vendor, architecture, description, isFallbackAdapter, f16: adapter?.features.has("shader-f16") }, reason);
+  if (abandoned ? abandoned.aborted : reason) return null;
+  indicate(page, { vendor, architecture, description, isFallbackAdapter, f16: adapter?.features.has("shader-f16") }, reason, !abandoned);
   if (reason) page.showStatus?.(`No WebGPU adapter (${reason}): programs that need the GPU cannot open it`);
   return null;
 }
 
-// A new adapter state shows the indicators again, and so does each program that finds no adapter.
-function announce({ indicators }, element, state, borderColor) {
-  if (element.dataset.gpu !== state || state === "unavailable") indicators.show();
-  element.dataset.gpu = state;
-  element.style.borderColor = borderColor;
-}
-
-// The page's indicator names the adapter, or says why there is none, in the
-// bottom right corner. Trusted page DOM over the display: guest frames cannot
-// draw, cover or remove it, and only its link takes clicks.
-function indicate(page, info, unavailable) {
+// The page's indicator says who draws, in the top right corner, away from a finger's buttons: for a card one word,
+// three seconds from the page's start and from each program's opening it; for a software adapter, or none, a sentence
+// that stays as long as any indicator, or until the person presses anywhere. Ctrl+Shift+F shows it again with its link
+// and the adapter's name. Trusted page DOM over the display: a guest frame cannot draw, cover, delay or remove it, and
+// a press on it is the program's below, but for the link once it is asked for.
+function indicate(page, info, unavailable, atBoot = false) {
+  const { mount, indicators, site } = page;
   let element = document.querySelector("#gpu-status");
   if (!element) {
     // In Dolly's element; a display-less embedding has none, and the indicator shows nowhere.
-    element = (page.mount ? page.indicators.corner("bottom-right") : document.createElement("div"))
-      .appendChild(document.createElement("div"));
+    element = (mount ? indicators.corner("top-right") : document.createElement("div")).appendChild(document.createElement("div"));
     element.id = "gpu-status";
     element.className = "page-indicator";
     element.setAttribute("role", "status");
+    mount?.addEventListener("pointerdown", function putAway() {
+      if (!element.isConnected) mount.removeEventListener("pointerdown", putAway, { capture: true });
+      else if (element.dataset.gpu !== "hardware" && element.checkVisibility()) element.dataset.putAway = "";
+    }, { capture: true, passive: true });
   }
-  if (unavailable) {
-    element.replaceChildren(`No GPU: ${unavailable}`);
-    // The site's docs say how to enable WebGPU; another embedding has none. The link comes first, away from
-    // the corner, where a program has its buttons: clicks go through the text.
-    if (page.site) {
-      element.prepend(Object.assign(document.createElement("a"), { textContent: "How to enable WebGPU ↗",
-        href: new URL("docs/gpu.md#enabling-webgpu", page.site).href, target: "_blank", rel: "noopener" }), " · ");
-    }
-    announce(page, element, "unavailable", "var(--dolly-ui-alert)");
-    return {};
-  }
-  const adapter = [info.vendor, info.architecture, info.description].filter(Boolean).join(" ") || "unnamed WebGPU adapter";
+  const adapter = unavailable ? undefined
+    : [info.vendor, info.architecture, info.description].filter(Boolean).join(" ") || "unnamed WebGPU adapter";
   // SwiftShader and llvmpipe are software adapters even where a browser does not flag them.
-  const software = info.isFallbackAdapter || /swiftshader|llvmpipe/i.test(adapter);
-  element.textContent = `${software ? "Software adapter, not a GPU" : "GPU"}: ${adapter} · ${info.f16 ? "" : "no "}shader-f16`;
-  announce(page, element, software ? "software" : "hardware", software ? "var(--dolly-ui-accent)" : "var(--dolly-ui-quiet)");
-  return { adapter, isFallbackAdapter: info.isFallbackAdapter };
+  const state = unavailable ? "unavailable" : info.isFallbackAdapter || /swiftshader|llvmpipe/i.test(adapter) ? "software" : "hardware";
+  const changed = element.dataset.gpu !== state;
+  if (changed) delete element.dataset.putAway;
+  element.dataset.gpu = state;
+  element.style.borderColor = `var(--dolly-ui-${{ unavailable: "alert", software: "accent", hardware: "quiet" }[state]})`;
+  element.replaceChildren({ unavailable: `No GPU: ${unavailable}`, hardware: "GPU",
+    software: "This browser draws without your graphics card: expect it to be slow" }[state]);
+  if (adapter) element.append(Object.assign(document.createElement("span"), { className: "indicator-details",
+    textContent: ` · ${adapter} · ${info.f16 ? "" : "no "}shader-f16` }));
+  // The site's docs say how to enable WebGPU; another embedding has none.
+  if (unavailable && site) {
+    if (matchMedia("(any-pointer: fine)").matches) element.append(" · Ctrl+Shift+F: how to enable WebGPU");
+    const steps = element.appendChild(Object.assign(document.createElement("span"), { className: "indicator-details", textContent: " · " }));
+    steps.append(Object.assign(document.createElement("a"), { textContent: "How to enable WebGPU ↗",
+      href: new URL("docs/gpu.md#enabling-webgpu", site).href, target: "_blank", rel: "noopener" }));
+  }
+  // The page shows its indicators once it is ready: at boot the word waits for that.
+  if (state === "hardware" ? !atBoot : changed || state === "unavailable") indicators.show(state === "hardware");
+  if (!atBoot) for (const brief of element.getAnimations()) brief.currentTime = 0;
+  return { adapter, isFallbackAdapter: info?.isFallbackAdapter };
 }
 
 export function browser(page) {
@@ -87,9 +99,17 @@ export function browser(page) {
     canvas.style.position = "absolute";
     surface = canvas.transferControlToOffscreen();
     new ResizeObserver(() => { fitted = null; fit(); }).observe(box);
-    new IntersectionObserver(([{ intersectionRect }]) => { inView = intersectionRect.width > 0 && intersectionRect.height > 0; update(); },
-      { threshold: [0, Number.MIN_VALUE] }).observe(canvas);
-    new ResizeObserver(([{ contentRect }]) => { sized = contentRect.width > 0 && contentRect.height > 0; update(); }).observe(canvas);
+    // A busy page hears of several changes at once, the newest last.
+    new IntersectionObserver(changes => {
+      const { width, height } = changes.at(-1).intersectionRect;
+      inView = width > 0 && height > 0;
+      update();
+    }, { threshold: [0, Number.MIN_VALUE] }).observe(canvas);
+    new ResizeObserver(changes => {
+      const { width, height } = changes.at(-1).contentRect;
+      sized = width > 0 && height > 0;
+      update();
+    }).observe(canvas);
   }
   let status = {};
   // The frame fills the box at its own shape, centred. The canvas may be wider than the frame
@@ -124,7 +144,7 @@ export function browser(page) {
           if (port) port.postMessage({ type: "failed", message }); else send({ type: "gpu-failed", message });
         };
       },
-      // The provider reports the adapter of each device it creates, or why it has none.
+      // The provider reports at each program's opening the adapter it gets, or why it has none.
       "gpu-status"({ info, unavailable, ...message }) {
         if (info || unavailable) Object.assign(message, indicate(page, info, unavailable));
         status = { ...status, ...message };
@@ -147,7 +167,7 @@ export function browser(page) {
 }
 
 export function worker({ send, configuration, get }) {
-  let bridge, animation = 0;
+  let bridge, animation = 0, status = {};
   // This Worker's animation frames, counted while a program draws: the GPU Worker retires a
   // presented frame at one of them, so a surface goes at the display's rate. The page's would
   // make Chrome hold its pointer and wheel events for a frame; Chrome gave the GPU Worker none
@@ -159,6 +179,7 @@ export function worker({ send, configuration, get }) {
     if (shown && active === false) { cancelAnimationFrame(animation); animation = 0; }
   };
   return {
+    get surfaceSize() { return status.active ? { width: status.width, height: status.height } : undefined; },
     bindings: { "env.dolly_gpu_dispatch": (address, bytes) => {
       if (!bridge) return -E.ENOSYS;
       return bridge.dispatch({ address, bytes });
@@ -169,7 +190,11 @@ export function worker({ send, configuration, get }) {
       const { port1, port2 } = new MessageChannel();
       send({ type: "gpu-start", port: port2 }, [port2]);
       bridge = await createGpuBridge(memory, Number(kernel.dolly_gpu_mailbox_address()), port1, shown?.buffer,
-        () => get("runtime").serviceDeferred(), status => { counting(status.active); send({ ...status, type: "gpu-status" }); });
+        () => get("runtime").serviceDeferred(), message => {
+          status = { ...status, ...message };
+          counting(message.active);
+          send({ ...message, type: "gpu-status" });
+        });
     },
     dispose() { counting(false); bridge?.dispose(); bridge = null; },
   };

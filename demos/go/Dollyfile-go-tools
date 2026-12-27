@@ -10,10 +10,10 @@ REQUIRES HOST upload@0
 REQUIRES HOST threads@0
 
 # An interactive shell: system with the go and esbuild packages.
-FROM /Dollyfile-system 8756f275ff4bfefce6f2e0e3a63bfa6e03e2694df5ba6768f1e0b770aba58ab3
-INSTALL /demos/go/Dollyfile-go d21047f6bc0af8914e3c840ea0cbe7610a0c14d0f0c254a67b2e6ce702cb9ac3
-INSTALL /demos/go/Dollyfile-esbuild a1c3008223d624a4db2d0f99f8ea683533e72a4ffc568d2ff7875c151bb13fa5
+FROM /Dollyfile-system 5575a386365497c193278646cb3090df9d1fd9a3fab1c2d17e9bf3b5e9b2f5e7
+INSTALL /demos/go/Dollyfile-go b090efa89130fbb43aea0d89b48987ca11af38c6ba4675fda4554718bb70f057
+INSTALL /demos/go/Dollyfile-esbuild 5c9b18636198711c953c4608005fbbdf51b7d49871fe52c0cd716f5cbeb01492
 # download and upload, which move files in and out of its shell (transfer).
-INSTALL /Dollyfile-transfer 9c4698007da3e34b434f5948e2f1483e15da8fde5127de471ca5f94f0eb38b92
+INSTALL /Dollyfile-transfer 1a1154bcb7e6d00671fbf7b67e24b0b343769539baf1fbc33af970a0d720cc46
 
 ENTRY /bin/foreground -i /bin/slop

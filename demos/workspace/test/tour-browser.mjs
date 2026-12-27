@@ -1,6 +1,6 @@
 // The programs a team uses, each opened by the agent on a file of its own making, looked at and closed,
 // with the seconds and the memory each took: a page it built in Ladybird, a table in GridCraft, a
-// document in WordCraft, a PDF, a picture, code in Neovim and Geany, the files, a terminal. Each look has to show
+// document in WordCraft, a PDF, a picture, code in Geany and Neovim, the files, a terminal. Each look has to show
 // something: a window of one colour fails. Where the browser has no WebGPU (Firefox headless) the Craft
 // programs' files are shown as a copy to read. Usage: node demos/workspace/test/tour-browser.mjs
 // [chromium|firefox ...]; WORKSPACE_PROGRAMS="ladybird evince" opens those alone, WORKSPACE_SHOTS=DIR

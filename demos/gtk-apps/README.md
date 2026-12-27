@@ -3,22 +3,22 @@
 Desktop applications in GTK windows on Dolly's X server
 ([`x11`](../x11/README.md)), each built inside Dolly from its upstream release
 over the GTK 3 of [the GTK demo](../gtk/README.md), and installed by amy with
-its desktop entry and icon. Mousepad is also on the page alone, without an X
+its desktop entry and icon. All but Emacs draw on the page alone too, without an X
 server: in the default image, `amy install mousepad` and `mousepad FILE`
 (GDK's `dolly` backend; `GDK_BACKEND=x11` or `dolly` chooses where both could be).
 
 ## Images
 
 - `mousepad`: Mousepad, Xfce's text editor with tabs and highlighting; X or the page.
-- `galculator`: galculator, a calculator with algebraic, RPN and formula entry; needs X.
-- `gpicview`: GPicView, LXDE's image viewer for PNG, JPEG, XPM and SVG; needs X.
+- `galculator`: galculator, a calculator with algebraic, RPN and formula entry.
+- `gpicview`: GPicView, LXDE's image viewer for PNG, JPEG, XPM and SVG.
 - `emacs-gtk`: GNU Emacs 31.1 in a GTK 3 window, with menus and a tool bar; needs X.
-- `evince`: Evince, GNOME's document viewer for PDF documents; needs X.
+- `evince`: Evince, GNOME's document viewer for PDF documents.
 - `poppler`: Poppler, the PDF library, with `pdftoppm`, `pdftotext`, `pdfinfo` and more.
-- `geany`: Geany, a programmer's editor that builds with Dolly's compilers; needs X.
-- `netsurf`: NetSurf, a web browser without JavaScript, through the HTTP broker; needs X.
-- `mtpaint`: mtPaint, a painting program with layers, palettes and effects; needs X.
-- `pcmanfm`: PCManFM, LXDE's file manager with tabs and a places pane; needs X.
+- `geany`: Geany, a programmer's editor that builds with Dolly's compilers.
+- `netsurf`: NetSurf, a web browser without JavaScript, through the HTTP broker.
+- `mtpaint`: mtPaint, a painting program with layers, palettes and effects.
+- `pcmanfm`: PCManFM, LXDE's file manager with tabs and a places pane.
 
 On the desktop, each is a tile of amy's categories, and Mousepad and PCManFM come installed; in
 its terminal, `mousepad FILE &`, `galculator &`, `gpicview PICTURE &`, `pcmanfm DIRECTORY &`,

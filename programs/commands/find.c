@@ -1,4 +1,4 @@
-#define _XOPEN_SOURCE 700
+#define _GNU_SOURCE
 
 #include <ctype.h>
 #include <dirent.h>
@@ -101,7 +101,8 @@ static void usage(FILE *stream) {
   fputs(
       "usage: find [path ...] [expression]\n"
       "expression: [-maxdepth N] [-mindepth N] [-depth]\n"
-      "            [-name PATTERN] [-path PATTERN] [-type f|d|l|p|s|b|c] [-empty]\n"
+      "            [-name|-iname PATTERN] [-path PATTERN] [-xdev]\n"
+      "            [-type f|d|l|p|s|b|c] [-empty]\n"
       "            [-newer FILE] [-atime|-ctime|-mtime [+-]DAYS] [-size [+-]N[c]]\n"
       "            [-print|-print0|-prune|-quit]\n"
       "            [-exec COMMAND ... {} ';' | -exec COMMAND ... {} +]\n"
@@ -209,21 +210,37 @@ static int queue_execution(exec_spec *execution, const char *path) {
   return 1;
 }
 
+// TEXT with every "{}" replaced by PATH, in memory of its own.
+static char *with_path(const char *text, const char *path) {
+  const size_t path_length = strlen(path);
+  size_t length = strlen(text) + 1;
+  for (const char *at = text; (at = strstr(at, "{}")) != NULL; at += 2) length += path_length;
+  char *made = malloc(length), *end = made;
+  if (made == NULL) return NULL;
+  for (const char *at; (at = strstr(text, "{}")) != NULL; text = at + 2) {
+    end = mempcpy(end, text, (size_t)(at - text));
+    end = mempcpy(end, path, path_length);
+  }
+  strcpy(end, text);
+  return made;
+}
+
 static int immediate_execution(exec_spec *execution, const char *path) {
   char **arguments = calloc(execution->count + 1, sizeof(*arguments));
-  if (arguments == NULL) {
+  size_t made = 0;
+  while (arguments != NULL && made < execution->count &&
+         (arguments[made] = with_path(execution->arguments[made], path)) != NULL) ++made;
+  if (made < execution->count) {
+    while (arguments != NULL && made != 0) free(arguments[--made]);
+    free(arguments);
     fputs("find: out of memory while building -exec command\n", stderr);
     state.had_error = 1;
     state.quit = 1;
     return 0;
   }
-  for (size_t index = 0; index < execution->count; ++index) {
-    arguments[index] = strcmp(execution->arguments[index], "{}") == 0
-                           ? (char *)path
-                           : execution->arguments[index];
-  }
   const int status = run_program("find", (int)execution->count, arguments,
                                  getenv("PATH"), -1);
+  while (made != 0) free(arguments[--made]);
   free(arguments);
   if (status == 130) {
     state.interrupted = 1;
@@ -328,15 +345,18 @@ static expression *parse_primary(parser *input) {
     else input->minimum_depth = depth;
     return new_node(input, NODE_TRUE);
   }
-  if (strcmp(token, "-name") == 0 || strcmp(token, "-path") == 0) {
+  if (strcmp(token, "-name") == 0 || strcmp(token, "-iname") == 0 || strcmp(token, "-path") == 0) {
     if (input->index >= input->argc) {
       fprintf(stderr, "find: %s requires a pattern\n", token);
       input->failed = 1;
       return NULL;
     }
     expression *node = new_node(
-        input, strcmp(token, "-name") == 0 ? NODE_NAME : NODE_PATH);
-    if (node != NULL) node->text = input->argv[input->index++];
+        input, strcmp(token, "-path") == 0 ? NODE_PATH : NODE_NAME);
+    if (node != NULL) {
+      node->type = token[1]; /* i: either case */
+      node->text = input->argv[input->index++];
+    }
     return node;
   }
   if (strcmp(token, "-newer") == 0) {
@@ -395,6 +415,7 @@ static expression *parse_primary(parser *input) {
     input->has_output_action = 1;
     return new_node(input, NODE_PRINT0);
   }
+  if (strcmp(token, "-xdev") == 0) return new_node(input, NODE_TRUE); /* Dolly has one filesystem. */
   if (strcmp(token, "-prune") == 0) return new_node(input, NODE_PRUNE);
   if (strcmp(token, "-quit") == 0) {
     input->has_output_action = 1;
@@ -404,7 +425,8 @@ static expression *parse_primary(parser *input) {
     const int start = input->index;
     while (input->index < input->argc &&
            strcmp(input->argv[input->index], ";") != 0 &&
-           strcmp(input->argv[input->index], "+") != 0) {
+           (strcmp(input->argv[input->index], "+") != 0 || input->index == start ||
+            strcmp(input->argv[input->index - 1], "{}") != 0)) {
       input->index++;
     }
     if (input->index >= input->argc || input->index == start) {
@@ -415,14 +437,10 @@ static expression *parse_primary(parser *input) {
     const int batched = strcmp(input->argv[input->index], "+") == 0;
     const size_t count = (size_t)(input->index - start);
     size_t placeholders = 0;
-    for (size_t index = 0; index < count; ++index) {
-      if (strcmp(input->argv[start + (int)index], "{}") == 0) placeholders++;
-    }
-    if (placeholders == 0 ||
-        (batched && (placeholders != 1 ||
-                     strcmp(input->argv[start + (int)count - 1], "{}") != 0))) {
-      fputs("find: -exec requires '{}'; with '+' it must appear once at the end\n",
-            stderr);
+    for (size_t index = 0; index < count; ++index)
+      placeholders += strstr(input->argv[start + (int)index], "{}") != NULL;
+    if (batched && placeholders != 1) {
+      fputs("find: with '+', -exec takes '{}' once, as its last argument\n", stderr);
       input->failed = 1;
       return NULL;
     }
@@ -559,7 +577,7 @@ static int evaluate_expression(expression *node, evaluation *item) {
     case NODE_NOT:
       return !evaluate_expression(node->left, item);
     case NODE_NAME:
-      return fnmatch(node->text, item->name, 0) == 0;
+      return fnmatch(node->text, item->name, node->type == 'i' ? FNM_CASEFOLD : 0) == 0;
     case NODE_PATH:
       return fnmatch(node->text, item->path, 0) == 0;
     case NODE_TYPE: {

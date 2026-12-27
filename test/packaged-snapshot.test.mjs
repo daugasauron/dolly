@@ -54,6 +54,11 @@ test("a package's snapshot is merged from its packs as it is read, and checked w
     };
     assert.deepEqual(new Uint8Array(await read(metadata)), encodeSnapshotRecords(own));
     await assert.rejects(read({ ...metadata, sha256: "0".repeat(64) }), /packed snapshot integrity mismatch/);
+    // The index of another version of the site, whose catalog says where the packs are.
+    await mkdir(resolve(directory, "version/dist"), { recursive: true });
+    await writeFile(resolve(directory, "version/dist/dolly-images.json"), JSON.stringify({ images: [], staticSources: [], packs: "../dist/packs/" }));
+    await loadImages(pathToFileURL(`${directory}/version/`));
+    assert.deepEqual(new Uint8Array(await read(metadata)), encodeSnapshotRecords(own));
     // A pack of the declared sizes whose bytes are not the ones its hash names: one byte of a file differs.
     const [first, ...rest] = metadata.packs, packPath = resolve(dist, "packs", `${first.sha256}.snapshot.gz`);
     const changed = gunzipSync(await readFile(packPath));

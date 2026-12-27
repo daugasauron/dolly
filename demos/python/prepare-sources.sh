@@ -31,6 +31,7 @@ fi
 if has_image openblas; then
   copy_static "$(bash scripts/fetch-pinned-archive.sh openblas)" openblas/OpenBLAS-0.3.34.tar.gz
   copy_static demos/python/openblas-dolly.patch openblas/openblas-dolly.patch
+  copy_static demos/python/openblas-tile.patch openblas/openblas-tile.patch
 fi
 # The Python packages' sources as PyPI publishes them, and Matplotlib's subprojects' (source pin, file
 # name), for those packages and for Blender, which builds its own NumPy.
@@ -86,6 +87,9 @@ mpl_libraqm libraqm-0.10.5.tar.gz
 mpl_harfbuzz harfbuzz-14.1.0.tar.xz
 mpl_sheenbidi sheenbidi-3.0.0.tar.gz
 FILES
+fi
+if has_image numpy; then
+  copy_static demos/python/numpy-dolly.patch python-data/numpy-dolly.patch
 fi
 if has_image scipy; then
   copy_static demos/python/scipy-dolly.patch python-data/scipy-dolly.patch

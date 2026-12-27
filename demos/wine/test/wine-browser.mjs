@@ -600,7 +600,7 @@ async function run(page, prompt, start, waitText) {
   console.log("wine: two programs at once; a window dragged, minimized, restored, closed and started again; shut down");
 
   // What Paint saved: a 400x300 bitmap of 32 bits a pixel is 480,054 bytes.
-  assert.equal(await start('tail -c 2 /home/dolly/Desktop/README.txt | od -An -b | grep -q "15  *12"').done, 0, "README.txt ends its lines as Windows does");
+  assert.equal(await start('tail -c 2 /home/dolly/Desktop/README.txt | od -An -b | grep -q "015 012"').done, 0, "README.txt ends its lines as Windows does");
   const size = start("wc -c /home/dolly/.wine/drive_c/dolly.bmp");
   await waitText(/480054 \/home\/dolly\/\.wine\/drive_c\/dolly\.bmp/);
   assert.equal(await size.done, 0);

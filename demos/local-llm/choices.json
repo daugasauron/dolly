@@ -1,0 +1,24 @@
+{
+  "context": 32768,
+  "contexts": [16384, 32768, 65536, 131072],
+  "recommended": "qwen3.5-2b",
+  "first": ["qwen3.5-2b", "lfm3", "minicpm5-2b", "qwen3.5-4b"],
+  "words": {
+    "qwen3.5-2b": "small programs and questions",
+    "lfm3": "short answers; the smallest download",
+    "minicpm5-2b": "short programs",
+    "qwen3.5-4b": "tasks of several steps",
+    "qwen3.5-4b-q8": "the 4B, stored more exactly",
+    "ministral3-8b": "writing and questions",
+    "qwen3.5-9b": "longer tasks",
+    "qwen3.5-9b-q8": "the 9B, stored more exactly",
+    "gemma4-12b": "writing and questions",
+    "qwen3.8-27b": "the largest; 4 words a second"
+  },
+  "memory": {
+    "qwen3.5-2b": {"f16": {"16384": 2.1, "32768": 2.3, "65536": 2.8}, "f32": {"16384": 2.3, "32768": 2.8, "65536": 4.2}},
+    "lfm3": {"f16": {"16384": 1.7, "32768": 1.9}, "f32": {"16384": 2.2, "32768": 3.1}},
+    "minicpm5-2b": {"f16": {"16384": 2.5, "32768": 3.2}, "f32": {"16384": 3.5, "32768": 5.4}},
+    "qwen3.5-4b": {"f16": {"16384": 4.1, "32768": 4.6}, "f32": {"16384": 4.7, "32768": 6.3}}
+  }
+}

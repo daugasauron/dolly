@@ -37,6 +37,15 @@ int main(int argc, char **argv) {
   }
   check(accepted >= 4096 && accepted < 30 * 4096, "audio queue unbounded");
   printf("AUDIO_QUEUED %u\n", accepted); fflush(stdout);
+  if (argc > 1 && !strcmp(argv[1], "--underrun")) {
+    /* Let it run dry, go on, and leave the stream open. */
+    dolly_audio_status dry;
+    do { check(dolly_audio_get_status(&audio, &dry) == 0, "audio status"); usleep(10000); } while (dry.queued_frames);
+    usleep(100000);
+    check(dolly_audio_write(&audio, pcm, 4096) == 4096, "write after an underrun");
+    puts("AUDIO_HOLD"); fflush(stdout);
+    pause();
+  }
   if (hold) {
     puts("AUDIO_HOLD"); fflush(stdout);
     for (;;) { usleep(10000); int n = dolly_audio_write(&audio, pcm, 4096); check(n == 4096 || (n == -1 && errno == EAGAIN), "held audio write"); }

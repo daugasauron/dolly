@@ -35,6 +35,10 @@ export const buildIdModules = ({ buildId, imageBuildId }) => ({
   "dolly-build-id.json": `${JSON.stringify({ buildId, imageBuildId })}\n`,
 });
 
+// Whether METADATA describes IMAGE as built on this seed and by this kernel.
+export const builtHere = (metadata, image, { buildId, imageBuildId }) =>
+  metadata.image === image && metadata.buildId === imageBuildId && metadata.runtimeBuildId === buildId;
+
 if (process.argv[1] === import.meta.filename) {
   const [wasmPath, dataPath, outputPath] = process.argv.slice(2);
   if (!wasmPath || !dataPath || !outputPath || process.argv.length !== 5) {

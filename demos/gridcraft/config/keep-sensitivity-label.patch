@@ -1,0 +1,19 @@
+--- a/crates/xlsx/src/passthrough.rs
++++ b/crates/xlsx/src/passthrough.rs
+@@ -107,7 +107,7 @@
+ const CT_VML: &str = "application/vnd.openxmlformats-officedocument.vmlDrawing";
+ 
+ /// Relationship kinds (last segment of the type) kept from the package root.
+-const PACKAGE_ROOTS: &[&str] = &["custom-properties", "extensibility", "webextensiontaskpanes"];
++const PACKAGE_ROOTS: &[&str] = &["custom-properties", "extensibility", "webextensiontaskpanes", "classificationlabels"];
+ /// Relationship kinds kept from the workbook without a workbook element.
+ const WORKBOOK_ROOTS: &[&str] = &["customXml", "connections", "xmlMaps"];
+ /// Relationship kinds kept from a sheet without a sheet element.
+@@ -184,6 +184,7 @@
+ const OWN_DIRS: &[&str] = &[
+     "customxml/",
+     "docprops/custom.xml",
++    "docmetadata/",
+     "customui/",
+     "xl/externallinks/",
+     "xl/connections.xml",

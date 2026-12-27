@@ -19,6 +19,11 @@
     },
     { "script": "rm huge && ./fs-growth append full 32768", "status": 51 },
     {
+      "why": "Ordinary writes, of less than a block each, stop before the kernel's own memory too: programs still start and read.",
+      "script": "for size in 64 4; do n=0; while dd if=/dev/zero of=piece.$size.$n bs=1024 count=$size 2> /dev/null; do n=$((n + 1)); done; done; for n in $(seq 20); do cat fs-growth.c | cat | cmp - fs-growth.c || exit 1; done; rm piece.*",
+      "status": 0
+    },
+    {
       "why": "Appending needs no second copy of the file: it filled most of 16 GiB.",
       "script": "test $(stat -c %s full) -gt 12884901888 && rm full && ./fs-growth append under 2047 && rm under",
       "status": 0

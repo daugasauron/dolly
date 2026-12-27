@@ -11,10 +11,10 @@ REQUIRES HOST threads@0
 # links, at the revision Mojo pins, compiled inside Dolly by its own cc and
 # c++, over the zstd package: LLVM's Support compresses with Zstandard, and
 # Mojo's precompiled packages are compressed.
-FROM /demos/cmake/Dollyfile-cmake-build 3b1cf3dd657ac595abb53de3c5e76a131cdb4ea9958ce23ecf1e1c876987c765
+FROM /demos/cmake/Dollyfile-cmake-build 25002302ac23b24f3251b30ffed1750845b3113fb2461118692d77d92339f64a
 # LLVM's CMake requires a Python 3 interpreter.
-INSTALL /demos/python/Dollyfile-python 413f17f1fa5c3b38c54733935cf971e243ea3415d540ac3f4eb21b5b64dcd328
-INSTALL /demos/tools/Dollyfile-zstd 7fb1b7bd5339913355d3979df3744736c88507d118b908ee5f34e4a8ec7f87ba
+INSTALL /demos/python/Dollyfile-python 3cddffd9583c60b55c6f72ba81de0f27169085e47d0e11dafd555b3521dc19d1
+INSTALL /demos/tools/Dollyfile-zstd b6be1c6dae0b037c9060563a10a72caded527cc943dfca7f438a866a33237fb1
 REQUIRES TOOL cmake
 REQUIRES TOOL make
 REQUIRES TOOL python

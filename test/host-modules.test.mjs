@@ -8,6 +8,7 @@ import { executableHostRequirements, checkHostAbi } from "../host/requirements.m
 import { createDollyfileGraphLoader } from "../scripts/dollyfile-graph.mjs";
 import { discoverImageDefinitions } from "../scripts/image-definitions.mjs";
 import { hostManifests } from "../host/manifests.mjs";
+import { runtimeModules } from "../scripts/npm-names.mjs";
 import { exportIndex } from "../page/wasm-interface.mjs";
 import { DOLLY_NENA_GIVES_BYTES, DOLLY_NENA_REASON_BYTES } from "../host/nena/abi.mjs";
 import { siteReference } from "../page/static-asset.mjs";
@@ -102,7 +103,8 @@ test("every host module says what it gives within nena's record", () => {
 // files but itself and the generated abi.mjs, and nothing elsewhere but a
 // runtime's kernel; what the page and its Workers load of it, its host and
 // processWorker and what they import, reaches beyond its directory only the
-// runtime's files.
+// runtime's files, and those only from the runtime's own modules: a device
+// module is an npm package of its own.
 test("each host module's manifest names the files of its directory, whose JavaScript imports only them and the runtime's", async () => {
   const root = new URL("../", import.meta.url), checkout = url => url.href.slice(root.href.length);
   const paths = ["host", "processWorker", "fixtures", "contracts", "process", "headers", "kernel", "client", "tools", "files"];
@@ -112,6 +114,7 @@ test("each host module's manifest names the files of its directory, whose JavaSc
     /\bimport\(\s*"(\.{1,2}\/[^"]+)"\s*\)/g, /new URL\(\s*"(\.{1,2}\/[^"]+)"\s*,\s*import\.meta\.url\s*\)/g];
   for (const manifest of hostManifests) {
     const directory = new URL("./", manifest.url), own = checkout(directory);
+    const alone = ![...runtimeModules, "build"].includes(manifest.name);
     const named = new Set(paths.flatMap(field => [manifest[field] ?? []].flat()).map(path => checkout(new URL(path, directory))));
     for (const path of named) {
       await access(new URL(path, root));
@@ -129,7 +132,7 @@ test("each host module's manifest names the files of its directory, whose JavaSc
       for (const pattern of specifiers) for (const [, specifier] of text.matchAll(pattern)) {
         const target = checkout(new URL(specifier, new URL(file, root)));
         if (target.startsWith(own)) pending.push(target);
-        else assert.match(target, runtime, `${file} imports ${target}`);
+        else assert.ok(!alone && runtime.test(target), `${file} imports ${target}`);
       }
     }
   }

@@ -1,5 +1,127 @@
 # Changelog
 
+## 0.1.12 (2026-12-27)
+
+- Security: an `HTTP` row that ends in a path, such as `/wiki/*`, could admit a request for another path of
+  the same server when that is a Java server such as Tomcat, which Jira and Confluence run on. Fixed for
+  such servers; the address, the method and the key's own rights always held. A page built with 0.1.11 or earlier
+  is fixed by building it again with this version. Until then, limit what the key itself may do.
+- Security: in 0.1.11 and earlier a program could ask for a file just before you typed Enter or a space, which then opened
+  the browser's file dialog, and a file chosen there went to the program. Now the page's upload dialog takes no key or
+  press until half a second has passed without one, and no control in it has the focus; the page's question for a device does the same.
+- `boot()` refuses an option, and a key of its `http` rules, that it does not know, and names it. Until now a misspelt one was
+  passed over, which could leave a page that means to close its network open: `http: { rules }` without `policy`, or `pathprefix`.
+  A relay no longer receives a header that a rule names as a credential unless the relay names it too, as `private-token`.
+- Work saved in the browser with 0.1.11 does not open in 0.1.12. On the site it still opens at
+  `/v0.1.11/`. A page of your own can start afresh with the old save's files (`recover` of `boot()`): its `/home`
+  and `/workspace` are then in `/workspace/recovered-NAME`.
+- The front page is a program: Dolly draws it, with its cards, pictures and links. A terminal, Python and most other programs
+  open there as windows of that same computer; a demo or a whole desktop opens in a window of the page, which can be moved, resized
+  and closed. Where a browser does not run Dolly, or with `/?plain`, the same page is there in HTML.
+- `boot()`: a link of `links` with an `open` function is opened by it when the user's own press led a program to ask for it.
+- New demos, their programs built inside Dolly; each needs WebGPU:
+  - `world`: a land that is twenty lines of C, to change and to fly over.
+  - `gravity`: a city made of the source of the physics engine that holds it up: click a house to read it, shoot at it with Space, and what falls builds itself again.
+  - `dominoes`: a hall of 6,952 dominoes and one push; walk about in it and set stones of your own.
+  - `every-byte`: this computer from inside: a command's programs stand on the bytes of its files, and what they pass on is seen to travel.
+  - `gorge`: six worlds to walk through, made by the graphics card from one function each; none of their shapes is downloaded.
+  - `rise`: Git, Lua, QuickJS, Ninja, zstd or jq as a city whose houses rise while its files are compiled; then try what was built.
+  - `shakira`: a house whose rooms hold your windows, with programs in them.
+- `pi-local` opens at once and holds no model: Pi shows a few that run on your graphics card, with their size and the
+  memory they need, and downloads the one you choose. `/local` changes the model and how much it keeps in mind, 32,768
+  tokens where the card has the room (16,384 before).
+- `tina-mojo`: draw triangles on the graphics card from a Mojo program, in a window or on the page; `man tina-mojo` begins
+  with an example.
+- `pi-durable` gives an agent work that goes on after a crash or a closed tab. `amy install pi-durable`.
+- The page's own dialogs (save, upload, a program's question for a device, the list of saves) share one look in Dolly's
+  colours or your page's, and ask in place of the browser's prompts. The save dialog was black on dark in a page that
+  set no text colour.
+- A file dropped on Dolly goes into the sandbox: into `/workspace`, or to the program that waits for one in the upload
+  dialog. Several at once too; a name that is taken gets a number. The image needs `upload@0` and the `upload` command.
+- On a phone, `Save` in the row of buttons below an image keeps the session, as `Ctrl+Shift+S` does.
+- A build at `/custom/` no longer ends with `Quota exceeded` where the browser has little room left for the site: old
+  built images make room, and else the image is held in memory.
+- `docs/sandbox.md` alone leads to a sandbox of your own: it has every step, a complete example, and what
+  to do when something fails.
+- `dolly-build init NAME TOOLS` in an empty folder makes the project's folder. `npm start` builds, serves and builds again
+  after a change; `npm run check` starts the page in a browser and says whether it works.
+- Where such a project's recipe has `snapshot@0`, its page has a line with `Save`: once, or after each answer if the person
+  says so there. It says when it can't save, and after an update of Dolly it offers the last save's files.
+- In such a project, lines typed while the agent still starts wait for it and are then given to it one after another.
+- `--model NAME@URL` sets up a model at an address of your own: the row that admits it and the file that names it.
+- Tools with an npm package of their own now also: `duckdb`, `typst`, `imagemagick`, `poppler`, `zip` and `npm`.
+- `docs/product.md`: a sandbox inside your own product, with its frame, keys, saves and updates.
+- A guide to a workspace for a company, written for its coding agent: `docs/company.md`, also in the npm
+  packages. It covers the recipe, a gateway that holds the keys, sign-in, the services and a check of the
+  result. Four examples, engineering, support, finance and people, and skills for GitHub, GitLab, Jira,
+  Confluence, Slack and Teams are in `demos/company`.
+- The guide's gateway names a list's next page (the `Link` header, as GitHub sends it) by its own address, so a
+  client that follows it stays with the gateway.
+- `dolly-build init` admits no public model provider unless `--model NAME` names one: a row admits an
+  address, not whose account is used there. Projects that exist keep their rows. `add` installs the
+  packages that the recipe's rows name.
+- `dolly-build` puts Dolly, the image's index and the modules a site's pages start into a folder named by a digest of
+  its contents, and writes that name into the pages: a browser that kept files of the last version never mixes two.
+  The image's data stays in `image/dist/packs/`, and all else of `public/` where it was. A page stays as it is
+  written; where a name in it would not be found any more, the build stops with what to write (`docs/npm.md`).
+- `boot()`'s handle says in `recovered` which folder holds the files of the save it was to `recover`, once all are there.
+- The guide's page and the example workspace save by themselves, can forget what they saved, and offer an
+  older version's files. The page says a save is done once it is on the disk.
+- New package `npm`: `npm install`, `ci`, `run`, `test`, `exec` and `npx` over Janis, and `node --test`.
+  `janis-install` fills a project's own `node_modules` from its lock file, and reads a company's registry,
+  scopes and tokens from `.npmrc`. mocha, jest 29, jasmine, tape and eslint start.
+- cher: a window is resized by its edges and corners, dropped at an edge of the screen to take that half, and
+  maximized by a double press on its title; windows side by side are resized together. A line of its
+  configuration that it cannot read no longer ends the session.
+- cher: a dialog of an X program, such as Save As, has the keyboard, and a dialog larger than the screen
+  is brought inside it.
+- Files (adele) shows what a file or a folder holds, scrolls, has a phone's sizes, and opens a file with the program
+  a package names for it. The launcher (enya) takes the pointer and follows the screen's scale.
+- The Mojo terminal sends a paste longer than 4096 bytes whole, scrolls by a drag on a phone, and shows the
+  program's title.
+- The example company's services escape the author of a comment and refuse requests from another site's page.
+- Chrome: a program could fail to start, "could not allocate memory", when many were started at once. It now waits
+  up to 5 seconds for the memory of programs that have just ended.
+- Chrome with little memory for the page, as on a computer of about 6 GB: a program with threads could end the whole page
+  as it started, 6 times in 30 where we forced it, also in 0.1.11. Its memory now leaves room for its threads.
+- A browser without a GPU is reported to the program that asks for one, no longer at every start.
+  The note goes at the first press anywhere, and the press reaches the program below it. `Ctrl+Shift+F` shows it
+  again, with the way to enable WebGPU.
+- WebKit: one cause of a start that stands still for ever is gone. Another is known and rare: where a demo keeps
+  loading, load the page again. Both were measured in Playwright's WebKit on one PC, not in Safari.
+- A start no longer stands still because the browser is slow to open its file storage, or never opens it: after 5
+  seconds it goes on and downloads its files, also those the storage holds, until the storage opens. In Firefox on a
+  busy computer we saw starts wait up to a minute. What remains: storage that opens and then stops answering still
+  holds a start up, and without a network a start waits up to a minute for it.
+- Ladybird no longer ends when two pages load at the same moment. Its tabs shared a table of style values that two of them could spoil;
+  each tab has its own now.
+- Ladybird: when pages in two tabs each asked a question, the second took the first's place, so an answer meant for one page
+  could go to the other. Each question now keeps its own answer, shown one after another with its page. In 0.1.11 and
+  earlier, answer no question whose page you don't see.
+- GridCraft, WordCraft and DeckCraft ask before the first save over a file that would lose something, and name what: save a
+  copy, save over it, or not. GridCraft keeps alternative texts, a sensitivity label and larger conditional formats.
+- cyndi: known: two Stops pressed while Python still starts, just after the page opens, end Python. The next run starts it
+  again, without what it held.
+- Padu: known: it gives Pi 10 seconds to start, which a busy computer can exceed, and then says "Could not initialize Pi:
+  get_state timed out". Send the prompt again; if that one fails too, once more. The folder need not be opened again.
+- The house over the sea: known: what is typed right after `Edit`, before the editor has opened, works the viewer
+  instead: it can open the file manager and a second editor on the same file. Wait until the editor shows the text.
+- Programs behave more as on Linux, which can surprise one that relied on the difference: a name in `/dev`
+  cannot be created (`EACCES`); a signal interrupts `accept`, `connect`, `send` and `receive` that wait (`EINTR`);
+  a pipe is ready for writing only with 4096 bytes of room. `/proc/processes` says `waiting` of a process that waits.
+- SciPy: threads that solved systems of equations at the same time could get wrong numbers, and no error said so, also in
+  0.1.11. OpenBLAS now has its locks. Known: a program that uses SQLite from several threads can crash.
+- On a full filesystem programs start again and files can be removed: files no longer fill the memory which that takes. A rename
+  over a file that runs out of memory keeps the old file. `sort` takes options after its key.
+- A child that starts its own session (`setsid`, Janis's `detached`) goes on when its parent ends. It runs until
+  the page closes, or in an image build until the build's end.
+- `nproc` and `sysconf` give the browser's number of processors. The page and the kernel must be of one build.
+- `gpu@0`: up to 56 programs use the card, and one that compiles or waits no longer holds up the others. A
+  program built for an earlier version's `gpu@0` is refused when it starts, with a message that says so.
+- Taken out: the personas, Dollyfile Studio, the agents that played Seven Kingdoms and ClassiCube (both games
+  stay), the deep hedger, Truck Town, Slopyard, Airtime, Voxel Flyover, Lantern Drift and the small game demos.
+  Those that had a page on the site still open at `/v0.1.11/`; the recordings are at `/v0.1.11/agents/`.
+
 ## 0.1.11 (2026-12-23)
 
 - The front page is the system itself: cher with a screen of applications, each fetched when it is

@@ -7,22 +7,22 @@ REQUIRES HOST threads@0
 
 # Matplotlib (Agg) from its PyPI source release, built by meson-python, and the libraries it
 # imports.
-FROM /Dollyfile-system 8756f275ff4bfefce6f2e0e3a63bfa6e03e2694df5ba6768f1e0b770aba58ab3
-INSTALL /demos/python/Dollyfile-python 413f17f1fa5c3b38c54733935cf971e243ea3415d540ac3f4eb21b5b64dcd328
-INSTALL /demos/python/Dollyfile-numpy 66292d834bc862c75235670963e16975e26d333e02979e895a1c3ba1224caed2
-INSTALL /demos/python/Dollyfile-python-dateutil fc99d1f96bb0b09145b90bd0d5c745cd9683e61342f0eef81d6301a97a0d5463
-INSTALL /demos/python/Dollyfile-packaging 14459e1950897cf264646ce8bcd3dc6faf8f672dfa0e3f0f3f3f8fa0ea276040
-INSTALL /demos/python/Dollyfile-pyparsing 896b5dab39cc4492c38de7ba437e0b0046f502df739c493026e3271fd3a4d438
-INSTALL /demos/python/Dollyfile-cycler 98b169f552ac6ee9324384727fdd8307c343a0ec08b1e6a62d7aac6b744f766c
-INSTALL /demos/python/Dollyfile-fonttools 2215c29e9f24c110dbeca100d622bbed3dfbb1ef16125540ba8f13396e9438a2
-INSTALL /demos/python/Dollyfile-kiwisolver de0b880aca44df24c09caf355e505cc89ac200c6ac20f413b00db341ee112778
-INSTALL /demos/python/Dollyfile-contourpy 1db0fa9804fa0c6c182b23803e393cb9732cb24a2a283ea100b8399cf6cb600c
-INSTALL /demos/python/Dollyfile-pillow 567512dcff951ac3a6f5bf2290ccb0bc2c944feb602c75bc9a07a6640986139a
-USE /demos/python/Dollyfile-meson-python 3f55c2a604b951bcbc45667a5aae6c998c1910e831ea4d500fe2c7f380c76143
-USE /demos/python/Dollyfile-pybind11 5271bac5425248d6516cb97846edb36e3cb7ffb5eed7f151019be7531c5c95b7
-USE /demos/python/Dollyfile-setuptools-scm 2652e7d8e1b8ed3b8be1bac7186f45ad531b1274a156b9f542d0cf8872189cf9
-USE /demos/tools/Dollyfile-freetype 82addcf668d354a7180055aaef9fa8891ae83ff40198d5cef70fb8e0000e09e2
-USE /demos/tools/Dollyfile-pkgconf d2b4a6c552c7d4551dd9fe28c86c672320fbcf650061363692bcd14c262bd93c
+FROM /Dollyfile-system 5575a386365497c193278646cb3090df9d1fd9a3fab1c2d17e9bf3b5e9b2f5e7
+INSTALL /demos/python/Dollyfile-python 3cddffd9583c60b55c6f72ba81de0f27169085e47d0e11dafd555b3521dc19d1
+INSTALL /demos/python/Dollyfile-numpy f9e2c811b370f947a563a96197722811c75afc8ba6e92ccb5b4c6e9c13424693
+INSTALL /demos/python/Dollyfile-python-dateutil f2c0cc2ed182eaa3a5e916dab472c70ef611278fe9f63474870458998dec8a94
+INSTALL /demos/python/Dollyfile-packaging e103c530d0e26c3f3d75f5f0854eacf3579dbea5b3236419517af5a830a8823b
+INSTALL /demos/python/Dollyfile-pyparsing d6699d5bfead847d76836a15e5260a92e44c8266301008ce3404e4399a437c21
+INSTALL /demos/python/Dollyfile-cycler 5ffdd843c1462bb3d498b05db9bbf1287ed2bf835a163e9350ba8a86b45c9992
+INSTALL /demos/python/Dollyfile-fonttools be12eea4b9a6ca6f00e6924cec31c85a6fd3534a778144f860bd827482dde89e
+INSTALL /demos/python/Dollyfile-kiwisolver de306b546bb913b98f31fc8a8a4711004c20e3e70db870b0b2aa1dfe060f4b6c
+INSTALL /demos/python/Dollyfile-contourpy a6b2e4c433274018173494a2b638f72f149491a6a1f94bfda561a728ce0c49a3
+INSTALL /demos/python/Dollyfile-pillow 3827d9c7cba931e84c982074a7ac0139f682683cdf1887b6e8df3c6016d889fc
+USE /demos/python/Dollyfile-meson-python 48f04009cce5be1e06c61d716a4ed9290d603543936ea9fbc602e0efbd36b4ab
+USE /demos/python/Dollyfile-pybind11 9a58629dcdd6446bf8bb4d5492cf75667ad7e271a4b2818cbb77f64a8767e008
+USE /demos/python/Dollyfile-setuptools-scm 4653a4282da5bb7d852bd6f9d5322efa3a09eb5b929f5ea33db20d43cf7a2a44
+USE /demos/tools/Dollyfile-freetype 902fa6bf63b531856bbd79da7400d44247a97bd8f2ca124ec96e46a9b76e7a40
+USE /demos/tools/Dollyfile-pkgconf 9761b506653733d83ec231536ba120c287d1a372e6efa85d8c21d67b8d69df7f
 REQUIRES HEADER freetype2
 REQUIRES HEADER zlib
 REQUIRES LIB freetype
@@ -66,6 +66,12 @@ SLOP cp /tmp/libraqm-0.10.5/COPYING /usr/share/licenses/matplotlib/libraqm/COPYI
 SLOP cp /tmp/harfbuzz-14.1.0/COPYING /usr/share/licenses/matplotlib/harfbuzz/COPYING
 SLOP cp /tmp/SheenBidi-3.0.0/LICENSE /usr/share/licenses/matplotlib/sheenbidi/LICENSE
 
+# The list of fonts it writes on its first import, kept so that no session makes it again. It
+# lists them in the order of a set of their paths, which follows Python's string hash: a fixed
+# seed makes the package the same on every build.
+SLOP env PYTHONHASHSEED=0 python -c 'import matplotlib.pyplot'
+
+FOLDER /home/dolly/.matplotlib
 FOLDER /usr/lib/python3.14/site-packages/matplotlib
 FOLDER /usr/lib/python3.14/site-packages/matplotlib-3.11.2.dist-info
 FOLDER /usr/lib/python3.14/site-packages/mpl_toolkits

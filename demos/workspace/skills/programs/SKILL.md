@@ -27,7 +27,7 @@ nothing of your shell: what they should see, open.
 | Slides, `.pptx` | `deckcraft` | `deckcraft-cli` |
 | A PDF | `evince` | |
 | A picture | `gpicview` | |
-| Code or text to edit | `mousepad`, plain; `geany`, with colours; `nvim` if they know it | your edit tool |
+| Code or text to edit | `geany` with the file; `nvim` if they know it | your edit tool |
 | Files and folders | `adele` | `ls` |
 | A command line, when they ask for one | `terminal` | your shell tool |
 
@@ -37,6 +37,12 @@ yourself with the `-cli`.
 
 A workbook with formulas, from a table: `gridcraft-cli run --in numbers.csv --cmd
 'cell.set={"cell":"A5","input":"=SUM(A2:A4)"}' --out numbers.xlsx`; a formula in the CSV itself stays text.
+To change a workbook someone gave you, use `gridcraft-cli run --in THEIRS.xlsx ... --out NEW.xlsx`, not openpyxl or
+pandas: those save it without its drawn shapes and without the results of its formulas, and say nothing. Keep an `.xlsm` an `.xlsm`, or its macros are gone. Leave their file as it was and write a new one.
+
+A CSV with codes in it (`01234`, long numbers) is opened as text, or the zeros are gone: `gridcraft-cli run --cmd
+'file.open={"path":"codes.csv","csvAsText":true}' --out codes.xlsx`.
+
 `gridcraft-cli commands --search WORD` finds the other commands, `wordcraft-cli commands` WordCraft's.
 
 A document you write opens without questions in a font WordCraft has, `Source Sans 3`: write it as HTML with

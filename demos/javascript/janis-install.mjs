@@ -1,24 +1,34 @@
 // janis-install: installs packages from the npm registry, and the packages
 // they depend on, into one node_modules directory, and writes a /usr/bin
 // launcher (janis FILE "$@") for each command a named package declares.
-// Tarballs are checked with sha512sum and decompressed with gzip.
+// Tarballs are checked with sha512sum and decompressed with gzip. Which
+// registry, and its token, are npm's settings (.npmrc).
 import { spawn } from "node:child_process";
 import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { basename, dirname, resolve } from "node:path";
 
-const registry = "https://registry.npmjs.org";
-const usage = `usage: janis-install [--prefix DIR] [--integrity SRI] [--registry COPY] NAME[@VERSION]...
+const publicRegistry = "https://registry.npmjs.org";
+const usage = `usage: janis-install [--prefix DIR] [--integrity SRI] [--registry URL|COPY] NAME[@VERSION]...
+       janis-install [--project NAME[@VERSION]...]
+Without a NAME, installs what package.json here asks for into ./node_modules,
+the versions of package-lock.json where there is one, with their commands in
+./node_modules/.bin. With --project, installs the packages named there instead.
 Installs each npm package and the packages it depends on into DIR, a
 node_modules directory (default /usr/lib/node_modules), and writes
 /usr/bin/COMMAND, which runs janis on the file, for each command a named
 package declares. VERSION is a version, a range or a tag (default latest).
 --integrity pins the tarball of the one NAME@VERSION given (sha512-...),
 which is then fetched without the registry's metadata.
+--registry URL fetches from that registry. Without it npm's settings say which:
+registry, @SCOPE:registry and a registry's //HOST/PATH/:_authToken, :_auth or
+:username and :_password, from npm_config_registry, .npmrc here, ~/.npmrc and
+/etc/npmrc, with \${NAME} read from the environment.
 --registry COPY reads a copy of the registry's files instead of fetching:
 COPY/NAME/metadata.json, the abbreviated metadata of the versions copied, and
 the tarballs at COPY/NAME/-/FILE, where their URLs put them.
 Lifecycle scripts are not run; packages that compile a native addon, and
-git, file, URL and alias specs, are refused.`;
+git, file, URL and workspace specs, are refused.`;
 
 // A failure janis-install explains: printed without a stack; status 2 is a usage error.
 class Refusal extends Error {}
@@ -116,6 +126,11 @@ function refuseSource(name, wanted) {
       : wanted.startsWith("npm:") ? "an alias" : wanted.startsWith("workspace:") ? "a workspace" : null;
   if (kind) refuse(`${name ? `${name}@` : ""}${wanted} is ${kind}; janis-install installs only from the npm registry`);
 }
+// A dependency under another name, "NAME": "npm:SOURCE@RANGE", is placed as NAME and fetched as SOURCE.
+function dependency(name, text) {
+  const [, source = name, wanted = text] = /^npm:(@?[^@]+)(?:@(.+))?$/.exec(text) ?? [];
+  return { name, source, wanted: wanted === text && source !== name ? "*" : wanted };
+}
 const namePattern = /^(?:@[a-z0-9][a-z0-9._~-]*\/)?[a-z0-9][a-z0-9._~-]*$/;
 function parseSpec(text) {
   refuseSource("", text);
@@ -123,7 +138,7 @@ function parseSpec(text) {
   const [name, wanted] = separator === -1 ? [text, "latest"] : [text.slice(0, separator), text.slice(separator + 1)];
   refuseSource(name, wanted);
   if (!namePattern.test(name)) refuse(`${text}: not an npm package name`);
-  return { name, wanted };
+  return { name, source: name, wanted };
 }
 
 // npm's os and cpu fields: names to match, or names to exclude after "!".
@@ -136,6 +151,59 @@ function platformMismatch(manifest) {
   return null;
 }
 
+// npm's settings, the later file over the earlier: /etc/npmrc, ~/.npmrc, .npmrc here, then the environment.
+const settings = new Map();
+function readSettings() {
+  for (const path of ["/etc/npmrc", `${homedir()}/.npmrc`, resolve(".npmrc")]) {
+    if (!existsSync(path)) continue;
+    for (const line of readFileSync(path, "utf8").split("\n")) {
+      const [, name, value] = /^\s*([^;#=\s][^=]*?)\s*=\s*(.*?)\s*$/.exec(line) ?? [];
+      if (name) settings.set(name, value.replace(/^(["'])(.*)\1$/, "$2"));
+    }
+  }
+  const [, registry] = Object.entries(process.env).find(([name, value]) => /^npm_config_registry$/i.test(name) && value) ?? [];
+  if (registry) settings.set("registry", registry);
+}
+// A setting's value, with the variables npm fills in: an unset one is named rather than sent as it stands.
+const setting = name => settings.get(name)?.replace(/\$\{([^}]+)\}/g, (_, variable) =>
+  process.env[variable] ?? refuse(`${name} in .npmrc: ${variable} is not set`));
+function registryOf(name) {
+  const url = (name.startsWith("@") && setting(`${name.split("/")[0]}:registry`)) || setting("registry") || publicRegistry;
+  if (!/^https?:$/.test(URL.parse(url)?.protocol)) refuse(`the registry ${url} is not an http(s) URL`);
+  return url.replace(/\/+$/, "");
+}
+// The Authorization a URL gets: the settings of the nearest //HOST/PATH/ above it, as npm looks for them.
+function authorization(url) {
+  const { host, pathname } = new URL(url);
+  for (let path = pathname; ; path = path.replace(/[^/]*\/?$/, "")) {
+    for (const place of [`//${host}${path}`, `//${host}${path.replace(/\/$/, "")}`]) {
+      const token = setting(`${place}:_authToken`), pair = setting(`${place}:_auth`);
+      const username = setting(`${place}:username`), password = setting(`${place}:_password`);
+      if (token) return `Bearer ${token}`;
+      if (pair) return `Basic ${pair}`;
+      if (username && password) return `Basic ${Buffer.from(`${username}:${Buffer.from(password, "base64")}`).toString("base64")}`;
+    }
+    if (path === "/") return null;
+  }
+}
+// Where a version's tarball is fetched: npm's own address, or any with replace-registry-host=always, is
+// read from the configured registry, which is the one that a company's network and a page's policy admit.
+function tarballUrl(name, tarball) {
+  const registry = registryOf(name), { origin, pathname } = new URL(tarball), replace = setting("replace-registry-host");
+  if (replace === "never" || origin !== publicRegistry && replace !== "always") return tarball;
+  const path = decodeURIComponent(pathname), file = path.lastIndexOf(`/${name}/-/`);
+  return file === -1 ? `${new URL(registry).origin}${pathname}` : `${registry}${path.slice(file)}`;
+}
+async function request(url, label, headers = {}) {
+  const credential = authorization(url);
+  const response = await fetch(url, { headers: { ...headers, ...credential && { authorization: credential } } })
+    .catch(error => refuse(`${label}: ${url} could not be fetched: ${error.message}`));
+  if (response.ok) return response;
+  const why = response.status !== 401 && response.status !== 403 ? "" :
+    credential ? ": it refused the token .npmrc has for it" : `: .npmrc has no //${new URL(url).host}/:_authToken`;
+  return refuse(`${label}: ${url} answered ${response.status}${why}`);
+}
+
 // The registry's abbreviated metadata of each name, fetched once.
 const packuments = new Map();
 function packument(name) {
@@ -145,10 +213,7 @@ function packument(name) {
       return existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : refuse(`${name}: not in ${copy}`);
     }
     // The registry also answers a scope's unencoded slash, which a policy's path prefix admits.
-    const response = await fetch(`${registry}/${name}`, { headers: { accept: "application/vnd.npm.install-v1+json" } })
-      .catch(error => refuse(`${name}: the registry could not be reached: ${error.message}`));
-    if (!response.ok) refuse(`${name}: the registry answered ${response.status}`);
-    return response.json();
+    return (await request(`${registryOf(name)}/${name}`, name, { accept: "application/vnd.npm.install-v1+json" })).json();
   })());
   return packuments.get(name);
 }
@@ -214,9 +279,7 @@ function extract(tar, destination, label) {
   }
 }
 async function fetchTarball(url, label) {
-  const response = await fetch(url).catch(error => refuse(`${label}: ${url} could not be fetched: ${error.message}`));
-  if (!response.ok) refuse(`${label}: ${url} answered ${response.status}`);
-  const bytes = new Uint8Array(await response.arrayBuffer());
+  const bytes = new Uint8Array(await (await request(url, label)).arrayBuffer());
   fetched += bytes.length;
   return bytes;
 }
@@ -270,13 +333,13 @@ function dependencies(node) {
   const { dependencies = {}, optionalDependencies = {}, peerDependencies = {}, peerDependenciesMeta = {} } = node.manifest;
   const peers = Object.entries(peerDependencies).filter(([name]) => !peerDependenciesMeta[name]?.optional);
   return [...Object.entries({ ...dependencies, ...Object.fromEntries(peers) }).filter(([name]) => !Object.hasOwn(optionalDependencies, name))
-    .map(([name, wanted]) => ({ name, wanted, optional: node.optional })),
-  ...Object.entries(optionalDependencies).map(([name, wanted]) => ({ name, wanted, optional: true }))]
+    .map(([name, wanted]) => ({ ...dependency(name, wanted), optional: node.optional })),
+  ...Object.entries(optionalDependencies).map(([name, wanted]) => ({ ...dependency(name, wanted), optional: true }))]
     .map(item => ({ ...item, dependent: node }));
 }
 // Resolves the tree breadth first, so a package's nearer dependencies are placed before its farther ones.
 async function resolveTree(requests, staging) {
-  let level = requests.map(request => ({ ...request, dependent: root, named: true, optional: false }));
+  let level = requests.map(request => ({ ...request, dependent: root }));
   while (level.length) {
     const wanted = level.filter(item => {
       if (!item.named) refuseSource(item.name, item.wanted);
@@ -285,7 +348,7 @@ async function resolveTree(requests, staging) {
     });
     const chosen = await Promise.all(wanted.map(async item => {
       if (item.integrity) return { item, manifest: null };
-      try { return { item, manifest: pick(item.name, item.wanted, await packument(item.name)) }; }
+      try { return { item, manifest: pick(item.source, item.wanted, await packument(item.source)) }; }
       catch (error) { if (error instanceof Refusal && item.optional) return { item, error }; throw error; }
     }));
     level = [];
@@ -293,7 +356,7 @@ async function resolveTree(requests, staging) {
       const label = `${item.name}@${item.wanted}`, mismatch = manifest && platformMismatch(manifest);
       if (error || mismatch) {
         if (!item.optional) refuse(`${label}: ${mismatch}`);
-        notes.push(`skipped optional ${label} (for ${item.dependent.name}): ${mismatch ?? error.message}`);
+        notes.push(`skipped optional ${label} (for ${item.dependent.name ?? "this project"}): ${mismatch ?? error.message}`);
         continue;
       }
       const version = manifest?.version ?? item.wanted, found = lookup(item.dependent, item.name);
@@ -303,10 +366,10 @@ async function resolveTree(requests, staging) {
       }
       const node = place(item.dependent, item, version, !item.named && found !== null);
       if (item.integrity) {
-        node.tarball = `${registry}/${item.name}/-/${basename(item.name)}-${version}.tgz`;
+        node.tarball = `${registryOf(item.name)}/${item.name}/-/${basename(item.name)}-${version}.tgz`;
         await stage(node, staging);
       } else {
-        Object.assign(node, { manifest, tarball: manifest.dist.tarball,
+        Object.assign(node, { manifest, tarball: copy === null ? tarballUrl(item.source, manifest.dist.tarball) : manifest.dist.tarball,
           integrity: manifest.dist.integrity ?? `sha1-${Buffer.from(manifest.dist.shasum, "hex").toString("base64")}` });
       }
       level.push(...dependencies(node));
@@ -324,31 +387,69 @@ async function each(items, limit, work) {
   if (failure) throw failure;
 }
 const launcherMark = "# Written by janis-install";
-function launchers(node) {
+const launcher = (node, target) => `#!/bin/slop\n${launcherMark} for ${node.name}@${node.version}.\njanis '${target}' "$@"\n`;
+function launchers(node, folder) {
   const { bin = {} } = node.manifest;
   const commands = typeof bin === "string" ? { [basename(node.name)]: bin } : bin;
   return Object.entries(commands).map(([command, file]) => {
     const target = resolve(node.path, file);
     if (!/^[A-Za-z0-9._-]+$/.test(command) || !target.startsWith(`${node.path}/`)) refuse(`${node.name}: command ${command} (${file}) is not a file of the package`);
-    return { path: `/usr/bin/${command}`, text: `#!/bin/slop\n${launcherMark} for ${node.name}@${node.version}.\njanis '${target}' "$@"\n` };
+    return { path: `${folder}/${command}`, text: launcher(node, target) };
   });
+}
+
+// Places what a lock file says, each package where it says; what is there already in that version stays.
+function placeLocked(lock) {
+  if (!lock.packages) refuse("package-lock.json is older than npm 7's: write it again with npm install --package-lock-only");
+  const paths = Object.keys(lock.packages).filter(path => path.includes("node_modules/")).sort((left, right) => left.length - right.length);
+  const replaced = [];
+  for (const path of paths) {
+    const entry = lock.packages[path], name = entry.name ?? path.slice(path.lastIndexOf("node_modules/") + 13), optional = !!(entry.optional || entry.devOptional);
+    const label = `${name}@${entry.version}`, mismatch = platformMismatch(entry);
+    if (entry.link) refuse(`${path} is a workspace of this project: janis-install does not link workspaces`);
+    if (entry.inBundle || replaced.some(outer => outer.skipped && path.startsWith(`${outer.path}/`))) continue;
+    if (mismatch && !optional) refuse(`${label}: ${mismatch}`);
+    if (mismatch) {
+      notes.push(`skipped optional ${label}: ${mismatch}`);
+      replaced.push({ path, skipped: true });
+      continue;
+    }
+    const manifest = `${path}/package.json`;
+    if (existsSync(manifest) && !replaced.some(outer => path.startsWith(`${outer.path}/`)) &&
+        JSON.parse(readFileSync(manifest, "utf8")).version === entry.version) continue;
+    if (entry.resolved && !/^https?:/.test(entry.resolved)) refuseSource(name, entry.resolved);
+    replaced.push({ path });
+    placed.push({ name, version: entry.version, optional, path: resolve(path), depth: path.split("node_modules/").length - 1,
+      parent: root, children: new Map(), integrity: entry.integrity ?? "",
+      tarball: entry.resolved ? tarballUrl(name, entry.resolved) : `${registryOf(name)}/${name}/-/${basename(name)}-${entry.version}.tgz` });
+  }
+}
+// What package.json asks for, as requests of the project's own.
+function projectRequests({ dependencies = {}, devDependencies = {}, optionalDependencies = {} }) {
+  const all = Object.entries({ ...devDependencies, ...dependencies, ...optionalDependencies });
+  return all.map(([name, wanted]) => ({ ...dependency(name, wanted || "*"), optional: Object.hasOwn(optionalDependencies, name) }));
 }
 
 async function main(args) {
   const requests = [];
-  let integrity = null;
+  let integrity = null, named = false;
+  readSettings();
   for (let index = 0; index < args.length; index++) {
     const arg = args[index];
     if (arg === "--help") { console.log(usage); return 0; }
     if (arg === "--prefix" || arg === "--integrity" || arg === "--registry") {
       if (index + 1 === args.length) refuse(`${arg} needs a value`, 2);
       if (arg === "--prefix") prefix = resolve(args[++index]);
+      else if (arg === "--registry" && /^https?:/.test(args[index + 1])) settings.set("registry", args[++index]);
       else if (arg === "--registry") copy = resolve(args[++index]);
       else integrity = args[++index];
-    } else if (arg.startsWith("-")) refuse(`unknown option ${arg}`, 2);
+    } else if (arg === "--project") named = true;
+    else if (arg.startsWith("-")) refuse(`unknown option ${arg}`, 2);
     else requests.push(parseSpec(arg));
   }
-  if (!requests.length) refuse(`name a package to install\n${usage}`, 2);
+  const project = !requests.length && args.length === 0 && existsSync("package.json") ? JSON.parse(readFileSync("package.json", "utf8")) : null;
+  if (project || named) prefix = resolve("node_modules");
+  else if (!requests.length) refuse(`name a package to install, or run it beside a package.json\n${usage}`, 2);
   if (basename(prefix) !== "node_modules") refuse(`--prefix ${prefix}: name a node_modules directory, where Janis looks for packages`);
   if (integrity !== null) {
     if (requests.length !== 1 || !parseVersion(requests[0].wanted)) refuse("--integrity pins exactly one NAME@VERSION", 2);
@@ -357,7 +458,8 @@ async function main(args) {
   const started = performance.now(), staging = mkdtempSync("/tmp/janis-install-");
   try {
     readInstalled();
-    await resolveTree(requests, staging);
+    if (project && existsSync("package-lock.json")) placeLocked(JSON.parse(readFileSync("package-lock.json", "utf8")));
+    else await resolveTree(project ? projectRequests(project) : requests.map(request => ({ ...request, named: true, optional: false })), staging);
     await each(placed.filter(node => !node.staged), 6, node => stage(node, staging));
     // An optional package refused after unpacking leaves with what was placed inside it.
     for (const refused of placed.filter(node => node.refused)) {
@@ -365,7 +467,9 @@ async function main(args) {
       refused.parent.children.delete(refused.name);
       placed.splice(0, placed.length, ...placed.filter(node => node !== refused && !node.path.startsWith(`${refused.path}/`)));
     }
-    const written = placed.filter(node => node.named).flatMap(launchers);
+    const local = project || named;
+    const written = local ? placed.filter(node => node.depth === 1).flatMap(node => launchers(node, `${prefix}/.bin`))
+      : placed.filter(node => node.named).flatMap(node => launchers(node, "/usr/bin"));
     for (const { path } of written) {
       if (existsSync(path) && !readFileSync(path, "utf8").includes(launcherMark)) refuse(`${path} exists and janis-install did not write it`);
     }
@@ -374,6 +478,7 @@ async function main(args) {
       mkdirSync(dirname(node.path), { recursive: true });
       renameSync(node.staged, node.path);
     }
+    if (local && written.length) mkdirSync(`${prefix}/.bin`, { recursive: true });
     for (const { path, text } of written) writeFileSync(path, text);
     for (const node of placed) {
       const scripts = Object.entries(node.manifest.scripts ?? {}).filter(([name]) => /^(pre|post)?install$/.test(name));
@@ -384,7 +489,8 @@ async function main(args) {
       console.log(`janis-install: added ${placed.length} package${placed.length === 1 ? "" : "s"} (${fetched} bytes fetched) to ${prefix} in ` +
         `${((performance.now() - started) / 1000).toFixed(1)} s`);
     }
-    for (const { path } of written) console.log(`janis-install: ${path}`);
+    if (project && !placed.length) console.log(`janis-install: ${prefix} has what the project asks for`);
+    if (!local) for (const { path } of written) console.log(`janis-install: ${path}`);
     return 0;
   } finally {
     rmSync(staging, { recursive: true, force: true });

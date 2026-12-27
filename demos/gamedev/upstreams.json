@@ -1,0 +1,5 @@
+[
+{"name": "raylib", "use": "Game library, as the raylib package", "licence": "Zlib", "repository": "https://github.com/raysan5/raylib", "pins": ["RAYLIB"], "sources": ["dist/static/gamedev/raylib.tar"]},
+{"name": "Box3D", "use": "3D physics, as the box3d package", "licence": "MIT", "repository": "https://github.com/erincatto/box3d", "pins": ["BOX3D"], "sources": ["dist/static/gamedev/box3d.tar"]},
+{"name": "Lua 5.5", "use": "lua5.5 and luac5.5, and the library to embed, as the lua5.5 package", "licence": "MIT", "repository": "https://www.lua.org/", "pins": ["LUA55"], "sources": ["dist/static/gamedev/lua-5.5.1.tar.gz"]}
+]

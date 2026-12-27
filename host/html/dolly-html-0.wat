@@ -2,8 +2,12 @@
   ;; An HTML document a program shows the user, in a popup of the page, and
   ;; the fields of a form of it that the user submits. The page shows what the
   ;; document says, not what it does: it builds the popup from the document's
-  ;; text, headings, lists, tables and forms, styled by the page's own sheet;
-  ;; every other element and attribute is left out. The popup is a frame of an
+  ;; text, headings, lists, tables and forms, styled by the page's own
+  ;; sheet; every other element and attribute is left out, and an <img> is its alt
+  ;; text. A document that is one <img> holding a PNG, src="data:image/png;base64,...",
+  ;; at most 4096 pixels a side, is a picture, drawn. One that cannot be drawn is not
+  ;; shown, and the fields are refused=REASON; one the embedding's page shows in a
+  ;; place of its own is answered at once, with no fields. The popup of a page is a frame of an
   ;; opaque origin that loads nothing and runs no script but the page's own:
   ;; no URL of the document is fetched or navigated to, and nothing of the page
   ;; or the network is reachable from it.

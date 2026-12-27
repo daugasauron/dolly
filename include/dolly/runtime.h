@@ -99,6 +99,14 @@ int dolly_spawn_mapped(const char *path, int argc, char **argv,
                         const dolly_process_fd_mapping *mappings,
                         uint32_t mapping_count, double timeout_milliseconds);
 
+// The same with enum dolly_process_spawn_flags: DOLLY_PROCESS_SPAWN_SESSION
+// starts a child that its parent's fatal signal and deadline do not reach.
+int dolly_spawn_flags(const char *path, int argc, char **argv,
+                      char *const envp[], const char *cwd,
+                      uint32_t descriptor_inheritance,
+                      const dolly_process_fd_mapping *mappings,
+                      uint32_t mapping_count, double timeout_milliseconds, uint32_t flags);
+
 // Collects a completed command and releases its bounded process-table slot.
 // Returns zero on success or a negative errno value.
 int dolly_wait(int pid, int *status);

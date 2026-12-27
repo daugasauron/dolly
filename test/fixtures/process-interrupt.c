@@ -4,7 +4,7 @@
 // read as its byte, and C-g interrupts.
 // With "system" the program waits in system(), which ignores SIGINT while the
 // command runs: Ctrl+C ends the command, and the program goes on.
-// Usage: process-interrupt poll|read|wait|sleep|system|key MARKER
+// Usage: process-interrupt poll|read|wait|sleep|accept|receive|system|key MARKER
 #define _GNU_SOURCE
 #include <dolly/runtime.h>
 #include <errno.h>
@@ -14,6 +14,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/socket.h>
+#include <sys/un.h>
 #include <sys/wait.h>
 #include <termios.h>
 #include <time.h>
@@ -76,6 +78,11 @@ int main(int argc, char **argv) {
   char *child[] = {argv[0], "child", argv[2], NULL};
   const int pid = strcmp(blocked, "wait") ? 0 : dolly_spawn(argv[0], 3, child, 0, 1, 2);
   if (pid < 0) return 2;
+  int ends[2];
+  const int listener = socket(AF_UNIX, SOCK_STREAM, 0);
+  const struct sockaddr_un name = {AF_UNIX, "/tmp/interrupt.sock"};
+  if (socketpair(AF_UNIX, SOCK_STREAM, 0, ends)) return 2;
+  if (!strcmp(blocked, "accept") && (unlink(name.sun_path), bind(listener, (const void *)&name, sizeof(name)) || listen(listener, 1))) return 2;
   puts("INTERRUPT-READY");
   fflush(stdout);
 
@@ -85,6 +92,10 @@ int main(int argc, char **argv) {
     interrupted = read(notes[0], &byte, 1) == 1;
   } else if (!strcmp(blocked, "wait")) {
     interrupted = waitpid(pid, NULL, 0) == -1 && errno == EINTR;
+  } else if (!strcmp(blocked, "accept")) {
+    interrupted = accept(listener, NULL, NULL) == -1 && errno == EINTR;
+  } else if (!strcmp(blocked, "receive")) {
+    interrupted = recv(ends[0], &byte, 1, 0) == -1 && errno == EINTR;
   } else if (!strcmp(blocked, "sleep")) {
     const struct timespec delay = {30, 0};
     interrupted = nanosleep(&delay, NULL) == -1 && errno == EINTR;

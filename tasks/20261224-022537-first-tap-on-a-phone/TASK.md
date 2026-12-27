@@ -9,6 +9,10 @@
 Found by the demo swarm of 24 December 2026; explored, not mended (the owner: "This work should not implement/fix those tasks"). Branches named below
 hold evidence or a first try and are not merged. Lines of code are those of commit edf841846, on the branch `round/0.1.12` and not on main.
 
+**Mended for cher on `round/speed`, 25 December:** cher asks for the page's keys button when the first finger has lifted, not when it lands, so the
+frame keeps its size under that finger. It still gets shorter once afterwards. `cher-touch-browser.mjs` holds the first finger for a second and looks
+for the button; passed in Chrome's phone emulation and in Firefox. **Open:** the page's own row of keys without cher; a real phone.
+
 ## The finding
 
 **What was to be done, and what stopped it.** On a phone somebody taps a tool in the composer and it should fall into the box. The very first tap did nothing. The page shows its row of keys (Esc, Tab, Ctrl, arrows, Keyboard) only once a finger has been seen, that is, while that finger is still down. The picture gets shorter, everything in it moves, and the finger that never moved arrives at the program at another place. A program that tells a tap from a drag by the distance takes it for a drag.

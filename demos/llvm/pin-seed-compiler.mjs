@@ -11,13 +11,14 @@ import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { promisify } from "node:util";
+import { readSnapshot } from "../../scripts/image-snapshot.mjs";
 import { decodeSystemSnapshot } from "../../scripts/system-snapshot-format.mjs";
 import { DOLLY_VERSION } from "../../page/version.mjs";
 
 const project = resolve(import.meta.dirname, "../..");
 const compiler = "/usr/libexec/dolly/process-bin/compiler", bootstrap = "/usr/libexec/dolly/process-bin/bootstrap";
 const resources = "/usr/lib/llvm-build/lib/clang/";
-const { files } = decodeSystemSnapshot(await readFile(join(project, "dist/dolly-llvm-cc-system.snapshot")));
+const { files } = decodeSystemSnapshot(await readSnapshot(join(project, "dist"), "llvm-cc"));
 for (const path of [compiler, bootstrap]) if (!files.has(path)) throw new Error(`llvm-cc holds no ${path}`);
 const seedFiles = [[compiler, compiler], [bootstrap, bootstrap], ...[...files.keys()].filter(path => path.startsWith(resources))
   .map(path => [path, `/usr/lib/clang/${path.slice(resources.length)}`])];

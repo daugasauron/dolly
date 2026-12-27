@@ -2,16 +2,18 @@
 // tile's window opens framed over home: home's tab leaves home alone (the terminal minimized), the
 // Files tile opens its window, the terminal's tab brings the terminal back, and both show with title
 // bars, the focused one's in the accent; each control does what it says (maximize and back,
-// fullscreen and the bar's square back, minimize and the tab, close), a title bar drags its window,
+// fullscreen and the bar's square back, minimize and the tab, close), a title bar drags its window and
+// maximizes it by a double press, an edge follows the pointer, a window dropped
+// at the screen's edge takes that half,
 // and on a page above the display's largest screen cher draws the largest that fits. On a phone's page
-// each window is a workspace: a finger dragged sideways from home shows half of each workspace at its
+// each window is a workspace: a finger dragged sideways along the bar shows half of each workspace at its
 // midpoint, a lift past half lands on the terminal's, and a short fast flick back lands on home's. Prints frames shown per display frame and the longest gap while a
 // title bar is dragged and while a finger swipes.
 // Usage: node demos/landing/test/windows-browser.mjs [chromium|firefox ...]
 import assert from "node:assert/strict";
 import { delay } from "../../browser.mjs";
 import { browserTest, phone, phoneContext } from "../../../test/browser.mjs";
-import { accent, arrive, home, openTile, share, shell, tiles, until } from "./landing.mjs";
+import { accent, arrive, home, noCard, openTile, share, shell, tiles, until } from "./landing.mjs";
 
 const shade = [0x3a, 0x3a, 0x3a];
 
@@ -72,7 +74,7 @@ async function watched(page) {
 }
 
 for (const device of ["desktop", "phone"]) {
-  await browserTest(`cher's windows on a ${device}`, { image: "landing", timeout: 600_000 }, async ({ name: browser, server, open }) => {
+  await browserTest(`cher's windows on a ${device}`, { image: "landing", launch: noCard, timeout: 600_000 }, async ({ name: browser, server, open }) => {
     const { page } = await open({ prompt: null, context: device === "phone" ? phoneContext(browser) : { viewport: { width: 1280, height: 800 } } });
     const { box, homeTab } = await arrive(page, Date.now(), server);
     const scale = await page.evaluate(() => devicePixelRatio);
@@ -95,7 +97,7 @@ for (const device of ["desktop", "phone"]) {
       await until("the terminal in the accent", async () => await share(page, middle, accent) > 0.8);
       await home(page, homeTab);
       const fingers = await phone(browser, page);
-      const width = box.frame.width, y = Math.round(box.frame.height * 0.6);
+      const width = box.frame.width, y = px(22);  // The bar, 44 CSS pixels high.
       const finger = x => point(x, y);
       // Dragged sideways by half the screen and held: home's right half on the left, the terminal's
       // left half on the right.
@@ -197,6 +199,44 @@ for (const device of ["desktop", "phone"]) {
     await until("the terminal dragged", async () => {
       const window = await windowOf(page, terminal.id);
       return Math.abs(window.x - top.x - 300 / box.scale) <= 2 && Math.abs(window.y - top.y - 150 / box.scale) <= 2;
+    });
+    // Its left edge dragged: that edge follows the pointer, the right one stays.
+    const drag = async (from, to) => {
+      await page.mouse.move(...from);
+      await page.mouse.down();
+      await page.mouse.move(...to, { steps: 10 });
+      await page.mouse.up();
+    };
+    const placed = await windowOf(page, terminal.id), side = placed.y + title + px(60), pulled = px(80);
+    await drag(point(placed.x - px(3), side), point(placed.x - px(3) - pulled, side));
+    await until("the terminal wider by its left edge", async () => {
+      const window = await windowOf(page, terminal.id);
+      return Math.abs(window.x - placed.x + pulled) <= 2 && Math.abs(window.width - placed.width - pulled) <= 2;
+    });
+    // Two presses on its title bar: maximized, and two more: back.
+    const middleOfTitle = window => point(window.x + window.width / 3, window.y + title / 2);
+    await page.mouse.dblclick(...middleOfTitle(await windowOf(page, terminal.id)));
+    const large = await until("the terminal maximized by its title bar", async () => {
+      const window = await windowOf(page, terminal.id);
+      return window.flags.includes("maximized") && window.width === area.width && window;
+    });
+    await page.mouse.dblclick(...middleOfTitle(large));
+    await until("the terminal a window by its title bar", async () => !(await windowOf(page, terminal.id)).flags.includes("maximized"));
+    // Dropped at the screen's left edge: that half; at the top: maximized; dragged off: a window again.
+    await drag(middleOfTitle(await windowOf(page, terminal.id)), point(1, area.y + area.height / 2));
+    const half = await until("the terminal the left half", async () => {
+      const window = await windowOf(page, terminal.id);
+      return window.x === 0 && window.y === area.y && Math.abs(window.width - area.width / 2) <= 1 && window.height === area.height && window;
+    });
+    await drag(middleOfTitle(half), point(area.width / 2, area.y + 1));
+    const whole = await until("the terminal maximized at the top", async () => {
+      const window = await windowOf(page, terminal.id);
+      return window.flags.includes("maximized") && window.width === area.width && window;
+    });
+    await drag(middleOfTitle(whole), point(area.width / 2, area.y + px(200)));
+    await until("the terminal dragged off", async () => {
+      const window = await windowOf(page, terminal.id);
+      return !window.flags.includes("maximized") && Math.abs(window.width - half.width) <= 1 && window.y > area.y + px(100);
     });
     // Close: Files raised by its tab, then its close control; its tile is ready again.
     await clickBar(`window ${files.id}`);

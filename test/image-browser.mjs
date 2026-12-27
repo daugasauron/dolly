@@ -29,7 +29,7 @@ const fixtures = { ...sources, "parser-dollyfile.c": "programs/dollyfile.c", "pa
 let hideSystemMetadata = false;
 // The site's build Worker as it ships, with its kernel's capture changed as a
 // compromised build's may be: the image it hands on has a line more in /etc/gitconfig.
-const captureLine = "const artifact = await describeImageArtifact(capturedPieces(kernel, memory, total), recipeSha256, inputs);";
+const captureLine = "const artifact = await describeImageArtifact(capturedPieces(kernel, memory, total), recipeSha256, inputs, total);";
 const buildWorker = await readFile(new URL("../site/build-worker.mjs", import.meta.url), "utf8");
 assert.equal(buildWorker.split(captureLine).length, 2, "the build Worker describes its capture in one statement");
 const hostileBuildWorker = buildWorker.replace(captureLine, `

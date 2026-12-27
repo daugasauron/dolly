@@ -1,0 +1,41 @@
+DOLLY 8
+PACKAGE gorge-build
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST touch@0
+REQUIRES HOST gpu@0
+REQUIRES HOST audio@0
+REQUIRES HOST threads@0
+
+# gorge, six worlds the graphics card makes and draws, compiled by Cargo from its sources here and
+# its pinned crates, offline; wgpu runs on gpu@0 (demos/craft).
+FROM /demos/rust/Dollyfile-rust-build a17c9a2400f181a446c0da9450367ea0706ebc1bfd1468f9347b2f5a5a96bcc4
+USE /Dollyfile-libdolly-gpu 251ccf6777a13084f02e69f40b85d2a75a1b96d94e4751486615abf61305221b
+USE /Dollyfile-libdolly-display 4c437df85e1b05422c62130ad06dbb3c751692783874c4d49d1ea1d6587fe449
+USE /Dollyfile-libdolly-input f23f89e80b1d63075ca9f12628a945ee7e1dda2140446d38a0a3588a43519ac8
+USE /Dollyfile-libdolly-touch 6f9f8422f5184057793279f406aecaa5b8f7e663ffcea0e5cd96317415e39653
+USE /Dollyfile-libdolly-audio f09f9f30a42453a940a0649f36e87310657f5e6766f98b23d9514afb56cab8b9
+REQUIRES TOOL cargo
+REQUIRES TOOL gzip
+REQUIRES TOOL tar
+REQUIRES TOOL mkdir
+REQUIRES TOOL cp
+REQUIRES TOOL rm
+SOURCE /dist/static/gorge/sources.tar.gz 2a19ffc78d9d98260e54d353891cc4ce134a64ad2f68a56f3f8171ea761c756a /tmp/gorge.tar.gz
+SLOP gzip -dc /tmp/gorge.tar.gz | tar -xf - -C /
+SLOP rm /tmp/gorge.tar.gz
+SLOP CWD /tmp/gorge-sources/gorge CARGO_PROFILE_RELEASE_PANIC=abort CARGO_PROFILE_RELEASE_DEBUG=0 cargo build -j 4 --offline --release --target-dir /tmp/gorge-build
+SLOP cp /tmp/gorge-build/release/gorge /usr/bin/gorge
+SLOP rm -rf /tmp/gorge-sources /tmp/gorge-build
+EXPORTS TOOL gorge
+FILE /usr/bin/gorge
+FOLDER /usr/share/licenses/gorge
+FILE /usr/share/man/cat1/gorge.1
+    gorge [canyon | city | reef | snow | cave | minster]: walk through worlds the graphics card makes and draws
+    
+      mouse             look round, once a click has given it the cursor; Escape takes it back; the right thumb on a phone
+      W A S D, Shift    walk, run; the left thumb
+      arrows            walk and turn, without a mouse
+      N                 the next world, which is also behind each one's gate
+      Ctrl+C            leave

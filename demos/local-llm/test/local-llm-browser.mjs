@@ -1,8 +1,8 @@
-// The local models on a hardware GPU. In Chrome and the installed Firefox: pi-local's engine on the
-// bundled model (fixtures/local-llm.mjs), whose compute is each browser's own WebGPU. Then in Chrome a
-// new user's path: Pi's agent loop does a task with the bundled model; in Pi a second model is
-// installed and chosen with /local and does a task, and its context size, changed there, loads it
-// again. No request leaves the page's origin.
+// The local models on a hardware GPU, in Chrome and the installed Firefox, as somebody meets them who opens
+// pi-local for the first time: Pi shows the models, Enter downloads the recommended one, which goes onto the
+// card, and the first example is done. In Chrome also the engine by itself (fixtures/local-llm.mjs), Pi's agent
+// loop on a task, a second model chosen with /local, and its context size, changed there, which loads it again.
+// No request leaves the page's origin.
 // Usage: [DOLLY_BROWSER=chromium|firefox] node demos/local-llm/test/local-llm-browser.mjs
 import assert from 'node:assert/strict';
 import {browsers} from '../../browsers.mjs';
@@ -10,8 +10,8 @@ import {delay,demoTest,recoveryPrompt} from '../../browser.mjs';
 
 if(!process.env.DISPLAY){console.log('local-llm: skipped: needs a GPU window on DISPLAY');process.exit(77);}
 
-// The model pi-local bundles, and the package the user installs next.
-const model='qwen3.5-2b',second='lfm3';
+// The recommended model, and the one taken next.
+const model='qwen3.5-2b',second='lfm3',secondName='LFM3-1.7B';
 const fixtures=Object.fromEntries(['local-llm','agent-proof'].map(name=>[`${name}.mjs`,`demos/local-llm/test/fixtures/${name}.mjs`]));
 
 // CSP denies external model servers without disabling the browser HTTP cache.
@@ -30,21 +30,46 @@ for(const browser of browsers)await demoTest('local-llm',{image:'pi-local',brows
       assert.ok(Date.now()<end,`no ${label}:\n${visible}`);
     }
   };
-  // Pi's start screen names its model, dolly-tools' sandbox line and /local; it draws its footer
-  // before it reads keys.
-  const started=async()=>{
-    for(const line of [new RegExp(model.replaceAll('.','\\.')),/sandbox/,/\/local chooses/])await until(line,`${line} on Pi's start screen`);
-    await delay(2000);
+  // Moves the selector's arrow to the row holding text, then takes it.
+  const choose=async row=>{
+    for(let moves=0;!(await text()).split('\n').some(line=>line.includes('→') && line.includes(row));moves++) {
+      assert.ok(moves<24,`no row ${row}:\n${await text()}`);
+      await page.keyboard.press('ArrowDown');await delay(150);
+    }
+    await page.keyboard.press('Enter');
   };
-  await started();
+  const working=/[\u2800-\u28ff] Working /; // Pi's own line, with its turning sign: an answer may have the word
+  // A turn is over when Pi worked and then shows no work for a while.
+  const finished=async()=>{
+    await until(working,'working model',60_000);
+    for(let quiet=0,end=Date.now()+300_000;quiet<4;await delay(500)) {
+      // The model may show the file with show_html, which waits until the user closes its
+      // popup (round 11f: the turn waited ten minutes): the user closes it.
+      await page.locator('#html-popup').getByRole('button',{name:'Close'}).click({timeout:100}).catch(()=>{});
+      quiet=working.test(await text().catch(()=>'\u2800 Working '))?0:quiet+1;
+      assert.ok(Date.now()<end,`the turn did not end:\n${await text().catch(()=>'')}`);
+    }
+  };
+  // The first minute: nothing is downloaded before the choice.
+  await until(/Choose a model/,'choice of models');
+  assert.deepEqual(requests.filter(url=>url.includes(model)),[],'a model was downloaded before it was chosen');
+  assert.match(await text(),/→ Qwen3\.5-2B .*recommended/);
+  await page.locator('#keyboard').focus();
+  await page.keyboard.press('Enter');
+  await until(/Downloading Qwen3\.5-2B: \d+ of 1396 MB/,'progress');
+  await until(/Qwen3\.5-2B is ready/,'model on the card',300_000);
+  await page.keyboard.press('Enter');
+  await finished();
+  // The end of the answer: a 2B model's may be longer than the screen, and the question above it then.
+  assert.match(await text(),/(shell|program|file|command)/i,'the first example is answered');
   await page.keyboard.press('Control+d');
   await terminal.prompt(recoveryPrompt);
-  await run('dolly-llama --check');
-  await run(`for name in local-llm agent-proof; do curl -fsS ${server.origin}/fixture/$name.mjs -o /tmp/$name.mjs || exit 1; done`);
-  // Answers, a tool call and its result, the evaluated prompt reused, a cancel and a restart.
-  await run(`janis /tmp/local-llm.mjs ${model}`);
 
   if(browser==='chromium') {
+    await run('dolly-llama --check');
+    await run(`for name in local-llm agent-proof; do curl -fsS ${server.origin}/fixture/$name.mjs -o /tmp/$name.mjs || exit 1; done`);
+    // Answers, a tool call and its result, the evaluated prompt reused, a cancel and a restart.
+    await run(`janis /tmp/local-llm.mjs ${model}`);
     // Pi's own agent loop on the local model: several distinct tool calls and a final answer.
     const task='List the files in /workspace, write hello.c that prints the numbers 1 to 5, compile it with cc -o hello hello.c, run ./hello and tell me its output.';
     // A 2B model sometimes errs on its own; a harness fault fails every attempt.
@@ -72,37 +97,16 @@ for(const browser of browsers)await demoTest('local-llm',{image:'pi-local',brows
         assert.ok(Date.now()<end,`Pi's editor holds ${JSON.stringify(await editor())} after ${JSON.stringify(value)} was typed:\n${await text()}`);
       await page.keyboard.press('Enter');
     };
-    // A turn is over when Pi worked and then shows no work for a while.
-    const turn=async words=>{
-      await type(words);
-      await until(/Working/,'working model',60_000);
-      for(let quiet=0,end=Date.now()+300_000;quiet<4;await delay(500)) {
-        // The model may show the file with show_html, which waits until the user closes its
-        // popup (round 11f: the turn waited ten minutes): the user closes it.
-        await page.locator('#html-popup').getByRole('button',{name:'Close'}).click({timeout:100}).catch(()=>{});
-        quiet=/Working/.test(await text().catch(()=>'Working'))?0:quiet+1;
-        assert.ok(Date.now()<end,`the turn did not end:\n${await text().catch(()=>'')}`);
-      }
-    };
-    // Moves the selector's arrow to the row holding text, then takes it.
-    const choose=async row=>{
-      for(let moves=0;!(await text()).split('\n').some(line=>line.includes('→') && line.includes(row));moves++) {
-        assert.ok(moves<24,`no row ${row}:\n${await text()}`);
-        await page.keyboard.press('ArrowDown');await delay(150);
-      }
-      await page.keyboard.press('Enter');
-    };
+    const turn=async words=>{await type(words);await finished();};
     await run('clear');
     const pi=terminal.start('pi');
-    await started();
+    await until(/Qwen3\.5-2B is ready/,'examples');
+    await choose('Write my own');await delay(500);
     await type('/local');
-    await until(/Local models · this GPU adapter runs/,'/local');
-    assert.match(await text(),new RegExp(`${model} · [\\d.]+ GB GPU memory · in use`));
-    assert.match(await text(),new RegExp(`${second} · [\\d.]+ GB GPU memory · not installed`));
-    await choose(`${second} ·`);
-    await until(new RegExp(`amy install ${second}`),'install question');
-    await page.keyboard.press('Enter');
-    await until(/Using /,'installed model',300_000);
+    await until(/Models that run on your graphics card/,'/local');
+    assert.match(await text(),/Qwen3\.5-2B +in use/);
+    await choose(secondName);
+    await until(new RegExp(`${secondName} is ready`),'second model',300_000);
     // A small model may need a second ask, in a new session: a reply it ran on with fills the
     // context, and Pi then cuts the next replies short.
     for(let attempt=1;;attempt++) {
@@ -113,19 +117,17 @@ for(const browser of browsers)await demoTest('local-llm',{image:'pi-local',brows
       await type('/new');await delay(2500);
     }
     await until(new RegExp(`${second} · [\\d.]+ tokens/s`),'rate of the second model');
-    // Its context size, set through /local: Pi's window follows, and the next prompt ends the
+    // Its context size, chosen in /local: Pi's window follows, and the next prompt ends the
     // loaded engine and loads the model with it.
-    await type('/local');await until(/Local models/,'/local');
-    await choose('Parameters of');await until(/contextWindow =/,'parameters');
-    await choose('contextWindow =');await until(/contextWindow for/,'contextWindow question');
-    await type('12288',{inEditor:false});await until(/contextWindow = 12288/,'changed contextWindow');
-    await page.keyboard.press('Escape');
-    await until(/\/12k/,'context in the footer');
+    await type('/local');await until(/Models that run on your graphics card/,'/local');
+    await choose(`Context of ${secondName}`);await until(/can keep in mind/,'context sizes');
+    await choose('16k tokens');
+    await until(/\/16k/,'context in the footer');
     await turn('Say hi.');
     await page.keyboard.press('Control+d');
     assert.equal(await pi.done,0);
     await run(`amy installed | grep -q "^${second} "`);
-    await run(`grep -q '"contextWindow": 12288' /home/dolly/.pi/agent/models.json && grep -q 'n_ctx *= 12288' /home/dolly/.cache/dolly-llm/engine.log`);
+    await run(`grep -q '"contextWindow": 16384' /home/dolly/.pi/agent/models.json && grep -q 'n_ctx *= 16384' /home/dolly/.cache/dolly-llm/engine.log`);
   }
   assert.deepEqual(requests.filter(url=>new URL(url).origin!==server.origin),[],'Local models attempted external network access');
   assert.deepEqual(errors,[]);

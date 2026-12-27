@@ -6,6 +6,7 @@
 // (DOLLY_BROWSER=chromium or firefox: that one)
 import assert from "node:assert/strict";
 import { demoTest } from "../../browser.mjs";
+import { answerAsk } from "../../../test/browser.mjs";
 import { browsers } from "../../browsers.mjs";
 import { firstFrame, shell, until } from "../../landing/test/landing.mjs";
 import { agentReady, agentText, ask, scriptedModel, windowNamed, workspaceWith } from "./workspace.mjs";
@@ -73,9 +74,8 @@ for (const browser of browsers) await demoTest("the workspace kept and opened ag
   assert.match((await shell(first, "cat /workspace/plan.md")).output, /3\. Release/);
   assert.deepEqual(attempts, [], "the restored session asked the model");
 
-  const second = await restore(), asked = [];
+  const second = await restore();
   assert.deepEqual(attempts, []);
-  second.on("dialog", dialog => { asked.push(dialog.message()); void dialog.dismiss(); });
   await shell(first, "echo first > /workspace/tab");
   await shell(second, "echo second > /workspace/tab");
   await first.bringToFront();
@@ -83,8 +83,7 @@ for (const browser of browsers) await demoTest("the workspace kept and opened ag
   await until("the first tab's save", async () => await saveState(first) === "saved", 180_000);
   await second.bringToFront();
   await second.keyboard.press("Control+Shift+S");
-  await until("the second tab asked", () => asked.length > 0);
-  assert.match(asked[0], /was saved from another tab/);
+  assert.match(await answerAsk(second, null), /was saved from another tab/);
   await Promise.all([first.close(), second.close()]);
   const third = await restore();
   assert.equal((await shell(third, "cat /workspace/tab")).output, "first\n");

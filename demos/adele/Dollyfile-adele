@@ -7,16 +7,16 @@ REQUIRES HOST aretha@0
 # adele: cher's file browser and picker, a whitney window in Mojo on tina's directory core
 # (demos/adele). `adele pick` prints the paths chosen: how a program asks for files. It draws with
 # whitney's font (whitney-fonts), which an image installs with it.
-FROM /Dollyfile-system-tools 2175dc9e240c228c0ccbd65790b58c2aba542a7d1cef7d8a6425030af49fac0e
-USE /demos/mojo/Dollyfile-max 6a7a4b2b7af166d761646c1e4026c5331ca0f552fabbdb77844cae33ab87fc44
-USE /demos/tina/Dollyfile-tina c2d14228941aa39e76a4cd8842c0f903b802c25558712c0cc436c98ece434c13
+FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
+USE /demos/mojo/Dollyfile-max c8d674c85a22d46cd2857efa47ff745b5b36d1d86c0254685b22cf4e00a25055
+USE /demos/tina/Dollyfile-tina de393839168d73e2cdae0726e5afa9ac41ce252b8db6ed790397b0466d1d1aa0
 REQUIRES HEADER libc
 REQUIRES TOOL cc
 REQUIRES TOOL mojo
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/adele/source.tar 9bbe0ada093464f5ebd72d079705cfa4abbafab43736c183497de0214719fcd1 /tmp/adele.tar
+SOURCE /dist/static/adele/source.tar ed75dbe0a757d6be3f3398b57bff5a2dbb84bbfcaaf829f77136c476f1a9477d /tmp/adele.tar
 SLOP tar -xf /tmp/adele.tar -C /
 SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/adele/stb_truetype.h
 SLOP CWD /tmp/adele cc -O2 -c -I . glyphs.c -o glyphs.o

@@ -2,14 +2,14 @@ import { readFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { alphabetical } from "../site/alphabetical.mjs";
 import { escapeHtml } from "./render-dollyfile-view.mjs";
+import { plainText } from "./image-directory.mjs";
 import { terminalPackage } from "../host/display/terminal.mjs";
 
 // An image is described by one "- `IMAGE`: description" item of the README
 // beside its recipe: README.md for the core's, demos/DEMO/README.md for a
 // demo's. An item may continue on indented lines, as Markdown wraps it. The
 // description is what the menu shows and what amy list prints for a package:
-// one line of at most MAX_DESCRIPTION characters, all of which the menu shows
-// from a 1024-pixel-wide window up.
+// one line of at most MAX_DESCRIPTION characters.
 const MAX_DESCRIPTION = 79;
 export async function imageDescriptions(projectDir, definitions) {
   const descriptions = new Map(), readmes = new Map();
@@ -45,7 +45,7 @@ function menuRow({ image, description, parsed }) {
     : `<span class="unavailable" title="${parsed.role === "package" ? `A package: amy install ${image} adds it to a running image`
       : "This image only builds; rebuild it instead"}">open →</span>`;
   return `<tr class="image" data-image="${image}"><th scope="row">${name}</th>
-  <td class="description">${description}</td><td><div class="image-links">${open}<a href="./${image}/rebuild/">rebuild</a><a href="./view/${image}/">Dollyfile</a></div></td></tr>`;
+  <td class="description">${plainText(description)}</td><td><div class="image-links">${open}<a href="./${image}/rebuild/">rebuild</a><a href="./view/${image}/">Dollyfile</a></div></td></tr>`;
 }
 
 // A group of the menu: its heading, then its images by name.

@@ -12,7 +12,7 @@
 import assert from "node:assert/strict";
 import { delay } from "../../browser.mjs";
 import { browserTest, phoneContext } from "../../../test/browser.mjs";
-import { arrive, frameBox, home, shell, tiles, until } from "./landing.mjs";
+import { arrive, frameBox, home, noCard, shell, tiles, until } from "./landing.mjs";
 
 // A finger on the display's canvas, a move each animation frame, as a touchscreen's: down at `from`
 // (CSS pixels), moving to `to` in the time of `frames` frames at 60 a second (its place by the
@@ -61,7 +61,7 @@ function measure({ moves, ticks, shown, lifted }, from) {
     "longest gap (ms)": Math.round(gap), "moving after the lift (ms)": Math.round(Math.max(0, (shown.at(-1) ?? lifted) - lifted)) };
 }
 
-await browserTest("landing's scroll on a phone", { image: "landing", timeout: 600_000 }, async ({ name: browser, server, open }) => {
+await browserTest("landing's scroll on a phone", { image: "landing", launch: noCard, timeout: 600_000 }, async ({ name: browser, server, open }) => {
   const { page } = await open({ prompt: null, context: phoneContext(browser) });
   const { homeTab } = await arrive(page, Date.now(), server);
   await home(page, homeTab);

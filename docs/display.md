@@ -78,7 +78,8 @@ manager's policy.
   `damage X Y W H`, `fill 0|1` (asks for the screen's size) and
   `cursor WORD` (display@0's name, as `default`, `text`, `pointer`,
   `hidden`; `captured` asks the manager to hold the pointer, as a game aims) and `surface HANDLE` (the pixels are that gpu@0 buffer, which the
-  manager imports; 0 is the frame file). An unknown line is EINVAL. Read: the
+  manager imports; 0 is the frame file). Lines of one write change the state together: a window
+  with a surface takes a new size as `size W H` and `surface HANDLE` in one. An unknown line is EINVAL. Read: the
   state line `ID W H FILL CURSOR SURFACE TITLE`.
 - `/dev/win/ID/frame`: W x H RGBA pixels, rows top to bottom. The program
   writes it, then `damage`.
@@ -88,7 +89,8 @@ manager's policy.
   CLOSE (64), FRAME (65: the last damage is shown, draw the next) and SHOWN
   (67). A POINTER's contact (0 the mouse) and pressure are its two reserved
   words, a RESIZE's first the screen's scale in thousandths (0 unknown), as
-  input@0's SURFACE has the device's; Back is the key `BrowserBack`.
+  input@0's SURFACE has the device's; Back is the key `BrowserBack`, except in a frame, where Back is the
+  embedding page's.
 - `/dev/win/wm`: the manager's, one at a time. Read: `new` and `ctl` with the
   state line's fields, `damage ID X Y W H`, `gone ID`. Written:
   `scanout ID`: while the manager's display lease is shown at that window's

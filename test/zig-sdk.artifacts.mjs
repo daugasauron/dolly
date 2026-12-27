@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
 import test from "node:test";
+import { readSnapshot } from "../scripts/image-snapshot.mjs";
 import { decodeSystemSnapshot, decodeSnapshotEnvironment } from "../scripts/system-snapshot-format.mjs";
 import { readWasmInterface } from "../scripts/wasm-interface.mjs";
 import { validateProcessInterface } from "../page/process-abi.mjs";
@@ -18,8 +20,7 @@ test("the compiler executable obeys the process ABI", async () => {
 
 test("the terminal copies Ghostty runtime bytes without its compiler or development files",
   { skip: !selected.has("display") }, async () => {
-  const load = async name => decodeSystemSnapshot(await readFile(
-    new URL(`../dist/dolly-${name}-system.snapshot`, import.meta.url)));
+  const load = async name => decodeSystemSnapshot(await readSnapshot(resolve(import.meta.dirname, "../dist"), name));
   // display@0's terminal is the display package, laid over every session (host/display/terminal.mjs).
   const terminal = await load("display"), builder = await load("ghostty-build"), image = await load("default");
   for (const path of ["/usr/bin/zig", "/usr/lib/zig/std/std.zig",

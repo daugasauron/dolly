@@ -8,6 +8,8 @@
 #include "cherctl.h"
 
 #include <dirent.h>
+#include <errno.h>
+#include <fcntl.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -65,15 +67,21 @@ int cher_flag(const cher_window *window, const char *flag) {
 }
 
 void cher_tell(const char *command) {
+  /* One program at a time: two that write at once would lose the first one's command. A turn left by
+   * one that was killed is taken after a second. */
+  int turn;
+  for (int tries = 0; (turn = open("/tmp/cher/telling", O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0644)) < 0 && errno == EEXIST && tries < 100; ++tries) usleep(10000);
+  if (turn >= 0) close(turn);
   /* The one before is taken first, a second at most: cher reads the file and removes it. */
   for (int tries = 0; tries < 100 && access("/tmp/cher/command", F_OK) == 0; ++tries) usleep(10000);
   char path[48];
   snprintf(path, sizeof(path), "/tmp/cher/command.%d", (int)getpid());
   FILE *file = fopen(path, "w");
-  if (file == NULL) return;
+  if (file == NULL) return (void)unlink("/tmp/cher/telling");
   fprintf(file, "%s\n", command);
   fclose(file);
   rename(path, "/tmp/cher/command");
+  unlink("/tmp/cher/telling");
   int pid = 0;
   FILE *pid_file = fopen("/tmp/cher/pid", "r");
   if (pid_file != NULL) {

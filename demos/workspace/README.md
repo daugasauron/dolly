@@ -27,9 +27,8 @@ opens it beside itself, in a window the person sees and uses.
 
 ## For a company
 
-[`demos/personas/workspace`](../personas/README.md) is one built from npm packages: a recipe of a page that
-installs `workspace-session` and says which model, Git, wiki and tracker the tab may reach, and what the agent
-is told. What that protects, and what not, is there.
+[`demos/company`](../company/README.md) has four built from the npm packages, by the guide in
+[A workspace for your company](../../docs/company.md).
 
 ## How it works
 
@@ -43,4 +42,6 @@ is told. What that protects, and what not, is there.
 
 With a scripted model, each `node demos/workspace/test/NAME.mjs [chromium|firefox]`:
 `programs-browser` (find, install, open, look, type, close), `tour-browser` (nine programs opened beside the
-agent) and `keeping-browser` (a saved session opened again).
+agent) and `keeping-browser` (a saved session opened again). `files-browser` opens and saves real `.docx`, `.xlsx`,
+`.xlsm` and `.pptx` files with the Craft programs and compares what each copy still holds; it needs the network once,
+for the files.

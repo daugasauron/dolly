@@ -23,9 +23,17 @@ void ImGui_ImplSDLRenderer2_NewFrame(void);
 void ImGui_ImplSDLRenderer2_RenderDrawData(ImDrawData *data, SDL_Renderer *renderer);
 
 // cyndi-io.c.
-void cyndi_io(const char *font, float pixels);
+void cyndi_io(const char *font);
+void cyndi_text_size(int step);
+void cyndi_console_text(bool begin);
+bool cyndi_finger(const SDL_Event *event);
 void cyndi_page(void);
-bool cyndi_editor(float width, float height);
+float cyndi_density(void);
+void cyndi_resized(SDL_Window *window);
+void cyndi_new_frame(SDL_Renderer *renderer);
+void cyndi_event(SDL_Event event);
+bool cyndi_editor(float width, float height, const char *marks, int count);
+int cyndi_editor_pressed(void);
 bool cyndi_editor_load(const char *text, size_t length);
 const char *cyndi_editor_text(void);
 size_t cyndi_editor_length(void);

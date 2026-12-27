@@ -19,7 +19,7 @@ import { verifySnapshotIdentity } from "./snapshot-identity.mjs";
 import { decodeSystemSnapshot } from "./system-snapshot-format.mjs";
 import { readWasmInterface } from "./wasm-interface.mjs";
 import { verifyDocumentationLinks } from "./package-documentation.mjs";
-import { buildIdentities, buildIdModules } from "./write-build-id.mjs";
+import { buildIdentities, buildIdModules, builtHere } from "./write-build-id.mjs";
 import { offlineFiles } from "./offline-files.mjs";
 import { seedRuntimeFiles } from "../site/seed-runtime.mjs";
 
@@ -65,6 +65,15 @@ export async function sourceManifest(root) {
   return fileManifest(root, paths.filter(path => !deleted.has(path)));
 }
 
+// Every image's page carries REGISTRY's records of it, whether scripts/generate-routes.mjs wrote the page or a demo did.
+export async function verifyPageRecords(site, registry) {
+  const catalog = new Map(JSON.parse(registry).images.map(record => [record.image, record]));
+  for (const record of catalog.values()) {
+    const page = await readFile(resolve(site, record.image, "index.html"), "utf8").catch(() => null);
+    if (page !== null && !page.includes(recordsAttribute(routeRecords(record, catalog)))) throw new Error(`${record.image}: release page record mismatch`);
+  }
+}
+
 async function verifySite(site) {
   const loadGraph = createDollyfileGraphLoader(site);
   await verifyDocumentationLinks(site);
@@ -94,12 +103,7 @@ async function verifySite(site) {
     JSON.parse(registry).images.map(({ image }) => image).join(","));
   const sources = await inspectStaticSources(site, definitions);
   if (registry !== await imageRegistryJson(site, definitions, sources)) throw new Error("release image registry mismatch");
-  // An image's own page starts it from the records it carries (scripts/generate-routes.mjs): the registry's.
-  const catalog = new Map(JSON.parse(registry).images.map(record => [record.image, record]));
-  for (const record of catalog.values()) {
-    const page = await readFile(resolve(site, record.image, "index.html"), "utf8").catch(() => null);
-    if (page !== null && !page.includes(recordsAttribute(routeRecords(record, catalog)))) throw new Error(`${record.image}: release page record mismatch`);
-  }
+  await verifyPageRecords(site, registry);
   for (const definition of definitions) {
     const image = definition.image;
     const graph = await loadGraph(definition.filename);
@@ -109,7 +113,7 @@ async function verifySite(site) {
       sha256: (await json(`dolly-${reference.image}-system-snapshot.json`)).sha256,
     })));
     if (!imageInputsMatch(metadata.inputs, inputs)) throw new Error(`${image}: release image inputs mismatch`);
-    if (metadata.image !== image || metadata.buildId !== imageBuildId ||
+    if (!builtHere(metadata, image, identity) ||
         metadata.formatVersion !== 2 || metadata.identityVersion !== 2 ||
         !Number.isSafeInteger(metadata.byteLength) || metadata.byteLength < 16 ||
         metadata.byteLength > MAX_SNAPSHOT_BYTES || metadata.encoding !== "packs") {
@@ -239,7 +243,7 @@ async function acceptSite(site, project) {
         // A new profile per image: only the release can supply its artifacts. Its
         // origin-private storage is on disk, as a person's is; an off-the-record
         // context holds it in memory, under a limit (3.8 GB on 2026-11-05) that
-        // a build on dollyfile-studio's 1.6 GB image exceeds.
+        // a build on a 1.6 GB image exceeded.
         const profile = await mkdtemp(resolve(tmpdir(), "dolly-acceptance-"));
         const browser = await chromium.launchPersistentContext(profile, { channel: "chrome", headless: true,
           args: ["--no-sandbox", "--disable-gpu", "--enable-unsafe-webgpu"] });

@@ -43,7 +43,3 @@ DOLLY_ICON_LEAN_URL='https://raw.githubusercontent.com/leanprover/vscode-lean4/9
 DOLLY_ICON_LEAN_SHA256=4928a4b4514e72964475c74b75eef1ec83b0727b08055834fcb6a619b1236239
 # Godot's demo projects ship their icons as WebP, which amy-gui does not draw: the same icons as
 # PNG, at the commit before upstream converted them (#885).
-DOLLY_ICON_TRUCK_TOWN_URL='https://raw.githubusercontent.com/godotengine/godot-demo-projects/4bbf04129a5923232f92ec5a735e23d9150f6334/3d/truck_town/icon.png'
-DOLLY_ICON_TRUCK_TOWN_SHA256=5e31797667e0ba188ccd26300ddc8d02c0ef8c9a3dbcb6357403fd6c0191e20f
-DOLLY_ICON_DODGE_THE_CREEPS_URL='https://raw.githubusercontent.com/godotengine/godot-demo-projects/4bbf04129a5923232f92ec5a735e23d9150f6334/2d/dodge_the_creeps/icon.png'
-DOLLY_ICON_DODGE_THE_CREEPS_SHA256=c900115c670bbcbd360459bdcb92002c67871f9dc037c2e7e4bb27fe5d376f41

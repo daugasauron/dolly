@@ -6,6 +6,16 @@
 
 ## State
 
+25 December: written on `next/gpu-line` (d801fc986), not merged; it goes after `round/touch-frame`. It also answers
+`20261223-153000-no-gpu-note-takes-touches` and, on main, `20261225-095729-gpu-line-over-the-first-panel`.
+- A card: the word "GPU" in the top right corner for three seconds, at the page's start and at each program's opening. It takes no touch.
+- A software adapter or none: a sentence for ten seconds, with a button of 44 px that puts it away. Touches go through its text.
+- Ctrl+Shift+F shows the adapter's name and shader-f16. A phone without a keyboard has no way to them.
+- The page and its module's Worker only: no contract, no image, and `docs/browser-boundary.md` stays true.
+- `test/gpu-indicator-browser.mjs`: on the old page both of its cases fail; on the new one five passes of all cases are green, Chrome 156
+  and Firefox 155. The card's case is green on the real card too (nvidia, 390x844, looked at), `test/indicators-browser.mjs` in Chrome.
+
+
 Found by the demo swarm of 24 December 2026; explored, not mended (the owner: "This work should not implement/fix those tasks"). Branches named below
 hold evidence or a first try and are not merged. Lines of code are those of commit edf841846, on the branch `round/0.1.12` and not on main.
 

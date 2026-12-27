@@ -46,7 +46,7 @@ async function moduleGraph(entry) {
   return [...seen];
 }
 const preloads = paths => paths.map(path => `<link rel="modulepreload" href="{{DOLLY_BASE}}${path}">`).join("\n    ");
-const siteGraph = await moduleGraph("site/site.mjs");
+const siteGraph = await moduleGraph("site/site.mjs"), isolationGraph = await moduleGraph("site/isolation.mjs");
 // An image's own page also loads the providers of the modules it declares and of their
 // dependencies, and starts the runtime Worker (page/browser.mjs), whose fetches of the same files
 // the browser's cache then answers.
@@ -58,7 +58,7 @@ function imagePreloads({ hostRequirements }) {
   for (const name of names) {
     for (const value of hostManifests.find(manifest => manifest.name === name)?.dependencies ?? []) names.add(hostRequirement(value).name);
   }
-  return preloads([...new Set([...siteGraph, ...[...names].flatMap(name => providerGraphs.get(name) ?? []), ...runtimeWorkerGraph])]);
+  return preloads([...new Set([...siteGraph, ...[...names].flatMap(name => providerGraphs.get(name) ?? []), ...runtimeWorkerGraph, ...isolationGraph])]);
 }
 // A build of a few images (DOLLY_BUILD_IMAGES) staged only their closure's sources: it registers
 // that closure again and keeps every other image this checkout's catalog had.

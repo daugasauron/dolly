@@ -1009,7 +1009,7 @@
     },
     {
       "name": "Make's output streams through tee while its recipe runs",
-      "script": "rm -f go log; printf 'all:\\n\\t@echo first; until test -e go; do sleep 1; done; echo second\\n' > stream.mk; make -f stream.mk 2>&1 | tee log > /dev/null & until test -s log; do sleep 1; done; test \"$(cat log)\" = first || exit 91; : > go; wait; test \"$(cat log)\" = \"first\nsecond\"",
+      "script": "rm -f go log; printf 'all:\\n\\t@echo first; until test -e go; do sleep 0.1; done; echo second\\n' > stream.mk; make -f stream.mk 2>&1 | tee log > /dev/null & until test -s log; do sleep 0.1; done; test \"$(cat log)\" = first || exit 91; : > go; wait; test \"$(cat log)\" = \"first\nsecond\"",
       "status": 0
     },
     {

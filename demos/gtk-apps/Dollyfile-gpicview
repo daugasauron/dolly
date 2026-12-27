@@ -12,9 +12,9 @@ REQUIRES HOST threads@0
 # a GTK 3 program has here, with zoom, rotation and the next picture of a directory.
 # Slop does not run its configure script: config.h says what it would find
 # here and one cc command builds the program.
-FROM /demos/gtk/Dollyfile-gtk-build ef6c2fc2d16ea3359449f96a99cc9bba6498c7f3f56ca12459afa9b3f33c601f
-USE /demos/gtk/Dollyfile-gtk3 973f810ded4c196fe9ec793e12428f18389705742c88bc415c55e456c6d566d0
-INSTALL /demos/gtk/Dollyfile-gtk-runtime 94294c0cca9068eab939df60d06fdd20392cdc45919fda3bef2dbf754203a849
+FROM /demos/gtk/Dollyfile-gtk-build cbad32faff8b7db6d34e429746c543066a727f684dc81cb5e3878b996e149a5a
+USE /demos/gtk/Dollyfile-gtk3 d8221225545d322786d51341ad1f739dee1441cffbef59015f178d56ea2b40fd
+INSTALL /demos/gtk/Dollyfile-gtk-runtime e7d4f7d65e13b2363dd5cbf65adcce6cb19492fc8a4178463179ad1d4774f527
 REQUIRES TOOL cc
 REQUIRES TOOL cp
 REQUIRES TOOL gzip
@@ -28,6 +28,9 @@ SLOP gzip -dc /tmp/gpicview.tar.gz | tar -xf - -C /tmp
 FILE /tmp/gpicview-0.3.1/config.h
     #define GETTEXT_PACKAGE "gpicview"
     #define VERSION "0.3.1"
+# It asks an X server for its work area; on Dolly's page, where DISPLAY names none, the screen is all of it.
+SLOP CWD /tmp/gpicview-0.3.1/src sed 's/if(!g_display)/if(!g_display || !GDK_IS_X11_DISPLAY(g_display))/' working-area.c > page.c && \
+  grep -q GDK_IS_X11_DISPLAY page.c && mv page.c working-area.c
 SLOP CWD /tmp/gpicview-0.3.1/src cc -O2 -pthread -rdynamic -DHAVE_CONFIG_H -I.. '-DPACKAGE_DATA_DIR="/usr/share"' \
   '-DPACKAGE_LOCALE_DIR="/usr/share/locale"' $(pkg-config --cflags gtk+-3.0) gpicview.c image-list.c main-win.c \
   image-view.c working-area.c ptk-menu.c file-dlgs.c jpeg-tran.c tran-supp.c pref.c jhead.c exif.c jpgfile.c \

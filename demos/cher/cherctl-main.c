@@ -20,7 +20,7 @@
 
 extern char **environ;
 
-enum { LINE = 512, SHOT = 1280, OPEN_MS = 120000 };
+enum { LINE = 512, SHOT = 1280, OPEN_MS = 120000, DRAW_MS = 5000 };
 
 static const char usage[] =
     "usage: cherctl list               the windows: ID WORKSPACE FLAGS X Y WIDTH HEIGHT NAME\n"
@@ -30,7 +30,8 @@ static const char usage[] =
     "       cherctl open [--beside TITLE] PACKAGE [FILE|URL]\n"
     "                                  opens the program, on a workspace of its own, or with --beside in\n"
     "                                  the right half of the screen, the window whose title begins with\n"
-    "                                  TITLE in the left until it closes; prints its window's ID, or page\n"
+    "                                  TITLE in the left until it closes; prints its window's ID once it\n"
+    "                                  has drawn, after 5 seconds \"ID has drawn nothing yet\", or page\n"
     "       cherctl show ID            the window shown and focused\n"
     "       cherctl close ID           the window asked to close, as its close button does\n"
     "       cherctl look ID FILE.png   its pixels, at most 1280 a side; prints WIDTH HEIGHT\n"
@@ -217,12 +218,45 @@ static void last_line(const char *path, char *into, size_t room) {
   fclose(file);
 }
 
+/* The window's own size, from its state line. */
+static int size_of(const char *id, int *width, int *height, unsigned long long *surface) {
+  char path[64], line[DOLLY_ARETHA_STATE_SIZE + 1], cursor[64];
+  int fill;
+  snprintf(path, sizeof(path), "/dev/win/%.20s/ctl", id);
+  FILE *file = fopen(path, "r");
+  const int read = file != NULL && fgets(line, sizeof(line), file) != NULL;
+  if (file != NULL) fclose(file);
+  return read && sscanf(line, "%*u %d %d %d %63s %llu", width, height, &fill, cursor, surface) == 5 && *width > 0 && *height > 0;
+}
+
+/* Whether the window's picture is one colour all over: black, or the ground an X server gave a window whose program has
+ * drawn nothing yet; or it is gone. One drawn on the GPU has no pixels here, and has drawn. */
+static int is_blank(unsigned long id) {
+  char path[64];
+  uint32_t row[4096], first = 0;
+  int width, height;
+  unsigned long long surface;
+  snprintf(path, sizeof(path), "%lu", id);
+  if (size_of(path, &width, &height, &surface) && surface != 0) return 0;
+  snprintf(path, sizeof(path), "/dev/win/%lu/frame", id);
+  const int frame = open(path, O_RDONLY);
+  if (frame < 0) return 1;
+  int blank = 1;
+  ssize_t got;
+  for (off_t at = 0; blank && (got = pread(frame, row, sizeof(row), at)) >= (ssize_t)sizeof(row[0]); at += got) {
+    if (at == 0) first = row[0];
+    for (size_t i = 0; blank && i < (size_t)got / sizeof(row[0]); ++i) blank = row[i] == first;
+  }
+  close(frame);
+  return blank;
+}
+
 /* The program run and its window looked after until it ends, in a process of its own that outlives
  * `cherctl open`: that reads the window's ID, or why there is none, from this one's output. */
 static int look_after(const char *package, const char *beside, const char *file) {
   app of;
   cher_state state;
-  char log[96], script[320], text[LINE], name[64];
+  char log[96], script[640], text[LINE], name[64];
   if (!find_app(package, &of)) return 1;
   const int windowed = strncmp(of.kind, "window ", 7) == 0;
   cher_read(&state);
@@ -235,7 +269,8 @@ static int look_after(const char *package, const char *beside, const char *file)
   mkdir("/tmp/cher", 0755);
   mkdir("/tmp/cher/log", 0755);
   snprintf(log, sizeof(log), "/tmp/cher/log/%s", package);
-  snprintf(script, sizeof(script), "%s \"$@\"", of.command);
+  /* One that takes the page is started by cher, whose environment knows nothing of a package installed since. */
+  snprintf(script, sizeof(script), "%s%s \"$@\"", windowed ? "" : "path=$PATH; eval \"$(amy env 2> /dev/null)\"; export PATH=\"$path:$PATH\"; ", of.command);
   name_of(package, name, sizeof(name));
   /* An X server's window comes before its client's: the run command says when that is there. */
   const int client = strncmp(of.command, "/usr/share/cher/run x ", 22) == 0;
@@ -258,7 +293,7 @@ static int look_after(const char *package, const char *beside, const char *file)
     return 1;
   }
   const char *beside_placed = NULL; /* placed already, the neighbour to give the screen back to */
-  int status = 0, ended = 0, told = 0;
+  int status = 0, ended = 0, told = 0, came = 0;
   for (int waited = 0; !ended && !told; waited += 50) {
     usleep(50000);
     ended = waitpid(pid, &status, WNOHANG) == pid;
@@ -267,12 +302,17 @@ static int look_after(const char *package, const char *beside, const char *file)
       if (!ended && waited >= 1000) printf("page\n"), told = 1;
       continue;
     }
+    if (ended) break;
     cher_read(&state);
     const unsigned long id = cher_window_id(handle, &state);
     if (id > 0) {
       if (beside != NULL) side_by_side(beside, id), beside_placed = beside, beside = NULL;
       if (client && access(ready, F_OK) != 0 && waited < OPEN_MS) continue;
-      printf("%lu\n", id), told = 1;
+      /* Open is drawn: a program may end after its window came, one that draws on a GPU where there is none. */
+      if (came == 0) came = waited;
+      const int blank = is_blank(id);
+      if (blank && waited - came < DRAW_MS) continue;
+      printf("%lu%s\n", id, blank ? " has drawn nothing yet" : ""), told = 1;
     } else if (waited >= OPEN_MS) {
       printf("no window came in %d seconds; it runs on, its output in %s\n", OPEN_MS / 1000, log), told = 1;
     }
@@ -294,6 +334,38 @@ static int look_after(const char *package, const char *beside, const char *file)
   return 0;
 }
 
+/* A program that takes the page is looked after by a child of cher's, not of this process, which ends: the display
+ * lets only one that descends from the page's holder take it. The answer comes in a file. */
+static void open_over_cher(const char *package, const char *file, char *answer, size_t room) {
+  char path[64], command[2 * PATH_MAX];
+  snprintf(path, sizeof(path), "/tmp/cher/answer.%d", (int)getpid());
+  unlink(path);
+  size_t length = (size_t)snprintf(command, sizeof(command), "run cherctl -look-after '%s' ''", package);
+  if (file != NULL) {
+    length += (size_t)snprintf(command + length, sizeof(command) - length, " '");
+    for (; *file && length < sizeof(command) - 128; ++file) length += (size_t)snprintf(command + length, sizeof(command) - length, *file == '\'' ? "'\\''" : "%c", *file);
+    length += (size_t)snprintf(command + length, sizeof(command) - length, "'");
+  }
+  snprintf(command + length, sizeof(command) - length, " < /dev/null > %s 2> /dev/null", path);
+  cher_tell(command);
+  for (int waited = 0; waited < 30000 && strchr(answer, '\n') == NULL; waited += 50) {
+    usleep(50000);
+    FILE *said = fopen(path, "r");
+    if (said == NULL) continue;
+    answer[fread(answer, 1, room - 1, said)] = 0;
+    fclose(said);
+  }
+  unlink(path);
+}
+
+static int answered(const char *package, char *answer) {
+  answer[strcspn(answer, "\n")] = 0;
+  if (answer[0] == 0) return fail(package, "it did not start");
+  if (strncmp(answer, "no ", 3) == 0) return fail(package, answer + 3);
+  puts(answer);
+  return 0;
+}
+
 static int open_program(const char *package, const char *beside, const char *file) {
   app of;
   char lacks[240], path[PATH_MAX], answer[LINE] = "";
@@ -304,6 +376,10 @@ static int open_program(const char *package, const char *beside, const char *fil
   if (file != NULL && strstr(file, "://") == NULL) {
     if (realpath(file, path) == NULL) return fail(file, strerror(errno));
     file = path;
+  }
+  if (strncmp(of.kind, "window ", 7) != 0 && access("/tmp/cher/pid", F_OK) == 0) {
+    open_over_cher(package, file, answer, sizeof(answer));
+    return answered(package, answer);
   }
   int ends[2];
   if (pipe(ends) != 0) return fail("pipe", strerror(errno));
@@ -322,11 +398,7 @@ static int open_program(const char *package, const char *beside, const char *fil
   size_t length = 0;
   for (ssize_t got; length < sizeof(answer) - 1 && (got = read(ends[0], answer + length, sizeof(answer) - 1 - length)) > 0;) length += (size_t)got;
   answer[length] = 0;
-  answer[strcspn(answer, "\n")] = 0;
-  if (answer[0] == 0) return fail(package, "it did not start");
-  if (strncmp(answer, "no ", 3) == 0) return fail(package, answer + 3);
-  puts(answer);
-  return 0;
+  return answered(package, answer);
 }
 
 /* ---- A window's pixels and records. ---- */
@@ -342,17 +414,6 @@ static int list(void) {
            names[i] != NULL ? names[i] : window->title);
   }
   return 0;
-}
-
-/* The window's own size, from its state line. */
-static int size_of(const char *id, int *width, int *height, unsigned long long *surface) {
-  char path[64], line[DOLLY_ARETHA_STATE_SIZE + 1], cursor[64];
-  int fill;
-  snprintf(path, sizeof(path), "/dev/win/%.20s/ctl", id);
-  FILE *file = fopen(path, "r");
-  const int read = file != NULL && fgets(line, sizeof(line), file) != NULL;
-  if (file != NULL) fclose(file);
-  return read && sscanf(line, "%*u %d %d %d %63s %llu", width, height, &fill, cursor, surface) == 5 && *width > 0 && *height > 0;
 }
 
 /* A picture's pixel is this many of the window's, at most SHOT a side. */

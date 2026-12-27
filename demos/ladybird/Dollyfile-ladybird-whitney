@@ -12,12 +12,12 @@ REQUIRES HOST aretha@0
 # whatever manager runs, Qt's chrome (tabs, toolbar, menus) drawn with Dear ImGui in Iosevka above
 # the page. A frontend's edit rebuilds this stage alone. `ladybird URL`;
 # `ladybird --headless=screenshot --screenshot-path=FILE URL` draws a page into a PNG.
-FROM /demos/ladybird/Dollyfile-ladybird-libs 21b29974352aee32294b09d1f2f673b6a69eb0941ccc55de68dd8d6566960650
-USE /demos/whitney/Dollyfile-whitney 436d3a9bef1a7fde1c3d81a295f70ecbf078c207227f3b48232b47e0ec2e1d1f
-USE /Dollyfile-libdolly-aretha c852697937c314d81fcaba07a0772854b971dedd49be270c88a8593da994834a
-USE /demos/mojo/Dollyfile-max 6a7a4b2b7af166d761646c1e4026c5331ca0f552fabbdb77844cae33ab87fc44
-USE /demos/tools/Dollyfile-binaryen 4058120d879e47e8eff20db6075c7a62d51b38768423447afe978f7ba00f5c6a
-USE /demos/imgui/Dollyfile-imgui 87306b6992e40ed19e2f403c1493ad701c3020871ac6073f2b1257cab7ece079
+FROM /demos/ladybird/Dollyfile-ladybird-libs 7ca56516472c6bd2f84b1e69775e8b16f0f5913be8d1eee35b5c6876885280cb
+USE /demos/whitney/Dollyfile-whitney 1f731e019a7185bf9f4cdd950c7cba47386a3c9c979c5673128968142ef5001f
+USE /Dollyfile-libdolly-aretha beacfdbda63d0a6d0a0ac1c0b60ad6df984da0ec507283e262a7a689da0facab
+USE /demos/mojo/Dollyfile-max c8d674c85a22d46cd2857efa47ff745b5b36d1d86c0254685b22cf4e00a25055
+USE /demos/tools/Dollyfile-binaryen 90da62b725633d8aa97b88950651f3d361eea4147ac43e4455bdd5328a78a2e3
+USE /demos/imgui/Dollyfile-imgui bbf6fd4ea60694ae8175e4c0d3341f0a1e4390d5277973ed5198269117009642
 
 REQUIRES HEADER whitney
 REQUIRES HEADER imgui
@@ -36,13 +36,13 @@ REQUIRES TOOL sed
 REQUIRES TOOL tar
 REQUIRES TOOL wasm-opt
 
-SOURCE /dist/static/ladybird/ui.tar bc15f38ee7ea51577d541dd86d5872aaab2692de485fd9d403e9739ae4e5b258 /tmp/ladybird-ui.tar
+SOURCE /dist/static/ladybird/ui.tar 49d12ca98ea1a5b639dfe4f6abd6e04464efca7ba40270b6a1dac924040e3a82 /tmp/ladybird-ui.tar
 SLOP tar -xf /tmp/ladybird-ui.tar -C / && rm /tmp/ladybird-ui.tar
 # Its settings and bookmarks, the X11 desktop's Ladybird's (Bookmarks.json, ladybird-browser's too):
-# sites that send CORS headers and load whole, slopshare.dev first, the bookmarks bar shown.
+# sites that send CORS headers and load whole, the bookmarks bar shown.
 FILE /home/dolly/.config/Ladybird/Settings.json
-    {"newTabPageURL": "https://slopshare.dev/", "showBookmarksBar": true}
-SOURCE /dist/static/ladybird/Bookmarks.json ee8075907acec79c5e64b2f78aa86daab926d0208f9deeb144d926af2ab728e3 /home/dolly/.config/Ladybird/Bookmarks.json
+    {"newTabPageURL": "https://ladybird.org/", "showBookmarksBar": true}
+SOURCE /dist/static/ladybird/Bookmarks.json dd019bbc5d71e767581fb401928c907de9a046d6f494ab926db7bc32a18630ad /home/dolly/.config/Ladybird/Bookmarks.json
 FILE /home/dolly/.config/Ladybird/Bookmarks.json
 SLOP CARGO_NET_OFFLINE=true python3 /opt/ladybird-build/source/ladybird-stage.py link /opt/ladybird-build/build UI/Dolly/Ladybird UI/Dolly
 SLOP mkdir -p /usr/share/Lagom /usr/share/licenses/ladybird
@@ -89,14 +89,14 @@ FILE /usr/share/icons/hicolor/256x256/apps/org.ladybird.Ladybird.png
 # none: URW's Nimbus Sans, Nimbus Roman and Nimbus Mono PS, regular and bold, and fontconfig's
 # aliases for the three, in a file of conf.d. fonts.conf is gtk-runtime's, byte for byte, so that
 # either package may be installed last: a session without gtk-runtime has none.
-COPY /demos/gtk/Dollyfile-urw-base35-fonts 3820bbbacdb1d7aa6516bb621ace70d1c9c736d9558dbd81b5b8b64555624071 /usr/share/fonts/urw-base35/NimbusSans-Regular.otf /usr/share/fonts/urw-base35/NimbusSans-Regular.otf
-COPY /demos/gtk/Dollyfile-urw-base35-fonts 3820bbbacdb1d7aa6516bb621ace70d1c9c736d9558dbd81b5b8b64555624071 /usr/share/fonts/urw-base35/NimbusSans-Bold.otf /usr/share/fonts/urw-base35/NimbusSans-Bold.otf
-COPY /demos/gtk/Dollyfile-urw-base35-fonts 3820bbbacdb1d7aa6516bb621ace70d1c9c736d9558dbd81b5b8b64555624071 /usr/share/fonts/urw-base35/NimbusRoman-Regular.otf /usr/share/fonts/urw-base35/NimbusRoman-Regular.otf
-COPY /demos/gtk/Dollyfile-urw-base35-fonts 3820bbbacdb1d7aa6516bb621ace70d1c9c736d9558dbd81b5b8b64555624071 /usr/share/fonts/urw-base35/NimbusRoman-Bold.otf /usr/share/fonts/urw-base35/NimbusRoman-Bold.otf
-COPY /demos/gtk/Dollyfile-urw-base35-fonts 3820bbbacdb1d7aa6516bb621ace70d1c9c736d9558dbd81b5b8b64555624071 /usr/share/fonts/urw-base35/NimbusMonoPS-Regular.otf /usr/share/fonts/urw-base35/NimbusMonoPS-Regular.otf
-COPY /demos/gtk/Dollyfile-urw-base35-fonts 3820bbbacdb1d7aa6516bb621ace70d1c9c736d9558dbd81b5b8b64555624071 /usr/share/fonts/urw-base35/NimbusMonoPS-Bold.otf /usr/share/fonts/urw-base35/NimbusMonoPS-Bold.otf
-COPY /demos/gtk/Dollyfile-urw-base35-fonts 3820bbbacdb1d7aa6516bb621ace70d1c9c736d9558dbd81b5b8b64555624071 /usr/share/licenses/urw-base35-fonts/COPYING /usr/share/licenses/urw-base35-fonts/COPYING
-COPY /demos/gtk/Dollyfile-urw-base35-fonts 3820bbbacdb1d7aa6516bb621ace70d1c9c736d9558dbd81b5b8b64555624071 /usr/share/licenses/urw-base35-fonts/LICENSE /usr/share/licenses/urw-base35-fonts/LICENSE
+COPY /demos/gtk/Dollyfile-urw-base35-fonts bf12a3bd8c3817484f20ac8fb0d0bd8d563858b1d33be445468923516f1c2ec9 /usr/share/fonts/urw-base35/NimbusSans-Regular.otf /usr/share/fonts/urw-base35/NimbusSans-Regular.otf
+COPY /demos/gtk/Dollyfile-urw-base35-fonts bf12a3bd8c3817484f20ac8fb0d0bd8d563858b1d33be445468923516f1c2ec9 /usr/share/fonts/urw-base35/NimbusSans-Bold.otf /usr/share/fonts/urw-base35/NimbusSans-Bold.otf
+COPY /demos/gtk/Dollyfile-urw-base35-fonts bf12a3bd8c3817484f20ac8fb0d0bd8d563858b1d33be445468923516f1c2ec9 /usr/share/fonts/urw-base35/NimbusRoman-Regular.otf /usr/share/fonts/urw-base35/NimbusRoman-Regular.otf
+COPY /demos/gtk/Dollyfile-urw-base35-fonts bf12a3bd8c3817484f20ac8fb0d0bd8d563858b1d33be445468923516f1c2ec9 /usr/share/fonts/urw-base35/NimbusRoman-Bold.otf /usr/share/fonts/urw-base35/NimbusRoman-Bold.otf
+COPY /demos/gtk/Dollyfile-urw-base35-fonts bf12a3bd8c3817484f20ac8fb0d0bd8d563858b1d33be445468923516f1c2ec9 /usr/share/fonts/urw-base35/NimbusMonoPS-Regular.otf /usr/share/fonts/urw-base35/NimbusMonoPS-Regular.otf
+COPY /demos/gtk/Dollyfile-urw-base35-fonts bf12a3bd8c3817484f20ac8fb0d0bd8d563858b1d33be445468923516f1c2ec9 /usr/share/fonts/urw-base35/NimbusMonoPS-Bold.otf /usr/share/fonts/urw-base35/NimbusMonoPS-Bold.otf
+COPY /demos/gtk/Dollyfile-urw-base35-fonts bf12a3bd8c3817484f20ac8fb0d0bd8d563858b1d33be445468923516f1c2ec9 /usr/share/licenses/urw-base35-fonts/COPYING /usr/share/licenses/urw-base35-fonts/COPYING
+COPY /demos/gtk/Dollyfile-urw-base35-fonts bf12a3bd8c3817484f20ac8fb0d0bd8d563858b1d33be445468923516f1c2ec9 /usr/share/licenses/urw-base35-fonts/LICENSE /usr/share/licenses/urw-base35-fonts/LICENSE
 FILE /etc/fonts/conf.d/60-ladybird.conf
     <?xml version="1.0"?>
     <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
@@ -118,5 +118,5 @@ FILE /etc/fonts/fonts.conf
 # which a build does not enable, so the page is the ladybird package's: the same options, printed
 # by its own build.
 SLOP mkdir -p /usr/share/man/cat1
-COPY /demos/ladybird/Dollyfile-ladybird 92ab7efdabecb3eb6f01e6f94d05d70de4fa95dce8907f169bd2f55c260523eb /usr/share/man/cat1/ladybird.1 /usr/share/man/cat1/ladybird.1
+COPY /demos/ladybird/Dollyfile-ladybird 3446b21491258efa4865c450322804018fbbc04365ef578e40091f7276b5d4e1 /usr/share/man/cat1/ladybird.1 /usr/share/man/cat1/ladybird.1
 FILE /usr/share/man/cat1/ladybird.1

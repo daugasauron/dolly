@@ -13,27 +13,75 @@ REQUIRES HOST audio@0
 REQUIRES HOST aretha@0
 
 # cher's desktop session (demos/cher), for an application to run: its start script, /etc/dolly/init.slop
-# (cher and its bar, the Mojo terminal on workspace 1, Ladybird on whitney on 2, Dear ImGui's example
-# on 3), and the programs it starts and offers (adele, the file browser; enya, the launcher),
+# (cher and its bar, and the Mojo terminal; ` Space opens enya, which finds and opens everything; Ladybird waits
+# on workspace 2 until that is shown, cher's keys file), and the
+# programs it offers (adele, the file browser; how the others are fetched and opened, cher-apps),
 # installed with it. cher runs it on the GPU, cher-cpu on the CPU.
-FROM /Dollyfile-system-tools 2175dc9e240c228c0ccbd65790b58c2aba542a7d1cef7d8a6425030af49fac0e
-INSTALL /demos/cher/Dollyfile-cher-build 8dadb7251dff66784511382a18aa2dd01085459272852b4766414d237656b53c
-INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 079496ae0c35f932d25929caa8c0f7416578ac4615adb5c6499b854b91b39ca4
-INSTALL /demos/whitney/Dollyfile-whitney-fonts 99c4fd8fcd26e75b7a7cb2106e2564e64cff1528a33217a7f7ee59b59ca60cf8
-INSTALL /demos/ladybird/Dollyfile-ladybird-whitney 210e84dc14ed90a1c49ca1924dc643f3f5be3136243caa1d4b7d43328e4f3579
-INSTALL /demos/whitney/Dollyfile-imgui-whitney c78b550346bec19066f175a5b4dec8ad50d936c87235efa4300d342a75c7ffd8
-INSTALL /demos/adele/Dollyfile-adele e7caab42513e880c7c6a83749eaa52cd98ae40c7eb8e42fe3635e1a33560c3f1
-INSTALL /demos/enya/Dollyfile-enya 23046bd82321725bde842a4a241a68204b94a79d15cd0bf9285bba3c8cc8033c
-INSTALL /demos/desktop/Dollyfile-amy-gui f417ec0b55d7a1a643ac7287582a0d806fcdcebdc83335fac49631e1269f1513
-INSTALL /demos/desktop/Dollyfile-amy-categories b659df9c2cc256640a060c88259b51238145b61e0e9e64a8d1f50d6b7e9f1e2e
+FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
+INSTALL /demos/cher/Dollyfile-cher-build 975854b7d9ac07382ae58726025808e258fbbfe5114db3d3d4582e2497f55759
+INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal f17619b02b590d3c291e6a07d0e91396320fbff019bd5863a3342026dfdfc94c
+INSTALL /demos/whitney/Dollyfile-whitney-fonts 637a0d27a9434602ed335ecbc2eb48a374d648f3066b7bf9160d8bcb07fcf0d1
+INSTALL /demos/adele/Dollyfile-adele ce8f42c4ca39691f8d7deb7d4c7fb8abc1297ecd1db2c012c4a9dabd1e9cc77f
+INSTALL /demos/cher/Dollyfile-cher-apps 80b0e1fc3a3a3501e0032d38ced8e74946db6a6808e569fa9e14141ad0b52241
+INSTALL /demos/ladybird/Dollyfile-ladybird-whitney 57b1b1abc39ad4125a542072f8beaaee07b4d7c70645541d5911e7313e241b70
+INSTALL /demos/enya/Dollyfile-enya 20e876c19f510f7b83875b48eec48ce5b768e55925e495052f835d91419e90fe
+INSTALL /demos/desktop/Dollyfile-amy-categories 4bb779c342ac490f201d8ce2026fc82c8179ccf97664b91e1b49269ed8ac7e69
+# The first terminal says how to go on, in its first picture: nothing opens that was not asked for.
+FILE /usr/share/cher/first-shell
+    #!/bin/slop
+    until test -s /tmp/cher/state; do sleep 0.05; done
+    if grep -q '^handheld' /tmp/cher/state
+    then printf 'Tap \033[33mmenu\033[0m, above: programs, tools, languages.\n\n'
+    else
+      printf '\033[33m`\033[0m shows the keys, \033[33m` Space\033[0m finds and fetches programs, tools, languages, libraries.\n'
+      printf 'With a finger: \033[33mmenu\033[0m, above.\n\n'
+    fi
+    export SHELL=/bin/slop
+    exec /bin/slop
 FILE /etc/dolly/init.slop
+    # On the console for the second until cher's first picture.
+    printf 'cher starts...\n'
     export DOLLY_WINDOWS=/dev/win
-    cher &
-    manager=$!
+    export PATH=/usr/share/cher/bin:$PATH
+    # A saved session, opened again.
+    if test -e /tmp/cher
+    then
+      /usr/share/enya/start restored &
+      while test -e /tmp/cher; do sleep 0.02; done
+    fi
+    # The page's address can name a program: that opens alone, and the terminal after it. cher starts it
+    # itself, for one that takes the whole page can have it only from cher.
+    if test -e /tmp/opened-with
+    then
+      cher "/usr/share/enya/start asked slop -c 'SHELL=/usr/share/cher/first-shell exec terminal'" &
+      manager=$!
+    else
+      cher &
+      manager=$!
+      SHELL=/usr/share/cher/first-shell terminal &
+    fi
     bar &
-    terminal &
-    ladybird https://slopshare.dev &
-    imgui-whitney &
-    wait $manager
+    slop -c 'sleep 1; exec /usr/share/enya/start list' &
+    # Ended by itself it starts again, at most three times in a minute: a browser takes the graphics device
+    # from a page, a phone's in the background as a rule, and cher ends with it. What draws without the
+    # device comes back in its window; what draws with it ends too, at its next picture.
+    since=0
+    until wait $manager
+    do
+      now=$(date +%s)
+      if test $((now - since)) -ge 60
+      then
+        since=$now
+        again=0
+      fi
+      again=$((again + 1))
+      if test $again -gt 3
+      then
+        break
+      fi
+      printf '\nDolly: cher ended and starts again. Windows drawn on the lost graphics device are gone.\n'
+      cher &
+      manager=$!
+    done
     printf '\nDolly: cher has ended.\n'
     drain-input 'Press Enter for the recovery Slop shell. ' && /bin/foreground -i /bin/slop

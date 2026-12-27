@@ -83,6 +83,7 @@ struct node {
   mode_t mode;
   ino_t inode;
   uint32_t opens;   /* open descriptions, and the kernel's working directory */
+  uint32_t children; /* the directories whose parent it is, those without a name too */
   node *parent;     /* a directory's; the root's is itself */
   entry *named;     /* its name, or NULL once it has none (and the root) */
   struct timespec access, modification, change;
@@ -106,7 +107,7 @@ typedef struct {
   int close_on_exec;
 } descriptor;
 
-static node *root, *working;
+static node *root, *working, *devices;
 static descriptor *table;
 static size_t table_size;
 static ino_t last_inode;
@@ -171,10 +172,21 @@ static void destroy(node *gone) {
   free(gone);
 }
 
-/* A node goes when it has neither a name nor an open description. */
+/* A node goes when it has no name, no open description and no directory whose ".." it is; its
+ * own parent may go with it. */
 static void unreferenced(node *gone) {
-  if (gone != NULL && gone != root && gone->named == NULL && gone->opens == 0) destroy(gone);
+  while (gone != NULL && gone != root && gone->named == NULL && gone->opens == 0 && gone->children == 0) {
+    node *parent = gone->parent;
+    destroy(gone);
+    if (parent != NULL) parent->children--;
+    gone = parent;
+  }
 }
+
+/* The names in /dev are the kernel's, which opens the directory's mode while it makes one
+ * (dolly_kernel_make_device): a program that writes its output beside /dev/null and renames it
+ * over the device would take it from every other. */
+static int fixed_names(const node *directory) { return directory == devices && (directory->mode & S_IWUSR) == 0; }
 
 /* ---- Directories ---- */
 
@@ -216,6 +228,8 @@ static void compact(node *directory) {
 }
 
 static int insert(node *directory, const char *name, size_t length, node *child) {
+  if (directory != root && directory->named == NULL) return -ENOENT;
+  if (fixed_names(directory)) return -EACCES;
   if (directory->directory.used - directory->directory.live > directory->directory.live + 64 &&
       directory->opens == 0) compact(directory);
   if (directory->directory.used == directory->directory.capacity) {
@@ -241,7 +255,12 @@ static int insert(node *directory, const char *name, size_t length, node *child)
   directory->directory.order[directory->directory.used++] = made;
   directory->directory.live++;
   child->named = made;
-  if (child->kind == DIRECTORY) child->parent = directory;
+  if (child->kind == DIRECTORY && child->parent != directory) {
+    node *previous = child->parent;
+    child->parent = directory;
+    directory->children++;
+    if (previous != NULL) previous->children--;
+  }
   modified(directory);
   return 0;
 }
@@ -402,14 +421,6 @@ static int fits(size_t growth) {
       growth <= dolly_kernel_memory_maximum - reserve_bytes - used;
 }
 
-static void *reallocate_leaving_reserve(void *bytes, size_t size) {
-  void *reserve = malloc(reserve_bytes);
-  if (reserve == NULL) return NULL;
-  void *resized = realloc(bytes, size);
-  free(reserve);
-  return resized;
-}
-
 static int reserve(node *file, size_t wanted) {
   /* A growth of many blocks that cannot fit is refused before it takes any: allocating until
    * memory ran out left kernel memory at its maximum, which never shrinks, and Chrome then
@@ -426,7 +437,8 @@ static int reserve(node *file, size_t wanted) {
     const size_t start = (file->file.count - 1) * (size_t)BLOCK;
     size_t grown = wanted - start > 2 * file->file.last ? wanted - start : 2 * file->file.last;
     if (grown > BLOCK) grown = BLOCK;
-    void *block = reallocate_leaving_reserve(file->file.blocks[file->file.count - 1], grown);
+    if (!fits(grown - file->file.last)) return 0;
+    void *block = realloc(file->file.blocks[file->file.count - 1], grown);
     if (block == NULL) return 0;
     file->file.blocks[file->file.count - 1] = block;
     file_bytes += grown - file->file.last;
@@ -540,6 +552,7 @@ static long write_node(node *written, const uint8_t *bytes, size_t length, uint6
   case INPUT:
     return -EROFS;
   case FILE_NODE: {
+    if (length == 0) return 0;
     if (offset > SIZE_MAX - length) return -EFBIG;
     written->file.version = ++last_version;
     modified(written);
@@ -598,15 +611,6 @@ static long install(description *open, int close_on_exec, long lowest) {
   return (long)number;
 }
 
-static description *describe(node *opened, int flags) {
-  description *open = calloc(1, sizeof(*open));
-  if (open == NULL) return NULL;
-  open->node = opened;
-  open->flags = flags;
-  opened->opens++;
-  return open;
-}
-
 static void drop(description *open) {
   if (--open->references != 0) return;
   node *opened = open->node;
@@ -632,8 +636,16 @@ static int writable(const description *open) {
 
 long __dolly_sys_openat(long directory, long path_address, long flags, long mode) {
   const char *path = (const char *)path_address;
-  walk *walked = malloc(sizeof(*walked));
-  if (walked == NULL) return -ENOMEM;
+  /* The descriptor first: out of memory, no file is made or emptied. */
+  description *open = calloc(1, sizeof(*open));
+  if (open == NULL) return -ENOMEM;
+  const long number = install(open, (flags & O_CLOEXEC) != 0, 0);
+  walk *walked = number < 0 ? NULL : malloc(sizeof(*walked));
+  if (walked == NULL) {
+    if (number >= 0) table[number].open = NULL;
+    free(open);
+    return -ENOMEM;
+  }
   const int create = (flags & O_CREAT) != 0, exclusive = create && (flags & O_EXCL) != 0;
   long result = walk_at(directory, path, !exclusive && (flags & O_NOFOLLOW) == 0, walked);
   node *opened = walked->node;
@@ -656,18 +668,15 @@ long __dolly_sys_openat(long directory, long path_address, long flags, long mode
              (opened->kind == FILE_NODE || opened->kind == INPUT)) result = resize(opened, 0);
   }
   free(walked);
-  if (result != 0) return result;
-  description *open = describe(opened, (int)flags & ~(O_CREAT | O_EXCL | O_NOCTTY | O_TRUNC | O_CLOEXEC));
-  if (open == NULL) {
-    unreferenced(opened);
-    return -ENOMEM;
+  if (result != 0) {
+    table[number].open = NULL;
+    free(open);
+    return result;
   }
-  result = install(open, (flags & O_CLOEXEC) != 0, 0);
-  if (result < 0) {
-    open->references = 1;
-    drop(open);
-  }
-  return result;
+  open->node = opened;
+  open->flags = (int)flags & ~(O_CREAT | O_EXCL | O_NOCTTY | O_TRUNC | O_CLOEXEC);
+  opened->opens++;
+  return number;
 }
 
 long __dolly_sys_close(long number) {
@@ -954,6 +963,8 @@ long __dolly_sys_unlinkat(long directory, long path, long flags) {
     if (gone->kind == DIRECTORY) status = -EISDIR;
     else if (walked->slash) status = -ENOTDIR;
   }
+  if (status == 0 && gone == devices) status = -EBUSY;
+  else if (status == 0 && fixed_names(walked->parent)) status = -EACCES;
   if (status == 0) {
     take(walked->parent, gone->named);
     gone->change = now();
@@ -978,25 +989,27 @@ long __dolly_sys_renameat2(long from_directory, long from_path, long to_director
   else if (to->slash && replaced != NULL && replaced->kind != DIRECTORY) status = -ENOTDIR;
   else if (moved == replaced) status = 0;
   else if (replaced != NULL && (flags & RENAME_NOREPLACE) != 0) status = -EEXIST;
+  else if (moved == devices || replaced == devices) status = -EBUSY;
+  else if (fixed_names(from->parent)) status = -EACCES;
   else if (moved->kind == DIRECTORY && inside(to->parent, moved)) status = -EINVAL;
   else if (replaced != NULL && moved->kind == DIRECTORY && replaced->kind != DIRECTORY) status = -ENOTDIR;
   else if (replaced != NULL && moved->kind != DIRECTORY && replaced->kind == DIRECTORY) status = -EISDIR;
   else if (replaced != NULL && replaced->kind == DIRECTORY && replaced->directory.live != 0) status = -ENOTEMPTY;
   if (status == 0 && moved != replaced) {
-    /* The new name first: a failed allocation leaves the moved file its old one. */
+    /* The new name first: a failed allocation leaves both files their old ones. */
     entry *old_name = moved->named;
-    if (replaced != NULL) {
-      take(to->parent, replaced->named);
-      replaced->change = now();
-    }
     status = insert(to->parent, to->name, to->length, moved);
     if (status == 0) {
       entry *new_name = moved->named;
+      if (replaced != NULL) {
+        take(to->parent, replaced->named);
+        replaced->change = now();
+        unreferenced(replaced);
+      }
       take(from->parent, old_name);
       moved->named = new_name;
       moved->change = now();
     }
-    unreferenced(replaced);
   }
   free(from);
   return status;
@@ -1224,17 +1237,19 @@ int dolly_fs_start(void) {
   root->parent = root;
   working = root;
   root->opens = 1;
-  node *dev = make(DIRECTORY, S_IFDIR | 0555), *tmp = make(DIRECTORY, S_IFDIR | 0777);
+  node *dev = make(DIRECTORY, S_IFDIR | 0755), *tmp = make(DIRECTORY, S_IFDIR | 0777);
   if (dev == NULL || tmp == NULL || insert(root, "dev", 3, dev) != 0 || insert(root, "tmp", 3, tmp) != 0) return -ENOMEM;
-  static const struct { const char *name; enum device device; mode_t mode; } devices[] = {
+  static const struct { const char *name; enum device device; mode_t mode; } mounts[] = {
     {"null", NULL_DEVICE, 0666}, {"zero", ZERO, 0666}, {"random", RANDOM, 0444}, {"urandom", RANDOM, 0444},
     {"stdin", STANDARD_INPUT, 0444}, {"stdout", BOOT_TEXT, 0222}, {"stderr", BOOT_TEXT, 0222},
     {"dolly-stdout", TERMINAL, 0222}, {"dolly-stderr", TERMINAL, 0222}, {"tty", TERMINAL, 0666},
   };
-  for (size_t index = 0; index < sizeof(devices) / sizeof(*devices); ++index) {
-    const int status = mount_device(dev, devices[index].name, devices[index].device, devices[index].mode);
+  for (size_t index = 0; index < sizeof(mounts) / sizeof(*mounts); ++index) {
+    const int status = mount_device(dev, mounts[index].name, mounts[index].device, mounts[index].mode);
     if (status != 0) return status;
   }
+  devices = dev;
+  devices->mode = S_IFDIR | 0555;
   static const char *const streams[] = {"/dev/stdin", "/dev/stdout", "/dev/stderr"};
   for (int stream = 0; stream < 3; ++stream) {
     const long opened = __dolly_sys_openat(AT_FDCWD, (long)streams[stream], stream == 0 ? O_RDONLY : O_WRONLY, 0);

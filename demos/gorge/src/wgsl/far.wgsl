@@ -1,0 +1,7 @@
+// Where there is no picture to draw, a world's fine grain is flat and its clock stands still.
+fn grain_on(p: vec3f, scale: vec3f, wide: f32) -> vec4f { return vec4f(0); }
+fn lettered(at: vec2f, wide: f32) -> f32 { return -4.0; }
+fn sunward() -> vec3f { return vec3f(0, 1, 0); }
+fn now() -> f32 { return 0.0; }
+fn raining() -> f32 { return 1.0; }
+fn viewer() -> vec3f { return vec3f(0, 2, 60); }

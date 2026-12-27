@@ -1,16 +1,9 @@
 /* The drawing of the bar with tabs and of the landing's home (ui.h): the terminal's font through stb_truetype, each glyph rasterized once
- * a size; icons through stb_image (PNG) and nanosvg (SVG); and a page shown a band of rows at a
+ * a size; icons (icon.h); and a page shown a band of rows at a
  * time, so a line that changes costs its own rows and a scroll costs one write. */
 #define STB_TRUETYPE_IMPLEMENTATION
 #include "stb_truetype.h"
-#define STB_IMAGE_IMPLEMENTATION
-#define STBI_ONLY_PNG
-#define STBI_NO_STDIO
-#include "stb_image.h"
-#define NANOSVG_IMPLEMENTATION
-#include "nanosvg.h"
-#define NANOSVGRAST_IMPLEMENTATION
-#include "nanosvgrast.h"
+#include "icon.h"
 #include "ui.h"
 
 #include <stdio.h>
@@ -205,61 +198,9 @@ void ui_show(ui_frame *frame) {
   tina_window_damage(&frame->window, 0, first, frame->width, rows);
 }
 
-/* The file's bytes, their count in *size; NULL where it cannot be read. */
-static unsigned char *file_bytes(const char *path, long *size) {
-  FILE *file = fopen(path, "rb");
-  if (file == NULL) return NULL;
-  fseek(file, 0, SEEK_END);
-  *size = ftell(file);
-  fseek(file, 0, SEEK_SET);
-  unsigned char *bytes = malloc((size_t)*size + 1);
-  if (bytes != NULL && fread(bytes, 1, (size_t)*size, file) != (size_t)*size) free(bytes), bytes = NULL;
-  fclose(file);
-  if (bytes != NULL) bytes[*size] = 0;
-  return bytes;
-}
-
 ui_icon ui_icon_read(const char *path, int size) {
-  ui_icon icon = {size, NULL};
-  long length;
-  unsigned char *bytes = file_bytes(path, &length);
-  if (bytes == NULL || size <= 0) return free(bytes), icon;
-  const char *dot = strrchr(path, '.');
-  icon.pixels = calloc((size_t)size * size, 4);
-  if (icon.pixels != NULL && dot != NULL && strcmp(dot, ".svg") == 0) {
-    /* nanosvg parses its text in place. */
-    NSVGimage *image = nsvgParse((char *)bytes, "px", 96);
-    NSVGrasterizer *rasterizer = nsvgCreateRasterizer();
-    if (image != NULL && rasterizer != NULL && image->width > 0 && image->height > 0) {
-      const float larger = image->width > image->height ? image->width : image->height;
-      nsvgRasterize(rasterizer, image, 0, 0, (float)size / larger, (unsigned char *)icon.pixels, size, size, size * 4);
-    } else free(icon.pixels), icon.pixels = NULL;
-    if (rasterizer != NULL) nsvgDeleteRasterizer(rasterizer);
-    if (image != NULL) nsvgDelete(image);
-  } else if (icon.pixels != NULL) {
-    int width, height, channels;
-    unsigned char *decoded = stbi_load_from_memory(bytes, (int)length, &width, &height, &channels, 4);
-    if (decoded == NULL) free(icon.pixels), icon.pixels = NULL;
-    /* Each of the icon's pixels the mean of the picture's it covers. */
-    for (int y = 0; decoded != NULL && y < size; ++y) {
-      for (int x = 0; x < size; ++x) {
-        const int x0 = x * width / size, x1 = (x + 1) * width / size > x0 ? (x + 1) * width / size : x0 + 1;
-        const int y0 = y * height / size, y1 = (y + 1) * height / size > y0 ? (y + 1) * height / size : y0 + 1;
-        unsigned sum[4] = {0, 0, 0, 0}, count = 0, alpha = 0;
-        for (int sy = y0; sy < y1 && sy < height; ++sy) {
-          for (int sx = x0; sx < x1 && sx < width; ++sx) {
-            const unsigned char *pixel = decoded + ((size_t)sy * width + sx) * 4;
-            for (int channel = 0; channel < 3; ++channel) sum[channel] += pixel[channel] * pixel[3];
-            alpha += pixel[3], ++count;
-          }
-        }
-        if (count == 0 || alpha == 0) continue;
-        icon.pixels[y * size + x] = sum[0] / alpha | sum[1] / alpha << 8 | sum[2] / alpha << 16 | alpha / count << 24;
-      }
-    }
-    stbi_image_free(decoded);
-  }
-  free(bytes);
+  ui_icon icon = {size, size > 0 ? calloc((size_t)size * size, 4) : NULL};
+  if (icon.pixels != NULL && icon_read(path, size, icon.pixels) != 0) free(icon.pixels), icon.pixels = NULL;
   return icon;
 }
 

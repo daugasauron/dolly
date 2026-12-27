@@ -1,0 +1,33 @@
+DOLLY 8
+PACKAGE rise-build
+REQUIRES HOST runtime@0
+REQUIRES HOST gpu@0
+REQUIRES HOST aretha@0
+
+# rise: a program being built, as a city (demos/rise).
+FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
+USE /Dollyfile-libdolly-gpu 251ccf6777a13084f02e69f40b85d2a75a1b96d94e4751486615abf61305221b
+USE /demos/tina/Dollyfile-tina de393839168d73e2cdae0726e5afa9ac41ce252b8db6ed790397b0466d1d1aa0
+USE /demos/mojo/Dollyfile-max c8d674c85a22d46cd2857efa47ff745b5b36d1d86c0254685b22cf4e00a25055
+USE /demos/whitney/Dollyfile-whitney 1f731e019a7185bf9f4cdd950c7cba47386a3c9c979c5673128968142ef5001f
+COPY /Dollyfile-ghostty-build 8e33428d9e8d2b9fec2e7027daacafc1345e9880522b178272fed7f18adad775 /usr/lib/libghostty-vt.a /usr/lib/rise/libghostty-vt.a
+COPY /Dollyfile-ghostty-build 8e33428d9e8d2b9fec2e7027daacafc1345e9880522b178272fed7f18adad775 /usr/include/ghostty /usr/lib/rise/ghostty
+COPY /Dollyfile-ghostty-build 8e33428d9e8d2b9fec2e7027daacafc1345e9880522b178272fed7f18adad775 /usr/share/licenses/ghostty /usr/share/licenses/rise/ghostty
+REQUIRES HEADER libc
+REQUIRES TOOL cc
+REQUIRES TOOL cp
+REQUIRES TOOL mkdir
+REQUIRES TOOL rm
+REQUIRES TOOL tar
+
+SOURCE /dist/static/rise/source.tar e27c27b00371107e7297ac09c41f8189adcf94dbd8ea0778ab0f564a154d46d7 /tmp/rise-build.tar
+SLOP tar -xf /tmp/rise-build.tar -C /
+SLOP CWD /tmp/rise-build cc -O2 -D_GNU_SOURCE -I /usr/lib/rise rise.c /usr/lib/rise/libghostty-vt.a -lwhitney -ltina -lmojo-rt -lmojo-gpu -ldolly-gpu -lm -o /usr/bin/rise
+SLOP mkdir -p /usr/share/rise && cp /tmp/rise-build/city.wgsl /usr/share/rise && rm -rf /tmp/rise-build /tmp/rise-build.tar /usr/lib/rise
+EXPORTS TOOL rise
+FOLDER /usr/share/licenses/rise
+FILE /usr/share/rise/city.wgsl
+FILE /usr/share/man/cat1/rise.1
+    rise LIST: shows each project of the list as a city: a house is a file, as high as its compiling takes long.
+    It goes up from the record of its build, /usr/share/rise/NAME.seen, and by real compiles when it is built again.
+    A line of the list: name, folder, what make is told, the command that tries what it made, with tabs between.

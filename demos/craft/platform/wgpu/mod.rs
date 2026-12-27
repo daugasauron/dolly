@@ -1536,6 +1536,19 @@ impl dispatch::BlasInterface for DollyBlas {
 
 impl dispatch::TlasInterface for DollyTlas {}
 
+impl crate::Buffer {
+    /// The handle by which another program imports this buffer, a window's surface for its manager
+    /// (gpu@0's IMPORT). The work submitted before is sent first.
+    pub fn dolly_surface(&self) -> u64 {
+        let object = &self.inner.as_custom::<DollyBuffer>().unwrap().object;
+        let scope = object.gpu.with(|client| {
+            client.send(false);
+            client.g.scope
+        });
+        scope << 32 | object.handle
+    }
+}
+
 impl dispatch::BufferInterface for DollyBuffer {
     fn map_async(&self, mode: crate::MapMode, range: Range<crate::BufferAddress>, callback: BufferMapCallback) {
         let data = match mode {

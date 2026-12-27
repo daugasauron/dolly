@@ -46,3 +46,8 @@ It rebuilds nothing. The others: only mend the documents.
 ## Done when
 A changed line in `kernel/fs.c` that breaks a core test makes that test fail when the chart is followed, and
 `core-impact.sh` says "every image" for it.
+
+## State (25 December 2026, branch round/unlock)
+`npm run build:kernel` is there, `core-impact.sh` answers "every image" for `kernel/` and a host module's
+`kernel.c` or `ring.c`, and the container text is gone from both documents. Open: the check named under
+"Done when" with a broken line in `kernel/fs.c`, and `build.sh`'s warning about a kernel of other sources, which I left out.

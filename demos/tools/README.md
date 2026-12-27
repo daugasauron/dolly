@@ -58,6 +58,7 @@ the script would find here, in the comments beside its flags.
 - `tools-build`: A build stage: `cmake-build` with `mandoc`, the base of these packages.
 - `tar`: sbase's `tar`, which also writes archives, with gzip, bzip2 and xz.
 - `sbase`: more sbase commands: `yes`, `cal`, `sha1sum`, `sponge`, `uuencode`.
+- `trash`: moves files to `~/.local/share/Trash/files` instead of deleting them.
 
 `man` prints a page of text (`/usr/share/man/cat1`) as it is and has no
 formatter, so a package formats its upstream page when it is built:

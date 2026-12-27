@@ -10,11 +10,18 @@ import { basename, dirname, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { Readable } from "node:stream";
 import { constants, createBrotliCompress } from "node:zlib";
-import { compareVersions, releaseVersion, robotsText, versionName } from "./release-layout.mjs";
+import { compareVersions, releaseVersion, robotsText, rootPaths, versionName } from "./release-layout.mjs";
 import { fileManifest, releaseFiles, safePath } from "./site-release.mjs";
 import { sha256 } from "./sha256.mjs";
 import { siteContentSecurityPolicy } from "./serve.mjs";
 
+
+// The root's redirects: its pages lead to NEWEST's, and one that only an older version has to NEWEST's front page.
+function redirects(versions, newest) {
+  const now = rootPaths(versions.get(newest)), gone = new Set([...versions.values()].flatMap(files => rootPaths(files)));
+  return [...now.map(path => [path, path]), ...[...gone].filter(path => !now.includes(path)).sort().map(path => [path, ""])]
+    .map(([from, to]) => `/${from} /${newest}/${to} 302\n`).join("");
+}
 
 export async function refuseExisting(output) {
   try {
@@ -213,8 +220,7 @@ export async function exportCloudflarePages(archive, output, site) {
     if (!newest) throw new Error("no version to deploy");
     const published = path => readFile(resolve(destination, path), "utf8");
     const root = {
-      // An agent asking for /llms.txt is led to the newest version's, whose links are relative to it.
-      "_redirects": `/ /${newest}/ 302\n/llms.txt /${newest}/llms.txt 302\n`,
+      "_redirects": redirects(versions, newest),
       "_headers": pagesHeaders(await Promise.all(names.map(async name =>
         ({ name, paths: versions.get(name), headers: await published(`${name}/deployment.headers`) })))),
       "404.html": await published(`${newest}/404.html`),

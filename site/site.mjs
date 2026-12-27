@@ -51,7 +51,7 @@ async function imageBuilder() {
   return { inspect: inspectDollyfile, build, open: openCustomImage };
 }
 
-export async function bootRoute(mount, { image: route, mode = "snapshot", loadSession = false, named, ...options }) {
+export async function bootRoute(mount, { image: route, mode = "snapshot", loadSession = false, named, files = {}, ...options }) {
   // A directory that does not load names every module; run() then says why it failed.
   const modules = await pageModules({ image: route, mode, loadSession, images: options.images, records: options.records, named })
     .catch(() => hostManifests.map(({ url }) => url));
@@ -110,7 +110,7 @@ export async function bootRoute(mount, { image: route, mode = "snapshot", loadSe
         // A saved session is the whole filesystem: its custom image is not loaded.
         else if (image === "custom" && !selected) artifact = await customImages.loadCustomImage(source, custom.artifact);
         return {
-          message: { mode: "snapshot", ...source === undefined ? {} : { customSource: source },
+          message: { mode: "snapshot", files: selected ? {} : files, ...source === undefined ? {} : { customSource: source },
             ...artifact === undefined ? {} : { artifact } },
           transfers: [],
         };

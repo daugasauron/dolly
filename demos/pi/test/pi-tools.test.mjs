@@ -15,7 +15,14 @@ test.after(() => rm(root, { recursive: true, force: true }));
 const tools = new Map();
 dollyTools({ on() {}, registerTool: (tool) => tools.set(tool.name, tool) });
 const context = { cwd: root, sessionManager: { getSessionId: () => "test", getSessionFile() {} } };
-const run = (name, input, signal) => tools.get(name).execute("call", input, signal, undefined, context);
+const run = (name, input, signal, onUpdate) => tools.get(name).execute("call", input, signal, onUpdate, context);
+// Acts once the call has shown output, however long the machine took to start the command.
+const onOutput = (act) => ({ content }) => { if (content[0]?.text) act(); };
+// Lets the call's 120 s pass at its first output; what the tool waits for afterwards is on the real clock again.
+const timedOut = (t, command) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  return run("bash", { command, timeout: 120 }, undefined, onOutput(() => { t.mock.timers.tick(120_000); t.mock.timers.reset(); }));
+};
 
 test("Pi's Slop tool keeps upstream truncation and its full-output file", async () => {
   const result = await run("bash", { command: "seq 1 3000" });
@@ -25,23 +32,26 @@ test("Pi's Slop tool keeps upstream truncation and its full-output file", async 
   } finally { await rm(fullOutput); }
 });
 
-test("Pi's Slop tool reports exit status, cancellation and timeout after partial output", async () => {
+test("Pi's Slop tool reports exit status, cancellation and timeout after partial output", async (t) => {
   const failed = await run("bash", { command: "printf partial; exit 7" });
   assert.equal(failed.isError, true);
   assert.equal(failed.content[0].text, "partial\n\nCommand exited with code 7");
-  await assert.rejects(run("bash", { command: "printf partial; exec sleep 5" }, AbortSignal.timeout(300)),
+  const cancel = new AbortController();
+  // A command that isn't ended says "late" after a minute.
+  const goesOn = "printf partial; for i in $(seq 60); do sleep 1; done; printf late";
+  await assert.rejects(run("bash", { command: goesOn }, cancel.signal, onOutput(() => cancel.abort())),
     /^Error: partial\n\nCommand aborted$/);
-  await assert.rejects(run("bash", { command: "printf partial; exec sleep 5", timeout: 0.3 }),
-    /^Error: partial\n\nCommand timed out after 0.3 seconds$/);
+  await assert.rejects(timedOut(t, "printf partial; exec sleep 60"), /^Error: partial\n\nCommand timed out after 120 seconds$/);
 });
 
-test("A program left in the background holds neither the call nor its timeout", async () => {
-  const started = performance.now();
-  const result = await run("bash", { command: "sleep 5 & echo started" });
-  assert.equal(result.content[0].text, "started\n");
-  await assert.rejects(run("bash", { command: "sleep 5 & printf partial; exec sleep 5", timeout: 0.3 }),
-    /^Error: partial\n\nCommand timed out after 0.3 seconds$/);
-  assert.ok(performance.now() - started < 3000, "both calls ended with their shells");
+test("A program left in the background holds neither the call nor its timeout", async (t) => {
+  // Each program says its number and still runs when its call has ended.
+  const left = ({ content }) => process.kill(Number(content[0].text.match(/^\d+$/m)[0]), "SIGKILL");
+  left(await run("bash", { command: "sleep 60 & echo $!" }));
+  await assert.rejects(timedOut(t, "sleep 60 & printf $!; exec sleep 60"), ({ message }) => {
+    assert.match(message, /^\d+\n\nCommand timed out after 120 seconds$/);
+    return left({ content: [{ text: message }] });
+  });
   assert.equal((await run("bash", { command: 'printf %s "$GIT_EDITOR"' })).content[0].text, "true", "git opens no editor");
 });
 

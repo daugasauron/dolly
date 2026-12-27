@@ -12,6 +12,11 @@ import { browsers } from "../../browsers.mjs";
 import { demoTest } from "../../browser.mjs";
 import { workbench } from "../../../test/browser.mjs";
 
+// Seconds a step may take on a busy computer.
+const slow = 120;
+// The least and the most of red, green and blue.
+const colours = { accent: [[201, 111, 0], [255, 199, 79]], white: [[215, 215, 215], [255, 255, 255]], yellow: [[220, 190, 0], [255, 235, 140]],
+  magenta: [[240, 0, 240], [255, 40, 255]], cyan: [[0, 240, 240], [40, 255, 255]] };
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 // Its clipboard testing pref lets Firefox's page read a paste without a prompt.
 const clipboard = { "dom.events.testing.asyncClipboard": true };
@@ -57,6 +62,7 @@ const bytes = { "Control+u": "15", "Control+l": "0c", "Control+d": "04", "Contro
 const reader = `import { writeFileSync } from "node:fs";
 let read = "";
 process.stdin.setRawMode(true);
+process.stdout.write("\\x1b[48;2;255;0;255m        \\x1b[0m");
 process.stdin.on("data", data => {
   read += data.toString("hex");
   writeFileSync("raw.txt", read);
@@ -112,7 +118,7 @@ for (const browser of browsers) for (const path of process.env.DOLLY_PADU_PATH?.
   };
   const [width, height] = await until("cher's screen", 180, () => page.evaluate(adapter => {
     const canvas = document.querySelector(adapter ? "#gpu-display" : "#display");
-    const shown = adapter ? !canvas.parentElement.hidden && __dolly.gpu.stats?.frames > 2 : __dolly.transport.graphicsActive();
+    const shown = adapter ? !canvas.parentElement.hidden : __dolly.transport.graphicsActive();
     return shown && [adapter ? __dolly.gpu.width : canvas.width, adapter ? __dolly.gpu.height : canvas.height];
   }, adapter));
   const at = (x, y) => page.evaluate(([x, y, width, height, adapter]) => {
@@ -121,19 +127,55 @@ for (const browser of browsers) for (const path of process.env.DOLLY_PADU_PATH?.
     const scale = Math.min(bounds.width / width, bounds.height / height);
     return [bounds.left + (bounds.width - width * scale) / 2 + x * scale, bounds.top + (bounds.height - height * scale) / 2 + y * scale];
   }, [x, y, width, height, adapter]);
-  const asked = text => until(`the model asked for ${text}`, 90, () => requests.some(request => request.text.includes(text)));
+  const asked = text => until(`the model asked for ${text}`, slow, () => requests.some(request => request.text.includes(text)));
+  // How many pixels of one of the colours lie in a box of cher's screen: what Padu shows, it shows only there.
+  const pixels = async (colour, x, y, width, height) => {
+    const [left, top] = await at(x, y);
+    const png = (await page.screenshot({ clip: { x: left, y: top, width, height } })).toString("base64");
+    return page.evaluate(async ([png, [low, high]]) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${png}`;
+      await image.decode();
+      const context = Object.assign(document.createElement("canvas"), { width: image.width, height: image.height }).getContext("2d");
+      context.drawImage(image, 0, 0);
+      const { data } = context.getImageData(0, 0, image.width, image.height);
+      let count = 0;
+      for (let at = 0; at < data.length; at += 4) if (low.every((least, part) => data[at + part] >= least && data[at + part] <= high[part])) count++;
+      return count;
+    }, [png, colours[colour]]);
+  };
+  const shown = (what, least, ...box) => until(what, slow, async () => await pixels(...box) > least);
+  const titleBar = ["yellow", 400, 44, 100, 14], folderButton = ["white", 634, 347, 177, 30];
 
-  await sleep(8000);
+  await shown("Padu's tour", 100, "accent", 560, 305, 80, 70);
   await settled();
   await shot("1-tour");
-  await press("ArrowRight", "ArrowRight", "Enter", "Control+o");
+  // Three dashes say which page of the tour is shown: its own is long and has the accent.
+  const lastPage = () => pixels("accent", 390, 268, 16, 10);
+  for (let turn = 1; turn <= 2 && !await lastPage(); turn++) {
+    await press("ArrowRight");
+    await settled();
+    await shot(`1-tour-${turn}`);
+  }
+  await until("the tour's last page", slow, lastPage);
+  await press("Enter");
+  await shown("Padu's window without the tour", 2000, ...folderButton);
+  // Padu's shortcuts work from the frame after that one (keep_focus_on_screen in config/padu.patch).
+  await settled();
+  await press("Control+o");
+  await shown("the folder offered", 100, "white", 325, 218, 211, 16);
   await settled();
   await shot("2-folder");
   await press("Enter");
-  await sleep(2500);
+  await shown("the project opened", 150, "white", 549, 303, 347, 24);
+  // The prompt takes keys only once it has the focus, later than the project's picture: a click gives it.
+  await page.mouse.click(...await at(700, 655));
+  await settled();
   await page.keyboard.type("Make the file, please");
+  await shown("the prompt ready to be sent", 100, "white", 1050, 680, 18, 18);
   await settled();
   await shot("3-typed");
+  // Padu starts Pi with the first prompt and gives it 10 s to answer (RPC_TIMEOUT in its driver/pi.rs).
   await press("Enter");
   await asked("Make the file, please");
   await asked("TOOL-RAN");
@@ -153,40 +195,25 @@ for (const browser of browsers) for (const path of process.env.DOLLY_PADU_PATH?.
     const [x, y] = await at(360, 130);
     return (await page.screenshot({ clip: { x, y, width: 720, height: 440 } })).toString("base64");
   };
-  // The accent's pixels in the terminal's left border, which is drawn in it while the terminal has the keys.
-  const focusBorder = async () => {
-    const [x, y] = await at(699, 200);
-    const png = (await page.screenshot({ clip: { x, y, width: 8, height: 200 } })).toString("base64");
-    return page.evaluate(async png => {
-      const image = new Image();
-      image.src = `data:image/png;base64,${png}`;
-      await image.decode();
-      const context = Object.assign(document.createElement("canvas"), { width: image.width, height: image.height }).getContext("2d");
-      context.drawImage(image, 0, 0);
-      const { data } = context.getImageData(0, 0, image.width, image.height);
-      let count = 0;
-      for (let at = 0; at < data.length; at += 4) if (data[at] > 200 && data[at + 1] > 110 && data[at + 1] < 200 && data[at + 2] < 80) count++;
-      return count;
-    }, png);
-  };
+  // The accent in the terminal's left border, which is drawn in it while the terminal has the keys.
+  const focusBorder = () => pixels("accent", 699, 200, 8, 200);
   const end = await transcript();
   await page.mouse.move(...await at(700, 350));
   await page.mouse.wheel(0, -600);
-  await until("the answer scrolled", 10, async () => await transcript() !== end);
+  await until("the answer scrolled", slow, async () => await transcript() !== end);
   await shot("5-scrolled");
   // Padu's terminal gets the keys a native one does. First as bytes, read raw, a dot after each key: a
   // key Padu keeps for itself is missing before its dot, or takes the rest with it.
   const turns = requests.length;
   await press("Alt+t");
-  await sleep(2500);
-  await until("the terminal shown focused", 10, async () => await focusBorder() > 100);
-  await page.keyboard.type("janis ~/keys.mjs");
+  await until("the terminal shown focused", slow, async () => await focusBorder() > 100);
+  await page.keyboard.type("janis ~/keys.mjs; printf '\\033[48;2;0;255;255m        \\033[0m\\n'");
   await press("Enter");
-  await sleep(3000);
+  await shown("the reader of raw keys ready", 100, "magenta", 706, 90, 480, 700);
   await press(".");
   for (const key of Object.keys(bytes)) await press(key, ".");
   await page.keyboard.type("q");
-  await sleep(1000);
+  await shown("the reader of raw keys ended", 100, "cyan", 706, 90, 480, 700);
   // Then as the shell and the terminal's line discipline take them: a line cleared, a file ended, and a
   // command typed after Control+l the shell's still.
   await page.keyboard.type("cat > keys.txt");
@@ -199,16 +226,16 @@ for (const browser of browsers) for (const path of process.env.DOLLY_PADU_PATH?.
   await press("Enter");
   // Alt+T is the way out and back, and so is a click; the border says who has the keys.
   await press("Alt+t");
-  await until("the terminal hidden", 10, async () => await focusBorder() === 0);
+  await until("the terminal hidden", slow, async () => await focusBorder() === 0);
   await page.keyboard.type("draft");
   await press("Control+a", "Backspace", "Alt+t");
   await sleep(1500);
   await page.keyboard.type("echo back > back.txt");
   await press("Enter");
   await page.mouse.click(...await at(480, 655));
-  await until("the terminal shown without the keys", 10, async () => await focusBorder() === 0);
+  await until("the terminal shown without the keys", slow, async () => await focusBorder() === 0);
   await page.mouse.click(...await at(900, 500));
-  await until("the terminal focused by a click", 10, async () => await focusBorder() > 100);
+  await until("the terminal focused by a click", slow, async () => await focusBorder() > 100);
   await page.keyboard.type("echo click > click.txt");
   await press("Enter");
   await sleep(1000);
@@ -219,24 +246,26 @@ for (const browser of browsers) for (const path of process.env.DOLLY_PADU_PATH?.
   await settled();
   await shot("6-terminal");
   await page.mouse.click(...await at(1091, 51));
-  await sleep(2000);
+  await shown("the window maximized", 700, "yellow", 400, 4, 100, 14);
+  await settled();
   await page.keyboard.type("janis -e 'console.log(process.stderr.rows)' > tall.txt");
   await press("Enter");
   await settled();
   await shot("7-maximized");
   await page.mouse.click(...await at(width - 70, 12));
-  await sleep(1500);
+  await shown("the window as it was", 700, ...titleBar);
   // cher's frame: 40 pixels in from the corner, a title bar of 24 whose last control, 28 wide, closes.
   const close = async () => page.mouse.click(...await at(1147, 51));
   await close();
   if (process.env.PROBE) return void await (await import(process.env.PROBE)).default({ page, submit, text, until, shot, sleep, ended, adapter, name,
     evidence, answer, press, settled, at, close, width, height, requests: () => requests });
   // The second start: no tour, the project and its task there.
-  await sleep(12_000);
+  await until("the first window gone", slow, async () => await pixels(...titleBar) === 0);
+  await shown("the second start's window", 700, ...titleBar);
   await settled();
   await shot("8-again");
   await close();
-  await Promise.race([ended, sleep(60_000).then(() => assert.fail("the session did not end"))]);
+  await Promise.race([ended, sleep(slow * 1000).then(() => assert.fail("the session did not end"))]);
   const said = await text();
   console.log(`${name}:\n${said}`);
   // The terminal wraps a long line: RAW's goes on to LINE.

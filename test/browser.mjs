@@ -22,7 +22,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { mkdir, readFile } from "node:fs/promises";
 import { chromium, devices, firefox, webkit } from "playwright-core";
-import { startBrowserServer } from "./browser-server.mjs";
+import { startBrowserServer, catalogImage } from "./browser-server.mjs";
 import { siteReference } from "../page/static-asset.mjs";
 
 const projectDir = new URL("..", import.meta.url).pathname;
@@ -40,7 +40,7 @@ export async function launchInstalledFirefox(preferences = {}) {
 
 // Firefox's storage waits for the disk at each fsync, over 10 s beside other writers (measured 22
 // December 2026): its profile, which Playwright makes in TMPDIR, is in memory.
-async function launchHeadlessFirefox(firefoxUserPrefs) {
+export async function launchHeadlessFirefox(firefoxUserPrefs) {
   const { TMPDIR } = process.env;
   if (existsSync("/dev/shm")) process.env.TMPDIR = "/dev/shm";
   try { return await firefox.launch({ headless: true, firefoxUserPrefs }); }
@@ -65,8 +65,8 @@ export const putFixture = async (submit, name, path) => put(submit, name, await 
 // Runs a case file's steps (test/cases/README.md) in the session's shell: its
 // files and fixtures first, each fixture the file of this repository it names,
 // then each step by /bin/slop in its directory, in order. Fails with the steps
-// whose status was not their own.
-export async function runSteps(submit, { directory, files = {}, fixtures = {}, steps }) {
+// whose status was not their own, each with the terminal as it left it where text() is given.
+export async function runSteps(submit, { directory, files = {}, fixtures = {}, steps }, text) {
   assert.equal(await submit(`mkdir -p ${directory} && cd ${directory}`), 0, directory);
   for (const [name, text] of Object.entries(files)) {
     const bytes = text.replaceAll("\\", "\\\\").replaceAll("\n", "\\n").replaceAll("\t", "\\t");
@@ -76,7 +76,7 @@ export async function runSteps(submit, { directory, files = {}, fixtures = {}, s
   const failures = [];
   for (const { why, script, status, fails } of steps) {
     const actual = await submit(`/bin/slop -c ${shellQuote(script)}`);
-    if (fails ? actual === 0 : actual !== status) failures.push({ why, script, expected: fails ? "a failure" : status, actual });
+    if (fails ? actual === 0 : actual !== status) failures.push({ why, script, expected: fails ? "a failure" : status, actual, terminal: await text?.() });
   }
   assert.deepEqual(failures, []);
 }
@@ -252,8 +252,9 @@ export async function waitForDisplay(page, predicate, arg, { timeout = 30000 } =
 // the recipe and entry is its ENTRY; setup(page) runs with the page's own. A test
 // of a host module opens `system` with the module added.
 export async function composed(hosts, packages, { base, http = [], files = {}, rows = [], entry = "/bin/foreground -i /bin/slop", setup } = {}) {
-  const { default: catalog } = await import("../dist/dolly-images.json", { with: { type: "json" } });
-  const definition = name => catalog.images.find(definition => definition.image === name);
+  const definitions = new Map();
+  for (const name of [...base ? [base] : [], ...packages]) definitions.set(name, await catalogImage(projectDir, name));
+  const definition = name => definitions.get(name);
   const pin = name => `${siteReference(definition(name).dollyfile)} ${definition(name).sha256}`;
   const modules = new Set([...base ? definition(base).hostRequirements : [], ...hosts.map(host => `${host}@0`)]);
   const recipe = ["DOLLY 8", "APPLICATION composed", ...[...modules].map(module => `REQUIRES HOST ${module}`), ...http,
@@ -274,40 +275,62 @@ export const workbench = (hosts = [], packages = [], options = {}) =>
   composed(["download", "upload", "http", ...hosts], ["transfer", "curl", "libdolly-download", "libdolly-upload", ...packages],
     { base: "system", ...options });
 
+// Meters what the page plays, per channel, through a muted gain: page.addInitScript(meterAudio) before
+// boot, then heardAudio(page) is the loudest RMS [left, right] any of its sounds reached since
+// audioMeters was last emptied.
+export function meterAudio() {
+  globalThis.audioMeters = [];
+  const connect = AudioNode.prototype.connect;
+  AudioNode.prototype.connect = function(target, ...rest) {
+    if (!(target instanceof AudioDestinationNode)) return connect.call(this, target, ...rest);
+    const { context } = this, splitter = context.createChannelSplitter(2), mute = context.createGain();
+    const meters = [context.createAnalyser(), context.createAnalyser()], peak = [0, 0], samples = new Float32Array(2048);
+    mute.gain.value = 0;
+    connect.call(this, splitter);
+    meters.forEach((meter, channel) => { splitter.connect(meter, channel); meter.connect(mute); });
+    setInterval(() => {
+      if (!audioMeters.includes(peak)) audioMeters.push(peak.fill(0));
+      meters.forEach((meter, channel) => {
+        meter.getFloatTimeDomainData(samples);
+        peak[channel] = Math.max(peak[channel], Math.sqrt(samples.reduce((sum, x) => sum + x * x, 0) / samples.length));
+      });
+    }, 10);
+    return connect.call(mute, target);
+  };
+}
+export const heardAudio = page => page.evaluate(() => audioMeters.reduce((loudest, peak) => peak.map((x, i) => Math.max(x, loudest[i])), [0, 0]));
+
 // A phone's browser context: Chrome's Pixel 7; Firefox, which Playwright gives no phone, a touch
 // context of its size (no pointer hovers in either).
 export const phoneContext = name => name === "chromium" ? devices["Pixel 7"] : { hasTouch: true, viewport: devices["Pixel 7"].viewport };
 
 // A phone's fingers and keyboard on a page of phoneContext: Chromium's own touch events and input
 // method (CDP); in Firefox touch PointerEvents dispatched where they land and Playwright's
-// insertText. fingers(type, points) puts fingers down at CSS points, moves or lifts them;
+// insertText. fingers(type, points) puts fingers down at CSS points, moves or lifts them, all
+// together; dispatched(type, points) does it with PointerEvents in both browsers, for some of them
+// too, each with its number, [x, y, number] (Chromium's own interface lifts only all at once);
 // tap(point, hold) is a finger down for hold milliseconds; press(label) taps a button of the
 // page's bar, which Firefox's dispatched events do not click; insert(text) is what the phone's
 // keyboard writes without a key event, as Gboard writes each letter.
 export async function phone(name, page) {
   const cdp = name === "chromium" && await page.context().newCDPSession(page);
-  async function fingers(type, points) {
-    if (cdp) {
-      await cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : points.map(([x, y], id) => ({ x, y, id })) });
-      return;
-    }
-    // A finger's events go where it went down, as a touchscreen's do.
-    const dispatched = { touchStart: "pointerdown", touchMove: "pointermove", touchEnd: "pointerup" }[type];
-    await page.evaluate(([type, points]) => points.forEach(([x, y], id) => {
-      const targets = globalThis.fingerTargets ??= new Map();
-      if (type === "pointerdown") targets.set(id, document.elementFromPoint(x, y));
-      targets.get(id).dispatchEvent(new PointerEvent(type, { pointerId: 20 + id, pointerType: "touch", isPrimary: id === 0, button: 0,
-        buttons: type === "pointerup" ? 0 : 1, pressure: type === "pointerup" ? 0 : 0.5, clientX: x, clientY: y,
-        bubbles: true, cancelable: true }));
-    }), [dispatched, points]);
-  }
+  // A finger's events go where it went down, as a touchscreen's do.
+  const dispatched = (type, points) => page.evaluate(([type, points]) => points.forEach(([x, y, own], at) => {
+    const id = own ?? at, targets = globalThis.fingerTargets ??= new Map();
+    if (type === "pointerdown") targets.set(id, document.elementFromPoint(x, y));
+    targets.get(id).dispatchEvent(new PointerEvent(type, { pointerId: 20 + id, pointerType: "touch", isPrimary: id === 0, button: 0,
+      buttons: type === "pointerup" ? 0 : 1, pressure: type === "pointerup" ? 0 : 0.5, clientX: x, clientY: y,
+      bubbles: true, cancelable: true }));
+  }), [{ touchStart: "pointerdown", touchMove: "pointermove", touchEnd: "pointerup" }[type], points]);
+  const fingers = cdp ? (type, points) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : points.map(([x, y], id) => ({ x, y, id })) })
+    : dispatched;
   async function tap(point, hold = 40) {
     await fingers("touchStart", [point]);
     await new Promise(resolve => setTimeout(resolve, hold));
     await fingers("touchEnd", [point]);
   }
   return {
-    cdp, fingers, tap,
+    cdp, dispatched, fingers, tap,
     async press(label) {
       const button = page.locator("#buttons button", { hasText: new RegExp(`^${label}$`) });
       const box = await button.boundingBox();
@@ -329,8 +352,25 @@ export async function compose(page, text, steps = []) {
   await cdp.detach();
 }
 
+// Answers the page's own question (page/look.mjs) once it stands: with a text for its field, true for its
+// yes, or null for Cancel. Resolves to what it said.
+export async function answerAsk(page, answer) {
+  const dialog = page.locator(".dolly-ask[open]");
+  await dialog.waitFor();
+  const said = await dialog.innerText();
+  if (typeof answer === "string") await dialog.locator("input").fill(answer);
+  await dialog.locator(answer === null ? "button:not(.primary)" : "button.primary").click();
+  await dialog.waitFor({ state: "detached" });
+  return said;
+}
+
+// Resolves once what a program made the page show takes an answer (page/look.mjs, answersOnlyWhenStill): it was on the
+// screen, and no key or button was pressed, for half a second.
+export const answerable = page => page.evaluate(() => new Promise(resolve =>
+  requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 550)))));
+
 export async function browserTest(label, { image = "default", server: serverOptions, timeout = 120_000, launch = {}, browsers } = {}, test) {
-  const asked = process.argv.slice(2);
+  const asked = process.argv.length > 2 ? process.argv.slice(2) : process.env.DOLLY_BROWSER ? [process.env.DOLLY_BROWSER] : [];
   // A test whose claim is not the browser's names the one that shows it (`browsers`); another runs it
   // only when it alone is asked for.
   const both = !asked.length || asked.includes("chromium") && asked.includes("firefox");

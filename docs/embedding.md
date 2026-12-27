@@ -44,7 +44,9 @@ npm install @daugasauron/dolly-host-gpu @daugasauron/dolly-host-microphone @daug
 | `files` | `{ "/path": text or bytes }` written before the program starts |
 | `site` | A site serving Dolly's own pages (sessions, docs) |
 | `session` | A saved session to open ([sessions](sessions.md)) |
-| `links` | `{ name: { href, text } }`: the links out of the page. A program names one (`href@0`); the page offers it in a note of its own, and the user's click there opens it in a new tab |
+| `recover` | In place of `session`, a saved session, of any version, whose files to take: a fresh start with `files`, and the save's `/home` and `/workspace` under `/workspace/recovered-NAME`; the handle's `recovered` then names that folder |
+| `links` | `{ name: { href, text, open } }`: the links out of the page. A program names one (`href@0`); the page offers it in a note of its own, and the user's click there opens it in a new tab. With `open`, a function, the page opens that link by it at once, without the note, while the browser counts a press or key as the user's own |
+| `openLinks` | `true` also lets a program give any web address (`href URL`, a click on a link in Pi GPUI): the page's note shows it whole, and only the user's click opens it in a new tab. Off unless given |
 | `memory` | `{ kernel, threads }`: the kernel's memory, and the address limit processes start with, which ceils a threaded program's shared memory; bytes, or `"4G"`, `"512M"` ([processes](process-model.md)) |
 
 Where the browser gives shared memories little room (WebKit on iOS), the
@@ -56,7 +58,13 @@ The page chooses the modules and the policy before anything of the image runs
 ([`page/browser.mjs`](../page/browser.mjs)). The guest's requests need
 `http@0`: a page whose `modules` leave it out makes none for the guest. `boot()` resolves to a handle:
 `hostModules`, `visibleTerminalText()`, `waitForInteractiveTerminal(pattern)`,
-`submit(command)`, and what modules add (`openConsole()` of `console@0`).
+`submit(command)`, and what modules add (`openConsole()` of `console@0`;
+`saveSession()`, `sessionName`, `sessionUnsaved` and `recovered` of `snapshot@0`).
+
+`recovered` is the folder that holds a `recover`ed save's files, set once the
+sandbox has taken every one of them; where one could not be taken, `boot()`
+rejects and the folder is not there. Say that the files came only when it is set.
+Files are what is kept: links, programs and settings outside those two folders are not.
 
 ## nena: a fixed set, unless you give it
 
@@ -91,3 +99,21 @@ The terminal's and popups' colours are the page's CSS properties on the
 element: `--dolly-background`, `--dolly-color`, `--dolly-accent`,
 `--dolly-display-palette-0` to `-15`; the popups' font `--dolly-html-font`
 and `--dolly-html-font-file`.
+
+## A picture a program shows
+
+With `html@0`, `<img alt="WORDS" src="data:image/png;base64,...">` given to the `html` command opens over the
+terminal with Save and Close. To show it in a place of your own, take the event on boot()'s element; no popup
+opens then, and the program goes on:
+
+```js
+element.addEventListener("dolly-picture", event => {
+  event.preventDefault();
+  const { canvas, alt, save, close } = event.detail;
+  document.querySelector("#chart").replaceChildren(canvas);
+});
+```
+
+`canvas` is the picture, with `alt`, the program's words, as its label: show them as text, never as markup. Call
+`save()` from a button's click: the browser keeps the PNG. Call `close()` where the visitor closes the picture: the
+program's next one is refused for two seconds.

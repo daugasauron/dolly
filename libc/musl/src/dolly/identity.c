@@ -107,8 +107,9 @@ long __dolly_sys_setregid(long real, long effective) { return set_ids(real, effe
 long __dolly_sys_setresuid(long real, long effective, long saved) { return set_ids(real, effective, saved); }
 long __dolly_sys_setresgid(long real, long effective, long saved) { return set_ids(real, effective, saved); }
 
-/* Dolly has no process groups or sessions: each process is its own group
- * and its own session, which it leads (docs/process-model.md). */
+/* Dolly has no process groups: each process is its own group, and is told
+ * that it leads a session, whether or not it was spawned to lead one that its
+ * parent's end does not reach (docs/process-model.md). */
 static long own_group(long pid)
 {
 	if (pid == 0) return __dolly_sys_getpid();
@@ -127,10 +128,10 @@ long __dolly_sys_setpgid(long pid, long group)
 	return (pid == 0 || pid == self) && (group == 0 || group == self) ? 0 : -EPERM;
 }
 
-/* It leads its group already. A vfork child's program will lead its own. */
+/* It leads its group already. A vfork child's program is spawned to lead a session. */
 long __dolly_sys_setsid(void)
 {
-	return __dolly_vfork_child ? __dolly_sys_getpid() : -EPERM;
+	return __dolly_vfork_child ? __dolly_vfork_session() : -EPERM;
 }
 
 /* No permission bits: the mask is kept for programs that read it back. */

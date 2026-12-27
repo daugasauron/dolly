@@ -4,8 +4,9 @@
  * Ctrl+V reads it. Each event is a line of LOG: "key KEY", "press X Y CONTACT", "focus 0|1",
  * "size W H", "shown 0|1", "paste TEXT", "frames N" when it closes. With "whole" after LOG it draws
  * the whole window again each frame, shaded by the frame's count; with "captured" it asks for the
- * pointer (TINA_CAPTURED) and logs "motion X Y", its moves' sum in thousandths of a CSS pixel.
- * Usage: window TITLE RRGGBB WIDTH HEIGHT LOG [whole|captured] */
+ * pointer (TINA_CAPTURED) and logs "motion X Y", its moves' sum in thousandths of a CSS pixel; with
+ * "contacts" it reads every finger and logs "contact CONTACT down|move|up first|further" as each changes.
+ * Usage: window TITLE RRGGBB WIDTH HEIGHT LOG [whole|captured|contacts] */
 #include <poll.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -66,9 +67,12 @@ static void clip(FILE *log, unsigned char key, const char *title) {
 }
 
 int main(int argc, char **argv) {
-  if (argc != 6 && !(argc == 7 && (strcmp(argv[6], "whole") == 0 || strcmp(argv[6], "captured") == 0)))
-    return fputs("usage: window TITLE RRGGBB WIDTH HEIGHT LOG [whole|captured]\n", stderr), 2;
-  const int whole = argc == 7 && strcmp(argv[6], "whole") == 0, captured = argc == 7 && !whole;
+  if (argc != 6 && !(argc == 7 && (strcmp(argv[6], "whole") == 0 || strcmp(argv[6], "captured") == 0 || strcmp(argv[6], "contacts") == 0)))
+    return fputs("usage: window TITLE RRGGBB WIDTH HEIGHT LOG [whole|captured|contacts]\n", stderr), 2;
+  const int whole = argc == 7 && strcmp(argv[6], "whole") == 0, captured = argc == 7 && strcmp(argv[6], "captured") == 0;
+  int (*read_records)(tina_window *, tina_record *, int) =
+      argc == 7 && strcmp(argv[6], "contacts") == 0 ? tina_window_read_contacts : tina_window_read;
+  uint32_t moving = 0;
   colour = 0xff000000u | (uint32_t)strtoul(argv[2], NULL, 16);
   /* RGBA bytes: red first. */
   colour = (colour & 0xff00ff00u) | (colour >> 16 & 0xff) | (colour & 0xff) << 16;
@@ -82,9 +86,17 @@ int main(int argc, char **argv) {
   dolly_aretha_record records[16];
   for (int got = 0, closed = 0; !closed;) {
     struct pollfd ready = {.fd = window.events, .events = POLLIN};
-    if (poll(&ready, 1, -1) < 0 || (got = tina_window_read(&window, records, 16)) < 0) break;
+    if (poll(&ready, 1, -1) < 0 || (got = read_records(&window, records, 16)) < 0) break;
     for (int i = 0; i < got && !closed; ++i) {
       const dolly_aretha_record event = records[i];
+      /* A finger's moves are one line. */
+      if (read_records == tina_window_read_contacts && event.type == DOLLY_ARETHA_POINTER) {
+        const char *phase = event.action == DOLLY_ARETHA_PRESS ? "down" : event.action == DOLLY_ARETHA_RELEASE ? "up" : "move";
+        const uint32_t was = moving;
+        moving = event.action == DOLLY_ARETHA_MOVE ? moving | 1u << event.a : moving & ~(1u << event.a);
+        if (event.action != DOLLY_ARETHA_MOVE || was != moving)
+          fprintf(log, "contact %u %s %s\n", event.a, phase, event.flags & DOLLY_ARETHA_PRIMARY ? "first" : "further"), fflush(log);
+      }
       if (event.type == DOLLY_ARETHA_CLOSE) closed = 1;
       else if (event.type == DOLLY_ARETHA_FRAME) {
         /* The bar one row further down, wrapping above the marks' rows. */

@@ -1,3 +1,4 @@
 [
-{"name": "Dolly's enya", "use": "enya: cher's launcher, with whitney's, aretha's and tina's sources", "licence": "MIT", "repository": "https://github.com/daugasauron/dolly", "sources": ["dist/static/enya/source.tar"]}
+{"name": "Dolly's enya", "use": "enya: cher's launcher, with whitney's, aretha's and tina's sources", "licence": "MIT", "repository": "https://github.com/daugasauron/dolly", "sources": ["dist/static/enya/source.tar"]},
+{"name": "Padu's logo", "use": "Its picture in enya, in Dolly's colours", "licence": "GPL-3.0-only", "repository": "https://github.com/wisnuwiry/padu", "sources": ["dist/static/enya/source.tar"]}
 ]

@@ -1,0 +1,4 @@
+[
+{"name": "shakira", "use": "a window manager whose windows hang in a room: the shakira-build package", "licence": "MIT", "repository": "https://github.com/daugasauron/dolly", "sources": ["dist/static/shakira/source.tar", "dist/static/shakira/film.mp4", "dist/static/shakira/stills.tar", "dist/static/shakira/apps.tar"]},
+{"name": "The Great Wave off Kanagawa", "use": "Hokusai's print, made smaller: the picture in the house's first room (demos/shakira)", "licence": "LicenseRef-Public-Domain", "repository": "https://commons.wikimedia.org/wiki/File:Tsunami_by_hokusai_19th_century.jpg", "sources": ["dist/static/shakira/great-wave.jpg"]}
+]

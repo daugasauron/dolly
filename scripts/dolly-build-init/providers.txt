@@ -1,0 +1,21 @@
+anthropic HTTP POST https://api.anthropic.com/v1/messages x-api-key anthropic-version anthropic-beta anthropic-dangerous-direct-browser-access
+openai HTTP POST https://api.openai.com/v1/responses authorization
+google HTTP POST https://generativelanguage.googleapis.com/v1beta/models/* x-goog-api-key
+openrouter HTTP POST https://openrouter.ai/api/v1/chat/completions authorization
+openrouter HTTP POST https://openrouter.ai/api/v1/messages x-api-key
+mistral HTTP POST https://api.mistral.ai/v1/chat/completions authorization
+groq HTTP POST https://api.groq.com/openai/v1/chat/completions authorization
+cerebras HTTP POST https://api.cerebras.ai/v1/chat/completions authorization
+xai HTTP POST https://api.x.ai/v1/responses authorization
+deepseek HTTP POST https://api.deepseek.com/chat/completions authorization
+huggingface HTTP POST https://router.huggingface.co/v1/chat/completions authorization
+together HTTP POST https://api.together.ai/v1/chat/completions authorization
+vercel-ai-gateway HTTP POST https://ai-gateway.vercel.sh/v1/messages x-api-key anthropic-version anthropic-beta
+moonshotai HTTP POST https://api.moonshot.ai/v1/chat/completions authorization
+moonshotai-cn HTTP POST https://api.moonshot.cn/v1/chat/completions authorization
+meta HTTP POST https://api.meta.ai/v1/responses authorization
+ant-ling HTTP POST https://api.ant-ling.com/v1/chat/completions authorization
+xiaomi HTTP POST https://api.xiaomimimo.com/v1/chat/completions authorization
+xiaomi-token-plan-ams HTTP POST https://token-plan-ams.xiaomimimo.com/v1/chat/completions authorization
+xiaomi-token-plan-cn HTTP POST https://token-plan-cn.xiaomimimo.com/v1/chat/completions authorization
+xiaomi-token-plan-sgp HTTP POST https://token-plan-sgp.xiaomimimo.com/v1/chat/completions authorization

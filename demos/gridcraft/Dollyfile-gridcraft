@@ -13,15 +13,15 @@ REQUIRES HOST clipboard@0
 # and paste are the page's clipboard (clipboard@0).
 # Where DISPLAY names an X server (the desktop's) its window is one of that server's (x11-window,
 # over Xlib). The command line reads, converts, evaluates and scripts workbooks without a window.
-FROM /demos/rust/Dollyfile-rust-build b6b4c653446f9f4e79ff0f45e96019ad7cea409c5dc57f1cc7ee9a4dd0849faf
-USE /Dollyfile-libdolly-gpu 417529d50599dd9c963f6bbf5005d6c38cccf2ff858666dffa24da604b10681e
-USE /Dollyfile-libdolly-clipboard 0fdbdc6d0e971ae2a50004027ff88741d03adace9c63dcb364724fccd0ce681c
-USE /demos/x11/Dollyfile-x11-window 55878f0398f0fa006f2d26fcd8eeb129ec10cdcbd99efb95e8794df4ff0fd077
+FROM /demos/rust/Dollyfile-rust-build a17c9a2400f181a446c0da9450367ea0706ebc1bfd1468f9347b2f5a5a96bcc4
+USE /Dollyfile-libdolly-gpu 251ccf6777a13084f02e69f40b85d2a75a1b96d94e4751486615abf61305221b
+USE /Dollyfile-libdolly-clipboard b30a82b76fb27c3ef15fd4ed7be8f1dffbcf92a1fc4f82a2101326adb2e60379
+USE /demos/x11/Dollyfile-x11-window e190b5e24f03b486177b808c32cc99368722315dd4ebe292a2a9fc1dece91a30
 # The X client libraries x11-window links, for the link alone; the binary keeps their licences.
-USE /demos/x11/Dollyfile-x11-libs b644d1f36bcc01240f427cf936bb547b15b4f47d455a45977884290691738f0d
-USE /Dollyfile-libdolly-display 73485bc888e1de94b19bb79fd896a39c3fb91decd3a1d4188fa9d3024bc16ee9
-USE /Dollyfile-libdolly-input d2d37680f40a051722e32d898ddefe6bfc2d6464f88bf85428ae21abaac955b8
-INSTALL /demos/craft/Dollyfile-zenity 21c8629b9ddc0a8dde92da8a306a76ef3c053cf1ab4bb1b2a6388013bb25e2e5
+USE /demos/x11/Dollyfile-x11-libs e62f0b43d0ff9775e3027be53854515321f6a9f5492d5963ea28379e0767a5cf
+USE /Dollyfile-libdolly-display 4c437df85e1b05422c62130ad06dbb3c751692783874c4d49d1ea1d6587fe449
+USE /Dollyfile-libdolly-input f23f89e80b1d63075ca9f12628a945ee7e1dda2140446d38a0a3588a43519ac8
+INSTALL /demos/craft/Dollyfile-zenity 6819cebf3786a1e0e548e5ee05e7a1a3d5642642b7a109afa5409bffc19c121d
 REQUIRES TOOL cargo
 REQUIRES TOOL cat
 REQUIRES TOOL gzip
@@ -33,9 +33,9 @@ REQUIRES TOOL rm
 REQUIRES TOOL test
 
 SOURCE /dist/static/gridcraft/sources-00.part 5dc809ddb2227aaef41b3a3ffb929c923036527e29b6bd1ff138e96a7b935a89 /tmp/gridcraft-sources-00.part
-SOURCE /dist/static/gridcraft/sources-01.part 3388c183fb16450fa471d3c97018b396b50bb3726a133c711a3a79fa8b706605 /tmp/gridcraft-sources-01.part
-SOURCE /dist/static/gridcraft/sources-02.part 4442d0ac276107827149fe6c1f54397ec2d6bf0adbaa806beba0cccac9d8121e /tmp/gridcraft-sources-02.part
-SOURCE /dist/static/gridcraft/sources-03.part 9294ad5073b272bb575b6205da24f416a227ff85aa6590acedef76f19484ed99 /tmp/gridcraft-sources-03.part
+SOURCE /dist/static/gridcraft/sources-01.part a187d0733f1b94b6bb3351c61beda8f80da267bc626f6e4063e23a201a5cbb83 /tmp/gridcraft-sources-01.part
+SOURCE /dist/static/gridcraft/sources-02.part 672e2ee2b1d5369a7cda3c66248284f29ba018da6e0d54e1d8443102a8391c2c /tmp/gridcraft-sources-02.part
+SOURCE /dist/static/gridcraft/sources-03.part f3b70bd5a5069b47c2f82cde182777b28d93fc08e5744588a759e021d40d86d3 /tmp/gridcraft-sources-03.part
 SLOP cat /tmp/gridcraft-sources-00.part /tmp/gridcraft-sources-01.part /tmp/gridcraft-sources-02.part /tmp/gridcraft-sources-03.part | gzip -dc - | tar -xf - -C /
 SLOP rm /tmp/gridcraft-sources-00.part /tmp/gridcraft-sources-01.part /tmp/gridcraft-sources-02.part /tmp/gridcraft-sources-03.part
 # Upstream's release profile (opt-level 3, thin LTO), with the images' abort on a panic: the dev

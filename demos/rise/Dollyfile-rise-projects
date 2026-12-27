@@ -1,0 +1,105 @@
+DOLLY 8
+PACKAGE rise-projects
+REQUIRES HOST runtime@0
+REQUIRES HOST threads@0
+
+# What rise shows beside Git: Lua, QuickJS, Ninja, zstd and jq, each built from its sources under seen's eyes, with the record of it.
+FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
+USE /demos/rise/Dollyfile-rise-seen efb434c55a351e1564bc8d296f9f54091e2f5e4ed33c44625327bc03e216bc5c
+REQUIRES HEADER libc
+REQUIRES TOOL cc
+REQUIRES TOOL c++
+REQUIRES TOOL ar
+REQUIRES TOOL make
+REQUIRES TOOL seen
+REQUIRES TOOL tar
+REQUIRES TOOL gzip
+REQUIRES TOOL mkdir
+REQUIRES TOOL mv
+REQUIRES TOOL rm
+SOURCE /dist/static/rise/lua.tar.gz 1c4b4068d67061f2a2231ad2b5422e77acea1487ea9890f6320af614f4373dce /tmp/lua.tar.gz
+SOURCE /dist/static/rise/quickjs.tar ab6adf6f733820afa193edf3387de836f5b7f14e1187f4624d32cca33e24acd9 /tmp/quickjs.tar
+SOURCE /dist/static/rise/ninja.tar 0a26873f0910a986b836d4ebfc24a4de24cc08179e8abfa17378bca779a34474 /tmp/ninja.tar
+SOURCE /dist/static/rise/zstd.tar 336d683a2307cfb897e1ec06fa86e3dd024fd91b7e6067c27c6c3bb28ab9e9c4 /tmp/zstd.tar
+SOURCE /dist/static/rise/jq.tar c095e8fefde9c74127c58a935f8da40d9a3acfae805cbbf77d7aa9f435c4df6e /tmp/jq.tar
+SLOP mkdir -p /home/dolly /usr/share/rise && for name in quickjs ninja zstd jq; do tar -xf /tmp/$name.tar -C /home/dolly; done
+SLOP gzip -dc /tmp/lua.tar.gz | tar -xf - -C /home/dolly && mv /home/dolly/lua-5.5.1/src /home/dolly/lua
+SLOP rm -rf /home/dolly/lua-5.5.1 /tmp/lua.tar.gz /tmp/quickjs.tar /tmp/ninja.tar /tmp/zstd.tar /tmp/jq.tar
+
+FILE /home/dolly/jq/vendor/oniguruma/src/config.h
+    #define HAVE_ALLOCA 1
+    #define HAVE_ALLOCA_H 1
+    #define HAVE_INTTYPES_H 1
+    #define HAVE_STDINT_H 1
+    #define HAVE_STDIO_H 1
+    #define HAVE_STDLIB_H 1
+    #define HAVE_STRINGS_H 1
+    #define HAVE_STRING_H 1
+    #define HAVE_SYS_STAT_H 1
+    #define HAVE_SYS_TIMES_H 1
+    #define HAVE_SYS_TIME_H 1
+    #define HAVE_SYS_TYPES_H 1
+    #define HAVE_UNISTD_H 1
+    #define SIZEOF_INT 4
+    #define SIZEOF_LONG 8
+    #define SIZEOF_LONG_LONG 8
+    #define SIZEOF_VOIDP 8
+    #define STDC_HEADERS 1
+FILE /home/dolly/jq/src/config_opts.inc
+    #define JQ_CONFIG "--with-oniguruma=builtin"
+# jq compiles its library of definitions in as a C array. Upstream's rule
+# writes it with od -t o1 and sed; sbase's od stops at -t o1.
+FILE /home/dolly/jq/bytes.c
+    #include <stdio.h>
+    int main(void) {
+      for (int byte; (byte = getchar()) != EOF;) printf("%d,\n", byte);
+      return 0;
+    }
+
+SLOP cd /home/dolly/lua && export SEEN=/usr/share/rise/Lua.seen && seen make -j6 CC=cc 'CFLAGS=-O2 -std=gnu99 -DLUA_USE_POSIX' 'AR=ar rcs' RANLIB=: lua luac && test "$(./lua -e 'print(6 * 7)')" = 42
+SLOP cd /home/dolly/quickjs && export SEEN=/usr/share/rise/QuickJS.seen && seen make -j6 && make -q && test "$(./qjs -e 'console.log(6 * 7)')" = 42
+SLOP cd /home/dolly/ninja && export SEEN=/usr/share/rise/Ninja.seen && seen make -j6 && make -q && test "$(./ninja --version)" = 1.13.2
+SLOP cd /home/dolly/zstd && export SEEN=/usr/share/rise/zstd.seen && seen make -j6 && make -q && ./zstd -c lib/zstd.h | ./zstd -dc | cmp - lib/zstd.h
+SLOP cd /home/dolly/jq && export SEEN=/usr/share/rise/jq.seen && seen make -j6 && make -q && test "$(echo '{"a": 42}' | ./jq .a)" = 42
+FILE /usr/share/rise/Lua.seen
+FILE /usr/share/rise/QuickJS.seen
+FILE /usr/share/rise/Ninja.seen
+FILE /usr/share/rise/zstd.seen
+FILE /usr/share/rise/jq.seen
+FOLDER /home/dolly/lua
+FOLDER /home/dolly/quickjs
+FOLDER /home/dolly/ninja
+FOLDER /home/dolly/zstd
+FOLDER /home/dolly/jq
+# What Ninja builds and jq reads, tried. Ninja starts a command in a process group of its own, which Dolly has none of, but
+# not one of the console's pool.
+FILE /home/dolly/hello/build.ninja
+    rule cc
+      command = cc -O1 -c $in -o $out
+      pool = console
+    rule link
+      command = cc $in -o $out
+      pool = console
+    rule run
+      command = ./$in
+      pool = console
+    build hello.o: cc hello.c
+    build name.o: cc name.c
+    build hello: link hello.o name.o
+    build greeting: run hello
+FILE /home/dolly/hello/hello.c
+    #include <stdio.h>
+    const char *name(void);
+    int main(void) { return printf("Hello, %s. A C program, compiled by the Ninja you compiled.\n", name()) < 0; }
+FILE /home/dolly/hello/name.c
+    const char *name(void) { return "city"; }
+FILE /home/dolly/jq/planets.json
+    [{"name": "Venus", "km": 12104, "moons": 0}, {"name": "Earth", "km": 12756, "moons": 1},
+     {"name": "Mars", "km": 6792, "moons": 2}, {"name": "Neptune", "km": 49528, "moons": 16}]
+FILE /usr/share/rise/list
+    Git	/home/dolly/git		./git --no-pager -C ~/garden log --oneline --graph --stat
+    Lua	/home/dolly/lua	CC=cc 'CFLAGS=-O2 -std=gnu99 -DLUA_USE_POSIX' 'AR=ar rcs' RANLIB=: lua luac	./lua -i -e 'for n = 1, 5 do print(n, n ^ 3) end'
+    QuickJS	/home/dolly/quickjs		./qjs -i -e 'console.log([1, 2, 3, 4, 5].map(n => n ** 3))'
+    Ninja	/home/dolly/ninja		./ninja -C ~/hello -t clean; ./ninja -C ~/hello
+    zstd	/home/dolly/zstd		./zstd -f -19 lib/zstd.h -o /tmp/zstd.h.zst && ./zstd -l /tmp/zstd.h.zst
+    jq	/home/dolly/jq		./jq 'map(select(.moons > 0)) | sort_by(.km) | map({name, km})' planets.json

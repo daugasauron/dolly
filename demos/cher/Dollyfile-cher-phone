@@ -13,17 +13,16 @@ REQUIRES HOST aretha@0
 # phone-shell, a phone's window manager over /dev/win (demos/cher), with the same programs
 # as cher's as its apps: a tile starts each, a swipe up from the bottom goes home or, longer, to
 # the switcher, one in from a side is the app's back.
-INSTALL /Dollyfile-core 6c130f8ff989e265e0c55be5a1bc82b1240e8af86b3c1d4d7b8e87dae1c2cb7f
-INSTALL /Dollyfile-posix 240a33ca1590ed2a593564a1a8e19be20d36cc4da7ef8dd4f021984d6b338e1b
-INSTALL /demos/cher/Dollyfile-cher-build 8dadb7251dff66784511382a18aa2dd01085459272852b4766414d237656b53c
-INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal 079496ae0c35f932d25929caa8c0f7416578ac4615adb5c6499b854b91b39ca4
-INSTALL /demos/whitney/Dollyfile-whitney-fonts 99c4fd8fcd26e75b7a7cb2106e2564e64cff1528a33217a7f7ee59b59ca60cf8
-INSTALL /demos/sdl2/Dollyfile-imgui-sdl2 4142cf328f27f28a90ca944dbf88bd34260b0561a80d49eda90541eac893009d
-INSTALL /demos/fingers/Dollyfile-fingers-build a98d93f256c6b3ce17b6087c0a0b2d22cacf322e20a5f14f9b15beb4ba3925d8
-INSTALL /demos/sdl2/Dollyfile-gpu-window dab67121888f2dc4cb13ea15443ee9f522280fa80a0dd745d5de74fcaf73eaf9
-INSTALL /demos/x11/Dollyfile-xorg-server dd968d856a91e110fd5ea3d9aec6ac9656e3b76bfbc3099762d17fdc3fb61a1a
-INSTALL /demos/x11/Dollyfile-xterm a95e614783b831a65eccf8928d9e119bfc192e8bf1d72ff7a425e671669fbc97
-INSTALL /demos/x11/Dollyfile-xeyes 41af5c9a13ddd01793daed91bd73c1ece23d4de28e809988bc48dbcbbdb7bf66
+INSTALL /Dollyfile-core 814a3d89110fb893dcc7680be615f0cd91628c02cd1896a8d49a93fa0004c907
+INSTALL /Dollyfile-posix eda4c39e4a1729a2f8ac1b8e3c54318ee57e150a3f90368d35cb1a4ccb49bdcf
+INSTALL /demos/cher/Dollyfile-cher-build 975854b7d9ac07382ae58726025808e258fbbfe5114db3d3d4582e2497f55759
+INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal f17619b02b590d3c291e6a07d0e91396320fbff019bd5863a3342026dfdfc94c
+INSTALL /demos/whitney/Dollyfile-whitney-fonts 637a0d27a9434602ed335ecbc2eb48a374d648f3066b7bf9160d8bcb07fcf0d1
+INSTALL /demos/sdl2/Dollyfile-imgui-sdl2 b79575d84b13355c5b0e4466c597ee3e0a5a56c9a396b63eb05149698ea71524
+INSTALL /demos/sdl2/Dollyfile-gpu-window e3ee19a1d7388f6c2a2d089af36ad5783b9d7269e2ea2ae8b254754ebceda238
+INSTALL /demos/x11/Dollyfile-xorg-server dfa597a5717b0d4b3976abdf38b65aebab5fc6085a075a06de22c485ffddc9e3
+INSTALL /demos/x11/Dollyfile-xterm c6e07010c7ca7ab688e6ff00b79e0f974fc1d32e510c9cecfbbff1cb05e31f75
+INSTALL /demos/x11/Dollyfile-xeyes 85e0adbf723aca15e763f5c78d9501133e7183e758a6ebe7f655235854c37bdd
 # The X server with xterm and xeyes inside it, one command for one tile, upright as the phone is.
 FILE /usr/bin/x-terminal
     #!/bin/slop
@@ -36,7 +35,7 @@ FILE /etc/dolly/init.slop
     export DOLLY_WINDOWS=/dev/win
     phone-shell -home launcher &
     manager=$!
-    launcher terminal imgui-demo fingers 'gpu-window 86400' x-terminal &
+    launcher terminal imgui-demo 'gpu-window 86400' x-terminal &
     wait $manager
     printf '\nDolly: phone-shell has ended.\n'
     drain-input 'Press Enter for the recovery Slop shell. ' && /bin/foreground -i /bin/slop

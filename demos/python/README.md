@@ -34,7 +34,7 @@ builds, plus stock pip over Dolly's HTTP broker.
 - `setuptools-scm`: setuptools-scm 9.2.2, the versions of Matplotlib and kiwisolver.
 - `cppy`: cppy 1.3.1, kiwisolver's C++ helpers.
 - `versioneer`: Versioneer 0.30, pandas' version.
-- `openblas`: OpenBLAS's BLAS and LAPACK for wasm64 with its SIMD128 kernels.
+- `openblas`: BLAS and LAPACK with SIMD128 kernels, one thread, callable from several.
 - `scipy`: SciPy 1.18.1 on OpenBLAS, without Fortran (no `scipy.odr`), compiled in Dolly.
 - `python-lsp-server`: pylsp 1.15.0, the Python language server, with Jedi and pyflakes.
 
@@ -73,7 +73,7 @@ INSTALL /demos/python/Dollyfile-matplotlib SHA256
 
 | Package | It installs |
 | --- | --- |
-| `numpy` 2.5.4 | `python` |
+| `numpy` 2.5.5, with OpenBLAS in its extensions | `python` |
 | `python-dateutil` 4.0.0 | `python-tzdata` |
 | `pandas` 3.1.2 | `numpy`, `python-dateutil`, and for its HTML, Excel and Markdown `jinja2`, `openpyxl`, `tabulate` |
 | `matplotlib` 3.11.2, with the `freetype` package's FreeType, its Qhull and its libraqm (HarfBuzz, SheenBidi) | `numpy`, `python-dateutil`, `pillow`, `kiwisolver`, `contourpy`, `cycler`, `fonttools`, `pyparsing`, `packaging` |
@@ -103,10 +103,11 @@ print(f"\033_Ga=T,f=100;{base64.b64encode(open('/tmp/plot.png', 'rb').read()).de
   [`http.h`](../../host/http/http.h)) and `_dolly_transport`, which `site.py`
   imports so that urllib and requests use it, in venvs too.
 - [`Dollyfile-python`](Dollyfile-python): pip and its configuration, a later image step.
-- [`Dollyfile-openblas`](Dollyfile-openblas), [`openblas-dolly.patch`](openblas-dolly.patch): OpenBLAS
+- [`Dollyfile-openblas`](Dollyfile-openblas), [`openblas-dolly.patch`](openblas-dolly.patch), [`openblas-tile.patch`](openblas-tile.patch): OpenBLAS
   with LAPACK's subroutines returning void, as their callers declare them (WebAssembly traps a call
-  of another type); the patch's head says why each change.
-- The data libraries, a recipe each, with why each build setting ([`Dollyfile-numpy`](Dollyfile-numpy),
+  of another type) and matrix kernels for 128-bit vectors; each patch's head says why.
+- The data libraries, a recipe each, with why each build setting ([`Dollyfile-numpy`](Dollyfile-numpy)
+  with [`numpy-dolly.patch`](numpy-dolly.patch),
   [`Dollyfile-pandas`](Dollyfile-pandas), [`Dollyfile-matplotlib`](Dollyfile-matplotlib),
   [`Dollyfile-pillow`](Dollyfile-pillow), [`Dollyfile-contourpy`](Dollyfile-contourpy) …);
   [`Dollyfile-python-data`](Dollyfile-python-data): the image with them all.
@@ -121,7 +122,7 @@ print(f"\033_Ga=T,f=100;{base64.b64encode(open('/tmp/plot.png', 'rb').read()).de
   extension module and a `ctypes` callback work in every thread.
 - The browser owns TLS, redirects and content decoding: client certificates
   and custom TLS verification fail.
-- In a session pip builds NumPy and pandas from source as their packages do;
+- In a session pip builds NumPy (without OpenBLAS) and pandas from source;
   other native packages may not build.
 - SciPy is the `scipy` package (`amy install scipy`, which cyndi's pip line runs for it),
   not in python-data: pip alone cannot build it, as it needs Fortran by default.

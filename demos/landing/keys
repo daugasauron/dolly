@@ -1,6 +1,6 @@
 # cher's keys for the landing (man cher): home is the desktop, under every window. On a wide screen
 # what a tile opens is a window over it, with a title bar; on a phone it is the whole screen under
-# the bar, a workspace each, and a sideways swipe moves between them. A finger is the pointer
+# the bar, a workspace each, and a sideways swipe along the bar moves between them. A finger is the pointer
 # (fingers off): an application that takes the page over cher then has the fingers too.
 leader `
 leader+` pass # a backtick

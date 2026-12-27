@@ -15,10 +15,10 @@
 import assert from "node:assert/strict";
 import { delay } from "../../browser.mjs";
 import { browserTest, phone, phoneContext } from "../../../test/browser.mjs";
-import { arrive, fetched, home, mebibytes, openTile, seconds, shell, tiles, until } from "./landing.mjs";
+import { arrive, fetched, home, mebibytes, noCard, openTile, seconds, shell, tiles, until } from "./landing.mjs";
 
 for (const device of ["desktop", "phone"]) {
-  await browserTest(`landing on a ${device}`, { image: "landing", timeout: 600_000 }, async ({ name: browser, server, open }) => {
+  await browserTest(`landing on a ${device}`, { image: "landing", launch: noCard, timeout: 600_000 }, async ({ name: browser, server, open }) => {
     const started = Date.now(), fetchedBefore = fetched(server).all;
     const { page } = await open({ prompt: null, context: device === "phone" ? phoneContext(browser) : { viewport: { width: 1280, height: 800 } } });
     const { box, homeTab, measured } = await arrive(page, started, server, fetchedBefore);
@@ -68,8 +68,8 @@ for (const device of ["desktop", "phone"]) {
     const listed = await shell(page, "href");
     assert.equal(listed.status, 0, listed.errors);
     assert.match(listed.output, /^licences\tLicences and sources$/m);
-    for (const name of ["elsewhere", "https://example.com/"]) {
-      assert.equal((await shell(page, `href ${name}`)).status, 1, name);
+    for (const name of ["elsewhere", "http://localhost:8000/", "javascript://example.com/%0aalert(1)"]) {
+      assert.equal((await shell(page, `href '${name}'`)).status, 1, name);
       assert.equal(await page.evaluate(() => __dolly.hrefOffer), null, `${name} offers nothing`);
     }
     const tabs = page.context().pages().length;

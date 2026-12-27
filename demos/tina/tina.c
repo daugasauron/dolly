@@ -64,10 +64,21 @@ int tina_window_damage(tina_window *window, uint32_t x, uint32_t y, uint32_t wid
   return dprintf(window->ctl, "damage %u %u %u %u\n", x, y, width, height) < 0 ? -1 : 0;
 }
 
-int tina_window_read(tina_window *window, tina_record *records, int capacity) {
+int tina_window_read_contacts(tina_window *window, tina_record *records, int capacity) {
   const ssize_t length = read(window->events, records, (size_t)capacity * sizeof(*records));
   if (length < 0) return errno == EAGAIN ? 0 : -1;
   return (int)(length / (ssize_t)sizeof(*records));
+}
+
+int tina_window_read(tina_window *window, tina_record *records, int capacity) {
+  int kept = 0;
+  for (int count; kept == 0 && (count = tina_window_read_contacts(window, records, capacity)) != 0;) {
+    if (count < 0) return -1;
+    for (int i = 0; i < count; ++i)
+      if (records[i].type != DOLLY_ARETHA_POINTER || records[i].a == 0 || records[i].flags & DOLLY_ARETHA_PRIMARY)
+        records[kept++] = records[i];
+  }
+  return kept;
 }
 
 void tina_window_close(tina_window *window) {

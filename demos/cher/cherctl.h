@@ -8,7 +8,7 @@
 enum { CHER_WINDOWS = 64 };
 
 /* A window as cher's state lists it: its ID, its workspace, its flags (focused, minimized,
- * maximized, full and desktop, those it is, joined by commas), its frame on the screen and its
+ * maximized, full, desktop, and blank until it has drawn, joined by commas), its frame and its
  * title. */
 typedef struct {
   unsigned long id;

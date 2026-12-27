@@ -1,0 +1,32 @@
+DOLLY 8
+PACKAGE trash
+REQUIRES HOST runtime@0
+
+# The trash command that programs look for before they delete a file for good: Pi's session list,
+# pi-roam and, as trash-put, Pi GPUI.
+INSTALL /Dollyfile-core 814a3d89110fb893dcc7680be615f0cd91628c02cd1896a8d49a93fa0004c907
+INSTALL /Dollyfile-posix eda4c39e4a1729a2f8ac1b8e3c54318ee57e150a3f90368d35cb1a4ccb49bdcf
+REQUIRES TOOL cp
+REQUIRES TOOL test
+
+FILE /usr/bin/trash
+    #!/bin/slop
+    # trash [--] FILE...: moves files and folders to ~/.local/share/Trash/files.
+    test "$1" != -- || shift
+    trash=$HOME/.local/share/Trash/files
+    mkdir -p "$trash"
+    for path in "$@"; do
+      case "$path" in -*) path=./$path ;; esac
+      name=$(basename "$path") to=$trash/$(basename "$path") count=2
+      while test -e "$to"; do to="$trash/$name $count" count=$((count + 1)); done
+      mv "$path" "$to" || exit 1
+    done
+SLOP cp /usr/bin/trash /usr/bin/trash-put
+SLOP HOME=/tmp/home slop -ec 'echo 1 > "/tmp/a b"; trash "/tmp/a b"; echo 2 > "/tmp/a b"; trash-put -- "/tmp/a b"; test ! -e "/tmp/a b"; grep -qx 1 "/tmp/home/.local/share/Trash/files/a b"; grep -qx 2 "/tmp/home/.local/share/Trash/files/a b 2"; cd /tmp; for name in -f --help; do echo dash > ./$name; trash -- $name; test ! -e ./$name; test -e /tmp/home/.local/share/Trash/files/$name; done'
+SLOP rm -rf /tmp/home
+EXPORTS TOOL trash
+EXPORTS TOOL trash-put
+FILE /usr/share/man/cat1/trash.1
+    trash FILE...: moves files and folders to ~/.local/share/Trash/files, from
+    where mv brings them back. A second one of a name gets a number after it.
+    trash-put is the same command.

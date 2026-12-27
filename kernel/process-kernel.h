@@ -29,6 +29,8 @@ void dolly_kernel_notify(volatile void *address);
  * zero, or -ESRCH for a thread it does not know. A device leased per process
  * (kernel/device-lease.c) is a module with a device in place of call and release. */
 struct dolly_leased_device;
+/* The processes there can be at once. A device every process may hold has as many slots. */
+enum { DOLLY_KERNEL_PROCESS_LIMIT = 56 };
 struct dolly_kernel_socket;
 typedef struct {
   uint32_t first_operation, last_operation;
@@ -105,6 +107,8 @@ typedef struct {
   uint16_t (*poll)(const dolly_kernel_socket *socket, uint16_t requested);
   int64_t (*terminal)(dolly_kernel_socket *socket, const dolly_process_terminal_request *request,
                       dolly_process_terminal_response *response);
+  /* The bytes a read has waiting (DOLLY_PROCESS_POLL_COUNT); NULL for a kind that counts none. */
+  size_t (*waiting)(const dolly_kernel_socket *socket);
 } dolly_kernel_socket_kind;
 struct dolly_kernel_socket {
   const dolly_kernel_socket_kind *kind;
@@ -182,8 +186,8 @@ const dolly_terminal_output *dolly_kernel_terminal_output_device(void);
 const dolly_terminal_input *dolly_kernel_terminal_input_device(void);
 
 /* The files the kernel answers in /dev, made at boot: the modules' devices and
- * what their boot makes. WasmFS makes /dev read-only; make_device makes a
- * file or a directory there all the same, and its node. */
+ * what their boot makes. No process adds, removes or renames a name there
+ * (kernel/fs.c); make_device makes a file or a directory, and its node. */
 int dolly_kernel_devices_boot(void);
 int dolly_kernel_make_device(const char *path, int directory, ino_t *node);
 

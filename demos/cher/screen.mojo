@@ -28,6 +28,10 @@ struct Screen(Movable):
         """Whether the screen has changes the display has not shown."""
         return self.on_display.behind()
 
+    def lost(mut self, width: Int, height: Int):
+        """Another program has drawn into the display's frames: neither holds this screen any more."""
+        self.on_display.previous = [Rect(0, 0, width, height)]
+
     def show(mut self, mut compositor: Compositor, damage: List[Rect]) raises -> Bool:
         """The screen shown, not waiting for the page (the manager paces its presents by the page's
         frames, pace.mojo; tina's `OnDisplay`). False when the display has no frame."""

@@ -22,12 +22,12 @@ const shots = process.env.LANDING_SHOTS;
 
 // Each tile's package, name and how it runs (/usr/share/cher/apps), read from the image itself.
 async function catalog(page) {
-  const { output } = await shell(page, "cat /usr/share/landing/first /usr/share/amy-categories/categories; echo '%%'; cat /usr/share/cher/apps");
+  const { output } = await shell(page, "cat /usr/share/landing/list; echo '%%'; cat /usr/share/cher/apps");
   const [lists, apps] = output.split("%%\n");
   const names = new Map();
   for (const line of lists.split("\n")) {
-    const [package_, name] = line.split("|").map(field => field?.trim());
-    if (name && !names.has(package_)) names.set(package_, name);
+    const [, package_, , name] = line.split("|");
+    if (line.startsWith("tile ") && package_ !== "-") names.set(package_, name);
   }
   const tiles = [];
   for (const line of apps.split("\n")) {

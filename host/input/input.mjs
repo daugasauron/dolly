@@ -56,6 +56,7 @@ export class InputTransport {
     this.movementX = 0;
     this.movementY = 0;
     this.position = null;
+    this.waiting = [];
     this.address = address;
     this.word = address / 4;
     this.eventCapacity = eventCapacity;
@@ -107,8 +108,8 @@ export class InputTransport {
     return true;
   }
 
-  // The ring is the only queue of input, so a record it has no room for is
-  // lost. It is counted and reported, and one mark in the ring's last slot
+  // The ring is the only queue of input but for typed text (pushTyped), so a
+  // record it has no room for is lost. It is counted and reported, and one mark in the ring's last slot
   // tells the reader where; the next mark follows only after later records.
   refuse() {
     this.dropped(++this.droppedRecords);
@@ -117,8 +118,30 @@ export class InputTransport {
   }
 
   pushRecord(record) {
+    if (this.waiting.length) return this.wait([record]);
     this.flushMotion(1);
     return this.writeRecord(record) || this.refuse();
+  }
+
+  // The keys of text put in at once, by a phone's dictation or an input method: more than the ring
+  // holds waits here, and what comes after it behind it, and goes on as the program reads
+  // (sendWaiting). As many records as a paste has bytes at most.
+  pushTyped(records) {
+    this.flushMotion(records.length);
+    return this.wait(records);
+  }
+
+  wait(records) {
+    if (this.waiting.length + records.length > this.pasteCapacity) return this.refuse();
+    this.waiting = this.waiting.concat(records);
+    this.sendWaiting();
+    return true;
+  }
+
+  sendWaiting() {
+    let sent = 0;
+    while (sent < this.waiting.length && this.writeRecord(this.waiting[sent])) sent++;
+    if (sent) this.waiting = this.waiting.slice(sent);
   }
 
   // Pointer motion is a sample, not an event: relative deltas add up and the
@@ -159,9 +182,11 @@ export class InputTransport {
       chunks.push(textDecoder.decode(bytes.subarray(offset, end)));
       offset = end;
     }
-    this.flushMotion(chunks.length);
-    if (chunks.length > this.freeRecords()) return this.refuse();
-    for (const chunk of chunks) this.writeRecord({ type: A.DOLLY_INPUT_EVENT_TEXT, text: chunk });
+    const records = chunks.map(text => ({ type: A.DOLLY_INPUT_EVENT_TEXT, text }));
+    if (this.waiting.length) return this.wait(records);
+    this.flushMotion(records.length);
+    if (records.length > this.freeRecords()) return this.refuse();
+    for (const record of records) this.writeRecord(record);
     return true;
   }
 
@@ -173,7 +198,7 @@ export class InputTransport {
     if (this.leased()) return this.pushText(text);
     const published = Atomics.load(this.words, this.word + A.DOLLY_INPUT_WORD_PASTE_SEQUENCE) >>> 0;
     const consumed = Atomics.load(this.words, this.word + A.DOLLY_INPUT_WORD_PASTE_CONSUMED_SEQUENCE) >>> 0;
-    if (published !== consumed) return false;
+    if (published !== consumed || this.waiting.length) return false;
 
     // The record must follow its bytes; the caller reports a paste that is not delivered.
     this.flushMotion(1);
@@ -231,7 +256,7 @@ export class InputTransport {
   }
 
   inputIdle() {
-    return Atomics.load(this.words, this.word + A.DOLLY_INPUT_WORD_EVENT_READ) ===
+    return !this.waiting.length && Atomics.load(this.words, this.word + A.DOLLY_INPUT_WORD_EVENT_READ) ===
       Atomics.load(this.words, this.word + A.DOLLY_INPUT_WORD_EVENT_WRITE);
   }
 
@@ -270,6 +295,16 @@ for (const [plain, shifted, codes] of [
   if (shifted[index]) usKeys.set(shifted[index], [code, true]);
 });
 
+// How a fling runs out: its speed falls to 1/e in each flingMilliseconds, and it ends below
+// slowestFling (CSS pixels a millisecond), as slow as a finger is lifted that means to stop.
+const flingMilliseconds = 325, slowestFling = 0.05;
+// The speed the text has as the finger is lifted, from its last tenth of a second of PATH ([time,
+// y] of each move): 0 where the finger rested before.
+export function flingSpeed(path, lifted) {
+  const recent = path.filter(([time]) => time >= lifted - 100), [first, last] = [recent[0], recent.at(-1)];
+  return recent.length < 2 || lifted - last[0] > 50 || last[0] === first[0] ? 0 : (first[1] - last[1]) / (last[0] - first[0]);
+}
+
 // What a pointer record keeps of its event.
 const pointerEvent = event => ({ shiftKey: event.shiftKey, ctrlKey: event.ctrlKey, altKey: event.altKey,
   metaKey: event.metaKey, altGraph: event.getModifierState?.("AltGraph") === true, button: event.button });
@@ -280,7 +315,7 @@ const pointerEvent = event => ({ shiftKey: event.shiftKey, ctrlKey: event.ctrlKe
 // decides which keys the guest reads: the page's own chords are taken before
 // it (page/page-chords.mjs) and module UIs claim theirs through it. Records
 // flow once the Worker's side has started.
-export function browser({ mount, canvas, keyboard, showStatus, claimsKey, framePoint, frameSize, send, ask, get }) {
+export function browser({ mount, canvas, keyboard, showStatus, claimsKey, pageButtons, framePoint, frameSize, send, ask, get }) {
   // selecting: the primary button's press went to the terminal; held: the
   // middle or secondary button's.
   let started = false, selecting = false, held = -1, flags = 0, pressed = -Infinity;
@@ -336,11 +371,10 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, frameP
     pushText: text => tell({ type: "input-text", text }),
     pushPaste: text => tell({ type: "input-paste", text }),
     pushPointer(x, y, action, event) {
-      if (action !== A.DOLLY_POINTER_ACTION_DRAG) {
-        return tell({ type: "input-pointer", x, y, action, event: pointerEvent(event) });
-      }
+      const { width, height } = frameSize(), place = { x, y, frame: { width, height }, event: pointerEvent(event) };
+      if (action !== A.DOLLY_POINTER_ACTION_DRAG) return tell({ type: "input-pointer", ...place, action });
       if (started) {
-        position = { x, y, event: pointerEvent(event) };
+        position = place;
         scheduleMotion();
       }
       return Promise.resolve(started);
@@ -382,6 +416,7 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, frameP
     : { type: "input-key", ...keyRecord(event) });
 
   function handleKeyboardEvent(event) {
+    if (event.type === "keydown") stopFling();
     // Module UIs claim their keys first and the guest lets go of held keys.
     // A UI waiting on the foreground program claims with "interrupt": its key
     // still interrupts that program. "key" claims one key and leaves the
@@ -498,13 +533,33 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, frameP
   // or together change the font's size as Ctrl+= and Ctrl+- do, a step for
   // each 20 CSS px.
   const fingers = new Map();
-  let touch = null, span = 0;
+  // A finger lifted in its movement leaves the text running on, slower and slower, until it is touched.
+  let touch = null, span = 0, fling = 0;
   const spread = () => { const [a, b] = fingers.values(); return Math.hypot(a.x - b.x, a.y - b.y); };
+  const scrollBy = pixels => post({ type: "input-scroll", delta: pixels * canvas.height / canvas.clientHeight, unit: A.DOLLY_SCROLL_UNIT_PIXEL });
+  function startFling(speed, began) {
+    const flung = now => {
+      if (leased()) return stopFling();
+      const slowed = speed * Math.exp((began - now) / flingMilliseconds);
+      scrollBy((speed - slowed) * flingMilliseconds);
+      [speed, began] = [slowed, now];
+      fling = Math.abs(speed) < slowestFling ? 0 : requestAnimationFrame(flung);
+    };
+    fling = requestAnimationFrame(flung);
+  }
+  function stopFling() {
+    cancelAnimationFrame(fling);
+    fling = 0;
+  }
   const lifted = (event) => {
+    if (event.type === "pointerup" && touch?.id === event.pointerId && fingers.size === 1 && !leased()) {
+      const speed = flingSpeed(touch.path, event.timeStamp);
+      if (Math.abs(speed) >= slowestFling) startFling(speed, event.timeStamp);
+    }
     fingers.delete(event.pointerId);
     // The finger that stays scrolls on from where it is.
     const [id, finger] = fingers.entries().next().value ?? [];
-    touch = finger ? { id, y: finger.y } : null;
+    touch = finger ? { id, y: finger.y, path: [] } : null;
     if (!fingers.size) pinch = null;
   };
 
@@ -579,13 +634,16 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, frameP
   }
   function fingerDown(event) {
     fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    const flung = fling !== 0;
+    stopFling();
     if (fingers.size === 1) {
-      finger = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false, button: -1,
+      // The touch that stops a fling is no tap.
+      finger = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: flung, button: -1,
         timer: leased() ? setTimeout(() => pressFinger(2), 500) : 0 };
       if (leased()) pushPointer(event, A.DOLLY_POINTER_ACTION_DRAG);
     } else if (finger) endFinger(false, Object.values(fingers.get(finger.id)));
     if (!leased()) {
-      touch ??= { id: event.pointerId, y: event.clientY };
+      touch ??= { id: event.pointerId, y: event.clientY, path: [] };
       if (fingers.size === 2) span = spread();
     } else if (fingers.size === 2) startPinch();
   }
@@ -607,9 +665,9 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, frameP
     } else if (touch?.id === event.pointerId) {
       // The wheel is reported where the finger is, as where the mouse is.
       pushPointer(event, A.DOLLY_POINTER_ACTION_DRAG);
-      post({ type: "input-scroll", delta: (touch.y - event.clientY) * canvas.height / canvas.clientHeight,
-        unit: A.DOLLY_SCROLL_UNIT_PIXEL });
+      scrollBy(touch.y - event.clientY);
       touch.y = event.clientY;
+      touch.path.push([event.timeStamp, event.clientY]);
     }
   }
   function fingerUp(event) {
@@ -732,6 +790,7 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, frameP
   });
   canvas.addEventListener("wheel", (event) => {
     if (!started) return;
+    stopFling();
     // The wheel is reported where the mouse is, which no move may have said yet.
     if (document.pointerLockElement !== canvas) pushPointer(event, A.DOLLY_POINTER_ACTION_DRAG);
     post({ type: "input-scroll", delta: event.deltaY, unit: event.deltaMode });
@@ -762,20 +821,23 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, frameP
     if (!event.isComposing || !leased()) typeChanges();
   });
   keyboard.addEventListener("compositionend", typeChanges);
-  // The terminal reads text; a program holding the lease, and the bar's Ctrl, read keys: each
-  // character's key on a US keyboard, as the X server reads them, or text where it has none. A
+  // The terminal reads text; a program holding the lease, and the bar's Ctrl for one character, read
+  // keys: each character's key on a US keyboard, as the X server reads them, or text where it has none. A
   // line break (Enter in Firefox's textarea) is the Enter key, after which the textarea starts over.
   function typeText(text) {
-    const [line, ...after] = text.split("\n");
-    if (!leased() && !ctrlDown()) {
-      if (line) post({ type: "input-text", text: line });
-    } else {
-      for (const character of line) {
-        const [code, shiftKey] = usKeys.get(character) ?? [];
-        if (code) tapKey(character === "\t" ? "Tab" : character, code, { shiftKey });
-        else post({ type: "input-text", text: character });
-      }
+    let [line, ...after] = text.split("\n");
+    if (ctrlDown() && line) {
+      const [character] = line, [code, shiftKey] = usKeys.get(character) ?? [];
+      if (code) tapKey(character, code, { shiftKey });
+      line = line.slice(code ? character.length : 0);
     }
+    if (line && leased()) {
+      post({ type: "input-typed", records: [...line].flatMap(character => {
+        const [code, shiftKey] = usKeys.get(character) ?? [];
+        return code ? tap(character === "\t" ? "Tab" : character, code, { shiftKey }).map(event => ({ type: A.DOLLY_INPUT_EVENT_KEY, ...keyRecord(event) }))
+          : [{ type: A.DOLLY_INPUT_EVENT_TEXT, text: character }];
+      }) });
+    } else if (line) post({ type: "input-text", text: line });
     if (!after.length) return;
     tapKey("Enter", "Enter");
     forget();
@@ -783,14 +845,13 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, frameP
   }
   // A key pressed and let go, with Shift held around it where asked and Ctrl while the bar's
   // Ctrl is down, which it then lets go: the X server reads which keys are held.
-  function tapKey(key, code, { shiftKey = false } = {}) {
+  const tapKey = (key, code, options) => tap(key, code, options).forEach(sendKey);
+  function tap(key, code, { shiftKey = false } = {}) {
     const ctrlKey = ctrlDown(), held = [...ctrlKey ? [["Control", "ControlLeft"]] : [], ...shiftKey ? [["Shift", "ShiftLeft"]] : []];
     setCtrl(false);
     const keyEvent = (type, [key, code]) => ({ type, key, code, ctrlKey, shiftKey });
-    for (const pair of held) sendKey(keyEvent("keydown", pair));
-    sendKey(keyEvent("keydown", [key, code]));
-    sendKey(keyEvent("keyup", [key, code]));
-    for (const pair of held.reverse()) sendKey(keyEvent("keyup", pair));
+    return [...held, [key, code]].map(pair => keyEvent("keydown", pair))
+      .concat([[key, code], ...held.reverse()].map(pair => keyEvent("keyup", pair)));
   }
   // A module that keeps a clipboard (clipboard@0) takes each paste first and
   // says whether a program reads it from there: the program holding the lease
@@ -824,13 +885,13 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, frameP
   // sensor), the touchpad moves a mouse's pointer. A zoomed frame passes under it.
   const bar = mount.appendChild(document.createElement("div"));
   bar.id = "buttons";
-  bar.style.cssText = "grid-area:2/1;display:none;flex-wrap:wrap;gap:0.4rem;padding:0.25rem 0.4rem;position:relative;z-index:1;" +
+  bar.style.cssText = "grid-area:2/1;display:none;flex-wrap:wrap;gap:0.3rem;padding:0.25rem 0.3rem;position:relative;z-index:1;" +
     "background:var(--dolly-ui-background)";
   const button = (label, press) => {
     const node = document.createElement("button");
     node.type = "button";
     node.textContent = label;
-    node.style.cssText = "padding:0.2rem 0.6rem;color:inherit;background:var(--dolly-ui-raised);border:1px solid var(--dolly-ui-accent);" +
+    node.style.cssText = "padding:0.2rem 0.5rem;color:inherit;background:var(--dolly-ui-raised);border:1px solid var(--dolly-ui-accent);" +
       "font:inherit;font-size:15px;touch-action:none";
     node.addEventListener("click", press);
     return node;
@@ -868,23 +929,39 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, frameP
       forget();
     }) : key);
   setCtrl(false);
+  // What other modules' page sides offer a finger (snapshot@0's Save), at the row's end: the page's, not the
+  // program's, which neither asks for it nor learns of it. Not in a window smaller than the screen, whose row is the demo's.
+  const own = document.createElement("span");
+  own.style.display = "contents";
+  const small = () => window.parent !== window && innerWidth < 0.8 * screen.width;
   const hoverless = matchMedia("not (any-hover: hover)"), watching = new AbortController();
-  let programButtons = 0, touched = false, moused = false, fingersTaken = false;
+  let programButtons = 0, touched = false, moused = false, fingersTaken = false, shown = [];
   const showBar = () => {
     const phone = hoverless.matches && touched && !moused, paste = programButtons > 0 && phone;
     pasteButton.hidden = !paste;
+    // Made anew only when they are others: a press may be under way.
+    const offered = phone && !small() ? pageButtons() : [];
+    if (offered.length !== shown.length || offered.some(({ press }, index) => press !== shown[index].press)) {
+      own.replaceChildren(...offered.map(({ label, press }) => focusKeeping(label, press)));
+      shown = offered;
+    }
     for (const key of keys) key.hidden = !phone || (key === keyboardButton ? !leased() || (fingersTaken && !programButtons) : fingersTaken);
-    bar.style.display = programButtons || paste || (phone && !fingersTaken) ? "flex" : "none";
+    bar.style.display = programButtons || paste || (phone && !fingersTaken) || own.childElementCount ? "flex" : "none";
   };
-  bar.append(pasteButton, ...keys);
-  // A finger counts once lifted, and the bar changes after the event's own
-  // handlers: a press and its release land in one layout.
-  const pointerSeen = ({ pointerType, type }) => {
+  bar.append(pasteButton, ...keys, own);
+  // A finger counts once lifted where it came down: one that only scrolls asks for no keys. The bar changes
+  // after the event's own handlers: a press and its release land in one layout.
+  let landed = null;
+  const pointerSeen = ({ pointerType, type, clientX, clientY }) => {
+    if (type === "pointerdown") landed = { clientX, clientY };
     if (pointerType === "mouse" && !moused) moused = true;
-    else if (pointerType === "touch" && type === "pointerup" && !touched) touched = true;
+    else if (pointerType === "touch" && type === "pointerup") { // Each lift: a module may have been enabled since.
+      if (landed && Math.hypot(clientX - landed.clientX, clientY - landed.clientY) < 12) touched = true;
+    }
     else return;
     setTimeout(showBar);
   };
+  addEventListener("resize", showBar, { signal: watching.signal });
   for (const type of ["pointerdown", "pointermove", "pointerup"]) {
     window.addEventListener(type, pointerSeen, { capture: true, passive: true, signal: watching.signal });
   }
@@ -892,10 +969,11 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, frameP
   hoverless.addEventListener("change", showBar, { signal: watching.signal });
   // The browser's Back (its button, a phone's back gesture) as the key BrowserBack of the program
   // holding the lease: a press on the page while it holds it adds one history entry, which Back
-  // takes again. One Back for each press, so a Back after it leaves the page as ever.
+  // takes again. One Back for each press, so a Back after it leaves the page as ever. In a frame the
+  // history is the embedding page's, and gets no entry.
   let backEntry = false;
   window.addEventListener("pointerdown", () => {
-    if (!leased() || backEntry) return;
+    if (!leased() || backEntry || window.parent !== window) return;
     history.pushState(history.state, "");
     backEntry = true;
   }, { capture: true, passive: true, signal: watching.signal });
@@ -919,7 +997,7 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, frameP
     // touch@0's: the holder's labels, each a button that calls press(index,
     // event); a press keeps the focus where it was.
     buttons(labels, press) {
-      bar.replaceChildren(...labels.map((label, index) => focusKeeping(label, event => press(index, event))), pasteButton, ...keys);
+      bar.replaceChildren(...labels.map((label, index) => focusKeeping(label, event => press(index, event))), pasteButton, ...keys, own);
       programButtons = labels.length;
       showBar();
     },
@@ -965,15 +1043,21 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, frameP
   };
 }
 
-export function worker({ get, send }) {
+export function worker({ get, send, frameSize, expectFrame }) {
   let transport, stop, handled = 0, reported = 0;
   // Each record the page sends, in its order; `sequence` counts them.
   const record = write => message => {
     if (!transport) return false;
     const written = write(message);
     handled = message.sequence;
+    expectFrame();
     return written;
   };
+  // The page's canvas may still have the size of a frame before: the pointer is at the same share of the one last published.
+  function pushPointer({ x, y, frame, action, event }) {
+    const { width, height } = frameSize() ?? frame, placed = (at, from, to) => from > 0 && to > 0 ? at * to / from : at;
+    return transport.pushPointer(placed(x, frame.width, width), placed(y, frame.height, height), action, event);
+  }
   return {
     messages: {
       "input-key": record(({ key, code, modifiers, action, flags }) => transport.pushSyntheticKey(key, code, modifiers, action, flags)),
@@ -982,12 +1066,13 @@ export function worker({ get, send }) {
       "input-interrupt-key": record(({ key, code, modifiers, action, flags, interrupt }) =>
         get("runtime").terminal.interruptForeground(interrupt) || transport.pushSyntheticKey(key, code, modifiers, action, flags)),
       "input-text": record(({ text }) => transport.pushText(text)),
+      "input-typed": record(({ records }) => transport.pushTyped(records)),
       "input-paste": record(({ text }) => transport.pushPaste(text)),
-      "input-pointer": record(({ x, y, action, event }) => transport.pushPointer(x, y, action, event)),
+      "input-pointer": record(pushPointer),
       "input-scroll": record(({ delta, unit }) => transport.pushScroll(delta, unit)),
       "input-motion": record(({ movementX, movementY, position }) => {
         transport.pushPointerMotion({ movementX, movementY });
-        if (position) transport.pushPointer(position.x, position.y, A.DOLLY_POINTER_ACTION_DRAG, position.event);
+        if (position) pushPointer({ ...position, action: A.DOLLY_POINTER_ACTION_DRAG });
         transport.flushMotion(transport.eventCapacity / 2);
         return true;
       }),
@@ -1009,6 +1094,7 @@ export function worker({ get, send }) {
     // the last record the page sent.
     service() {
       if (!transport) return;
+      transport.sendWaiting();
       transport.flushMotion(transport.eventCapacity / 2);
       if (handled !== reported && transport.inputIdle() && !transport.motionPending()) {
         reported = handled;
@@ -1026,8 +1112,12 @@ export function worker({ get, send }) {
       // The kernel notifies the flags word when the lease or its pointer
       // request changes; the page decides with what it was last told.
       const index = started.word + A.DOLLY_INPUT_WORD_FLAGS;
+      let wasLeased = started.leased();
       const follow = () => {
         if (transport !== started) return;
+        // Typed text still waiting was the former reader's, as the ring's unread records were.
+        if (started.leased() !== wasLeased) started.waiting = [];
+        wasLeased = started.leased();
         const seen = Atomics.load(started.words, index);
         send({ type: "input-flags", flags: seen });
         void Promise.resolve(Atomics.waitAsync(started.words, index, seen).value).then(follow);

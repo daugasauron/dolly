@@ -24,17 +24,17 @@ REQUIRES HOST download@0
 # terminal library, libghostty-vt, as Dolly's terminal is (kept under /usr/lib/cyndi/ghostty: a
 # COPY lands only where the image keeps files, never in /tmp); Pi finds the cyndi
 # command's skill in ~/.pi/agent/skills.
-FROM /demos/x11/Dollyfile-x11-build 8040f50c2d3e0b8bbe57f14eece938f798c6149762512c270658aa9daa9b97e8
-USE /demos/sdl2/Dollyfile-sdl2-x11 ab67fb5b47f10d4fe028426e364beacf05bfb92687545561dcbb93ca7c5c4609
-USE /demos/desktop/Dollyfile-cimgui 1e0da24bb9b65bf24575a4b87d50d6867a460ff02a0eaf335017354076254b79
-USE /demos/zig/Dollyfile-zig-llvm a594fc754c813c6a6a44bbd8c1109f397f14d2825bdbeff19599b0240970309e
-USE /Dollyfile-libdolly-clipboard 0fdbdc6d0e971ae2a50004027ff88741d03adace9c63dcb364724fccd0ce681c
-COPY /Dollyfile-ghostty-build 992ba590bf0eef4dbd50b45929715813c8aed4938927fa3f16966d44d5f923ce /usr/lib/libghostty-vt.a /usr/lib/cyndi/ghostty/libghostty-vt.a
-COPY /Dollyfile-ghostty-build 992ba590bf0eef4dbd50b45929715813c8aed4938927fa3f16966d44d5f923ce /usr/include/ghostty /usr/lib/cyndi/ghostty/ghostty
-COPY /Dollyfile-ghostty-build 992ba590bf0eef4dbd50b45929715813c8aed4938927fa3f16966d44d5f923ce /usr/share/licenses/ghostty /usr/share/licenses/cyndi/ghostty
-INSTALL /demos/python/Dollyfile-seaborn aee56673fd695489af4eca9dce96e5e7a59ac36df33dabfe671ce5ba2768df2c
-INSTALL /Dollyfile-ninja 42feb1c3b481cf1e6460bb6a1a5cd77cfe6ee70e44e6573998acd4efbcc059b1
-INSTALL /Dollyfile-transfer 9c4698007da3e34b434f5948e2f1483e15da8fde5127de471ca5f94f0eb38b92
+FROM /demos/x11/Dollyfile-x11-build 5d2b651214e85b990d8578e161b80b84d3d484e24da03ca7e7444a228caba86c
+USE /demos/sdl2/Dollyfile-sdl2-x11 5a6c90c15006753c2f383f0ace22f5b8b56253b7fb5ab0b43f333ddc16eaa2f3
+USE /demos/desktop/Dollyfile-cimgui 59e642b3fcdce623780e595df8c5d375fa18c8de33b0cc21e202411845fb1c3c
+USE /demos/zig/Dollyfile-zig-llvm 58f42840b4c86697e377c77ceb193f275d39eca68a55c1c21d5a109443d35462
+USE /Dollyfile-libdolly-clipboard b30a82b76fb27c3ef15fd4ed7be8f1dffbcf92a1fc4f82a2101326adb2e60379
+COPY /Dollyfile-ghostty-build 8e33428d9e8d2b9fec2e7027daacafc1345e9880522b178272fed7f18adad775 /usr/lib/libghostty-vt.a /usr/lib/cyndi/ghostty/libghostty-vt.a
+COPY /Dollyfile-ghostty-build 8e33428d9e8d2b9fec2e7027daacafc1345e9880522b178272fed7f18adad775 /usr/include/ghostty /usr/lib/cyndi/ghostty/ghostty
+COPY /Dollyfile-ghostty-build 8e33428d9e8d2b9fec2e7027daacafc1345e9880522b178272fed7f18adad775 /usr/share/licenses/ghostty /usr/share/licenses/cyndi/ghostty
+INSTALL /demos/python/Dollyfile-seaborn 2bf20dfb403866b3ffed76fcdba9802d646cb612b16d7ac18bc15406322bbf35
+INSTALL /Dollyfile-ninja 578b47552d9955a6b042614d3bf3595e0371fac0cb7b11fec2d30be6760ef78e
+INSTALL /Dollyfile-transfer 1a1154bcb7e6d00671fbf7b67e24b0b343769539baf1fbc33af970a0d720cc46
 REQUIRES TOOL ar
 REQUIRES TOOL c++
 REQUIRES TOOL cc
@@ -43,13 +43,14 @@ REQUIRES TOOL mkdir
 REQUIRES TOOL zig
 REQUIRES HEADER clipboard
 
-SOURCE /dist/static/cyndi/cyndi.zig e3fbac6f493c3f22e036b7325a5d065fee3d148bda9375644728586488f6b763 /tmp/cyndi/cyndi.zig
-SOURCE /dist/static/cyndi/cyndi.h 936d1375347bf86e49e4d2da244a17cd1743f850130f659c128c4d4d339ec675 /tmp/cyndi/cyndi.h
+SOURCE /dist/static/cyndi/cyndi.zig 1dc92937d65b348b56712eccb336cb81a1fab24aecda2b98233ccc3b07576e46 /tmp/cyndi/cyndi.zig
+SOURCE /dist/static/cyndi/cyndi.h a7173fcb98c4f1ab64e2550c2767e261190c74a145ba259849ff5fda2f4c944f /tmp/cyndi/cyndi.h
 SOURCE /dist/static/cyndi/cyndi-console.c 06a799264190bf1e5afe13990e6c6637b8d5174307b9f2b1228dac2d54a3aedf /tmp/cyndi/cyndi-console.c
-SOURCE /dist/static/cyndi/cyndi-io.c 596191f5ac65900622bdd722bf1714e664ee2bcc165d8ea9720c6e677f1d435b /tmp/cyndi/cyndi-io.c
+SOURCE /dist/static/cyndi/cyndi-io.c d49a24e31d2afe7583e0cc65fbee147bd5300407bf5472c1a2d1ab5534c4e97f /tmp/cyndi/cyndi-io.c
 SOURCE /dist/static/cyndi/build.zig cf1cdfdca66884c5c4e581645a3b1205f0e7371d630e14652cfde458e5983048 /tmp/cyndi/build.zig
-SOURCE /dist/static/cyndi/kernel.py 7ccecea846e1f187e0c63437917c2a890d0e0c864fb21eb369b9487a71990064 /usr/lib/cyndi/kernel.py
-SOURCE /dist/static/cyndi/pi-skill.md 951b54a677ec13d29e149630dee9b539351fc010d278db521e6dde1cd2b407f2 /home/dolly/.pi/agent/skills/cyndi/SKILL.md
+SOURCE /dist/static/cyndi/kernel.py e08430fd70750110cffb46cfcc80b7a2e6d050bb9632b5a9eb1f4dd2fe758460 /usr/lib/cyndi/kernel.py
+SOURCE /dist/static/cyndi/record.py c4be555ae4a61ab3c7c7f0402eb6ed6dcedb6ffcb3a9344091afe028650aeba8 /usr/lib/cyndi/record.py
+SOURCE /dist/static/cyndi/pi-skill.md 3329de3bfe5b32f43aae9b8c37e6c0ebd4df07db29c545dfba08755f81f6ddf1 /home/dolly/.pi/agent/skills/cyndi/SKILL.md
 SOURCE /dist/static/cyndi/cyndi.svg de6c58ee5fb79300b30d1792ab7c59b88fc57557e44bd1a276f4d9657a14f6ed /usr/share/icons/hicolor/scalable/apps/cyndi.svg
 SLOP cc -O2 -I/usr/include/cimgui -I/usr/include/sdl2-x11/SDL2 -c /tmp/cyndi/cyndi-io.c -o /tmp/cyndi/cyndi-io.o
 SLOP cc -O2 -I/usr/include/cimgui -I/usr/include/sdl2-x11/SDL2 -I/usr/lib/cyndi/ghostty -c /tmp/cyndi/cyndi-console.c -o /tmp/cyndi/cyndi-console.o
@@ -97,11 +98,11 @@ FILE /usr/share/man/cat1/cyndi.1
     A cell's last expression is shown, unless the cell ends with ";", and so is
     show(VALUE): a DataFrame or Series as a table whose headers sort it, a
     figure as its pixels; each pyplot figure shows when its cell ends, or at
-    plt.show(). The pip line installs into the one site-packages, a package of
+    plt.show(). The Packages panel installs into the one site-packages, a package of
     amy's first, and adds the requirement to the file's PEP 723 block.
     `python3 FILE` runs the same file as a script.
     
-    The console button opens a shell under the transcript. In it, the cyndi
+    Console opens a shell under the transcript. In it, the cyndi
     command works on this window's notebook (Pi's skill, cyndi, teaches it):
       cyndi cells          the file, the kernel, each cell's number and title
       cyndi read N         cell N's text

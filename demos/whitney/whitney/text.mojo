@@ -7,6 +7,7 @@ The glyphs' shapes and coverage come from stb_truetype, through `glyphs.c`.
 
 from std.collections import Dict
 from std.ffi import external_call
+from std.os import SEEK_END
 
 from aretha import Compositor, Draw, Rect
 
@@ -35,7 +36,10 @@ struct Font(Movable):
 
     def __init__(out self, path: String, pixels: Int) raises:
         with open(path, "r") as file:
-            self.bytes = file.read_bytes()
+            # At its size: read to its end unsized, the list doubles on the way, copied each time.
+            var size = Int(file.seek(0, SEEK_END))
+            _ = file.seek(0)
+            self.bytes = file.read_bytes(size)
         self.info = Int(external_call["whitney_font", OpaquePointer[MutAnyOrigin]](self.bytes.unsafe_ptr()))
         if self.info == 0:
             raise Error("whitney: no font in ", path)
@@ -194,7 +198,7 @@ def regular_font(pixels: Int) raises -> Font:
 
 def default_atlas(mut compositor: Compositor, pixels: Int) raises -> Atlas:
     """whitney's font at lines of `pixels`: Iosevka Term Nerd Font Mono in its four faces where the
-    image has them (the whitney-fonts package, 56 MiB), else the terminal's Iosevka Term for all
+    image has them (the whitney-fonts package), else the terminal's Iosevka Term for all
     four; then for what it lacks the fallbacks an image has: Noto Sans JP, Droid Sans Fallback
     (CJK), Noto Emoji."""
     var atlas = Atlas(regular_font(pixels), compositor)

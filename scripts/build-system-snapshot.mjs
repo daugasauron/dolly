@@ -19,7 +19,7 @@ import { readWasmInterface } from "./wasm-interface.mjs";
 import { DOLLY_PROCESS_ABI_DIGEST } from "../dist/dolly-process-abi.mjs";
 import { imageInputs, imageInputsMatch } from "../page/image-inputs.mjs";
 import { metadataJson, snapshotMetadata } from "./image-directory.mjs";
-import { ensureSnapshotPacks } from "./share-pages-snapshots.mjs";
+import { ensureSnapshotPacks, snapshotPacksPresent } from "./share-pages-snapshots.mjs";
 import { buildInOrder, stalled } from "./image-schedule.mjs";
 import { terminalPackage } from "../host/display/terminal.mjs";
 
@@ -156,6 +156,18 @@ const verified = new Map(Object.entries(JSON.parse(await readFile(verifiedPath, 
   if (error.code === "ENOENT") return "{}";
   throw error;
 }))));
+// This tree's own record of the images whose snapshot was dropped once its packs, unpacked, gave
+// its digest: { metadata, sha256, packs, checked }, metadata being the digest of the metadata that
+// names those packs. A build reads packs only. Read at each inspection, since one may be dropped
+// between the plan and its turn.
+async function standsInPacks(image, metadata) {
+  const list = await readFile(resolve(projectDir, "build/standing-packs.json"), "utf8").catch(error => {
+    if (error.code === "ENOENT") return "{}";
+    throw error;
+  });
+  return JSON.parse(list)[image]?.metadata === digest(JSON.stringify(metadata)) &&
+    await snapshotPacksPresent(resolve(projectDir, "dist"), metadata);
+}
 const verifiedKey = async (image, metadata) => {
   const { size, mtimeMs, ino } = await stat(resolve(projectDir, `dist/dolly-${image}-system.snapshot`));
   return `${size} ${mtimeMs} ${ino} ${digest(JSON.stringify(metadata))}`;
@@ -185,6 +197,7 @@ async function inspectSnapshot(image, inputs) {
       return stale(`dependency output changed: ${changed.map(reference => reference.image).join(", ") || "input list"}`);
     }
     const reuse = { action: "reuse", reason: `${metadata.sha256.slice(0, 16)}…`, metadata };
+    if (await standsInPacks(image, metadata)) return reuse;
     const key = await verifiedKey(image, metadata);
     if (verified.get(image) === key) return reuse;
     const snapshot = await readLargeFile(resolve(projectDir, `dist/dolly-${image}-system.snapshot`));

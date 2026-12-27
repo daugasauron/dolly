@@ -1,10 +1,11 @@
 import { basename } from "node:path";
+import { fileURLToPath } from "node:url";
 import { hostManifests } from "../host/manifests.mjs";
 import { hostFiles } from "../scripts/host-modules.mjs";
 import assert from "node:assert/strict";
 import { Buffer } from "node:buffer";
 import { createHash } from "node:crypto";
-import { access, readdir, readFile, stat } from "node:fs/promises";
+import { access, readdir, readFile } from "node:fs/promises";
 import test from "node:test";
 
 import {
@@ -23,9 +24,10 @@ import {
   inspectStaticSources,
 } from "../scripts/image-definitions.mjs";
 import { loadDollyfileGraph, recipeRecords } from "../scripts/dollyfile-graph.mjs";
-import { sha256File } from "../scripts/sha256.mjs";
+import { checkSnapshot, readSnapshot } from "../scripts/image-snapshot.mjs";
 import { siteReference, sitePath } from "../page/static-asset.mjs";
 
+const directory = fileURLToPath(new URL("../dist", import.meta.url));
 const artifact = (name) => new URL(`../dist/${name}`, import.meta.url);
 const json = async name => JSON.parse(await readFile(artifact(name), "utf8"));
 const contractArtifact = file => artifact(`${basename(file, ".wat")}.wasm`);
@@ -184,7 +186,7 @@ function publicNames(object) {
 // libc.a defines for programs exactly the names interface.txt lists.
 test("the C runtime the bootstrap built and the C++ runtime system-build built define what hosts export", async () => {
   const { decodeSnapshotRecords } = await import("../page/snapshot-records.mjs");
-  const files = decodeSnapshotRecords(await readFile(artifact("dolly-system-build-system.snapshot")));
+  const files = decodeSnapshotRecords(await readSnapshot(directory, "system-build"));
   const sdk = "/usr/lib/dolly/process/";
   // A GNU archive's index: a count, that many member offsets, then the names.
   const defined = name => {
@@ -350,6 +352,7 @@ test("system snapshots are sealed to their visible recipe chain", async () => {
     ["git-http", "/usr/libexec/dolly/git-remote-http"],
     ["gnu-config", "/usr/share/misc/config.guess"],
     ["gzip", "/bin/gzip"],
+    ["href", "/usr/bin/href"],
     ["html", "/usr/bin/html"],
     ["kernel", "/usr/lib/dolly/kernel.wasm"],
     ["less", "/usr/bin/less"],
@@ -388,7 +391,6 @@ test("system snapshots are sealed to their visible recipe chain", async () => {
   assert.deepEqual([...corePrograms.keys()].sort(), definitions
     .filter(definition => !definition.filename.startsWith("demos/")).map(definition => definition.image).sort());
   for (const image of images.map(({ image }) => image)) {
-    const snapshot = artifact(`dolly-${image}-system.snapshot`);
     const metadata = await json(`dolly-${image}-system-snapshot.json`);
     const graph = await loadDollyfileGraph(
       projectDir,
@@ -424,17 +426,18 @@ test("system snapshots are sealed to their visible recipe chain", async () => {
     assert.equal(metadata.manifest.some((path) => /\/usr\/src\/dolly\/(?:dollyfile\.c|dso-)/.test(path) ||
       /\/process-bin\/(?!compiler$|bootstrap$)/.test(path)), false, `${image} must not retain bootstrap probes`);
     for (const recipe of recipes) assert.ok(metadata.manifest.includes(recipe.retainedPath));
-    assert.equal(metadata.manifest.some((path) => path.startsWith("/workspace")), false);
-    // A model's package is past 2 GiB, which readFile refuses: its bytes are hashed as a stream.
-    assert.equal(metadata.byteLength, (await stat(snapshot)).size);
-    assert.equal(metadata.sha256, await sha256File(snapshot));
+    const named = [...graph.root.files, ...graph.root.folders].map(({ path }) => path);
+    const left = metadata.manifest.filter(path => path.startsWith("/workspace") &&
+      !named.some(root => path === root || path.startsWith(`${root}/`)));
+    assert.deepEqual(left, [], `${image}: only what the recipe's own FILE and FOLDER name stays in /workspace`);
+    await checkSnapshot(directory, image);
     for (const path of (graph.root.entry ?? []).filter(argument => argument.startsWith("/"))) {
       assert.ok(metadata.manifest.includes(path), `${image}: ENTRY names ${path}`);
     }
     assert.deepEqual(metadata.entry, graph.root.entry);
     if (image === "default") {
       graph.exporters.set("ENV:PATH", { exported: { type: "ENV", name: "PATH", details: ["advisory-only"] } });
-      const parsed = decodeSystemSnapshot(await readFile(snapshot));
+      const parsed = decodeSystemSnapshot(await readSnapshot(directory, image));
       const verify = value => verifySnapshotIdentity(definitions.find(item => item.image === image), graph,
         value, processContract, DOLLY_PROCESS_ABI_DIGEST);
       assert.deepEqual(verify(parsed), metadata.entry,

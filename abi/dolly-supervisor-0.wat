@@ -113,8 +113,9 @@
   ;; multiple of 64 KiB), the address limit (RLIMIT_AS) a process the host spawns
   ;; starts with (UINT64_MAX: none; the page sets one where shared memory is
   ;; scarce), and the browser's room for shared memories, which reserve their
-  ;; ceilings at once (zero: not limited). Zero, or -EINVAL.
-  (func (export "dolly_memory_configure") (param i64 i64 i64) (result i32) i32.const 0)
+  ;; ceilings at once (zero: not limited). Last, the logical processors the
+  ;; browser reports (1 to 1024), which /proc/memory gives them. Zero, or -EINVAL.
+  (func (export "dolly_memory_configure") (param i64 i64 i64 i32) (result i32) i32.const 0)
   ;; A process's address limit as its program starts, the ceiling of the memory
   ;; it gets (INT64_MAX: none); -ESRCH for a process the kernel does not know.
   (func $memory_limit (param i32) (result i64) i64.const 0)

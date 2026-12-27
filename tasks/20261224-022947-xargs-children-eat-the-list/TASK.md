@@ -30,3 +30,8 @@ A3-find-exec-braces-in-a-word.
 
 ## Done when
 The line above prints 20,000 lines in Dolly.
+
+## Done on round/core, 25 December 2026
+
+`xargs` reads its list from a descriptor of its own and its children get /dev/null, as GNU's. Compared with GNU's natively, with the lines of the
+task before it; the case is in `test/cases/shell.json`.

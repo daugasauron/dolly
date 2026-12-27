@@ -26,3 +26,23 @@ With tools that are there it works: sqlite, pandas and jq from this machine's co
 2. `dolly-build` takes a package npm lacks from a Dolly site's own directory, by the digest in the recipe's INSTALL row, as `amy` does in a session. One place for packages, npm for the tool alone; a build then needs that site.
 
 **How to know it's done.** Every tool of `demos/compose/shelves.txt` in a project of its own is installed, built and started from the release's packages.
+
+## Proposal, 25 December: which go first
+
+Nine tools, and four packages their recipes INSTALL that npm lacks too: 13 names, 118 MB. The order is a judgement of what an agent's sandbox
+misses first. Publishing them is the owner's. Sizes: each package's own packs, compressed, read from images on this disk, which come from
+different trees (ffmpeg, zlib: tree-gate; scipy, typescript: tree-09; the rest: serve-03-forest2). None was packed for npm or tried in a sandbox.
+
+| Tool | For | MB | Also needs |
+| --- | --- | --- | --- |
+| poppler | read PDFs | 15.6 | |
+| duckdb | questions of CSV and Parquet | 13.9 | expat 0.1, zlib 0.1 |
+| typst | write PDFs | 18.7 | noto-sans-jp 7.9 |
+| imagemagick | change pictures | 2.5 | |
+| ffmpeg | cut and convert video and sound | 25.5 | zlib |
+| tesseract | read text off a scan | 11.6 | |
+| scipy | statistics, fits | 16.5 | |
+| typescript | check and compile TypeScript | 5.2 | |
+| zip | pack files | 0.2 | unzip 0.2 |
+
+If only some go: poppler, duckdb, typst, imagemagick, zip.

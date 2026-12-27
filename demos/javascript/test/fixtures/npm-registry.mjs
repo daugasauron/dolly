@@ -62,6 +62,8 @@ const packages = {
   // Its bin would replace the janis command.
   "dolly-clash": { versions: [{ manifest: { name: "dolly-clash", version: "1.0.0", bin: { janis: "index.js" } }, files: { "index.js": "\n" } }] },
   // Served only as a tarball: a recipe pins it with --integrity.
+  "dolly-command": { versions: [{ manifest: { name: "dolly-command", version: "1.0.0", bin: "cli.js" },
+    files: { "cli.js": 'console.log(["command", ...process.argv.slice(2)].join(" "));\n' } }] },
   "dolly-pinned": { unlisted: true, versions: [{ manifest: { name: "dolly-pinned", version: "1.0.0", bin: { "dolly-pinned": "cli.mjs" } },
     files: { "cli.mjs": 'export const pinned = "pinned";\nconsole.log(`${pinned} ${process.argv.slice(2).join(" ")}`);\n' } }] },
 };

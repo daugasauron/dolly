@@ -2,12 +2,12 @@ import { escapeHtml } from "./render-dollyfile-view.mjs";
 import { menuPage } from "./image-menu.mjs";
 
 // CHANGELOG.md as the site's changelog page. After its title, each release, newest first, is a
-// heading "## VERSION (DATE)", DATE "unreleased" until its release dates it, and its items: "- "
+// heading "## VERSION (DATE)", "## Unreleased" until its release names and dates it, and its items: "- "
 // lines that may continue on indented lines, with `code` their one markup.
 export function renderChangelogPage(menu, changelog) {
   const releases = [];
   for (const [index, line] of changelog.trimEnd().split("\n").entries()) {
-    const heading = /^## (\d+\.\d+\.\d+) \((\d{4}-\d{2}-\d{2}|unreleased)\)$/.exec(line);
+    const heading = /^## (?:(\d+\.\d+\.\d+) \((\d{4}-\d{2}-\d{2})\)|Unreleased)$/.exec(line);
     const items = releases.at(-1)?.items;
     if (heading) releases.push({ version: heading[1], date: heading[2], items: [] });
     else if (items && line.startsWith("- ")) items.push(line.slice(2));
@@ -15,11 +15,10 @@ export function renderChangelogPage(menu, changelog) {
     else if (index && line) throw new Error(`CHANGELOG.md:${index + 1}: neither a release's heading nor its item`);
   }
   const markup = text => escapeHtml(text).replace(/`([^`]+)`/g, "<code>$1</code>");
-  const dated = date => date === "unreleased" ? date : `<time datetime="${date}">${date}</time>`;
   const main = `<main>
       <p><a href="../">← Dolly</a></p>
       <h1>Changelog</h1>
-${releases.map(({ version, date, items }) => `      <h2 id="v${version}">${version} · ${dated(date)}</h2>
+${releases.map(({ version, date, items }) => `      ${version ? `<h2 id="v${version}">${version} · <time datetime="${date}">${date}</time></h2>` : "<h2>Unreleased</h2>"}
       <ul class="changes">
 ${items.map(item => `        <li>${markup(item)}</li>`).join("\n")}
       </ul>`).join("\n")}

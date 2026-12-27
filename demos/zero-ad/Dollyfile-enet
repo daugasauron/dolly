@@ -8,8 +8,8 @@ REQUIRES HOST http@0
 # replaces the unix.c and win32.c backends with datagrams through a relay over
 # the HTTP broker, which assigns hosts and owns routing. A static library with
 # its headers and pkg-config file, for programs the cc package builds.
-FROM /Dollyfile-system-tools 2175dc9e240c228c0ccbd65790b58c2aba542a7d1cef7d8a6425030af49fac0e
-INSTALL /Dollyfile-libdolly-http 35b7ab54776259f2e3a0e08b647b97494b3ed7dc4777d2af598047b72f0e2c88
+FROM /Dollyfile-system-tools 1d2f0cf791367760cfb2a14fb37086087e02ff6c9d4900b61b9cb49c1b8f27b3
+INSTALL /Dollyfile-libdolly-http 300082668a12e9dbee8f8213c0294d92059c702f8f9c068542fd54e7b1ccb3c5
 REQUIRES HEADER libc
 REQUIRES HEADER http
 REQUIRES TOOL ar

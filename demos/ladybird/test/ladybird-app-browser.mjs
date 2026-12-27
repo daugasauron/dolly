@@ -1,8 +1,8 @@
 // The ladybird-browser image, as a person opens it: Ladybird's window is on the page at once, dark
 // (its tab bar and toolbar), at its home page, fetched through the broker under the page's default HTTP
-// policy. The internet's two sites it opens (slopshare.dev, the HTML Standard) are this test's own
+// policy. The internet's two sites it opens (ladybird.org, the HTML Standard) are this test's own
 // here, as are the rest. In the one window:
-// - its bookmarks bar shows the image's nine favorites, and a click on the fifth, the first thing done,
+// - its bookmarks bar shows the image's eight favorites, and a click on the fourth, the first thing done,
 //   shows its page (the owner's stale view: tasks/20261125-221211-stale-view);
 // - Ctrl+T opens a second tab at the home page, Ctrl+1 and Ctrl+2 switch, Ctrl+W closes the second;
 // - an address typed opens its page through a 302, whose target is fetched once, by the broker following
@@ -24,7 +24,7 @@ import { delay, demoTest, framePoint, redirectFetch, shellPrompt, snapshotDispla
 const page = (title, body, style = "") => `<!DOCTYPE html><title>${title}</title><body style="margin: 0; ${style}">${body}`;
 const box = (width, height, colour, inner = "") => `<div style="width: ${width}px; height: ${height}px; background: ${colour}">${inner}</div>`;
 const pages = {
-  "slopshare/": page("Home", box(300, 100, "#f2d45c"), "background: #262626"),
+  "ladybird/": page("Home", box(300, 100, "#f2d45c"), "background: #262626"),
   "whatwg/multipage/": page("Standard", box(300, 100, "#6495ed"), "background: #141414"),
   "v1/": page("First", `<a href="second.html" style="display: block; width: 600px; height: 200px; background: #e06010">next</a>`, "background: #2050c0"),
   "v1/second.html": page("Second", "", "background: #10a040"),
@@ -155,18 +155,18 @@ async function scrollbarThumb(page) {
 for (const browser of browsers) await demoTest("ladybird-browser", { image: "ladybird-browser", browser }, async ({ open }) => {
   requests.length = 0;
   const { page, prompt, run, start } = await open({ prompt: null, async setup(page) {
-    await redirectFetch("https://slopshare.dev", `${siteOrigin}/slopshare`)(page);
+    await redirectFetch("https://ladybird.org", `${siteOrigin}/ladybird`)(page);
     await redirectFetch("https://html.spec.whatwg.org", `${siteOrigin}/whatwg`)(page);
   } });
   const home = [[0x26, 0x26, 0x26], [0xf2, 0xd4, 0x5c]], atHome = ([ground, heading]) => ground > 0.5 && heading > 0.02;
   const { bar } = await until(page, home, atHome, "its home page", 120_000);
   assert.ok(bar < 80, `the tab bar or the toolbar is not dark: a row's mean brightness is ${bar}`);
 
-  // The fifth bookmark, the HTML Standard, the first thing done, with the pointer left on the tab bar:
+  // The fourth bookmark, the HTML Standard, the first thing done, with the pointer left on the tab bar:
   // in place of the home page: a page drawn about once.
   const labels = await bookmarks(page);
-  assert.equal(labels.length, 9, `the bookmarks bar shows ${labels.length} labels`);
-  await page.mouse.click(...await framePoint(page, labels[4], 102));
+  assert.equal(labels.length, 8, `the bookmarks bar shows ${labels.length} labels`);
+  await page.mouse.click(...await framePoint(page, labels[3], 102));
   await page.mouse.move(...await framePoint(page, 700, 20));
   const standard = [[0x14, 0x14, 0x14], [0x64, 0x95, 0xed]];
   await until(page, standard, atHome, "the HTML Standard, after its bookmark");
@@ -255,10 +255,10 @@ for (const browser of browsers) await demoTest("ladybird-browser", { image: "lad
   await page.mouse.click(...await framePoint(page, 300, 265));
   await until(page, [[0xd0, 0xd0, 0xd0]], ([light]) => light > 0.05, "the video's last second");
 
-  // Ctrl+Q leaves a shell. Ladybird kept the image's bookmarks, nine sites, slopshare.dev first.
+  // Ctrl+Q leaves a shell. Ladybird kept the image's bookmarks, eight sites, none of them slopshare.dev.
   await page.keyboard.press("Control+q");
   await prompt(shellPrompt);
-  await run(`test "$(awk -F https '{ n -= 1 - NF; s = s $0 } END { print n, (index(s, "ladybird") > index(s, "slopshare")) }' ~/.config/Ladybird/Bookmarks.json)" = "9 1"`);
+  await run(`test "$(awk -F https '{ n -= 1 - NF; s = s $0 } END { print n, index(s, "slopshare") }' ~/.config/Ladybird/Bookmarks.json)" = "8 0"`);
   start("ladybird > /tmp/ladybird-2.out 2>&1");
   await until(page, home, atHome, "its home page on a second start");
 });

@@ -22,9 +22,9 @@ REQUIRES HOST threads@0
 # has not): here the headers declare them, the file that gives one a value
 # defines it, and one more file of the unchanged headers, linked last, defines
 # the rest (the linker keeps the first definition it meets).
-FROM /demos/gtk/Dollyfile-gtk-build ef6c2fc2d16ea3359449f96a99cc9bba6498c7f3f56ca12459afa9b3f33c601f
-USE /demos/gtk/Dollyfile-gtk3 973f810ded4c196fe9ec793e12428f18389705742c88bc415c55e456c6d566d0
-INSTALL /demos/gtk/Dollyfile-gtk-runtime 94294c0cca9068eab939df60d06fdd20392cdc45919fda3bef2dbf754203a849
+FROM /demos/gtk/Dollyfile-gtk-build cbad32faff8b7db6d34e429746c543066a727f684dc81cb5e3878b996e149a5a
+USE /demos/gtk/Dollyfile-gtk3 d8221225545d322786d51341ad1f739dee1441cffbef59015f178d56ea2b40fd
+INSTALL /demos/gtk/Dollyfile-gtk-runtime e7d4f7d65e13b2363dd5cbf65adcce6cb19492fc8a4178463179ad1d4774f527
 REQUIRES TOOL cc
 REQUIRES TOOL cp
 REQUIRES TOOL grep
@@ -36,6 +36,8 @@ REQUIRES TOOL tar
 
 SOURCE /dist/static/gtk-apps/mtpaint-8304376e.tar.gz 1062ec6c9fddb5a402b0c22e958f28814cc128428d03e8fa9d71c9982b985256 /tmp/mtpaint.tar.gz
 SLOP gzip -dc /tmp/mtpaint.tar.gz | tar -xf - -C /tmp
+# It allows GTK an X server alone; Dolly's page as well, where DISPLAY names none.
+SLOP CWD /tmp/mtPaint-8304376e8861a8a603371b0f188db30f9cafdc17/src sed 's/gdk_set_allowed_backends("x11")/gdk_set_allowed_backends("x11,dolly")/' main.c > page.c && grep -q '"x11,dolly"' page.c && mv page.c main.c
 SLOP CWD /tmp/mtPaint-8304376e8861a8a603371b0f188db30f9cafdc17/src mkdir graphics && cp icons1/*.xpm icons1/*.xbm graphics/
 SLOP CWD /tmp/mtPaint-8304376e8861a8a603371b0f188db30f9cafdc17/src mkdir common && cp *.h common/ && \
   grep '^#include' mainwindow.c > common/common.c && \

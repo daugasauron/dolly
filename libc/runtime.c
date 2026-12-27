@@ -42,9 +42,9 @@ int64_t dolly_path_call(uint32_t operation, const char *path, void *reply, size_
 	return dolly_process_call(operation, packet, sizeof(request) + size, reply, capacity);
 }
 
-static int spawn_mapped(const char *path, int argc, char **argv, char *const envp[], const char *cwd,
-                        uint32_t inheritance, const dolly_process_fd_mapping *mappings, uint32_t mapping_count,
-                        double timeout_milliseconds, uint32_t flags)
+int dolly_spawn_flags(const char *path, int argc, char **argv, char *const envp[], const char *cwd,
+                      uint32_t inheritance, const dolly_process_fd_mapping *mappings, uint32_t mapping_count,
+                      double timeout_milliseconds, uint32_t flags)
 {
 	/* A timeout is -1 (none) or a delay the kernel accepts, at most one day. */
 	if (!path || !argv || argc <= 0 || inheritance > DOLLY_PROCESS_INHERIT_FDS_ALL || (mapping_count && !mappings) ||
@@ -89,15 +89,15 @@ int dolly_spawn_mapped(const char *path, int argc, char **argv, char *const envp
                        uint32_t inheritance, const dolly_process_fd_mapping *mappings, uint32_t mapping_count,
                        double timeout_milliseconds)
 {
-	return spawn_mapped(path, argc, argv, envp, cwd, inheritance, mappings, mapping_count, timeout_milliseconds, 0);
+	return dolly_spawn_flags(path, argc, argv, envp, cwd, inheritance, mappings, mapping_count, timeout_milliseconds, 0);
 }
 
 int dolly_spawn_foreground(const char *path, int argc, char **argv, int interactive)
 {
 	if (interactive != 0 && interactive != 1) return -EINVAL;
 	const dolly_process_fd_mapping mappings[] = {{0, 0}, {1, 1}, {2, 2}};
-	return spawn_mapped(path, argc, argv, environ, NULL, DOLLY_PROCESS_INHERIT_FDS_NONE, mappings, 3, -1,
-	                    DOLLY_PROCESS_SPAWN_FOREGROUND | (interactive ? DOLLY_PROCESS_SPAWN_INTERACTIVE : 0));
+	return dolly_spawn_flags(path, argc, argv, environ, NULL, DOLLY_PROCESS_INHERIT_FDS_NONE, mappings, 3, -1,
+	                         DOLLY_PROCESS_SPAWN_FOREGROUND | (interactive ? DOLLY_PROCESS_SPAWN_INTERACTIVE : 0));
 }
 
 int dolly_spawn_env_cwd(const char *path, int argc, char **argv, char *const envp[], const char *cwd,

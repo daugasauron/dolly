@@ -101,7 +101,8 @@ test("zlib classes exist for subclassing and fail when constructed", () => {
 test("unsupported host resource queries fail explicitly", async () => {
   const janis = janisContext();
   const os = janis.__janisBuiltin("os");
-  for (const name of ["cpus", "totalmem", "freemem"]) assert.throws(() => os[name](), { code: "ENOSYS" });
+  assert.equal(os.cpus().length, 0);
+  for (const name of ["totalmem", "freemem"]) assert.throws(() => os[name](), { code: "ENOSYS" });
   assert.throws(() => janis.process.memoryUsage(), { code: "ENOSYS" });
   await assert.rejects(janis.fetch("https://example.test/", { redirect: "manual" }), { name: "TypeError" });
 });

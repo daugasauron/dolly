@@ -1,10 +1,8 @@
 // What amy-gui.zig calls in C: Dear ImGui through cimgui, its SDL2 and
-// SDL_Renderer backends (built with C linkage), SDL2 and libc's processes.
+// SDL_Renderer backends (built with C linkage), SDL2 and libc.
 #define CIMGUI_DEFINE_ENUMS_AND_STRUCTS
 #include "cimgui.h"
 #include <SDL.h>
-#include <fcntl.h>
-#include <spawn.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <sys/wait.h>
@@ -21,5 +19,4 @@ void ImGui_ImplSDLRenderer2_RenderDrawData(ImDrawData *data, SDL_Renderer *rende
 void amy_gui_io(const char *font, float pixels);
 bool amy_gui_typing(void);
 SDL_Texture *amy_gui_icon(SDL_Renderer *renderer, const char *base);
-
-extern char **environ;
+pid_t amy_gui_start(const char *const *arguments, int *output);

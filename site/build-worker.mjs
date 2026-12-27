@@ -234,7 +234,7 @@ await runImage(async (config, host) => {
       stage(`capturing userspace image (kernel memory ${Math.round(memory.buffer.byteLength / 2 ** 20)} MiB)...`);
       const total = Number(kernel.dolly_snapshot_capture_begin());
       if (total === 0 || total > snapshotSizeLimit) throw new Error("Dolly system snapshot capture failed");
-      const artifact = await describeImageArtifact(capturedPieces(kernel, memory, total), recipeSha256, inputs);
+      const artifact = await describeImageArtifact(capturedPieces(kernel, memory, total), recipeSha256, inputs, total);
       stage("caching completed image...");
       const saved = await saveImageArtifact(artifact, custom ? `custom:${recipe.image}` : `/${definition.dollyfile}`);
       stage(saved ? "saved completed image artifact" : "image built; local cache unavailable");

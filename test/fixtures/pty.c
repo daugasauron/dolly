@@ -13,6 +13,7 @@
 #include <sys/wait.h>
 #include <termios.h>
 #include <time.h>
+#include <utmp.h>
 #include <unistd.h>
 #include <dolly/process.h>
 #include <dolly/pty.h>
@@ -267,6 +268,32 @@ static int program(void) {
   CHECK(waitpid(child, &status, 0) == child && WIFEXITED(status) && WEXITSTATUS(status) == 0);
   CHECK(read(ends[0], &byte, 1) == -1 && errno == EIO);
   return 0;
+}
+
+/* login_tty in a vforked child, as terminals start their shells: the slave is the
+ * child's descriptors 0 to 2 and its /dev/tty. Only a terminal takes TIOCSCTTY. */
+static int login(void) {
+  int ends[2], pipes[2], status, waiting = 0;
+  CHECK(pipe(pipes) == 0 && ioctl(pipes[0], TIOCSCTTY, 0) == -1 && errno == ENOTTY);
+  CHECK(openpty(&ends[0], &ends[1], NULL, NULL, NULL) == 0);
+  const pid_t child = vfork();
+  if (child == 0) {
+    if (login_tty(ends[1]) == 0) execl(self, self, "logged-in", (char *)NULL);
+    _exit(127);
+  }
+  CHECK(child > 0 && close(ends[1]) == 0);
+  expect(ends[0], "logged in\r\n");
+  CHECK(waitpid(child, &status, 0) == child && WIFEXITED(status) && WEXITSTATUS(status) == 0);
+  CHECK(pty_open(DOLLY_PTY_CLOEXEC, ends) == 0);
+  unedited(ends[1]);
+  CHECK(write(ends[0], "12345", 5) == 5 && ioctl(ends[1], FIONREAD, &waiting) == 0 && waiting == 5);
+  return 0;
+}
+
+static int logged_in(void) {
+  const int own = open("/dev/tty", O_RDWR);
+  CHECK(isatty(0) && isatty(1) && isatty(2) && own >= 0 && tcgetpgrp(0) == getpgrp());
+  return write(own, "logged in\n", 10) == 10 ? 0 : 1;
 }
 
 /* A program that makes no system call hears no signal: the interrupt key
@@ -536,6 +563,8 @@ int main(int argc, char **argv) {
   const char *mode = argc > 1 ? argv[1] : "";
   if (strcmp(mode, "pair") == 0) return pair();
   if (strcmp(mode, "program") == 0) return program();
+  if (strcmp(mode, "login") == 0) return login();
+  if (strcmp(mode, "logged-in") == 0) return logged_in();
   if (strcmp(mode, "terminal") == 0) return terminal();
   if (strcmp(mode, "libc") == 0) return libc();
   if (strcmp(mode, "flow") == 0) return flow();

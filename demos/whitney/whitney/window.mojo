@@ -7,24 +7,22 @@ next frame once the manager says FRAME; its events are tina's records.
 """
 
 from aretha import Compositor, Draw, Rect, Triangle, merged
-from tina import Record, SystemError
+from tina import Record, SystemError, read_records
 from tina import Window as TinaWindow
-from tina.shown import show_in_window
+from tina.shown import InWindow
 
 
 struct Window(Movable):
     var window: TinaWindow
     var compositor: Compositor  # The window's pixels as aretha draws them.
-    var rows: List[UInt32]  # Damaged rows on their way to the frame file.
     var moved: List[Rect]  # Rows moved since the last frame: shown with its damage, not drawn.
-    var surfaced: Bool  # The manager was given its surface since its last resize.
+    var given: InWindow  # What of it the manager was given.
 
     def __init__(out self, title: StringSlice, width: Int, height: Int) raises:
         self.window = TinaWindow.open(title, width, height)
         self.compositor = Compositor(width, height)
-        self.rows = List[UInt32]()
         self.moved = List[Rect]()
-        self.surfaced = False
+        self.given = InWindow()
 
     def width(self) -> Int:
         return self.window.width
@@ -37,10 +35,9 @@ struct Window(Movable):
         nothing: the kernel would blacken it and end a manager's scanout of it."""
         if width == self.window.width and height == self.window.height:
             return
-        self.window.resize(width, height)
+        self.given.resize(self.window, self.compositor.device, width, height)
         self.compositor.resize(width, height)
         self.moved.clear()
-        self.surfaced = False
 
     def command(self, line: StringSlice) raises SystemError:
         """A ctl line for the manager: `fill 0|1`, `cursor WORD`, `title TEXT`."""
@@ -49,6 +46,10 @@ struct Window(Movable):
     def read(self, mut records: List[Record]) raises SystemError -> Int:
         """The window's records that came, appended; their count."""
         return self.window.read(records)
+
+    def read_contacts(self, mut records: List[Record]) raises SystemError -> Int:
+        """The same with every finger: a further one's records have its own contact and are not PRIMARY."""
+        return read_records(self.window.events, records)
 
     def descriptor(self) -> Int32:
         """The events file's, to poll."""
@@ -67,10 +68,4 @@ struct Window(Movable):
         var shown = damage.copy()
         shown += self.moved^
         self.moved = List[Rect]()
-        show(self.window, self.compositor, shown, self.surfaced, self.rows)
-
-
-def show(mut window: TinaWindow, mut compositor: Compositor, shown: List[Rect], mut surfaced: Bool, mut rows: List[UInt32]) raises:
-    """A compositor's screen, drawn, shown as a tina window's pixels over the rows `shown` covers
-    (tina's `show_in_window`: the screen the window's surface, or its rows into the frame file)."""
-    show_in_window(window, compositor.device, compositor.screen, shown, surfaced, rows)
+        self.given.show(self.window, self.compositor.device, self.compositor.screen, shown)

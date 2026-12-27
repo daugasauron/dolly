@@ -4,8 +4,9 @@ Windows as files: aretha@0's `/dev/win` (`host/aretha`) holds each window's pixe
 events, and a window manager, an ordinary program, shows them. The managers are in Mojo, on
 [aretha](../aretha) (the pixels, on the GPU or the CPU) and [tina](../tina) (Dolly's files), and only
 manage windows:
-- [`cher.mojo`](cher.mojo), a desktop's, with title bars (minimize, maximize, fullscreen, close) and
-  drag, and on a phone's narrow screen a sideways swipe between workspaces ([`desk.mojo`](desk.mojo));
+- [`cher.mojo`](cher.mojo), a desktop's, with title bars (minimize, maximize, fullscreen, close),
+  drag, edges the pointer takes to change a window's size, and tiles that share the screen as
+  Neovim's splits do ([`tiles.mojo`](tiles.mojo), `windows tiled`), and on a phone's narrow screen a sideways swipe on the bar between workspaces ([`desk.mojo`](desk.mojo));
 - [`phone-shell.mojo`](phone-shell.mojo), a phone's, one app at a time with a switcher and edge
   gestures ([`shell.mojo`](shell.mojo));
 - [`solo.mojo`](solo.mojo), a screen's with one window, which the kernel scans out with no copy.
@@ -13,6 +14,10 @@ manage windows:
 A window drawn on the GPU names its buffer, its surface (`surface HANDLE`, gpu@0's IMPORT): `cher` and
 `phone-shell` import it and compose from it, `solo` presents it, and its pixels never leave the GPU
 ([`test/cher-gpu-browser.mjs`](test/cher-gpu-browser.mjs)).
+
+A window opens 1 by 1 with no title. `cher` gives it the keyboard once it has said more, a title, a
+size or `fill 1`, so a program that wants keys writes one of them; until then the keyboard stays where
+it was, as the window may be the bar.
 
 A window whose cursor is `captured` (SDL's relative mode: a game's aim) asks for the pointer: while
 it is focused, `cher` and `solo` hold the page's pointer and give the window its moves as MOTION
@@ -33,10 +38,15 @@ own, lists, shows and closes windows, and looks at one, clicks and types in it; 
 ## Images
 
 - `cher-build`: `cher`, `phone-shell` and `solo` in Mojo, and `launcher`.
-- `cher`: `cher` and its bar: the terminal on 1, Ladybird on whitney on 2, ImGui on 3.
+- `solo`: `solo` alone, for a page with one window.
+- `cher`: `cher`, its bar, the terminal and [enya](../enya), which finds programs.
 - `cher-cpu`: the same session drawn on the CPU's SIMD, to compare with `cher`.
 - `cher-session`: `cher`'s start script and the programs it starts.
 - `cher-apps`: programs on cher: how each is started, `cherctl` and a bar with tabs.
 - `cher-phone`: `phone-shell` and the launcher, with the same programs as apps.
 
-Test: `npm run test:demos -- cher` ([`test/`](test/)).
+In `cher` and `cher-cpu` Ladybird is installed and starts when workspace 2 is first shown (the keys file's `start`).
+
+Test: `npm run test:demos -- cher` ([`test/`](test/)); natively, with `mojo run` and aretha and tina in the
+path, [`test/cher-desk.mojo`](test/cher-desk.mojo), [`test/cher-tiles.mojo`](test/cher-tiles.mojo) and, with `text.c` linked,
+[`test/cher-panel.mojo`](test/cher-panel.mojo).

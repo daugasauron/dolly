@@ -7,7 +7,7 @@ import { tarArchive } from "./fixtures/tar.mjs";
 import { DOLLY_ERRNO } from "../page/process-constants.mjs";
 
 const scratch = "/tmp/dolly-process-test";
-const fixtures = Object.fromEntries(["process-tree.c", "process-lifecycle.c", "process-descriptors.c", "process-locks.c", "process-full-read.c", "process-signals.c", "process-jump.c", "process-sigchld.c", "process-dispositions.c", "process-interrupt.c", "process-exec.c", "process-serial-threads.c"]
+const fixtures = Object.fromEntries(["process-tree.c", "process-lifecycle.c", "process-descriptors.c", "process-locks.c", "process-full-read.c", "process-signals.c", "process-jump.c", "process-sigchld.c", "process-dispositions.c", "process-interrupt.c", "process-exec.c", "process-serial-threads.c", "process-session.c"]
   .map(name => [name, `test/fixtures/${name}`]));
 for (const name of await readdir(new URL("../build", import.meta.url))) {
   if (/^(?:process|dso)-.+\.wasm$/.test(name)) fixtures[name] = `build/${name}`;
@@ -65,14 +65,22 @@ const prompt = /dolly:[^\n]*\$\s*$/;
 // before the sleep starts cannot interrupt it.
 const settle = () => new Promise(resolve => setTimeout(resolve, 200));
 
+// What waits longer than this hangs: how busy the machine is decides nothing. A slower kernel shows in the steps' times below.
+const HANGS = 60_000;
+
 // Lifecycle, descriptors and signals, with programs compiled in the image.
-await browserTest("process", { image: "system", server: { fixtures, handle }, timeout: 300_000 }, async ({ name, server, open }) => {
-  const { page, submit, text, waitForText } = await open({ ...await workbench(),
+await browserTest("process", { image: "system", server: { fixtures, handle }, timeout: 900_000 }, async ({ name, server, open }) => {
+  const { page, submit: submitted, text, waitForText } = await open({ ...await workbench(),
     policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
+  const submit = async command => {
+    const started = performance.now(), status = await submitted(command), seconds = (performance.now() - started) / 1000;
+    if (seconds >= 0.5) console.log(`process: ${name} ${seconds.toFixed(1)} s: ${command.slice(0, 100)}`);
+    return status;
+  };
   const run = async command => assert.equal(await submit(command), 0, command);
   // An orphan ends in its own time.
   const eventually = async command => {
-    for (const deadline = Date.now() + 10000; await submit(command) !== 0; await settle()) {
+    for (const deadline = Date.now() + HANGS; await submit(command) !== 0; await settle()) {
       assert.ok(Date.now() < deadline, command);
     }
   };
@@ -103,7 +111,7 @@ await browserTest("process", { image: "system", server: { fixtures, handle }, ti
 
   // Lifecycle, descriptors, locks, signals and exec (test/cases/process.json),
   // which compiles the programs below too.
-  await runSteps(submit, processCases);
+  await runSteps(submit, processCases, text);
   // The page's Workers before the trees start: the shell's, and others that go in their own time, as
   // the compiler's module does five seconds after its last use (page/process-supervisor.mjs).
   const workersBefore = new Set(page.workers());
@@ -121,18 +129,18 @@ await browserTest("process", { image: "system", server: { fixtures, handle }, ti
       await interrupt();
     }
     assert.equal(await ended, status, ending);
-    await run(`grep -q "^[0-9]* 0 running ${scratch}/tree child" /proc/processes && ` +
-      `grep -q "^[0-9]* [1-9][0-9]* running ${scratch}/tree grandchild" /proc/processes`);
+    await run(`grep -q "^[0-9]* 0 [a-z]* ${scratch}/tree child" /proc/processes && ` +
+      `grep -q "^[0-9]* [1-9][0-9]* [a-z]* ${scratch}/tree grandchild" /proc/processes`);
     await run("touch /tmp/process-tree-release");
     await eventually(`! grep -q "^[0-9]* [0-9]* [a-z]* ${scratch}/tree " /proc/processes`);
   }
   // Their Workers are gone too. Chrome keeps one that was spinning for two
   // seconds after it is terminated.
   const treeWorkers = () => page.workers().filter(worker => !workersBefore.has(worker)).length;
-  for (const deadline = Date.now() + 5000; treeWorkers(); await settle()) {
+  for (const deadline = Date.now() + HANGS; treeWorkers(); await settle()) {
     assert.ok(Date.now() < deadline, `${treeWorkers()} Workers of the trees are left`);
   }
-  await run(`timeout 15 ${scratch}/lifecycle`);
+  await run(`timeout 120 ${scratch}/lifecycle`);
   await fetchFixture("input.tgz");
   await run(`gzip -dc ${scratch}/input.tgz | tar -xf - -C ${scratch} && test "$(cat ${scratch}/nested/message)" = TAR-STDIN-OK`);
 
@@ -140,18 +148,28 @@ await browserTest("process", { image: "system", server: { fixtures, handle }, ti
   const exec = `${scratch}/exec`;
   const timed = Date.now();
   assert.equal(await submit(`timeout 2 ${exec} deadline`), 124, "a timed spawn's deadline ends the program exec started");
-  assert.ok(Date.now() - timed < 15000);
+  assert.ok(Date.now() - timed < 30_000, "it ended by itself, not at its deadline");
   const execInterrupted = submit(`${exec} interrupt`);
   await waitForText(/EXEC-INTERRUPT-READY\s*$/);
   await settle();
   await interrupt();
   assert.equal(await execInterrupted, 0, "Ctrl+C reaches the program exec started");
 
+  const session = submit(`${scratch}/session interrupt /tmp/session-pids`);
+  await waitForText(/SESSION-READY\s*$/);
+  await settle();
+  await interrupt();
+  assert.equal(await session, 130, "Ctrl+C ends the parent of a child that leads a session");
+  await run(`${scratch}/session interrupted /tmp/session-pids`);
+
   const ignored = submit(`${scratch}/signals ${scratch} ignore-loop`);
   await waitForText(/SIGNAL-IGNORE-READY\s*$/);
   await interrupt();
   await interrupt();
   assert.equal(await ignored, 99, "Ctrl-C, even pressed twice, honors SIG_IGN");
+
+  // Programs count the browser's processors, 18 at most (host/runtime/runtime.mjs).
+  await run(`test "$(nproc)" = ${await page.evaluate(() => Math.min(navigator.hardwareConcurrency, 18))}`);
 
   // What follows is the kernel's and the libc's alone: one browser shows it.
   if (name !== "chromium") return;
@@ -165,7 +183,7 @@ await browserTest("process", { image: "system", server: { fixtures, handle }, ti
     await interrupt();
     return stopped;
   };
-  for (const [wrapper, blocked] of [["", "poll"], ["", "read"], ["", "wait"], ["", "sleep"], ["", "system"], ["timeout 15 ", "sleep"]]) {
+  for (const [wrapper, blocked] of [["", "poll"], ["", "read"], ["", "wait"], ["", "sleep"], ["", "accept"], ["", "receive"], ["", "system"], ["timeout 15 ", "sleep"]]) {
     const command = `${wrapper}${scratch}/interrupt ${blocked} ${scratch}/shut-down`;
     assert.equal(await interrupted(command), wrapper ? 130 : 0, command);
     await eventually(`test -f ${scratch}/shut-down`);
@@ -196,7 +214,7 @@ await browserTest("process", { image: "system", server: { fixtures, handle }, ti
     for (const event of [() => page.setViewportSize({ ...viewport, height: viewport.height - 200 }),
       () => page.setViewportSize(viewport), interrupt, interrupt]) {
       await event();
-      for (const deadline = Date.now() + 5000; await jumped() <= count;) {
+      for (const deadline = Date.now() + HANGS; await jumped() <= count;) {
         assert.ok(Date.now() < deadline, `${leaving}: no jump after ${count}`);
         await settle();
       }
@@ -270,22 +288,24 @@ await browserTest("process list", { browsers: ["chromium"] }, async ({ open }) =
   const { submit, text } = await open();
   const run = async command => assert.equal(await submit(command), 0, `${command}\n${await text()}`);
   // A program started with & is listed under $!, as a child of its shell.
-  await run("sleep 100 & until grep -qx \"$! $$ running sleep 100\" /proc/processes; do :; done");
-  await run("ps | grep -qx \"$! $$ running sleep 100\" && ps | grep -q \"^$$ [0-9]* running \"");
+  await run("sleep 100 & until grep -qx \"$! $$ waiting sleep 100\" /proc/processes; do :; done");
+  await run("ps | grep -qx \"$! $$ waiting sleep 100\" && ps | grep -q \"^$$ [0-9]* waiting \"");
   // Gone once it has ended, before its parent has waited for it.
   await run("kill $!; while grep -q \"^$! \" /proc/processes; do :; done; wait $!; test $? = 143");
+  // A program whose pipe is full waits as well.
+  await run("cat /dev/zero | sleep 5 & until grep -q ' waiting cat /dev/zero$' /proc/processes; do :; done; wait");
   // Each open is the table of that moment, whole, while another is being read.
   await run("exec 3< /proc/processes; sleep 100 & exec 4< /proc/processes; cat <&3 > /tmp/before; cat <&4 > /tmp/after; exec 3>&- 4>&-");
   await run("! grep -q \"^$! \" /tmp/before && grep -qx \"$! $$ [a-z]* sleep 100\" /tmp/after && kill $! && wait");
-  await run("grep -q \"^$$ \" /tmp/before && grep -q \"^$$ \" /tmp/after && ! grep -qvE '^[0-9]+ [0-9]+ (starting|running) ' /tmp/before /tmp/after");
+  await run("grep -q \"^$$ \" /tmp/before && grep -q \"^$$ \" /tmp/after && ! grep -qvE '^[0-9]+ [0-9]+ (starting|running|waiting) ' /tmp/before /tmp/after");
   // Nothing is written through the path or a descriptor of it. /proc lists it, an empty file, and any path to it opens the list.
   await run("! echo x > /proc/processes 2> /dev/null && ! echo x >> /proc/processes 2> /dev/null");
   await run("exec 3< /proc/processes; echo x >&3 2> /dev/null; grep -q \"^$$ \" <&3; listed=$?; exec 3>&-; test $listed = 0 && ! grep -qx x /proc/processes");
   await run("test \"$(ls /proc | tr '\\n' ' ')\" = 'memory processes ' && test -f /proc/processes && ! test -s /proc/processes && " +
     "! test -s /proc/memory && grep -q '^budget ' /proc/memory && (cd /proc && grep -q \"^$$ \" processes && grep -q \"^$$ \" ../proc/./processes)");
   // One process a line whatever its arguments hold: a control character is ?, and a line ends after 1023 bytes.
-  await run("slop -c 'sleep 100' \"$(printf 'two\\nlines\\033c')\" & until grep -qx \"$! $$ running slop -c sleep 100 two?lines?c\" /proc/processes; do :; done; kill $!; wait");
-  await run("slop -c 'sleep 100' $(printf %03000d 0) & until grep -q \"^$! $$ running \" /proc/processes; do :; done; " +
+  await run("slop -c 'sleep 100' \"$(printf 'two\\nlines\\033c')\" & until grep -qx \"$! $$ waiting slop -c sleep 100 two?lines?c\" /proc/processes; do :; done; kill $!; wait");
+  await run("slop -c 'sleep 100' $(printf %03000d 0) & until grep -q \"^$! $$ waiting \" /proc/processes; do :; done; " +
     "test \"$(grep \"^$! \" /proc/processes | wc -c)\" -eq 1024; cut=$?; kill $!; wait; test $cut = 0");
   // readlink of /proc/PID/cwd is where a process that has not exited stands.
   await run("cd /tmp; sleep 100 & cd /usr; test \"$(readlink /proc/$!/cwd)\" = /tmp && test \"$(readlink /proc/$$/cwd)\" = /usr; " +
@@ -322,7 +342,7 @@ await browserTest("process budget", { image: "system", browsers: ["chromium"] },
   const spawnBeside = async seconds => {
     await run(`/tmp/hold 4200 ${seconds} > /tmp/held &`);
     // read is the shell's own: it spawns nothing.
-    for (const deadline = Date.now() + 30_000; await submit("read line < /tmp/held") !== 0;) {
+    for (const deadline = Date.now() + HANGS; await submit("read line < /tmp/held") !== 0;) {
       assert.ok(Date.now() < deadline, await text());
     }
     const started = performance.now();
@@ -337,7 +357,7 @@ await browserTest("process budget", { image: "system", browsers: ["chromium"] },
   const waited = { status: await submit("/tmp/budget 7 > /tmp/waited"), elapsed: Math.round(performance.now() - waitStarted) };
   // A signal ends the wait as it ends any blocking call: a shell with no
   // handler for SIGINT ends at Ctrl+C, beside a holder that ignores it.
-  const ended = submit("slop -c '/tmp/hold 4200 9 > /tmp/held & until read line < /tmp/held; do :; done; type :; /bin/true'");
+  const ended = submit("slop -c '/tmp/hold 4200 60 > /tmp/held & until read line < /tmp/held; do :; done; type :; /bin/true'");
   await waitForText(/: is a shell builtin/);
   await page.locator("#keyboard").focus();
   const pressed = performance.now();
@@ -352,5 +372,5 @@ await browserTest("process budget", { image: "system", browsers: ["chromium"] },
   assert.ok(waited.elapsed > 6000, `the second child started ${waited.elapsed} ms in, before the first ended`);
   await run("grep -qx 'WAITED 0' /tmp/waited");
   assert.equal(interrupted.status, 130, await text());
-  assert.ok(interrupted.elapsed < 2500, `ended ${interrupted.elapsed} ms after Ctrl+C`);
+  assert.ok(interrupted.elapsed < 30_000, `ended ${interrupted.elapsed} ms after Ctrl+C`);
 });

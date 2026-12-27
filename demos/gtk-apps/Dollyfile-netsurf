@@ -23,10 +23,10 @@ REQUIRES HOST threads@0
 # that are strings). The pictures of the interface go into the program as
 # files, where the makefile converts them to pixel data with a gdk-pixbuf
 # tool Dolly has not; gdk-pixbuf reads either.
-FROM /demos/gtk/Dollyfile-gtk-build ef6c2fc2d16ea3359449f96a99cc9bba6498c7f3f56ca12459afa9b3f33c601f
-USE /demos/gtk/Dollyfile-gtk3 973f810ded4c196fe9ec793e12428f18389705742c88bc415c55e456c6d566d0
-USE /Dollyfile-curl 1c90679bfec7f716ed73737cadd589291f51990718d2736c1203500fccbffc07
-INSTALL /demos/gtk/Dollyfile-gtk-runtime 94294c0cca9068eab939df60d06fdd20392cdc45919fda3bef2dbf754203a849
+FROM /demos/gtk/Dollyfile-gtk-build cbad32faff8b7db6d34e429746c543066a727f684dc81cb5e3878b996e149a5a
+USE /demos/gtk/Dollyfile-gtk3 d8221225545d322786d51341ad1f739dee1441cffbef59015f178d56ea2b40fd
+USE /Dollyfile-curl 50ea4de78f2973c0b695f3cd8b6c28226b701776cee1f2b9dfe84193c330b7d8
+INSTALL /demos/gtk/Dollyfile-gtk-runtime e7d4f7d65e13b2363dd5cbf65adcce6cb19492fc8a4178463179ad1d4774f527
 REQUIRES TOOL cc
 REQUIRES TOOL cp
 REQUIRES TOOL find
@@ -42,7 +42,7 @@ SLOP gzip -dc /tmp/netsurf-gtk.tar.gz | tar -xf - -C /
 FILE /tmp/netsurf/dolly-config.h
     #define _ALIGNED __attribute__((aligned))
     #define NETSURF_UA_FORMAT_STRING "Mozilla/5.0 (%s) NetSurf/%d.%d"
-    #define NETSURF_HOMEPAGE "https://slopshare.dev/"
+    #define NETSURF_HOMEPAGE "about:welcome"
     #define NETSURF_BUILTIN_LOG_FILTER "level:WARNING"
     #define NETSURF_BUILTIN_VERBOSE_FILTER "level:VERBOSE"
     #define GTK_RESPATH "/usr/share/netsurf/"
@@ -122,7 +122,7 @@ FILE /usr/share/man/cat1/netsurf-gtk.1
     netsurf-gtk: NetSurf 3.11, a web browser, built inside Dolly from
     upstream's sources, for an X server (the desktop starts one).
     
-      netsurf-gtk              its home page, https://slopshare.dev/
+      netsurf-gtk              its welcome page
       netsurf-gtk URL          that address
       netsurf-gtk site:/       the landing page of the site this Dolly is from
     

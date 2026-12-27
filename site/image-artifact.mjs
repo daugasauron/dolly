@@ -30,13 +30,26 @@ async function storeDirectory() {
   } catch { return null; }
 }
 
-// A new file of the store, written piece by piece: write(piece), then
-// close() for its File or abort() to delete it. Null without a store.
-async function openStoreFile() {
-  const directory = await storeDirectory();
-  if (!directory) return null;
-  const name = crypto.randomUUID();
-  const handle = await directory.getFileHandle(name, { create: true }), writable = await handle.createWritable();
+// A new file of the store for BYTELENGTH bytes, written piece by piece: write(piece), then
+// close() for its File or abort() to delete it. Its room is taken at once, so that no later write meets
+// the browser's limit for this site: where there is too little, the cached images go. Null without a store or room.
+async function openStoreFile(byteLength) {
+  return await roomyStoreFile(byteLength) ?? (await forgetCachedImages() ? roomyStoreFile(byteLength) : null);
+}
+
+async function roomyStoreFile(byteLength) {
+  const directory = await storeDirectory(), name = crypto.randomUUID();
+  let handle, writable;
+  try {
+    handle = await directory.getFileHandle(name, { create: true });
+    writable = await handle.createWritable();
+    await writable.truncate(byteLength);
+    await writable.seek(0);
+  } catch {
+    await writable?.abort().catch(() => {});
+    await directory?.removeEntry(name).catch(() => {});
+    return null;
+  }
   return {
     write: piece => writable.write(piece),
     async close() {
@@ -60,7 +73,7 @@ async function storeFile(opened) {
 // An artifact's identity read from its snapshot, SOURCE: a Blob, or the
 // snapshot's bytes in pieces (an iterable of Uint8Array), which become a file
 // of the store (a Blob in memory where the browser has no origin-private
-// storage). The snapshot is digested and checked as it passes; only the
+// storage, or too little room). The snapshot is digested and checked as it passes; only the
 // identity's files under /etc/dolly are held.
 // A completed image the page hands a Worker, of this runtime and built from the
 // recipe RECIPESHA256: its identity read again from its bytes.
@@ -73,9 +86,9 @@ export async function checkedImageArtifact(candidate, recipeSha256) {
   return artifact;
 }
 
-export async function describeImageArtifact(source, recipeSha256, inputs = []) {
+export async function describeImageArtifact(source, recipeSha256, inputs = [], byteLength = 0) {
   const blob = source instanceof Blob ? source : null, hash = new Sha256(), parts = [];
-  const file = blob ? null : await openStoreFile();
+  const file = blob ? null : await openStoreFile(byteLength);
   const pieces = (async function* () {
     for await (const piece of blob ? blob.stream() : source) {
       hash.update(piece);
@@ -85,7 +98,7 @@ export async function describeImageArtifact(source, recipeSha256, inputs = []) {
     }
   })();
   try {
-    const { records, byteLength } = await scanSnapshotRecords(pieces, path => path.startsWith("/etc/dolly/"));
+    const { records, byteLength: scanned } = await scanSnapshotRecords(pieces, path => path.startsWith("/etc/dolly/"));
     const recipe = records.get("/etc/dolly/Dollyfile");
     if (recipe?.kind !== DOLLY_SNAPSHOT_RECORD_FILE || await sha256(recipe.data) !== recipeSha256 ||
         records.get("/etc/dolly/artifact")?.kind !== DOLLY_SNAPSHOT_RECORD_FILE) throw new Error("artifact recipe identity mismatch");
@@ -99,7 +112,7 @@ export async function describeImageArtifact(source, recipeSha256, inputs = []) {
     }, "Dollyfile");
     return { buildId: DOLLY_IMAGE_BUILD_ID, recipeSha256, sha256: hash.hex(),
       inputs: imageInputs(inputs), hostRequirements: graph.root.hostRequirements,
-      byteLength, manifest: [...records.keys()], bytes: blob ?? (file ? await storeFile(file) : new Blob(parts)) };
+      byteLength: scanned, manifest: [...records.keys()], bytes: blob ?? (file ? await storeFile(file) : new Blob(parts)) };
   } catch (error) {
     await file?.abort();
     throw error;
@@ -177,7 +190,8 @@ const IMAGE_CACHE_MAX_BYTES = 8 * 1024 ** 3;
 // the store's files, else a new file written from it.
 async function storeFileOf(directory, blob) {
   if (blob instanceof File && held.has(blob.name)) return blob.name;
-  const file = await openStoreFile();
+  const file = await openStoreFile(blob.size);
+  if (!file) throw new Error("no room for the image");
   try {
     for await (const piece of blob.stream()) await file.write(piece);
     return (await file.close()).name;
@@ -239,6 +253,25 @@ export async function saveImageArtifact(artifact, slot = artifact.recipeSha256) 
     await deleteStoreFiles(directory, removed.filter(name => !held.has(name)));
     await sweepStore(directory).catch(() => {});
     return true;
+  } catch { return false; }
+}
+
+// Every cached image but those this page reads, of whichever version: whether any went.
+async function forgetCachedImages() {
+  try {
+    const names = [];
+    await databaseOperation("readwrite", (store, payloads) => {
+      const cursor = store.openCursor();
+      cursor.onsuccess = () => {
+        const entry = cursor.result?.value;
+        if (!entry) return;
+        if (!held.has(entry.file)) { store.delete(entry.id); payloads.delete(entry.id); names.push(entry.file); }
+        cursor.result.continue();
+      };
+      return cursor;
+    });
+    await deleteStoreFiles(await storeDirectory(), names.filter(Boolean));
+    return names.length > 0;
   } catch { return false; }
 }
 

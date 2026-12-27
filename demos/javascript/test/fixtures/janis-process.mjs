@@ -24,6 +24,16 @@ await check('provider errors survive standard Response reconstruction', async ()
   assert((await response.json()).error.message === 'provider failure', 'response body was lost');
 });
 
+await check('a WeakRef holds through a burst of jobs and lets go after it', async () => {
+  const weak = new WeakRef({ held: true });
+  await delay(500);
+  assert(weak.deref()?.held, 'its target went between two jobs');
+  await delay(800);
+  assert(weak.deref()?.held, 'its target went although it was used');
+  await delay(3000);
+  assert(weak.deref() === undefined, 'its target never went');
+});
+
 await check('real PID, immediate launch and nonblocking event loop', async () => {
   const child = spawn('/bin/slop', ['-c', `/bin/echo started > ${root}/started; /bin/sleep 1`]);
   const done = completion(child);
@@ -74,6 +84,15 @@ await check('a piped stdin data listener starts flowing without explicit resume'
   child.stdin.end('rpc input\n');
   const result = await done;
   assert(result.status === 0 && result.stdout.toString() === 'rpc input\nEOF\n', 'stdin listener exited without consuming its pipe');
+});
+await check('a destroyed stdin is left to a child that inherits it', async () => {
+  const child = spawn('/usr/bin/janis', ['-e',
+    'const { stdin } = process; stdin.on("data", () => {}); stdin.once("data", () => { stdin.destroy(); require("node:child_process").spawn("/bin/cat", { stdio: "inherit" }); }); stdin.on("close", () => console.log("closed"));']);
+  const done = completion(child);
+  child.stdin.write('for the parent\n');
+  child.stdout.once('data', () => child.stdin.end('for the child\n'));
+  const result = await done;
+  assert(result.status === 0 && result.stdout.toString() === 'closed\nfor the child\n', 'the child did not read what followed: ' + result.stdout);
 });
 await check('paused output stays in the kernel pipe until resumed', async () => {
   const child = spawn('/bin/slop', ['-c', '/bin/echo prefix; /bin/sleep .2; /bin/echo suffix']);
@@ -128,8 +147,36 @@ await check('QuickJS CPU-loop polling preserves SIGTERM', async () => {
     assert(result.status === null && result.signal === 'SIGTERM', 'interpreter consumed SIGTERM without terminating');
   } finally { child.kill('SIGKILL'); await done; }
 });
+await check('a detached child outlives its parent, a plain one does not', async () => {
+  // The parent prints both pids, then has nothing more to do or is ended by a signal.
+  const parent = ending => `const { spawn } = require("node:child_process");
+    const pids = [false, true].map(detached => {
+      const child = spawn("/bin/sleep", ["60"], { detached, stdio: "ignore" });
+      child.unref();
+      return child.pid;
+    });
+    console.log(pids.join(" "));
+    ${ending};`;
+  const runs = pid => { try { process.kill(pid, 0); return true; } catch (error) { if (error.code === 'ESRCH') return false; throw error; } };
+  const ends = async pid => {
+    for (const deadline = Date.now() + 5000; runs(pid); await new Promise(resolve => setTimeout(resolve, 20)))
+      assert(Date.now() < deadline, `process ${pid} is left`);
+  };
+  for (const ending of ['', 'process.kill(process.pid, "SIGTERM"); setTimeout(() => {}, 5000)']) {
+    const child = spawn('/usr/bin/janis', ['-e', parent(ending)]);
+    let output = '';
+    child.stdout.on('data', data => { output += data; });
+    const result = await completion(child);
+    assert(ending === '' ? result.status === 0 : result.signal === 'SIGTERM', `the parent ended otherwise: ${JSON.stringify(result)}`);
+    const [plain, detached] = output.trim().split(' ').map(Number);
+    await ends(plain);
+    assert(runs(detached), 'the detached child ended with its parent');
+    process.kill(-detached, 'SIGTERM');
+    await ends(detached);
+  }
+});
 await check('unsupported child options fail explicitly', async () => {
-  for (const options of [{ detached: true }, { uid: 1 }, { stdio: ['pipe', 'pipe', 'pipe', 'pipe'] }]) {
+  for (const options of [{ uid: 1 }, { stdio: ['pipe', 'pipe', 'pipe', 'pipe'] }]) {
     const child = spawn('/bin/true', [], options);
     const result = await completion(child);
     assert(child.pid === undefined && result.error?.code === 'ENOTSUP',

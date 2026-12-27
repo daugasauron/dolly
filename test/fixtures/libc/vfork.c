@@ -210,9 +210,10 @@ int main(int argc, char **argv)
 	if ((pid = vfork()) == 0) {
 		seen = getpid();
 		seen_second = setsid();
+		seen_errno = setsid() == -1 ? errno : 0;
 		_exit(0);
 	}
-	CHECK(ended(pid) == 0 && seen == parent && seen_second > 0);
+	CHECK(ended(pid) == 0 && seen == parent && seen_second > 0 && seen_errno == EPERM);
 
 	/* Refused: a vfork in the child, which goes on; the function. */
 	if ((pid = vfork()) == 0) {

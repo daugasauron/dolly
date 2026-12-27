@@ -11,7 +11,7 @@ from std.time import perf_counter_ns
 
 from aretha import Rect
 from tina import (
-    CLOSE, CONTROL, FRAME, KEY, POINTER, POLL_HANG_UP, POLL_IN, RELEASE, RESIZE, SCROLL, TEXT, Ending, File, PollFd,
+    CLOSE, CONTROL, FRAME, KEY, POINTER, POLL_HANG_UP, POLL_IN, POLL_OUT, RELEASE, RESIZE, SCROLL, TEXT, Ending, File, PollFd,
     Record, poll, read_clip,
 )
 from whitney import DrawList, Window, default_atlas
@@ -22,8 +22,10 @@ from mouse import Geometry, Mouse
 from paint import Cell, Cursor, Painter, same, scrolled
 
 comptime PIXELS = 20  # The font's lines at first, on a screen of scale 1; Ctrl+= and Ctrl+- change them.
+comptime NARROW = 500  # A window narrower, in CSS pixels, is a phone's screen: a finger is the pointer.
 # A program's hold of the screen (synchronized output, mode 2026) ends after this, as Ghostty's own does
 # (src/termio/Thread.zig's sync_reset_ms): a program that stops mid-update cannot freeze the screen.
+comptime STEP_MS = 4  # Between a scroll's steps where no frame paces them: less than a pixel, or a program's own.
 comptime HOLD_NS = 1_000_000_000
 # A program writes a line in pieces (a shell's redraw: a carriage return, the line, the cursor moved
 # back), and a frame between them shows the cursor where it is not: the output is shown once none
@@ -61,8 +63,9 @@ struct Screen:
     var scale: Int  # The screen's, in thousandths.
     var columns: Int
     var rows: Int
-    var cells: List[List[Cell]]
+    var cells: List[List[Cell]]  # As painted: the viewport's rows, and the one below it where the view is between two.
     var cursor: Cursor
+    var title: String  # The program's, as the window's shows it.
     var whole: Bool  # The next frame paints the window whole: it was resized, or the font was.
     var dirty: List[Int]
     var lines: List[List[Cell]]
@@ -74,7 +77,7 @@ struct Screen:
         self.pixels = PIXELS
         self.scale = 1000
         self.painter = Painter(default_atlas(self.window.compositor, PIXELS), self.window.compositor, BACKGROUND)
-        self.window.resize(columns * self.painter.cell_width, rows * self.painter.cell_height)
+        self.window.resize(self.painter.margin + columns * self.painter.cell_width, rows * self.painter.cell_height)
         self.columns = columns
         self.rows = rows
         var shell = Int32(0)
@@ -86,6 +89,7 @@ struct Screen:
         self.terminal.colours(BACKGROUND, FOREGROUND, ACCENT, named_colours())
         self.cells = List[List[Cell]]()
         self.cursor = Cursor(0, -1, 0, ACCENT)
+        self.title = String()
         self.whole = True
         self.dirty = List[Int]()
         self.lines = List[List[Cell]]()
@@ -95,11 +99,11 @@ struct Screen:
         """As many cells as the window holds, the shell told; the next frame whole."""
         var width = self.window.width()
         var height = self.window.height()
-        self.columns = max(width // self.painter.cell_width, 1)
+        self.columns = max((width - self.painter.margin) // self.painter.cell_width, 1)
         self.rows = max(height // self.painter.cell_height, 1)
         self.terminal.resize(self.columns, self.rows, self.painter.cell_width, self.painter.cell_height)
         external_call["terminal_resize", NoneType](self.master.fd, Int32(self.rows), Int32(self.columns), Int32(width), Int32(height))
-        self.cells = List[List[Cell]](length=self.rows, fill=List[Cell](length=self.columns, fill=Cell(0, FOREGROUND, BACKGROUND, 0)))
+        self.cells = List[List[Cell]](length=self.rows + 1, fill=List[Cell](length=self.columns, fill=Cell(0, FOREGROUND, BACKGROUND, 0)))
         self.whole = True
 
     def resize(mut self, width: Int, height: Int, scale: UInt32) raises:
@@ -119,52 +123,85 @@ struct Screen:
         self.painter.measure(self.window.compositor)
         self.fit()
 
+    def retitle(mut self) raises:
+        """The window's title after the program's; `terminal` first, by which its manager knows it."""
+        var title = self.terminal.title()
+        if title != self.title:
+            self.window.command(String("title terminal", ": " if title else "", title))
+            self.title = title^
+
+    def send(self, bytes: Span[UInt8, _]):
+        """Input to the program: what its pty does not take now goes as it reads."""
+        external_call["terminal_send", NoneType](self.master.fd, bytes.unsafe_ptr(), len(bytes))
+
     def geometry(self) -> Geometry:
         return Geometry(
-            self.window.width(), self.window.height(), self.painter.cell_width, self.painter.cell_height, self.columns, self.rows
+            self.window.width() - self.painter.margin, self.window.height(), self.painter.cell_width, self.painter.cell_height, self.columns, self.rows,
+            self.window.width() * 1000 < NARROW * self.scale, self.scale, self.terminal.offset,
         )
 
     def present(mut self) raises -> Bool:
-        """The screen as it is now, shown: rows that only moved (a scroll) moved within the window,
-        the others that changed painted, with the cursor's rows before and after; False where
+        """The screen as it is now, shown: what only moved (a scroll) moved within the window, the
+        rows that changed or came into view painted, with the cursor's before and after; False where
         nothing changed."""
         self.dirty.clear()
         self.lines.clear()
         var last = self.cursor.row
         # Painted whole (its cells blank since a resize), every row is read: the terminal gives only
         # the rows it changed.
-        if not self.terminal.frame(FOREGROUND, BACKGROUND, ACCENT, self.dirty, self.lines, self.cursor, self.whole):
+        var changed = self.terminal.frame(FOREGROUND, BACKGROUND, ACCENT, self.dirty, self.lines, self.cursor, self.whole)
+        var up = self.terminal.moved  # Rows the view went on,
+        var offset = self.terminal.offset
+        var before = self.painter.offset
+        if not changed and up == 0 and offset == before:
             return False
+        self.terminal.moved = 0
+        self.painter.offset = offset
         # The rows libghostty-vt says changed, over those as last painted.
         var now = self.cells.copy()
         for at in range(len(self.dirty)):
             var row = self.dirty[at]
-            if row >= 0 and row < self.rows:
+            if row >= 0 and row <= self.rows:
                 now[row] = self.lines[at].copy()
         var list = DrawList()
         var damage = List[Rect]()
         var paint = List[Int]()
+        var tall = self.rows * self.painter.cell_height
+        var shown = self.rows + (1 if offset != 0 else 0)
         if self.whole:
-            # The margin below and right of the cells too.
+            # The margins round the cells too.
             var all = Rect(0, 0, self.window.width(), self.window.height())
             list.rect(all, BACKGROUND)
             damage.append(all)
-            paint = [row for row in range(self.rows)]
-            self.whole = False
+            paint = [row for row in range(shown)]
         else:
-            var up = scrolled(self.cells, now)
-            if up > 0:
-                self.window.move(up * self.painter.cell_height, (self.rows - up) * self.painter.cell_height, 0)
-            for row in range(self.rows):
-                var shown = row + up if row < self.rows - up else row  # The painted row its pixels are.
-                if row == self.cursor.row or shown == last or not same(now[row], self.cells[shown]):
+            if up == 0 and offset == 0 and before == 0:
+                up = scrolled(self.cells, now, self.rows)
+            var shift = up * self.painter.cell_height + offset - before  # and the pixels.
+            if shift > 0:
+                self.window.move(shift, tall - shift, 0)
+            elif shift < 0:
+                self.window.move(0, tall + shift, -shift)
+            for row in range(shown):
+                var top = max(self.painter.top(row), 0)
+                var bottom = min(self.painter.top(row + 1), tall)
+                var was = row + up  # The painted row its pixels are, where all of them were in the window.
+                if (
+                    row == self.cursor.row or was == last or top + shift < 0 or bottom + shift > tall
+                    or not same(now[row], self.cells[was])
+                ):
                     paint.append(row)
+                    damage.append(Rect(0, top, self.painter.row_rect(row, self.columns).width, bottom - top))
         self.cells = now^
+        if not damage and up == 0 and offset == before:
+            return False  # Said to have changed, and as it was: the manager answers no frame without damage.
         for row in paint:
             self.painter.row(self.window.compositor, row, self.cells[row], list)
-            damage.append(self.painter.row_rect(row, self.columns))
-        if self.cursor.row >= 0 and self.cursor.row < self.rows and self.cursor.column < self.columns:
+        if self.cursor.row >= 0 and self.cursor.row < shown and self.cursor.column < self.columns:
             self.painter.cursor(self.window.compositor, self.cursor, self.cells[self.cursor.row][self.cursor.column], list)
+        if self.whole:  # The row at the lower edge ends with the cells.
+            list.rect(Rect(0, tall, self.window.width(), self.window.height() - tall), BACKGROUND)
+            self.whole = False
         self.window.present(list.draws, damage)
         return True
 
@@ -223,7 +260,7 @@ def main() raises:
     var running = True
     while running:
         var fds: List[PollFd] = [
-            PollFd(screen.master.fd, POLL_IN, 0), PollFd(screen.window.descriptor(), POLL_IN, 0),
+            PollFd(screen.master.fd, POLL_IN | (POLL_OUT if external_call["terminal_unsent", Int]() > 0 else 0), 0), PollFd(screen.window.descriptor(), POLL_IN, 0),
             PollFd(ending.descriptor(), POLL_IN, 0),
         ]
         var timeout = -1  # While a hold is on, until it must end; while output settles, until it has.
@@ -234,9 +271,13 @@ def main() raises:
             var settled = min(output_last + SETTLE_NS, output_since + SETTLE_MOST_NS)
             var until = max(0, (settled - now) // 1_000_000 + 1)
             timeout = until if timeout < 0 else min(timeout, until)
+        if mouse.view.moving() and not waiting:
+            timeout = STEP_MS if timeout < 0 else min(timeout, STEP_MS)
         _ = poll(Span(fds), timeout)
         if fds[2].revents != 0:
             break
+        if fds[0].revents & POLL_OUT:
+            external_call["terminal_flush", NoneType](screen.master.fd)
         if fds[0].revents & (POLL_IN | POLL_HANG_UP):
             var count: Int
             try:
@@ -256,19 +297,23 @@ def main() raises:
                 if record.type == KEY and font_key(record) != 0:
                     screen.font_size(screen.pixels + font_key(record))
                 elif record.type == KEY and paste_key(record):
+                    mouse.view.stop()
                     screen.terminal.bottom()
                     screen.terminal.paste(read_clip().as_bytes())
                 elif record.type == KEY:
                     var bytes = keys.encode(record, screen.terminal.handle)
                     if len(bytes) > 0:
+                        mouse.view.stop()
                         screen.terminal.bottom()  # Typing shows the newest output again.
-                        _ = screen.master.write(bytes)
+                        screen.send(bytes)
                 elif record.type == POINTER:
-                    _ = screen.master.write(mouse.pointer(screen.terminal, record, screen.geometry()))
+                    var inside = record.copy()  # From the first cell, not the window's edge.
+                    inside.x = max(inside.x - Int32(screen.painter.margin), 0)
+                    screen.send(mouse.pointer(screen.terminal, inside, screen.geometry()))
                 elif record.type == SCROLL:
-                    _ = screen.master.write(mouse.scroll(screen.terminal, record, screen.geometry()))
+                    mouse.scroll(record, screen.geometry())
                 elif record.type == TEXT:
-                    _ = screen.master.write(record.text().as_bytes())
+                    screen.send(record.text().as_bytes())
                 elif record.type == RESIZE:
                     screen.resize(Int(record.x), Int(record.y), record.scale())
                     waiting = False
@@ -280,6 +325,8 @@ def main() raises:
         var settling = output_since != 0 and now - output_last < SETTLE_NS and now - output_since < SETTLE_MOST_NS
         if running and not waiting and not settling:
             output_since = 0
+            if mouse.view.moving():
+                screen.send(mouse.advance(screen.terminal, screen.geometry()))
             # A program mid-update (synchronized output) is shown once it is done, never half drawn.
             var held = screen.terminal.synchronized()
             if held and held_since == 0:
@@ -289,6 +336,7 @@ def main() raises:
                 held = False
             if not held:
                 held_since = 0
+                screen.retitle()
                 var start = perf_counter_ns()
                 waiting = screen.present()
                 if waiting:

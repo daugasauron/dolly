@@ -6,7 +6,9 @@
 #define CIMGUI_DEFINE_ENUMS_AND_STRUCTS
 #include "cimgui.h"
 #include <SDL.h>
+#include <fcntl.h>
 #include <math.h>
+#include <spawn.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -130,4 +132,30 @@ SDL_Texture *amy_gui_icon(SDL_Renderer *renderer, const char *base) {
   }
   free(pixels);
   return texture;
+}
+
+extern char **environ;
+
+// Starts a program (Zig's library declares posix_spawn with types of its own, so C calls it): its process,
+// or 0. With `output` it writes and complains into a pipe, whose end to read without waiting goes there.
+pid_t amy_gui_start(const char *const *arguments, int *output) {
+  int fds[2];
+  if (output && pipe(fds) != 0) return 0;
+  posix_spawn_file_actions_t actions;
+  posix_spawn_file_actions_init(&actions);
+  if (output) {
+    posix_spawn_file_actions_adddup2(&actions, fds[1], 1);
+    posix_spawn_file_actions_adddup2(&actions, fds[1], 2);
+    posix_spawn_file_actions_addclose(&actions, fds[0]);
+    posix_spawn_file_actions_addclose(&actions, fds[1]);
+  }
+  pid_t pid;
+  if (posix_spawnp(&pid, arguments[0], &actions, NULL, (char *const *)arguments, environ) != 0) pid = 0;
+  posix_spawn_file_actions_destroy(&actions);
+  if (!output) return pid;
+  close(fds[1]);
+  if (pid == 0) return close(fds[0]), 0;
+  fcntl(fds[0], F_SETFL, O_NONBLOCK);
+  *output = fds[0];
+  return pid;
 }

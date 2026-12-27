@@ -35,7 +35,7 @@ export async function prepareImageArtifacts(image, customSource, build, report, 
     if (artifact) report(`reusing published ${definition.image} artifact, kept in this browser`);
     else {
       artifact = await describeImageArtifact(await packagedSystemSnapshot(metadata, signal),
-        definition.sha256, descriptor.inputs);
+        definition.sha256, descriptor.inputs, metadata.byteLength);
       report(`reusing published ${definition.image} artifact`);
       await saveImageArtifact(artifact, `/${definition.dollyfile}`);
     }

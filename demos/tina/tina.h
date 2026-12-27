@@ -45,8 +45,12 @@ int tina_window_rows(tina_window *window, uint32_t top, uint32_t rows, const uin
 /* The rectangle's pixels changed: the manager shows them. */
 int tina_window_damage(tina_window *window, uint32_t x, uint32_t y, uint32_t width, uint32_t height);
 
-/* The records that came, up to `capacity`: their count, 0 where none did (without waiting). */
+/* The records that came, up to `capacity`: their count, 0 where none did (without waiting). One
+ * pointer: the mouse and the first finger down, further ones left out. */
 int tina_window_read(tina_window *window, tina_record *records, int capacity);
+
+/* The same with every finger: a further one's POINTER records have its own contact and are not PRIMARY. */
+int tina_window_read_contacts(tina_window *window, tina_record *records, int capacity);
 
 void tina_window_close(tina_window *window);
 

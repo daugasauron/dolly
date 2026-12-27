@@ -9,19 +9,19 @@ REQUIRES HOST threads@0
 REQUIRES HOST http@0
 REQUIRES HOST clipboard@0
 
-# Ladybird's window on the page at once, its home page slopshare.dev; quitting it leaves a shell.
+# Ladybird's window on the page at once, its home page ladybird.org; quitting it leaves a shell.
 # The home page is the browser's own setting (newTabPageURL in ~/.config/Ladybird/Settings.json,
 # where its settings dialog writes it): what a tab opens with when no address is given. Its
-# bookmarks bar holds sites that send CORS headers and load whole, slopshare.dev first, in place of
+# bookmarks bar holds sites that send CORS headers and load whole, in place of
 # upstream's first bookmarks. The image keeps the page's HTTP policy.
-INSTALL /Dollyfile-core 6c130f8ff989e265e0c55be5a1bc82b1240e8af86b3c1d4d7b8e87dae1c2cb7f
-INSTALL /Dollyfile-posix 240a33ca1590ed2a593564a1a8e19be20d36cc4da7ef8dd4f021984d6b338e1b
-INSTALL /demos/ladybird/Dollyfile-ladybird 92ab7efdabecb3eb6f01e6f94d05d70de4fa95dce8907f169bd2f55c260523eb
+INSTALL /Dollyfile-core 814a3d89110fb893dcc7680be615f0cd91628c02cd1896a8d49a93fa0004c907
+INSTALL /Dollyfile-posix eda4c39e4a1729a2f8ac1b8e3c54318ee57e150a3f90368d35cb1a4ccb49bdcf
+INSTALL /demos/ladybird/Dollyfile-ladybird 3446b21491258efa4865c450322804018fbbc04365ef578e40091f7276b5d4e1
 REQUIRES TOOL ladybird
 
 FILE /home/dolly/.config/Ladybird/Settings.json
-    {"newTabPageURL": "https://slopshare.dev/", "showBookmarksBar": true}
-SOURCE /dist/static/ladybird/Bookmarks.json ee8075907acec79c5e64b2f78aa86daab926d0208f9deeb144d926af2ab728e3 /home/dolly/.config/Ladybird/Bookmarks.json
+    {"newTabPageURL": "https://ladybird.org/", "showBookmarksBar": true}
+SOURCE /dist/static/ladybird/Bookmarks.json dd019bbc5d71e767581fb401928c907de9a046d6f494ab926db7bc32a18630ad /home/dolly/.config/Ladybird/Bookmarks.json
 FILE /home/dolly/.config/Ladybird/Bookmarks.json
 
 FILE /etc/dolly/init.slop

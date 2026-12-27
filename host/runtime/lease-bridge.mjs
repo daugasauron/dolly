@@ -7,9 +7,15 @@ import { DOLLY_DEVICE_REPLY_HEADER_BYTES as header, DOLLY_DEVICE_REPLY_PUBLISHED
 // operation's body) is checked whole here and goes to the page as
 // `TYPE-request` with its operation, scope, sequence and body; the page's
 // `TYPE-complete` is published in the lease's reply slot, a header and
-// `replyBytes`. `version`, `open` and `close` are the device's.
+// `replyBytes`. `version`, `open` and `close` are the device's. A device the Worker answers itself
+// (audio@0) acknowledges within `send`: the kernel, still in its call, reads the reply on return.
 export function createLeaseBridge({ type, version, slots: count, packetBytes, replyBytes, open, close }, memory, mailbox, send, complete) {
   const slots = new Array(count), stride = header + replyBytes;
+  let sending = false;
+  function ask(message, transfers) {
+    sending = true;
+    try { send(message, transfers); } finally { sending = false; }
+  }
   if (!Number.isSafeInteger(mailbox) || mailbox <= 0 || mailbox % 4 ||
       mailbox > memory.buffer.byteLength - count * stride) throw new Error(`Invalid ${type} mailbox`);
   // The reply to the call a slot's lease waits for; its state is published last.
@@ -34,7 +40,7 @@ export function createLeaseBridge({ type, version, slots: count, packetBytes, re
       publish(slot, entry, error, valid && !error ? message.bytes : new Uint8Array());
       if (!entry.released && (entry.operation === close || (entry.operation === open && error))) slots[slot] = undefined;
     }
-    complete();
+    if (!sending) complete();
   }
   // The device is going (its module was disabled, or the page ends): the page's
   // answer to a call still waiting will find no one, so the call is answered
@@ -49,7 +55,7 @@ export function createLeaseBridge({ type, version, slots: count, packetBytes, re
       if (size > 0xffffffff) return -E.EINVAL;
       const entry = slots[(size - 1) % count];
       if (entry?.scope === size && !entry.released) {
-        entry.released = true; send({type: `${type}-revoke`, scope: size});
+        entry.released = true; ask({type: `${type}-revoke`, scope: size});
       }
       return 0;
     }
@@ -66,7 +72,7 @@ export function createLeaseBridge({ type, version, slots: count, packetBytes, re
     if (!entry && operation !== open) return -E.EBADF;
     if (entry && sequence <= entry.sequence) return -E.ESTALE;
     slots[slot] = {scope, sequence, operation, pending: true, released: false};
-    send({type: `${type}-request`, operation, scope, sequence, body: packet.subarray(32)}, [packet.buffer]);
+    ask({type: `${type}-request`, operation, scope, sequence, body: packet.subarray(32)}, [packet.buffer]);
     return 0;
   }
   return {dispatch, acknowledge, dispose};

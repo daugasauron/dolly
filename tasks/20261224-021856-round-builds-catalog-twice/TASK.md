@@ -50,6 +50,41 @@ round. Nothing in the pins suggests otherwise, since all of its inputs are in th
 A round after a change to `kernel/` or `programs/compiler.cpp` has one images stage that builds the catalog,
 and its `compiler` stage finds the seeds unchanged.
 
+## State (25 December 2026, branch round/unlock)
+`scripts/round.sh kernel` builds the kernel, pins it, rebuilds the runtime on it and repeats until the pin
+holds; `images` then builds the catalog once. `compiler` does the same for the compilers, for a release only.
+Tried with round/core's kernel (a07e31ea1): the first pass took 6.3 minutes at a load of 40 and pinned a new kernel.
+Open: that the second pass holds, and a whole round after it. The compiler stage has not been run.
+
+## State (25 December 2026, 23:47): Rust's seed is not a fixed point on round/unlock
+Pinned out of round/unlock's own images in a copy (nothing committed): `demos/rust/pin-seed.mjs` gives 33f605ed…,
+the pin is e4b638d0…. Two of its 393 files differ, `rustc-real` and `cargo`, each about 1,000 bytes longer; both
+link the libc that changed on this branch. So `scripts/round.sh compiler` changes the pins, `round.sh verdict` does
+not pass, and `scripts/release-checklist.sh` stops at its first step. The C compiler (llvm-cc) and Go are not
+built yet and not compared; both link the same libc.
+
+What a fixed point costs from here, reckoned from the build times in all round logs on this PC (`scratch-R4/fixed-point-cost.mjs`,
+a simulation with four images at once, not a run; padu has no time and Lean's four images are left out):
+
+| Step | Images | On a quiet PC (each image's shortest time) | At today's load (newest time) |
+| --- | --- | --- | --- |
+| Pin the new seeds out of tonight's images | none | minutes | minutes |
+| Build the seeds' own images on them: kernel, llvm-cc, rust-build, cargo, go and what they stand on | 39 | 2 h 00 | 5 h 40 |
+| If those seeds come out different once more: the same step again | 39 | 2 h 00 | 5 h 40 |
+| The whole catalog, those 39 in it | 358 | 5 h 00 | 11 h 45 |
+
+So 5 hours of building if the seeds hold at the first try, 7 if they do not, and the full pass of tests after it. If only
+Rust's seed had changed, the images over Rust would be enough; the C compiler decides that.
+
+26 December 2026, 04:37: the C compiler is not a fixed point either. Of its seed's 300 files (c712635d) two differ from
+what llvm-cc's image holds: `compiler` (96,042,274 bytes, now 96,043,112) and `bootstrap` (84,721, now 87,311). The 298
+resource headers are the same. So the whole table applies, not only the images over Rust.
+
+26 December 2026, 05:14: Go's seed would change too, in its build IDs only. Of its seed's 22 files (ee1c9071) the ten
+programs differ, 20 to 120 bytes each at the same length, and the ones looked at (gofmt, compile, link) differ only in the
+ID that Go writes into a binary: its last part, and in link also the first two, a digest of the tools it was built with.
+The code is the same byte for byte, so Go alone would settle with one more build of `go`.
+
 ## Decided by the owner, 26 December 2026, 08:41
 
 "Yes rebuild the compilers." For 0.1.12, whose compilers are not a fixed point (Rust's and Cargo's differ in 2 of 393 files, the C compiler's in 2

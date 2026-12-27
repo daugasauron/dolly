@@ -1,0 +1,65 @@
+--- a/grep.c
++++ b/grep.c
+@@ -27,6 +27,7 @@
+ static int xflag;
+ static int many;
+ static int mode;
++static int nflag;
+ 
+ struct pattern {
+ 	regex_t preg;
+@@ -124,15 +125,18 @@
+ 			default:
+ 				if (!hflag && (many || Hflag))
+ 					printf("%s:", str);
+-				if (mode == 'n')
++				if (nflag)
+ 					printf("%ld:", n);
+ 				puts(buf);
+ 				break;
+ 			}
+ 		}
+ 	}
+-	if (mode == 'c')
++	if (mode == 'c') {
++		if (!hflag && (many || Hflag))
++			printf("%s:", str);
+ 		printf("%ld\n", c);
++	}
+ end:
+ 	if (ferror(fp)) {
+ 		weprintf("%s: read error:", str);
+@@ -195,10 +199,18 @@
+ 		Hflag = 0;
+ 		break;
+ 	case 'c':
++		if (!mode)
++			mode = 'c';
++		break;
+ 	case 'l':
++		if (mode != 'q')
++			mode = 'l';
++		break;
+ 	case 'n':
++		nflag = 1;
++		break;
+ 	case 'q':
+-		mode = ARGC();
++		mode = 'q';
+ 		break;
+ 	case 'i':
+ 		flags |= REG_ICASE;
+@@ -239,11 +251,11 @@
+ 			enregcomp(Error, &pnode->preg, pnode->pattern, flags);
+ 	many = (argc > 1);
+ 	if (argc == 0) {
+-		match = grep(stdin, "<stdin>");
++		match = grep(stdin, "(standard input)");
+ 	} else {
+ 		for (; *argv; argc--, argv++) {
+ 			if (!strcmp(*argv, "-")) {
+-				*argv = "<stdin>";
++				*argv = "(standard input)";
+ 				fp = stdin;
+ 			} else if (!(fp = fopen(*argv, "r"))) {
+ 				if (!sflag)

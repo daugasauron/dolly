@@ -1,5 +1,7 @@
 # Dolly
 
+Here for a sandbox with a coding agent in it, in a web page of your own? Go to [A sandbox of your own](docs/sandbox.md).
+
 > "So here's the GIMP running inside Chrome with Chrome inside Firefox."
 >
 > Gary Bernhardt, [The Birth & Death of JavaScript](https://www.destroyallsoftware.com/talks/the-birth-and-death-of-javascript), PyCon 2014
@@ -21,19 +23,22 @@ Godot, Ladybird.
 
 ## Try it
 
-[slopshare.dev](https://slopshare.dev/): a shell (`default`), the X11 desktop,
-Windows programs. `amy install NAME` adds a package.
+[slopshare.dev](https://slopshare.dev/): pick a program and it opens in a window
+of the page. In a shell, `amy install NAME` adds a package.
 
-## In your own page
+## A sandbox of your own
+
+A web page with a coding agent in it, the tools you choose, and no network but the addresses you list:
 
 ```sh
-npm install @daugasauron/dolly @daugasauron/dolly-image-default   # and its host modules
-npx dolly-build init my-pi git python nvim                        # or: an agent as a static site
+npx -y @daugasauron/dolly-build init my-agent git python --model anthropic
+cd my-agent
+npm start
 ```
 
-→ [Dolly from npm](docs/npm.md)
+[The guide](docs/sandbox.md) has every step, a complete example, what you can change and how to publish it.
 
-## Build it
+## Build Dolly itself
 
 ```sh
 npm ci && npm run build:runtime && npm run image -- default && npm run dev -- default
@@ -57,7 +62,10 @@ npm ci && npm run build:runtime && npm run image -- default && npm run dev -- de
 | [Dollyfile](docs/dollyfile.md) | Recipes and image builds |
 | [Packages](docs/packages.md) | `amy`, and `nena` |
 | [Sessions](docs/sessions.md) | Save, restore, upload, download |
+| [A sandbox of your own](docs/sandbox.md) | A coding agent in a web page, step by step |
 | [npm](docs/npm.md) | `boot()` and `dolly-build` |
+| [In your product](docs/product.md) | A sandbox in a page of yours |
+| [Company workspace](docs/company.md) | A workspace on your model and services |
 | [Sources](docs/sources.md) | Pins, the seed, bootstrap exceptions |
 | [Development](docs/development.md) | Build, test, release |
 | [Machine contracts](abi/README.md) | Exact Wasm imports, exports, layouts |
@@ -96,6 +104,7 @@ recipes build on, or a `PACKAGE` recipes and sessions install
 - `gnu-config`: `config.guess` and `config.sub` that know Dolly, for a `./configure`.
 - `zig`: `zig` with its standard library; it emits C that the `cc` package compiles.
 - `transfer`: `download` and `upload`, the page's file exchange.
+- `href`: a link out of the page, which the page offers in a new tab.
 - `clip`: `clip`, which copies its standard input to the page's clipboard.
 - `html`: `html`, which shows an HTML page or form in a popup and prints what is sent.
 - `libdolly-http`: the `http@0` module's header and client library; `curl` installs it.

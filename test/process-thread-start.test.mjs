@@ -20,7 +20,7 @@ test("a thread leaves no cancellation waiter when its Worker parks", { timeout: 
     const { port1, port2 } = new MessageChannel();
     ports.push(port1, port2);
     starts.push({ words, received });
-    const next = { pid: 1, tid, argument: 0n, mailbox: 1, control, port: port1 };
+    const next = { processors: 8, pid: 1, tid, argument: 0n, mailbox: 1, control, port: port1 };
     const data = tid === 2 ? {
       ...next, type: "configure", module, gateModule: module, kernelMemory: memory,
       memory: { initial: 1n, maximum: 1n }, clockOrigin: performance.timeOrigin, local: [],

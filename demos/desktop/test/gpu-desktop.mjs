@@ -7,7 +7,6 @@ import { basename } from "node:path";
 import { chromium } from "playwright-core";
 import { launchInstalledFirefox, snapshotDisplay } from "../../../test/browser.mjs";
 import { startBrowserServer } from "../../../test/browser-server.mjs";
-import { DOLLY_VERSION } from "../../../page/version.mjs";
 
 export const evidence = new URL("../../../build/desktop-evidence/", import.meta.url).pathname;
 // A failure's screenshot, named for the test and the browser: the GPU stage runs them all, and a
@@ -226,14 +225,13 @@ export async function ghostty(page, name) {
 }
 export const gpuFrames = page => page.evaluate(() => __dolly.gpu.stats?.frames ?? 0);
 
-// Ladybird's home page, which the desktop opens it at as it starts: the demos page of the release
-// the image is built for. A test that looks at it serves it as one colour (serveDemosPage, from
-// when `served` resolves), whether or not the release is published.
-export const demosPage = `https://slopshare.dev/v${DOLLY_VERSION}/agents/`, demosColour = [0x20, 0xb0, 0xa0];
-export const serveDemosPage = (page, served = Promise.resolve()) => page.route(demosPage, async route => {
+// Ladybird's home page, which the desktop opens it at as it starts. A test serves it as one colour
+// (serveHomePage, from when `served` resolves); its own icon spares it the site's.
+export const homePage = "https://ladybird.org/", homeColour = [0x20, 0xb0, 0xa0];
+export const serveHomePage = (page, served = Promise.resolve()) => page.route(homePage, async route => {
   await served;
   await route.fulfill({ contentType: "text/html", headers: { "access-control-allow-origin": "*" },
-    body: '<!DOCTYPE html><body style="margin: 0; background: #20b0a0">' });
+    body: '<!DOCTYPE html><link rel="icon" href="data:,"><body style="margin: 0; background: #20b0a0">' });
 });
 // Ladybird's window at the desktop's start, once IceWM has framed and focused it (in the X server's
 // frame: a phone's view of it may be zoomed): its frame, as focusedFrame gives it.
@@ -285,7 +283,7 @@ export async function desktop(name, test) {
     page.setDefaultTimeout(0);
     page.on("pageerror", error => errors.push(error.message));
     page.on("console", message => { if (message.text().startsWith("Dolly GPU:")) errors.push(message.text()); });
-    await page.addInitScript(policy => { globalThis.DOLLY_HTTP_POLICY = policy; }, { rules: [] });
+    await serveHomePage(page);
     await page.goto(`${server.origin}/desktop/`);
     const status = () => page.evaluate(() => document.documentElement.dataset.dollyStatus);
     const ready = await booted(page, name, "the page's boot", async () => ["ready", "failed"].includes(await status()), 240);

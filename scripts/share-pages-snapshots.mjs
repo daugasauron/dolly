@@ -2,7 +2,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { readLargeFile, sha256 as digest } from "./sha256.mjs";
 import { createWriteStream } from "node:fs";
-import { link, mkdir, open, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
+import { link, mkdir, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { createGzip } from "node:zlib";
@@ -10,6 +10,7 @@ import { decodeSnapshotRecords, decodeSnapshotHeader, decodeRecordHeader, snapsh
   validateSnapshotPacks } from "../page/snapshot-records.mjs";
 import { DOLLY_SNAPSHOT_HEADER_BYTES, DOLLY_SNAPSHOT_RECORD_HEADER_BYTES } from "../host/runtime/abi.mjs";
 import { metadataJson } from "./image-directory.mjs";
+import { openSnapshot, sequence } from "./image-snapshot.mjs";
 
 // A record is either decoded (`data`) or indexed in a snapshot file on disk
 // (`byteLength`, `source`, `offset`); the catalog is never held in memory.
@@ -41,26 +42,13 @@ export function splitSnapshotRecords(records) {
   return parts;
 }
 
-async function readExact(handle, buffer, position, length) {
-  let done = 0;
-  while (done < length) {
-    const { bytesRead } = await handle.read(buffer, done, length - done, position + done);
-    if (!bytesRead) throw new Error("truncated snapshot record");
-    done += bytesRead;
-  }
-  return buffer.subarray(0, length);
-}
-
 async function* indexedData(record) {
   const hash = recordKey(record.kind, record.path);
-  for (let done = 0; done < record.byteLength;) {
-    const length = Math.min(CHUNK_BYTES, record.byteLength - done);
-    const chunk = await readExact(record.source.handle, Buffer.allocUnsafe(length), record.offset + done, length);
+  for await (const chunk of record.source.range(record.offset, record.byteLength)) {
     hash.update(chunk);
-    done += length;
     yield chunk;
   }
-  if (hash.digest("hex") !== record.key) throw new Error(`${record.source.name}: packed record mismatch: ${record.path}`);
+  if (hash.digest("hex") !== record.key) throw new Error(`${record.source.metadata.image}: packed record mismatch: ${record.path}`);
 }
 
 async function* decodedData(record) {
@@ -120,14 +108,17 @@ async function linkSnapshotPack(store, directory, records) {
   return pack;
 }
 
+export async function snapshotPacksPresent(directory, metadata) {
+  if (metadata.encoding !== "packs") return false;
+  const present = await Promise.all(validateSnapshotPacks(metadata).map(async pack => {
+    try { return (await stat(resolve(directory, "packs", `${pack.sha256}.snapshot.gz`))).size === pack.encodedByteLength; }
+    catch (error) { if (error.code === "ENOENT") return false; throw error; }
+  }));
+  return present.every(Boolean);
+}
+
 export async function ensureSnapshotPacks(directory, metadata) {
-  if (metadata.encoding === "packs") {
-    const present = await Promise.all(validateSnapshotPacks(metadata).map(async pack => {
-      try { return (await stat(resolve(directory, "packs", `${pack.sha256}.snapshot.gz`))).size === pack.encodedByteLength; }
-      catch (error) { if (error.code === "ENOENT") return false; throw error; }
-    }));
-    if (present.every(Boolean)) return metadata;
-  }
+  if (await snapshotPacksPresent(directory, metadata)) return metadata;
   const bytes = await readLargeFile(resolve(directory, `dolly-${metadata.image}-system.snapshot`));
   if (bytes.length !== metadata.byteLength || digest(bytes) !== metadata.sha256) throw new Error("snapshot mismatch");
   await mkdir(resolve(directory, "packs"), { recursive: true });
@@ -140,36 +131,27 @@ export async function ensureSnapshotPacks(directory, metadata) {
   return result;
 }
 
-// Reads the snapshot once, sequentially, keeping one chunk and the record
-// index: path, kind, size, file offset and content key. The structure is
+// Reads the snapshot SOURCE once, sequentially, keeping one chunk and the record
+// index: path, kind, size, offset and content key. The structure is
 // validated in full by the acceptance step, which merges the packs again.
 async function indexSnapshot(source) {
-  const { handle, metadata } = source;
-  if ((await handle.stat()).size !== metadata.byteLength) throw new Error(`${source.name}: snapshot mismatch`);
-  const fileHash = createHash("sha256"), buffer = Buffer.allocUnsafe(CHUNK_BYTES), records = [];
-  let position = 0;
-  const read = async (length, hash) => {
-    const bytes = await readExact(handle, buffer, position, length);
-    fileHash.update(bytes);
-    hash?.update(bytes);
-    position += length;
-    return bytes;
-  };
-  const count = decodeSnapshotHeader(await read(DOLLY_SNAPSHOT_HEADER_BYTES));
-  for (let index = 0; index < count; index += 1) {
-    const { kind, pathLength, size: byteLength } = decodeRecordHeader(await read(DOLLY_SNAPSHOT_RECORD_HEADER_BYTES));
-    if (position > metadata.byteLength - pathLength - byteLength) throw new Error(`${source.name}: invalid snapshot record size`);
-    const path = decoder.decode(await read(pathLength)), hash = recordKey(kind, path), offset = position;
-    for (let done = 0; done < byteLength; done += Math.min(CHUNK_BYTES, byteLength - done)) await read(Math.min(CHUNK_BYTES, byteLength - done), hash);
+  const { image, byteLength: length } = source.metadata, bytes = sequence(source.chunks(), image), records = [];
+  let position = DOLLY_SNAPSHOT_HEADER_BYTES;
+  for (let left = decodeSnapshotHeader(await bytes.exact(DOLLY_SNAPSHOT_HEADER_BYTES)); left; left -= 1) {
+    const { kind, pathLength, size: byteLength } = decodeRecordHeader(await bytes.exact(DOLLY_SNAPSHOT_RECORD_HEADER_BYTES));
+    const offset = position + DOLLY_SNAPSHOT_RECORD_HEADER_BYTES + pathLength;
+    if (offset + byteLength > length) throw new Error(`${image}: invalid snapshot record size`);
+    const path = decoder.decode(await bytes.exact(pathLength)), hash = recordKey(kind, path);
+    for await (const chunk of bytes.take(byteLength)) hash.update(chunk);
     records.push({ key: hash.digest("hex"), path, kind, byteLength, source, offset });
+    position = offset + byteLength;
   }
-  if (position !== metadata.byteLength) throw new Error(`${source.name}: trailing snapshot bytes`);
-  if (fileHash.digest("hex") !== metadata.sha256) throw new Error(`${source.name}: snapshot mismatch`);
+  if (!await bytes.ended()) throw new Error(`${image}: trailing snapshot bytes`);
   return records;
 }
 
 // Packs the images whose metadata DIRECTORY holds, from their snapshots in
-// SNAPSHOTS, into DIRECTORY/packs as hard links to the store SNAPSHOTS/packs,
+// SNAPSHOTS (image-snapshot.mjs), into DIRECTORY/packs as hard links to the store SNAPSHOTS/packs,
 // where a pack not yet there is written: both on one filesystem.
 export async function shareSnapshots(directory, snapshots) {
   const images = [], identical = new Map();
@@ -177,10 +159,9 @@ export async function shareSnapshots(directory, snapshots) {
     for (const name of (await readdir(directory)).sort()) {
       if (!/^dolly-.+-system-snapshot\.json$/.test(name)) continue;
       const metadata = JSON.parse(await readFile(resolve(directory, name), "utf8"));
-      const image = { metadata, name, packs: [], records: 0, packed: 0,
-        handle: await open(resolve(snapshots, `dolly-${metadata.image}-system.snapshot`)) };
+      const image = { metadata, name, packs: [], records: 0, packed: 0, source: await openSnapshot(snapshots, metadata) };
       images.push(image);
-      for (const record of await indexSnapshot(image)) {
+      for (const record of await indexSnapshot(image.source)) {
         image.records += 1;
         let shared = identical.get(record.key);
         if (!shared) { shared = { ...record, images: [] }; identical.set(record.key, shared); }
@@ -219,6 +200,6 @@ export async function shareSnapshots(directory, snapshots) {
     }
     console.log(`dolly: ${images.length} images share ${packs.size} packs (${packedBytes} compressed bytes)`);
     return { images: images.length, packs: packs.size, packedBytes };
-  } finally { await Promise.all(images.map(image => image.handle.close())); }
+  } finally { await Promise.all(images.map(image => image.source.close())); }
 }
 if (process.argv[1] === import.meta.filename) await shareSnapshots(resolve(process.argv[2]), resolve(process.argv[3]));

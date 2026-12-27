@@ -13,6 +13,7 @@ import { text } from "node:stream/consumers";
 import { pathToFileURL } from "node:url";
 import streamPromises from "node:stream/promises";
 import util from "node:util";
+import vm from "node:vm";
 
 const outcome = async operation => {
   try { return { value: await operation() ?? null }; } catch (error) { return { name: error.name, code: error.code }; }
@@ -311,8 +312,76 @@ export async function observe(root) {
     (12345.678).toLocaleString("en-US"), String(new Intl.Locale("en-US")),
   ];
 
+  await observePrograms(root, cases);
   cases.webAssembly = await webAssembly();
   return JSON.parse(JSON.stringify(cases));
+}
+
+// What Node's programs, its test runners among them, count on beyond single calls.
+async function observePrograms(root, cases) {
+  // What console.log shows of a value, and of a format string.
+  class Order { constructor() { this.id = 1; } get total() { return 2; } }
+  const loop = { name: "loop", list: [1] };
+  loop.self = loop;
+  const failure = Object.assign(new TypeError("bad"), { stack: "TypeError: bad\n    at order (/app/order.js:1:1)", code: "E_ORDER", cause: "why" });
+  const values = [{ a: 1, "b-c": [undefined, null, -0, 5n, Symbol("s")], d() {}, get e() { return 1; } }, "it's", ["it's", "a\nb"], new Map([[{ k: 1 }, new Set(["v"])]]),
+    new Order(), [new Order()], class Point extends Order {}, () => {}, loop, { a: { b: { c: { d: 1 } } } }, [1, , 3], Object.assign([1], { extra: true }),
+    Array.from({ length: 120 }, (_, index) => index * 7), Array.from({ length: 12 }, (_, index) => `name ${index}`), Object.create(null), new Date(0), /x+/gi,
+    failure, { failure }, Buffer.from("hello"), new Uint8Array(3), new ArrayBuffer(2), Promise.resolve(4), Promise.reject(new Date(0)).catch(() => {}) && Promise.resolve([1]),
+    new URL("https://example.com/a?b=c"), { [util.inspect.custom]: () => "custom" }, Object("boxed"), "x".repeat(20),
+    { id: 1, customer: { name: "Aya", address: { city: "Kyoto", lines: ["1", "2"] } }, items: [{ sku: "a", price: 12.5 }, { sku: "b", price: 3 }], note: "y".repeat(40) }];
+  cases.inspectValues = [...values.map(value => util.inspect(value)), ...values.slice(0, 5).map(value => util.inspect(value, { colors: true, depth: 0 })),
+    util.format("%s %d %i %f %j %o %O %%", "a", "4", 4.7, "2.5", { a: 1 }, [1], { b: {} }), util.format("%s", new Order(), { a: 1 }), util.format("100%", 1), util.format(1, "a"),
+    util.styleText(["red", "bold"], "x", { validateStream: false }), util.types.isNativeError(failure), util.types.isPromise(Promise.resolve())];
+  const written = [], recorder = new console.Console(new stream.Writable({ write(chunk, _encoding, callback) { written.push(String(chunk)); callback(); } }));
+  recorder.table([{ a: 1, b: "x" }, { a: 2 }]);
+  recorder.group("group");
+  recorder.log("two\nlines", { a: 1 });
+  recorder.groupEnd();
+  recorder.count();
+  recorder.assert(false, "%s", "told");
+  cases.console = written.join("");
+
+  // Bytes and text: every encoding, numbers, searches.
+  const sample = "h\u00e9\u20ac\u{1f600} YWJj_-8=", bytes = Buffer.from("hello world hello"), numbers = Buffer.alloc(32);
+  const at = [["UInt8", 200], ["Int16LE", -2], ["UInt32BE", 4e9], ["DoubleLE", Math.PI], ["BigInt64BE", -5n]].reduce((offset, [name, value]) => numbers[`write${name}`](value, offset), 0);
+  cases.bufferText = [...["utf8", "latin1", "ascii", "hex", "base64", "base64url", "utf16le"].flatMap(encoding =>
+    [Buffer.from(encoding.startsWith("base64") ? "YW Jj_-8=" : sample, encoding).toString("hex"), Buffer.from(sample).toString(encoding)]), at, numbers.toString("hex"), numbers.readUIntBE(3, 4), numbers.readBigInt64BE(15) === -5n,
+    bytes.indexOf("hello", 1), bytes.lastIndexOf("hello", -6), bytes.includes("zz"), bytes.slice(-5).toString(), JSON.stringify(bytes.subarray(0, 2)),
+    Buffer.alloc(5, "ab").toString(), Buffer.compare(Buffer.from("a"), Buffer.from("b")), Buffer.from(new Uint8Array([1, 2, 3, 4]).buffer, 1, 2).toString("hex"),
+    [await outcome(() => Buffer.alloc(1).readUInt16LE(5)), await outcome(() => Buffer.from(5)), await outcome(() => Buffer.from("a", "none"))],
+    new TextDecoder("latin1").decode(new Uint8Array([0xe9, 0x80])), new TextDecoder("utf-16le").decode(new Uint8Array([0x61, 0]))];
+
+  // One listener is removed at a time; what once() registered is listed as it was given.
+  const emitter = new EventEmitter(), heard = [], hear = value => heard.push(value);
+  emitter.on("a", hear).on("a", hear).off("a", hear).once("a", hear).on("removeListener", name => heard.push(`removed ${name}`));
+  heard.push(emitter.listeners("a")[1] === hear, emitter.emit("a", 1), emitter.emit("a", 2));
+  emitter.removeAllListeners("removeListener");
+  setTimeout(() => { emitter.emit("tick", 1); emitter.emit("tick", 2); emitter.emit("end"); });
+  for await (const [tick] of EventEmitter.on(emitter, "tick", { close: ["end"] })) heard.push(tick);
+  cases.emitter = [heard, emitter.eventNames(), await outcome(() => new EventEmitter().emit("error", { a: 1 }))];
+
+  cases.collation = [["b", "a", "C", "A", "_", "1", "file10", "file2", "File1", "r\u00e9sum\u00e9", "resume", "a-b", "ab", "a b", "$"].sort((a, b) => a.localeCompare(b)),
+    ["a10", "a2"].sort(new Intl.Collator("en", { numeric: true }).compare), new Intl.ListFormat("en").format(["a", "b", "c"]), new Intl.PluralRules("en", { type: "ordinal" }).select(22)];
+
+  // A context has the language and its object's properties, and nothing of the program's.
+  const box = { count: 1, seen: [] };
+  vm.createContext(box);
+  vm.runInContext("count += 1; var made = [count].map(value => value * 2); seen.push(typeof process)", box);
+  cases.vm = [box, vm.runInNewContext("name + [1].length", { name: "n" }), new vm.Script("this.constructor.name").runInNewContext(), vm.isContext({}),
+    await outcome(() => vm.runInNewContext("absent")), vm.compileFunction("return a + b", ["a", "b"])(1, 2)];
+
+  // How require() finds a package and what it gives for an ES module.
+  const packages = { "main/package.json": '{"main":"lib","module":"esm.js"}', "main/lib/index.js": "exports.parent = Boolean(module.parent); exports.data = require('./data')",
+    "main/lib/data.json": '{"a":1}', "main/esm.js": "throw new Error('for bundlers')", "esm/package.json": '{"type":"module"}', "esm/index.js": "export default 5; export const named = 6",
+    "esm/later.js": "await 0; export default 1" };
+  for (const [name, content] of Object.entries(packages)) {
+    fs.mkdirSync(`${root}/node_modules/${name.replace(/\/[^/]*$/, "")}`, { recursive: true });
+    fs.writeFileSync(`${root}/node_modules/${name}`, content);
+  }
+  const load = createRequire(`${root}/program.js`);
+  cases.requireRules = [load("main"), load("main/lib/data") === load("main/lib/data.json"), load("esm").default, load("esm").__esModule, load("esm").named,
+    await outcome(() => load("esm/later.js")), await outcome(() => load("none")), await outcome(() => load("./none")), load.resolve("main", { paths: [root] }).slice(root.length)];
 }
 
 // wat2wasm of:

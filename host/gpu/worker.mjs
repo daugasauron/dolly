@@ -54,6 +54,9 @@ function present(scope, completed) {
 // Firefox 159 on NVIDIA's driver loses the device presenting a canvas whose width is not a multiple
 // of 32 pixels: the canvas takes the next such width.
 const canvasWidth = width => Math.ceil(width / 32) * 32;
+// A frame has at most as many pixels as display@0's largest, in any shape a texture takes
+// (surfaceTexture): an upright phone's is higher than that one.
+const isFrame = (width, height) => width > 0 && height > 0 && width * height <= 4096 * 2304;
 // The texture a surface scope draws a frame into: one of its own, charged to the quota. The
 // canvas's texture expires at the canvas's next animation frame, which a frame may span (a batch
 // continued across packets, a SUBMIT waiting for the queue), so the shown scope's frame is copied
@@ -61,6 +64,7 @@ const canvasWidth = width => Math.ceil(width / 32) * 32;
 // (gpu.mjs).
 function surfaceTexture(scope, width, height) {
   if (scope.own?.width !== width || scope.own?.height !== height) {
+    ensure(Math.max(canvasWidth(width), height) <= device.limits.maxTextureDimension2D, "Invalid GPU surface dimensions");
     dropOwn(scope);
     scope.own = device.createTexture({ size: [width, height], format,
       usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC });
@@ -123,7 +127,7 @@ async function readFrame(request, scope) {
     throw Object.assign(new Error("no frame of that size kept"), { errno: E.EAGAIN, reported: true });
   ensure(frame?.mapped && size <= A.DOLLY_GPU_REPLY_BYTES && offset <= frame.size - size, "Invalid readback");
   stats.readbackBytes += size;
-  return new Uint8Array(frame.mapped, offset, size).slice();
+  return new Uint8Array(frame.mapped, offset, size);
 }
 function dropOwn(scope) {
   if (!scope.own) return;
@@ -163,36 +167,52 @@ async function show(scope) {
     else scope.shows.shift()?.();
   }
 }
-// Firefox settles onSubmittedWorkDone and mapAsync when its queue next submits, or on a 100 ms
-// timer (bug 1870699): while a frame, a WAIT or a map is pending, empty submissions settle it.
-function settled(device, promise) {
-  let done = false;
-  promise.then(() => { done = true; }, () => { done = true; });
-  for (let ms = 2; ms < 100; ms += 3) setTimeout(() => { if (!done) device.queue.submit([]); }, ms);
+// Firefox settles onSubmittedWorkDone and mapAsync when its queue next submits, or on a 100 ms timer
+// (bug 1870699): while any is pending, an empty submission settles it, first 2 ms after the newest
+// began, half a millisecond where a program waits for just that (WAIT, MAP_READ), then less and less
+// often. A Worker's nested timers wait 4 ms; Atomics.waitAsync's do not.
+const quiet = new Int32Array(new SharedArrayBuffer(4));
+let pending = 0, nudging = false, pause;
+function settled(device, promise, first = 2) {
+  pending++;
+  pause = nudging ? Math.min(pause, first) : first;
+  promise.then(() => { pending--; }, () => { pending--; });
+  if (!nudging) void nudge();
   return promise;
+}
+async function nudge() {
+  nudging = true;
+  while (pending) {
+    await Atomics.waitAsync(quiet, 0, 0, pause).value;
+    pause = Math.min(pause * 1.2, 10);
+    if (pending) device?.queue.submit([]);
+  }
+  nudging = false;
 }
 // Firefox copies each queue write into staging that its parent process holds until the GPU work
 // before it has run: a page writing faster than a starved parent runs it grew that parent past
 // 10 GB (the home planner's boot on a loaded machine). Each 64 MiB written is fenced, and the next
 // 64 MiB waits for the fence before it: at most 128 MiB wait to run, and a parent that keeps up
-// is never waited for.
-const writeWindow = 64 * 1024 * 1024;
-let unfinishedWrites = 0, writeFence = null;
-// The wait a write ends its batch's run with, or none.
+// is never waited for. The bound is the page's, over the writes of all programs together.
+const writeWindow = 64 * 1024 * 1024, writeFences = [];
+let unfencedWrites = 0;
+function* writeRoom() { while (writeFences.length === 2) yield writeFences[0]; }
 function written(device, bytes) {
-  unfinishedWrites += bytes;
-  if (unfinishedWrites < writeWindow) return undefined;
-  unfinishedWrites = 0;
-  const previous = writeFence;
-  writeFence = settled(device, device.queue.onSubmittedWorkDone()).catch(() => {});
-  return previous ?? undefined;
+  unfencedWrites += bytes;
+  if (unfencedWrites < writeWindow) return;
+  unfencedWrites = 0;
+  writeFences.push(settled(device, device.queue.onSubmittedWorkDone()).catch(() => {}).then(() => { writeFences.shift(); }));
 }
-// What a scope may have queued before its next batch waits: 64 submissions, and
-// for a surface three presented frames not yet retired (a frame may submit many
-// times). Firefox settles completions on a 100 ms timer (bug 1870699), and a
-// model token takes about 25 submissions.
-const queueFull = scope => scope.surface && scope.frames.length >= 3 ? scope.frames[0]
-  : scope.submissions.length >= 64 ? scope.submissions[0] : null;
+// What a scope may have queued: 64 submissions, and three presented frames not yet
+// retired (a frame may submit many times), for which only what draws the next frame
+// waits. Firefox settles completions on a 100 ms timer (bug 1870699), and a model
+// token takes about 25 submissions. All scopes together: 512.
+const submissions = [];
+function* submissionRoom(scope) {
+  if (scope.submissions.length >= 64) yield scope.submissions[0];
+  while (submissions.length >= 512) yield submissions[0];
+}
+function* frameRoom(scope) { if (scope.frames.length >= 3) yield scope.frames[0]; }
 const timestampQueries = A.DOLLY_GPU_MAX_COMMANDS * 2;
 // The records a render pass may hold, between BEGIN_RENDER_PASS and END_RENDER_PASS.
 const renderPassRecords = new Set([A.DOLLY_GPU_CREATE_BUFFER, A.DOLLY_GPU_WRITE_BUFFER, A.DOLLY_GPU_CREATE_SHADER,
@@ -212,7 +232,7 @@ const requestBytes = new Map([[A.DOLLY_GPU_OPEN, 48], [A.DOLLY_GPU_WAIT, 32], [A
 // The device features and limits LIMITS reports, in its order: the adapter's own.
 const reportedFeatures = ["depth-clip-control", "depth32float-stencil8", "texture-compression-bc", "timestamp-query",
   "indirect-first-instance", "shader-f16", "rg11b10ufloat-renderable", "float32-filterable", "float32-blendable",
-  "subgroups", "texture-component-swizzle", "texture-formats-tier1", "texture-formats-tier2"];
+  "subgroups", "texture-component-swizzle", "texture-formats-tier1", "texture-formats-tier2", "clip-distances", "primitive-index"];
 const reportedLimits = ["maxTextureDimension1D", "maxTextureDimension2D", "maxTextureDimension3D", "maxTextureArrayLayers",
   "maxBindGroups", "maxBindingsPerBindGroup", "maxDynamicUniformBuffersPerPipelineLayout",
   "maxDynamicStorageBuffersPerPipelineLayout", "maxSampledTexturesPerShaderStage", "maxSamplersPerShaderStage",
@@ -224,13 +244,15 @@ const reportedLimits = ["maxTextureDimension1D", "maxTextureDimension2D", "maxTe
   "maxComputeWorkgroupSizeY", "maxComputeWorkgroupSizeZ", "maxComputeWorkgroupsPerDimension",
   "maxStorageBuffersInVertexStage", "maxStorageBuffersInFragmentStage", "maxStorageTexturesInVertexStage",
   "maxStorageTexturesInFragmentStage"];
-let maxBuffer = 0, capabilities, limits, adapterName;
+let maxBuffer = 0, capabilities, limits, adapterName, adapterInfo;
+// Each slot's packet, kept between requests: a scope has one unanswered at a time.
+const packets = [];
 const slots = Array(A.DOLLY_GPU_SLOTS).fill(null), generations = slots.map(() => 0);
 // The page makes this Worker and, once it has loaded, sends it the canvas and the port of the
 // runtime Worker, its parent in all but name (gpu.mjs), which configures it and asks for its work.
 let parent, heap, memory, mailbox, control, asked, canvas, context, configured, device, format, pageFrames, displayed = false;
 let queueProgress = { queued: 0, completed: 0 };
-let usedBytes = 0, serial = Promise.resolve(), initializing;
+let usedBytes = 0, initializing;
 // The scopes with a surface, in the order they opened it: the page shows the last one's, and the
 // one below when it closes (the kernel admits a surface over another only for a descendant of its
 // process, host/gpu/kernel.c).
@@ -269,11 +291,13 @@ function limitBytes(created) {
 }
 // The device is made while the page boots (configure), not when the first program opens a scope:
 // the adapter and the device took 133 ms of GridCraft's start in Chrome. A program's OPEN waits
-// for it, or makes it again, and says why there is none.
+// for it, or makes it again; the page hears at each whose device it is, or why there is none.
 async function getDevice() {
-  if (device) return device;
-  try { return await makeDevice(); }
+  let opened;
+  try { opened = await (device ?? makeDevice()); }
   catch (error) { parent.postMessage({ type: "status", unavailable: String(error.message ?? error).slice(0, 2048) }); throw error; }
+  parent.postMessage({ type: "status", info: adapterInfo });
+  return opened;
 }
 function makeDevice() {
   return initializing ??= (async () => {
@@ -294,7 +318,7 @@ function makeDevice() {
     // A program is told what the browser tells every page (Chrome: vendor and architecture;
     // Firefox: neither), not the description, which a browser fills for developers.
     adapterName = [vendor, architecture].filter(Boolean).join(" ") || "WebGPU";
-    parent.postMessage({ type: "status", info: { vendor, architecture, description, isFallbackAdapter, f16: created.features.has("shader-f16") } });
+    adapterInfo = { vendor, architecture, description, isFallbackAdapter, f16: created.features.has("shader-f16") };
     queueProgress = { queued: 0, completed: 0 };
     created.lost.then(info => {
       if (device !== created) return;
@@ -331,13 +355,12 @@ function integer(v, at) {
   ensure(high <= 0x1fffff, "GPU integer exceeds host range");
   return high * 0x100000000 + u32(v, at);
 }
-function header(bytes) {
-  ensure(bytes.length >= 32, "Short GPU packet");
+function header(bytes, size) {
   const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const scope = integer(v, 8), sequence = integer(v, 16);
-  ensure(u32(v, 0) === A.DOLLY_GPU_VERSION && u32(v, 28) === 0 && u32(v, 24) === bytes.length - 32 &&
+  ensure(u32(v, 0) === A.DOLLY_GPU_VERSION && u32(v, 28) === 0 && u32(v, 24) === size - 32 &&
     scope > 0 && scope <= 0xffffffff && sequence > 0 && sequence <= 0xffffffff, "Invalid GPU header");
-  return { op: u32(v, 4), scope, sequence, index: (scope - 1) % slots.length, bytes, v };
+  return { op: u32(v, 4), scope, sequence, index: (scope - 1) % slots.length };
 }
 function text(bytes, start, count) {
   ensure(count > 0 && start <= bytes.length - count, "Invalid GPU text span");
@@ -345,6 +368,22 @@ function text(bytes, start, count) {
   ensure(!value.includes("\0"), "NUL in GPU text");
   return value;
 }
+
+// A record's bytes as its decode reads them: one object for all records of a batch, placed on each
+// (records). A read past the record throws, as it would from a DataView of the record alone.
+const fields = {
+  place(view, base, size) { this.view = view; this.base = base; this.size = size; return this; },
+  at(offset, bytes) {
+    if (!(offset >= 0 && offset + bytes <= this.size)) throw new RangeError("Read past a GPU record");
+    return this.base + offset;
+  },
+  getUint16(offset) { return this.view.getUint16(this.at(offset, 2), true); },
+  getUint32(offset) { return this.view.getUint32(this.at(offset, 4), true); },
+  getInt32(offset) { return this.view.getInt32(this.at(offset, 4), true); },
+  getFloat32(offset) { return this.view.getFloat32(this.at(offset, 4), true); },
+  getFloat64(offset) { return this.view.getFloat64(this.at(offset, 8), true); },
+  getBigUint64(offset) { return this.view.getBigUint64(this.at(offset, 8), true); },
+};
 
 // A batch's records: framed, each decoded by its operation, before any runs.
 function records(request) {
@@ -359,9 +398,9 @@ function records(request) {
     ensure(size >= 8 && size % 8 === 0 && size <= bytes.length - offset, "Invalid GPU command length");
     if (definition?.bytes) ensure(size === definition.bytes, "Wrong GPU command layout");
     else ensure(definition && size >= definition.least, "Unsupported GPU command", E.ENOTSUP);
-    const b = bytes.subarray(offset, offset + size), w = new DataView(b.buffer, b.byteOffset, b.byteLength);
     try {
-      const record = definition.decode?.(w, b) ?? {};
+      const w = fields.place(v, offset, size);
+      const record = definition.decode?.(w, definition.bytes ? null : bytes.subarray(offset, offset + size)) ?? {};
       record.op = op;
       record.position = position;
       result.push(record);
@@ -432,15 +471,21 @@ function hideSurface(scope) {
 }
 // SHOW: an offscreen surface shown on the page while its program asks (its window covers the
 // screen with nothing over it), over the display as an open surface is, its frames no longer kept
-// for READ; it is shown from its next frame, and hidden at once. SHOW_NEWEST: shown, its presents
-// done together at each page frame.
+// for READ. The frame it drew last is shown at once, since it may draw no other for long, and it
+// is hidden at once. SHOW_NEWEST: shown, its presents done together at each page frame.
 function showOffscreen(request, scope) {
   const shown = u32(request.v, 32);
   ensure(scope.offscreen && shown <= A.DOLLY_GPU_SHOW_NEWEST && u32(request.v, 36) === 0, "SHOW needs an offscreen surface");
   scope.newest = shown === A.DOLLY_GPU_SHOW_NEWEST;
-  if (shown) configureCanvas();
-  if (!shown) hideSurface(scope);
-  else if (!surfaces.includes(scope)) surfaces.push(scope);
+  if (!shown) return hideSurface(scope);
+  configureCanvas();
+  if (surfaces.includes(scope)) return;
+  surfaces.push(scope);
+  if (scope.drawnShown === undefined) return;
+  const { width, height } = scope.own;
+  scope.size = { width, height, canvasWidth: canvasWidth(width) };
+  parent.postMessage({ type: "status", active: true, ...scope.size });
+  if (displayed) display(true);
 }
 function retire(scope) {
   if (scope.retiring) return scope.retiring;
@@ -466,7 +511,7 @@ function retire(scope) {
       if (scope.device) { scope.device.queue.submit([scope.device.createCommandEncoder().finish()]); await settled(scope.device, scope.device.queue.onSubmittedWorkDone()); }
     } catch {}
     if (slots[scope.index] === scope) slots[scope.index] = null;
-    parent.postMessage({ type: "complete" });
+    answered();
   })();
   return scope.retiring;
 }
@@ -508,9 +553,10 @@ function compile(batch, record, kind, creation, value = null) {
   promise.catch(() => {});
   batch.compiling.push({ record, promise });
 }
-async function compiled(batch) {
+function* compiled(batch) {
+  if (!batch.compiling.length) return;
   const pending = batch.compiling.splice(0);
-  for (const [i, result] of (await Promise.allSettled(pending.map(c => c.promise))).entries()) {
+  for (const [i, result] of (yield Promise.allSettled(pending.map(c => c.promise))).entries()) {
     if (result.status === "fulfilled") continue;
     const { record } = pending[i], error = result.reason;
     batch.scope.objects.delete(record.id);
@@ -521,7 +567,7 @@ async function compiled(batch) {
 
 // Each record's operation: its byte length (`bytes` exactly, or at least `least` for a variable
 // tail), whether it creates an object (charged to the scope's object quota before it runs), its
-// decode and its run.
+// decode and its run. A run that waits is a generator: it yields the promise (runBatch).
 const operations = new Map();
 const operation = (op, layout) => operations.set(op, layout);
 const bufferRange = (w, at) => ({ buffer: integer(w, at), offset: integer(w, at + 8), size: integer(w, at + 16) });
@@ -564,13 +610,14 @@ operation(A.DOLLY_GPU_WRITE_BUFFER, { least: 32,
     ensure(offset % 4 === 0, "Unaligned GPU upload");
     return { buffer: integer(w, 8), offset, data: b.subarray(at, at + length) };
   },
-  run({ scope, device, progress }, { buffer, offset, data }) {
+  *run({ scope, device, progress }, { buffer, offset, data }) {
+    yield* writeRoom();
     const r = object(scope, buffer, "buffer");
     range(r, offset, data.length);
     ensure(!r.mapped, "Upload into a mapped buffer");
     device.queue.writeBuffer(r.value, offset, data);
     progress.queued++;
-    return written(device, data.length);
+    written(device, data.length);
   } });
 
 operation(A.DOLLY_GPU_CREATE_SHADER, { least: 24, creates: true,
@@ -610,12 +657,12 @@ function decodeCompactPipeline(w, b, vertexLayout) {
   return { id: integer(w, 8), shader: integer(w, 16), topology, blend, buffers,
     vertexEntry: text(b, at, vs), fragmentEntry: text(b, at + vs, fs) };
 }
-async function runCompactPipeline(batch, record) {
-  await compiled(batch);
+function* runCompactPipeline(batch, record) {
+  yield* compiled(batch);
   const module = object(batch.scope, record.shader, "shader").value;
   const component = { srcFactor: "one", dstFactor: record.blend === 2 ? "one" : "one-minus-src-alpha", operation: "add" };
   const target = { format, ...(record.blend ? { blend: { color: component, alpha: component } } : {}) };
-  const pipeline = await batch.device.createRenderPipelineAsync({ layout: "auto",
+  const pipeline = yield batch.device.createRenderPipelineAsync({ layout: "auto",
     vertex: { module, entryPoint: record.vertexEntry, buffers: record.buffers },
     fragment: { module, entryPoint: record.fragmentEntry, targets: [target] },
     primitive: { topology: record.topology ? "triangle-strip" : "triangle-list" } });
@@ -626,10 +673,10 @@ operation(A.DOLLY_GPU_RENDER_PIPELINE, { least: 40, creates: true,
 operation(A.DOLLY_GPU_VERTEX_PIPELINE, { least: 48, creates: true,
   decode: (w, b) => decodeCompactPipeline(w, b, true), run: runCompactPipeline });
 
-async function runCompactCompute(batch, record) {
-  await compiled(batch);
+function* runCompactCompute(batch, record) {
+  yield* compiled(batch);
   const module = object(batch.scope, record.shader, "shader").value;
-  const pipeline = await batch.device.createComputePipelineAsync({ layout: "auto",
+  const pipeline = yield batch.device.createComputePipelineAsync({ layout: "auto",
     compute: { module, entryPoint: record.entry, constants: record.constants } });
   insert(batch.scope, record.id, "compute", pipeline);
 }
@@ -681,12 +728,12 @@ operation(A.DOLLY_GPU_BIND_GROUP, { least: 32, creates: true,
 function decodeSurfaceDraw(w, vertexBuffer) {
   const vertices = u32(w, 24), instances = u32(w, 28), width = u32(w, 32), height = u32(w, 36), load = u32(w, 56);
   const clearValue = [40, 44, 48, 52].map(at => f32(w, at));
-  ensure(width > 0 && height > 0 && width <= 4096 && height <= 2304, "Invalid GPU surface dimensions");
+  ensure(isFrame(width, height), "Invalid GPU surface dimensions");
   ensure(u32(w, 60) === 0 && load <= 1, "Render reserved field");
   ensure(vertices > 0 && instances > 0 && vertices * instances <= 4 * 1024 * 1024, "Draw limit", E.E2BIG);
   ensure(clearValue.every(Number.isFinite), "Invalid clear color");
   return { pipeline: integer(w, 8), group: integer(w, 16), vertices, instances, width, height, load, clearValue,
-    vertexBuffer: vertexBuffer ? bufferRange(w, 64) : null };
+    vertexBuffer: vertexBuffer ? bufferRange(w, 64) : null, surface: true };
 }
 function runSurfaceDraw(batch, record) {
   const { scope } = batch;
@@ -743,20 +790,26 @@ operation(A.DOLLY_GPU_MAP_READ, { bytes: 32,
     ensure(size <= 16 * 1024 * 1024, "Mapping limit", E.E2BIG);
     return { buffer: integer(w, 8), offset: integer(w, 16), size };
   },
-  async run(batch, { buffer, offset, size }) {
+  // Asked for here and waited for by the buffer's first READ (readback): a program that reads a
+  // frame's results some frames later waits for nothing.
+  run(batch, { buffer, offset, size }) {
     ensure(!batch.encoder, "Submit before mapping");
     const r = object(batch.scope, buffer, "buffer");
     range(r, offset, size);
     ensure(!r.mapped, "Mapping a mapped buffer");
-    await settled(batch.device, r.value.mapAsync(GPUMapMode.READ, offset, size));
-    r.mapped = r.value.getMappedRange(offset, size);
+    const mapping = settled(batch.device, r.value.mapAsync(GPUMapMode.READ, offset, size), 0.5).then(() => {
+      if (r.mapping === mapping) { r.mapped = r.value.getMappedRange(offset, size); r.mapping = null; }
+    });
+    mapping.catch(() => {});
+    r.mapping = mapping;
+    r.mapped = new ArrayBuffer(0);
   } });
 
 operation(A.DOLLY_GPU_UNMAP, { bytes: 16, decode: w => ({ buffer: integer(w, 8) }),
   run(batch, { buffer }) {
     const r = object(batch.scope, buffer, "buffer");
     r.value.unmap();
-    r.mapped = null;
+    r.mapped = r.mapping = null;
   } });
 
 operation(A.DOLLY_GPU_RELEASE, { bytes: 16, decode: w => ({ handle: integer(w, 8) }),
@@ -768,10 +821,11 @@ operation(A.DOLLY_GPU_RELEASE, { bytes: 16, decode: w => ({ handle: integer(w, 8
 // Submits the batch's encoder: its passes' timestamps resolve into the scope's timer, and a frame
 // drawn into the surface is presented once the GPU has finished it.
 operation(A.DOLLY_GPU_SUBMIT, { bytes: 8,
-  async run(batch) {
+  *run(batch) {
     ensure(batch.encoder, "No GPU commands to submit");
     const { scope, device, progress } = batch;
-    await queueFull(scope);
+    yield* submissionRoom(scope);
+    if (batch.texture) yield* frameRoom(scope);
     const measured = batch.queries ? batch.timer : null, count = batch.queries;
     if (measured) {
       batch.encoder.resolveQuerySet(measured.query, 0, count, measured.resolve, 0);
@@ -800,9 +854,8 @@ operation(A.DOLLY_GPU_SUBMIT, { bytes: 8,
     batch.queries = 0;
     const completed = settled(device, device.queue.onSubmittedWorkDone()).then(() => {
       progress.completed = Math.max(progress.completed, submittedWork);
-    }).finally(() => scope.submissions.splice(scope.submissions.indexOf(completed), 1));
-    scope.submissions.push(completed);
-    completed.catch(() => {});
+    }, () => {}).then(() => { for (const queued of [submissions, scope.submissions]) queued.splice(queued.indexOf(completed), 1); });
+    for (const queued of [submissions, scope.submissions]) queued.push(completed);
     if (!texture) return;
     batch.texture = null;
     // An offscreen frame is counted as a shown one is, for the page's measures; nothing is shown.
@@ -881,7 +934,8 @@ operation(A.DOLLY_GPU_WRITE_TEXTURE, { least: 48,
     ensure(width > 0 && height > 0, "Texture upload range");
     return { texture: integer(w, 8), mip, layer, x, y, width, height, data: b.subarray(48, 48 + length) };
   },
-  run({ scope, device, progress }, { texture, mip, layer, x, y, width, height, data }) {
+  *run({ scope, device, progress }, { texture, mip, layer, x, y, width, height, data }) {
+    yield* writeRoom();
     const r = object(scope, texture, "texture"), block = compressedFormat(r.type) ? 4 : 1;
     ensure(!depthFormat(r.type) && !stencilFormat(r.type) && r.samples === 1 && mip < r.mips && layer < r.layers &&
       x % block === 0 && y % block === 0 && width % block === 0 && height % block === 0 &&
@@ -891,7 +945,7 @@ operation(A.DOLLY_GPU_WRITE_TEXTURE, { least: 48,
     device.queue.writeTexture({ texture: r.value, mipLevel: mip, origin: { x, y, z: layer } }, data,
       { bytesPerRow: width / block * blockBytes[r.type], rowsPerImage: height / block }, { width, height });
     progress.queued++;
-    return written(device, data.length);
+    written(device, data.length);
   } });
 
 operation(A.DOLLY_GPU_CREATE_SAMPLER, { least: 48, creates: true,
@@ -953,12 +1007,12 @@ operation(A.DOLLY_GPU_GRAPHICS_PIPELINE, { least: 112, creates: true,
       depthStencil: depth ? { format: textureFormats[depth], depthWriteEnabled: !!write, depthCompare: compareOps[compare],
         depthBias: w.getInt32(60, true), depthBiasSlopeScale: slope, depthBiasClamp: clamp } : null };
   },
-  async run({ scope, device }, record) {
+  *run({ scope, device }, record) {
     const vertex = object(scope, record.vertexShader, "shader").value;
     const fragment = object(scope, record.fragmentShader, "shader").value;
     const target = { format: record.color ? textureFormats[record.color] : format, writeMask: record.mask,
       ...(record.blend ? { blend: record.blend } : {}) };
-    const pipeline = await device.createRenderPipelineAsync({ layout: "auto",
+    const pipeline = yield device.createRenderPipelineAsync({ layout: "auto",
       vertex: { module: vertex, entryPoint: "main", buffers: record.buffers },
       fragment: { module: fragment, entryPoint: "main", targets: [target] },
       primitive: record.primitive, ...(record.depthStencil ? { depthStencil: record.depthStencil } : {}) });
@@ -1005,8 +1059,9 @@ operation(A.DOLLY_GPU_BEGIN_RENDER_PASS, { bytes: 64,
     const clearValue = [40, 44, 48, 52].map(at => f32(w, at)), depthClearValue = f32(w, 56), stencilClearValue = u32(w, 60);
     ensure(width > 0 && height > 0 && colorClear <= 1 && depthClear <= 1 && clearValue.every(Number.isFinite) &&
       depthClearValue >= 0 && depthClearValue <= 1 && stencilClearValue <= 255, "Render pass descriptor");
-    return { color: integer(w, 8), depth: integer(w, 16), width, height, colorClear, depthClear, clearValue,
-      depthClearValue, stencilClearValue };
+    const color = integer(w, 8);
+    return { color, depth: integer(w, 16), width, height, colorClear, depthClear, clearValue,
+      depthClearValue, stencilClearValue, surface: !color };
   },
   run(batch, record) {
     const { scope } = batch, { width, height } = record;
@@ -1017,7 +1072,7 @@ operation(A.DOLLY_GPU_BEGIN_RENDER_PASS, { bytes: 64,
         "Color attachment dimensions/format");
       colorTexture = r.value;
     } else {
-      ensure(scope.surface && width <= 4096 && height <= 2304, "Surface attachment dimensions/ownership");
+      ensure(scope.surface && isFrame(width, height), "Surface attachment dimensions/ownership");
       colorTexture = surfaceFrame(batch, width, height);
     }
     let depthStencilAttachment;
@@ -1421,8 +1476,8 @@ operation(A.DOLLY_GPU_BEGIN_VIEW_PASS, { least: 64,
   decode(w, b) {
     const count = u32(w, 16), absent = u32(w, 60), depthView = integer(w, 8);
     ensure(count <= 8 && b.length === 64 + 40 * count && absent >>> count === 0, "View pass layout");
-    return { width: u32(w, 20), height: u32(w, 24),
-      colours: Array.from({ length: count }, (_, i) => colourAttachment(w, 64 + i * 40, absent >>> i & 1)),
+    const colours = Array.from({ length: count }, (_, i) => colourAttachment(w, 64 + i * 40, absent >>> i & 1));
+    return { width: u32(w, 20), height: u32(w, 24), colours, surface: colours.some(colour => colour && !colour.view),
       depth: depthView ? depthAttachment(w, depthView) : null };
   },
   run(batch, record) {
@@ -1437,7 +1492,7 @@ operation(A.DOLLY_GPU_BEGIN_VIEW_PASS, { least: 64,
         view = r.value;
         size ??= [r.width, r.height];
       } else {
-        ensure(scope.surface && width > 0 && height > 0 && width <= 4096 && height <= 2304, "Surface attachment dimensions/ownership");
+        ensure(scope.surface && isFrame(width, height), "Surface attachment dimensions/ownership");
         view = surfaceFrame(batch, width, height).createView();
         size ??= [width, height];
       }
@@ -1470,8 +1525,10 @@ operation(A.DOLLY_GPU_END_COMPUTE_PASS, { bytes: 8,
   } });
 
 operation(A.DOLLY_GPU_SET_PIPELINE, { bytes: 16, decode: w => ({ pipeline: integer(w, 8) }),
-  async run(batch, { pipeline }) {
-    await compiled(batch);
+  *compiledFirst(batch, record) { yield* compiled(batch); this.run(batch, record); },
+  run(batch, record) {
+    if (batch.compiling.length) return this.compiledFirst(batch, record);
+    const { pipeline } = record;
     if (batch.viewPass) {
       batch.renderPass.setPipeline(object(batch.scope, pipeline, "view-render").value);
       return;
@@ -1480,12 +1537,13 @@ operation(A.DOLLY_GPU_SET_PIPELINE, { bytes: 16, decode: w => ({ pipeline: integ
     batch.computePass.setPipeline(object(batch.scope, pipeline, "view-compute").value);
   } });
 
+const noOffsets = [];
 operation(A.DOLLY_GPU_SET_BIND_GROUP, { least: 24,
   decode(w, b) {
     const index = u32(w, 16), count = u32(w, 20);
     ensure(count <= 16 && b.length === Math.ceil((24 + 4 * count) / 8) * 8, "Bind group offsets");
     ensure(index < 8, "Bind group index");
-    return { group: integer(w, 8), index, offsets: Array.from({ length: count }, (_, i) => u32(w, 24 + i * 4)) };
+    return { group: integer(w, 8), index, offsets: count ? Array.from({ length: count }, (_, i) => u32(w, 24 + i * 4)) : noOffsets };
   },
   run(batch, { group, index, offsets }) {
     ensure(batch.viewPass || batch.explicitCompute, "Bind group outside a pass");
@@ -1524,7 +1582,7 @@ operation(A.DOLLY_GPU_SET_INDEX_BUFFER, { bytes: 40,
     batch.renderPass.setIndexBuffer(buffer, record.indexFormat, record.offset, record.size);
   } });
 
-operation(A.DOLLY_GPU_DRAW, { bytes: 24, decode: w => ({ args: [8, 12, 16, 20].map(at => u32(w, at)) }),
+operation(A.DOLLY_GPU_DRAW, { bytes: 24, decode: w => ({ args: [u32(w, 8), u32(w, 12), u32(w, 16), u32(w, 20)] }),
   run(batch, { args }) {
     ensure(batch.viewPass, "Draw outside a render pass");
     batch.renderPass.draw(...args);
@@ -1590,7 +1648,7 @@ operation(A.DOLLY_GPU_SET_STENCIL_REFERENCE, { bytes: 16,
 operation(A.DOLLY_GPU_DISPATCH, { bytes: 24,
   decode(w) {
     ensure(u32(w, 20) === 0, "Dispatch reserved field");
-    return { workgroups: [8, 12, 16].map(at => u32(w, at)) };
+    return { workgroups: [u32(w, 8), u32(w, 12), u32(w, 16)] };
   },
   run(batch, { workgroups }) {
     ensure(batch.explicitCompute, "Dispatch outside a compute pass");
@@ -1598,16 +1656,33 @@ operation(A.DOLLY_GPU_DISPATCH, { bytes: 24,
     stats.dispatches++;
   } });
 
+// A batch runs in stretches. Where it waits (a compile, a map, a full queue) other programs'
+// requests are served, so no program's wait holds another's. The device has one stack of error
+// scopes for all of them: each stretch, which nothing interrupts, has its own pair, and no error is
+// told to another program.
 async function runBatch(scope, records, flags) {
-  const device = scope.device, progress = queueProgress;
-  await queueFull(scope);
+  const started = performance.now(), steps = batchSteps(scope, records, flags), { device } = scope;
+  try {
+    for (let resume = () => steps.next(); ;) {
+      let step;
+      device.pushErrorScope("validation");
+      device.pushErrorScope("out-of-memory");
+      try { step = resume(); }
+      finally { validated(scope, Promise.all([device.popErrorScope(), device.popErrorScope()])); }
+      if (step.done) return;
+      try {
+        const value = await step.value;
+        resume = () => steps.next(value);
+      } catch (error) { resume = () => steps.throw(error); }
+    }
+  } finally { stats.batchWallMilliseconds += performance.now() - started; }
+}
+function* batchSteps(scope, records, flags) {
+  if (records.some(record => record.surface)) yield* frameRoom(scope);
   const batch = scope.open ?? { explicitCompute: false, viewPass: false, queries: 0 };
   scope.open = null;
-  Object.assign(batch, { scope, device, progress, compiling: [] });
+  Object.assign(batch, { scope, device: scope.device, progress: queueProgress, compiling: [] });
   let keepOpen = false;
-  const started = performance.now();
-  device.pushErrorScope("validation");
-  device.pushErrorScope("out-of-memory");
   try {
     for (const record of records) try {
       const { op } = record, definition = operations.get(op);
@@ -1618,22 +1693,19 @@ async function runBatch(scope, records, flags) {
         ensure(record.id > scope.high && record.id <= 0xffffffff,
           "GPU object quota", E.ENOSPC);
       }
-      // Most runs are synchronous; awaiting only the others keeps a batch from yielding between them.
       const running = definition.run(batch, record);
-      if (running) await running;
+      if (running) yield* running;
     } catch (error) {
       if (error.record) throw error;
       // WebGPU's own errors (a GPUPipelineError, a DOMException) keep their message read-only.
       fail(error.errno ?? (error.reason === "validation" ? E.EINVAL : E.EIO), `record ${record.position} (opcode ${record.op}): ${error.message}`);
     }
-    await compiled(batch);
+    yield* compiled(batch);
     if (flags & A.DOLLY_GPU_BATCH_CONTINUE) keepOpen = true;
     else ensure(!batch.encoder, "GPU batch has an unsubmitted encoder");
   } finally {
     if (keepOpen) scope.open = batch;
     else { endCompute(batch); endRender(batch); }
-    validated(scope, Promise.all([device.popErrorScope(), device.popErrorScope()]));
-    stats.batchWallMilliseconds += performance.now() - started;
   }
 }
 // WebGPU validates a batch on the GPU process's timeline, and Chrome answers an error scope only
@@ -1657,13 +1729,16 @@ function publish(request, error, data = new Uint8Array()) {
   Atomics.store(words, 3, error);
   Atomics.store(words, 4, data.length);
   Atomics.store(words, 0, 1);
-  parent.postMessage({ type: "complete" });
 }
+// The bridge serves the kernel's waiting requests again (bridge.mjs).
+function answered() { Atomics.add(control, 6, 1); Atomics.notify(control, 6); }
 async function open(request, scope) {
+  // Programs that end give their memory back first: the next one's may not fit beside it.
+  await Promise.all(slots.map(other => other !== scope && other?.lost ? other.serial : null));
   scope.device = await getDevice();
   ensure(!scope.lost, "GPU scope cancelled", E.ECANCELED);
   const width = u32(request.v, 32), height = u32(request.v, 36), flags = u32(request.v, 40);
-  ensure((width === 0 && height === 0) || (width > 0 && height > 0 && width <= 4096 && height <= 2304), "Invalid surface size");
+  ensure((width === 0 && height === 0) || isFrame(width, height), "Invalid surface size");
   ensure(u32(request.v, 44) === 0 && (flags === 0 || (flags === A.DOLLY_GPU_OPEN_OFFSCREEN && !width)), "Invalid open flags");
   if (width) configureCanvas();
   // An offscreen surface is never shown: its frames draw into its own texture (surfaceTexture)
@@ -1685,19 +1760,19 @@ async function open(request, scope) {
   return output;
 }
 async function wait(scope) {
-  const submitted = queueProgress.queued;
-  await Promise.all([settled(device, device.queue.onSubmittedWorkDone()), ...scope.validations]);
-  queueProgress.completed = Math.max(queueProgress.completed, submitted);
-  collectReleased(scope, queueProgress.completed);
+  const progress = queueProgress, submitted = progress.queued;
+  await Promise.all([settled(device, device.queue.onSubmittedWorkDone(), 0.5), ...scope.validations]);
+  progress.completed = Math.max(progress.completed, submitted);
+  collectReleased(scope, progress.completed);
   const invalid = scope.invalid;
   scope.invalid = null;
   if (invalid) throw Object.assign(new Error(invalid[1]), { errno: invalid[0], reported: true });
 }
-function readback(request, scope) {
-  const r = object(scope, integer(request.v, 32), "buffer"), offset = integer(request.v, 40), size = integer(request.v, 48);
+function readback(request, r) {
+  const offset = integer(request.v, 40), size = integer(request.v, 48);
   ensure(r.mapped && size <= A.DOLLY_GPU_REPLY_BYTES && offset <= r.mapped.byteLength - size, "Invalid readback");
   stats.readbackBytes += size;
-  return new Uint8Array(r.mapped, offset, size).slice();
+  return new Uint8Array(r.mapped, offset, size);
 }
 function info(scope) {
   const output = new Uint8Array(80), v = new DataView(output.buffer);
@@ -1714,6 +1789,9 @@ function info(scope) {
   v.setBigUint64(72, BigInt(usedBytes), true);
   return output;
 }
+// One that waits for nothing (a mapped buffer's READ, INFO) is answered as it is admitted, before the
+// bridge's dispatch returns: the kernel finds the reply there without parking the call. Any other rings
+// the bridge.
 async function execute(request, scope, parsed) {
   try {
     let output = new Uint8Array();
@@ -1724,7 +1802,11 @@ async function execute(request, scope, parsed) {
       ensure(!scope.lost && device && scope.device === device, "GPU scope lost", E.EIO);
       if (request.op === A.DOLLY_GPU_BATCH) await runBatch(scope, parsed, u32(request.v, 36));
       else if (request.op === A.DOLLY_GPU_WAIT) await wait(scope);
-      else if (request.op === A.DOLLY_GPU_READ) output = integer(request.v, 32) ? readback(request, scope) : await readFrame(request, scope);
+      else if (request.op === A.DOLLY_GPU_READ) {
+        const r = integer(request.v, 32) ? object(scope, integer(request.v, 32), "buffer") : null;
+        if (r?.mapping) await r.mapping;
+        output = r ? readback(request, r) : await readFrame(request, scope);
+      }
       else if (request.op === A.DOLLY_GPU_CLOSE) await retire(scope);
       else if (request.op === A.DOLLY_GPU_CAPABILITIES) output = capabilities;
       else if (request.op === A.DOLLY_GPU_LIMITS) output = limits;
@@ -1738,7 +1820,10 @@ async function execute(request, scope, parsed) {
     if (!error.reported && !lost) parent.postMessage({ type: "status", error: String(error.message ?? error).slice(0, 2048) });
     if (request.op === A.DOLLY_GPU_OPEN) await retire(scope);
     publish(request, lost ? E.ENODEV : error.errno ?? E.EIO);
-  } finally { scope.busy = false; }
+  } finally {
+    scope.busy = false;
+    if (!request.admitting) answered();
+  }
 }
 
 self.addEventListener("message", ({ data }) => {
@@ -1781,34 +1866,45 @@ function answer(address, size) {
       const scope = slots[(size - 1) % slots.length];
       if (scope?.id === size) {
         scope.lost = true;
-        serial = serial.then(() => retire(scope));
+        scope.serial = scope.serial.then(() => retire(scope));
       }
     } else {
       ensure(Number.isSafeInteger(address) && Number.isSafeInteger(size) && address > 0 && size >= 32 &&
         size <= A.DOLLY_GPU_PACKET_BYTES && address <= memory.byteLength - size, "Invalid GPU request span", E.EFAULT);
-      const request = header(new Uint8Array(memory, address, size).slice());
+      // The header's fields are checked in a copy of it and used from that alone; the rest is copied
+      // once the scope is known to be idle, into the slot's buffer, and checked there.
+      const shared = new Uint8Array(memory, address, size), request = header(shared.slice(0, 32), size);
       ensure(request.op >= A.DOLLY_GPU_OPEN && request.op <= A.DOLLY_GPU_SHOW, "Unknown GPU operation", E.ENOTSUP);
       ensure(!requestBytes.has(request.op) || requestBytes.get(request.op) === size, "GPU operation layout");
-      const parsed = request.op === A.DOLLY_GPU_BATCH ? records(request) : null;
       let scope = slots[request.index];
+      if (request.op !== A.DOLLY_GPU_OPEN) ensure(scope?.id === request.scope, "Stale GPU scope", E.ESTALE);
+      ensure(!scope?.busy, "GPU request is busy or repeated", E.EBUSY);
+      request.bytes = (packets[request.index] ??= new Uint8Array(A.DOLLY_GPU_PACKET_BYTES)).subarray(0, size);
+      request.bytes.set(shared);
+      request.v = new DataView(request.bytes.buffer, 0, size);
+      const parsed = request.op === A.DOLLY_GPU_BATCH ? records(request) : null;
       if (request.op === A.DOLLY_GPU_OPEN) {
         ensure(!scope && request.scope > generations[request.index], "GPU scope slot is busy", E.EBUSY);
         scope = { id: request.scope, index: request.index, sequence: 0, objects: new Map(), retired: new Map(), imported: new Set(), high: 0,
-          submissions: [], frames: [], shows: [], validations: [], invalid: null, lost: false, surface: false };
+          submissions: [], frames: [], shows: [], validations: [], invalid: null, lost: false, surface: false,
+          // Its requests and its end, one after another; other scopes' run beside them.
+          serial: Promise.resolve() };
         generations[request.index] = scope.id;
         slots[request.index] = scope;
       }
-      ensure(scope?.id === request.scope, "Stale GPU scope", E.ESTALE);
-      ensure(!scope.busy && request.sequence > scope.sequence, "GPU request is busy or repeated", E.EBUSY);
+      ensure(request.sequence > scope.sequence, "GPU request is busy or repeated", E.EBUSY);
       scope.sequence = request.sequence;
-      scope.busy = true;
       stats.packets++;
       stats.packetBytes += size;
-      serial = serial.then(() => execute(request, scope, parsed)).catch(error => {
+      scope.busy = request.admitting = true;
+      const run = () => execute(request, scope, parsed);
+      // A batch runs after its admission, so that the kernel does not wait for its work.
+      scope.serial = (parsed || scope.lost ? scope.serial.then(run) : run()).catch(error => {
         publish(request, E.EIO);
-        scope.busy = false;
+        answered();
         parent.postMessage({ type: "status", error: String(error).slice(0, 2048) });
       });
+      request.admitting = false;
     }
   } catch (error) { status = -(error.errno ?? E.EINVAL); }
   finally { Atomics.store(control, 1, status); Atomics.store(control, 0, 0); Atomics.notify(control, 0); }

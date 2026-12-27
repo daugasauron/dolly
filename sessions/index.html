@@ -6,36 +6,34 @@
     <meta name="color-scheme" content="dark">
     <title>Saved sessions · Dolly</title>
     <style>
-      @font-face { font-family: Iosevka; src: url("../dist/IosevkaTerm-SemiBold-page.woff") format("woff"); font-weight: 600; }
-      :root { color: #e8e3d7; background: #262626; font: 600 16px/1.5 Iosevka, monospace; }
+      @font-face { font-family: "Dolly IosevkaTerm SemiBold"; src: url("../dist/IosevkaTerm-SemiBold-page.woff") format("woff"); font-weight: 600; }
+      :root { color: #e8e3d7; background: #262626; font: 600 16px/1.5 "Dolly IosevkaTerm SemiBold", monospace; }
       main { max-width: 52rem; margin: 8vh auto; padding: 1rem; }
       h1 { color: #f2d45c; }
-      a { color: inherit; text-underline-offset: 0.2em; text-decoration-color: #f2d45c; }
-      a:hover { color: #f2d45c; }
+      a { color: #f2d45c; text-underline-offset: 0.2em; }
       ul { padding: 0; list-style: none; }
       li { padding: 1rem 0; border-top: 1px solid #77736c; overflow-wrap: anywhere; }
+      li > a { font-size: 1.15rem; }
+      li > div { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.6rem; }
       small { display: block; color: #b7b1a6; }
-      button { color: inherit; background: none; border: 0; padding: 0;
-        font: inherit; text-decoration: underline; text-decoration-color: #f2d45c; cursor: pointer; }
-      button { margin: 0.5rem 1rem 0 0; }
-      button:disabled { opacity: 0.5; cursor: wait; }
-      #import-session { max-width: 100%; font: inherit; }
+      main > label { display: block; margin: 1.5rem 0 0.4rem; }
+      @media not (any-hover: hover) { :is(li, main) > a { display: inline-block; min-height: 44px; line-height: 44px; } }
     </style>
   </head>
   <body>
-    <main>
+    <main class="dolly-ui">
       <a href="../">Dolly →</a>
       <h1>Saved sessions</h1>
       <p>Saves in this browser, on this site. Nothing is uploaded or synced.</p>
-      <p>Ctrl+Shift+S saves files, including credentials and shell history. Loading starts a fresh program; it does not resume running processes.</p>
+      <p id="status" role="status">Reading saved sessions…</p>
+      <ul id="sessions"></ul>
+      <p>Ctrl+Shift+S, or on a phone Save below the image, saves files, including credentials and shell history. Loading starts a fresh program; it does not resume running processes.</p>
       <p>Exported files include credentials and are not encrypted. Import only files you trust. The matching runtime and image are required to open a save.</p>
       <p>Recover files copies workspace and home changes into a separate folder in a fresh system image. System edits, deletions and symlinks are skipped. The original save is kept.</p>
       <p><span id="pack-store">Reading kept downloads…</span>
         <button id="clear-packs" type="button">Clear downloads</button></p>
       <label for="import-session">Import session file</label>
       <input id="import-session" type="file" accept=".dolly-session,application/octet-stream">
-      <p id="status" role="status">Reading saved sessions…</p>
-      <ul id="sessions"></ul>
     </main>
     <script type="module" src="../site/sessions.mjs"></script>
   </body>

@@ -33,7 +33,7 @@ await browserTest("input keys", { image: "system" }, async ({ browser, server })
       return Promise.resolve(true);
     };
     const host = input({ mount: document.body, canvas, keyboard, showStatus() {}, claimsKey: () => false,
-      framePoint: () => ({ x: 0, y: 0 }), send: record, ask: record, get() {} });
+      framePoint: () => ({ x: 0, y: 0 }), frameSize: () => canvas, send: record, ask: record, get() {} });
     host.start();
     for (const init of cases) {
       document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "|", code: "KeyW", bubbles: true, ...init }));

@@ -32,7 +32,7 @@ import { imageDescriptions } from "./image-menu.mjs";
 import { siteReference, sitePath } from "../page/static-asset.mjs";
 import { DOLLY_VERSION } from "../page/version.mjs";
 import { hostManifests } from "../host/manifests.mjs";
-import { npmPackageName } from "./npm-names.mjs";
+import { npmPackageName, runtimeModules } from "./npm-names.mjs";
 import { terminalPackage } from "../host/display/terminal.mjs";
 
 const projectDir = resolve(import.meta.dirname, "..");
@@ -41,10 +41,8 @@ if (!process.argv[2]) throw new Error("usage: package-npm.mjs OUT [VERSION]");
 const version = process.argv[3] ?? DOLLY_VERSION;
 if (version !== DOLLY_VERSION && !version.startsWith(`${DOLLY_VERSION}-`)) throw new Error(`VERSION is ${DOLLY_VERSION} or a prerelease of it`);
 const scope = "@daugasauron";
-// The modules that are the runtime's own machinery, and the device modules each
-// published on its own: the rest of host/manifests.mjs but build@0, which builds
-// with the site's image builder (host/README.md, `imageBuilder`) and is not published.
-const runtimeModules = ["runtime", "http", "threads", "dso", "stack", "nena", "snapshot", "packages", "aretha"];
+// The device modules, each published on its own: host/manifests.mjs without the runtime's
+// and build@0, which builds with the site's image builder (host/README.md, `imageBuilder`).
 // A module that switches others (nena) is the embedding's to give: index.mjs leaves it out.
 const switching = hostManifests.filter(manifest => manifest.switches).map(({ name }) => name);
 const deviceModules = hostManifests.map(({ name }) => name).filter(name => ![...runtimeModules, "build"].includes(name));
@@ -97,13 +95,18 @@ for (const name of runtimeModules) {
 // The contracts the runtime reads (process-supervisor.mjs, host/dso/dso.mjs); a
 // device module's travel in its own package. coi-serviceworker.js isolates a site
 // dolly-build writes where the host sends no isolation headers.
-const runtimeFiles = [...await closure(runtimeEntries), "dist/dolly.wasm", "dist/dolly-process-worker.mjs", "dist/dolly-runtime-worker.mjs",
+// The documents travel with it, for a project's agent to read offline; a README is one of them at
+// a package's root, its links pointed at DOCS.
+const documents = (await readdir(resolve(projectDir, "docs"))).filter(file => file.endsWith(".md")).map(file => `docs/${file}`);
+const documentAsReadme = async (name, docs) => (await readFile(resolve(projectDir, `docs/${name}.md`), "utf8"))
+  .replaceAll("](../", "](").replace(/\]\((?=[\w-]+\.md[)#])/g, `](${docs}`);
+const runtimeFiles = [...await closure(runtimeEntries), ...documents, "dist/dolly.wasm", "dist/dolly-process-worker.mjs", "dist/dolly-runtime-worker.mjs",
   "dist/dolly-process-dso.mjs", "dist/dolly-process-stack.mjs", "LICENSE", "coi-serviceworker.js",
   ...["process-gate", "process", "threads", "dso"].map(name => `dist/dolly-${name}-0.wasm`)];
 await writePackage(join(out, "dolly"), runtimeFiles.map(file => [file, file]), {
   name: `${scope}/dolly`, license: "MIT", exports: { ".": "./page/browser.mjs" },
   description: "Dolly's runtime: a POSIX-like userspace for wasm64 in a browser tab. Run images with boot().",
-}, await readFile(resolve(projectDir, "docs/embedding.md"), "utf8"));
+}, await documentAsReadme("embedding", "docs/"));
 
 for (const name of deviceModules) {
   const { host } = await manifest(name);
@@ -133,7 +136,11 @@ async function installedBy(image) {
   return closureOfImage.find(definition => definition.image === image).parsed.artifacts
     .filter(({ operation }) => operation === "install").map(({ location }) => catalog.find(entry => siteReference(entry.dollyfile) === location).image);
 }
-const licensed = "The image holds programs built inside Dolly from their upstream sources, each under its own\n" +
+const sandboxGuide = "https://github.com/daugasauron/dolly/blob/main/docs/sandbox.md";
+// A package's example: the block under its name in config/npm-examples.md.
+const examples = new Map([...(await readFile(resolve(projectDir, "config/npm-examples.md"), "utf8"))
+  .matchAll(/^## (\S+)\n\n(```sh\n[\s\S]*?^```\n)/gm)].map(([, name, block]) => [name, block]));
+const licensed = "It holds programs built inside Dolly from their upstream sources, each under its own\n" +
   "licence: their licence texts are in the image under `/usr/share/licenses` (a Python library's in\n" +
   "its `.dist-info`), and Dolly's `docs/licences.md` lists every upstream\n" +
   "(https://github.com/daugasauron/dolly).\n";
@@ -175,12 +182,12 @@ async function writeImageDirectory(image) {
     description: `Dolly's ${image} ${record.role}: ${plainText(description)}`,
   }, bootable
     ? `# ${scope}/${name}\n\nDolly's \`${image}\` image, for ${scope}/dolly's \`boot()\`. ${description}\nIt depends on the runtime alone: install it with the runtime and the host modules it\ndeclares, all at version ${version}:\n\n\`\`\`sh\nnpm install ${install}\n\`\`\`\n\n\`\`\`js\nimport { boot } from "./node_modules/${scope}/dolly/page/browser.mjs";\nimport { images, image, modules } from "./node_modules/${scope}/${name}/index.mjs";\nawait boot(document.querySelector("#dolly"), { images, image, modules });\n\`\`\`\n\n` +
-      `\`dolly-build\` (${scope}/dolly-build's README, "A recipe on an image") builds a recipe of your own on it, with this row:\n\n` +
+      `\`dolly-build\` (${scope}/dolly-build's README) builds a recipe of your own on it, with this row:\n\n` +
       `\`\`\`text\nFROM ${siteReference(record.dollyfile)} ${record.sha256}\n\`\`\`\n\n${licensed}`
-    : `# ${scope}/${name}\n\nDolly's \`${image}\` package, for an image of your own. ${description}\n` +
-      `\`npx dolly-build init NAME ${image}\` writes a project whose recipe \`INSTALL\`s it with Pi's packages, and\n` +
-      `\`npx dolly-build add NAME ${image}\` adds it to a project's recipe (${scope}/dolly-build's README). Either\n` +
-      `installs this package, the packages it installs and the host modules it declares, at\n\`dolly-build\`'s version.\n\n${licensed}`);
+    : `# ${scope}/${name}\n\n${description} A package for a [Dolly sandbox](${sandboxGuide}): a web page with a coding\n` +
+      `agent and its tools in it. Add it in the project's folder, with what it needs, then build:\n\n` +
+      `\`\`\`sh\nnpx dolly-build add NAME ${image}\nnpm run build\n\`\`\`\n\n` +
+      (examples.has(image) ? `In the sandbox:\n\n${examples.get(image)}\n` : "") + licensed);
 }
 for (const image of listed) await writeImageDirectory(image);
 // The build command, the scripts it runs and the files init writes, at their checkout
@@ -203,13 +210,14 @@ await mkdir(join(out, "dolly-build"), { recursive: true });
 const devicesOf = role => Object.fromEntries(catalog.filter(record => record.role === role && listed.includes(record.image))
   .map(record => [record.image, record.hostRequirements.map(value => value.split("@")[0]).filter(name => deviceModules.includes(name))]));
 await writeFile(join(out, "dolly-build/packages.json"),
-  `${JSON.stringify({ packages: devicesOf("package"), images: devicesOf("application"), pi: piPackages }, null, 1)}\n`);
+  `${JSON.stringify({ packages: devicesOf("package"), images: devicesOf("application"), pi: piPackages,
+    descriptions: Object.fromEntries(Object.keys(devicesOf("package")).sort().map(image => [image, plainText(described.get(image))])) }, null, 1)}\n`);
 await writePackage(join(out, "dolly-build"), [...buildFiles, "LICENSE"].map(file => [file, file]), {
   name: `${scope}/dolly-build`, license: "MIT", bin: { "dolly-build": "scripts/dolly-build.mjs" },
   dependencies: { [`${scope}/dolly`]: version, "playwright-core": devDependencies["playwright-core"],
     ...Object.fromEntries(piPackages.map(needed => [`${scope}/${packageName(needed, "package")}`, version])) },
   description: "Build a Dolly image of your own from installed packages, in a browser, into a static site.",
-}, await readFile(resolve(projectDir, "docs/npm.md"), "utf8"));
+}, await documentAsReadme("npm", "../dolly/docs/"));
 const byName = new Map(packed.map(entry => [entry.name, entry]));
 if (byName.size !== packed.length) throw new Error("two packages have one npm name");
 const order = [];

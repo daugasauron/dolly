@@ -6,8 +6,8 @@ REQUIRES HOST runtime@0
 # with Leptonica linked in, and the trained models of tessdata_fast for English, Japanese and
 # vertical Japanese, with the script and orientation model, in /usr/share/tessdata. Not its
 # training tools, OpenMP, libarchive or libcurl (a session reads its own files).
-FROM /demos/cmake/Dollyfile-cmake-build 3b1cf3dd657ac595abb53de3c5e76a131cdb4ea9958ce23ecf1e1c876987c765
-USE /demos/tesseract/Dollyfile-leptonica e053d110c4f46042dce30f1e3e5ddcbff809e3ef0a79ff76e99f87ae73f0b246
+FROM /demos/cmake/Dollyfile-cmake-build 25002302ac23b24f3251b30ffed1750845b3113fb2461118692d77d92339f64a
+USE /demos/tesseract/Dollyfile-leptonica 9154306fb9e19e02b51b10a5b6c7bfff1bf0db226e808b442936b5bc39ec85d6
 REQUIRES HEADER libc
 REQUIRES TOOL cmake
 REQUIRES TOOL cp

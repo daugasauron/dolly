@@ -23,7 +23,7 @@ import { buildWindow, click, drawing, facts, frames, opened, pixels, shows, unti
 
 const fixtures = { ...windowFixture, "spaces.c": "demos/cher/test/spaces.c", "drain.slop": "demos/cher/test/drain.slop" };
 const red = [0xff, 0x40, 0x40], blue = [0x40, 0x60, 0xff], white = [0xff, 0xff, 0xff];
-const accent = [0xf2, 0xd4, 0x5c], dark = [0x26, 0x26, 0x26], desktop = [0x1c, 0x1c, 0x1c];
+const accent = [0xf2, 0xd4, 0x5c], dark = [0x26, 0x26, 0x26], bar = [0x16, 0x16, 0x16], desktop = [0x1c, 0x1c, 0x1c];
 // Firefox's clipboard testing pref lets the page read a paste without a prompt.
 const launch = { chromium: [], firefox: { "dom.events.testing.asyncClipboard": true } };
 
@@ -69,7 +69,8 @@ async function twoWindows({ page, submit, text }) {
   assert.deepEqual(logged, { keys1: "abc", keys2: "xyz", press1: "2", press2: "2", paste2: "copied by one" });
 }
 
-const keys = ["leader C-;", "place two 2", "F1 workspace 1 # one", "F2 workspace 2 # two",
+const keys = ["leader C-;", "place three second", "place two 2", "F3 workspace third # a mistake", "F1 workspace 1 # one", "F2 workspace 2 # two",
+  "start 4 three /tmp/ws/window three 40c040 300 200 /tmp/ws/three.log", "F4 workspace 4 # four",
   "leader+1 workspace 1 # one", "leader+2 workspace 2 # two", "leader+w group window", "window+1-9 move # to 1-9",
   "leader+c group cher stay", "cher+f fullscreen # full", "cher+ArrowLeft/h align left # left half",
   "cher+ArrowUp/k align top # top half", "cher+m align max # whole screen", "leader+q close # close"];
@@ -86,7 +87,7 @@ async function workspaces({ page, submit, text }) {
   const at = (x, y, colour, what) => shows(page, x, y, colour, what);
   const leader = "Control+;";
   const press = async (...keys) => { for (const key of keys) await page.keyboard.press(key); };
-  await at(width - 4, 4, dark, "the bar");
+  await at(width - 4, 4, bar, "the bar");
   await at(150, 170, red, "window one as it opened");
   await click(page, width - 8, height - 8);  // The page's keys: a click on the desktop.
   await press(leader, "c", "m", leader);
@@ -94,12 +95,14 @@ async function workspaces({ page, submit, text }) {
   await at(width - 8, height - 8, red, "window one to the corner");
   // Window two opened on workspace 2: shown by F2, the bar still there, made the whole screen; F1 back.
   await press("F2");
-  await at(width - 4, 4, dark, "the bar on workspace 2");
+  await at(width - 4, 4, bar, "the bar on workspace 2");
   await at(150, 170, blue, "window two as it opened");
   await press(leader, "c", "m", leader);
   await at(width / 2, height / 2, blue, "workspace 2");
   await press("F1");
   await at(width / 2, height / 2, red, "workspace 1");
+  // A key whose action cannot be done, as a line that cannot be read above, leaves cher and its windows.
+  await press("F3");
   // Spammed, the switches end on the last key pressed.
   for (let i = 0; i < 20; i++) await press(i % 2 ? "F1" : "F2");
   await press("F2");
@@ -132,6 +135,13 @@ async function workspaces({ page, submit, text }) {
   await at(8, 60, red, "the panel gone after a click");
   await press(leader, "c", "f", leader);
   await at(width - 4, height - 4, red, "full again");
+  // A program that waits on a workspace is started as that is shown, and opens there.
+  await press("F4");
+  await at(230, 250, [0x40, 0xc0, 0x40], "window three on workspace 4");
+  await press(leader, "q");
+  await at(230, 250, desktop, "workspace 4 empty again");
+  await press("F1");
+  await at(width - 4, height - 4, red, "workspace 1 as it was");
   // Keys bound to nothing go to the focused window, bound ones do not; the leader's q closes each.
   await press("x", "Alt+1", leader, "q");
   await at(width / 2, height / 2, desktop, "workspace 1 empty");

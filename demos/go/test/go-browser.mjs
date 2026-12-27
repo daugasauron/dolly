@@ -5,11 +5,12 @@
 // syscall.Exec replaces the program; gofmt finds and fixes a file; esbuild,
 // built by go, bundles TypeScript; go get fetches a module from
 // proxy.golang.org (checked against sum.golang.org), and go run runs a program
-// built with it, whose http.Get reads an HTTPS URL. In Firefox: images are
-// built with Go in Chrome.
+// built with it, whose http.Get reads an HTTPS URL. The test answers for both
+// services (module-proxy.mjs). In Firefox: images are built with Go in Chrome.
 // Usage: [DOLLY_BROWSER=chromium] node demos/go/test/go-browser.mjs
 import assert from "node:assert/strict";
 import { demoTest, writeCommand } from "../../browser.mjs";
+import { moduleProxy } from "./fixtures/module-proxy.mjs";
 
 // One program, since a link is most of a small build's time: what it does is its first argument.
 const program = `package main
@@ -78,6 +79,8 @@ func replaced() {
 	fmt.Println("exec returned:", syscall.Exec("/bin/echo", []string{"echo", "replaced", "by", "exec"}, nil))
 }
 `;
+const greeting = "example.com/dolly/greeting", proxy = moduleProxy(greeting, "v1.2.0",
+  'package greeting\n\nfunc Hello(name string) string { return "hello " + name }\n');
 const module = `package main
 
 import (
@@ -85,12 +88,12 @@ import (
 	"io"
 	"net/http"
 
-	"github.com/google/uuid"
+	"${greeting}"
 )
 
 func main() {
-	fmt.Println("UUID-OK", uuid.NewSHA1(uuid.NameSpaceURL, []byte("https://dolly")).String())
-	resp, err := http.Get("https://proxy.golang.org/github.com/google/uuid/@v/v1.6.0.mod")
+	fmt.Println(greeting.Hello("module"))
+	resp, err := http.Get("https://proxy.golang.org/${greeting}/@v/v1.2.0.mod")
 	if err != nil {
 		panic(err)
 	}
@@ -99,7 +102,7 @@ func main() {
 }
 `;
 await demoTest("go", { image: "go-tools", browser: process.env.DOLLY_BROWSER ?? "firefox", timeout: 1_800_000 }, async ({ open }) => {
-  const { run, start, page, text, waitText } = await open();
+  const { run, start, page, text, waitText } = await open({ setup: proxy.answer });
   await run("mkdir -p /tmp/tour && cd /tmp/tour");
   await run(writeCommand("main.go", program));
   await run("go build -o tour main.go && ./tour a b > out.txt && test \"$(cat out.txt)\" = 'GO-OK child slept piped 3'");
@@ -125,7 +128,7 @@ await demoTest("go", { image: "go-tools", browser: process.env.DOLLY_BROWSER ?? 
 
   await run("mkdir -p /tmp/module && cd /tmp/module && go mod init example.com/probe");
   await run(writeCommand("main.go", module));
-  await run("go get github.com/google/uuid@v1.6.0");
-  await run("go run . > out.txt && grep -qx 'UUID-OK 0fd792de-d7a1-508e-9b94-1cda8771874d' out.txt && " +
-    "grep -qx '200 module github.com/google/uuid' out.txt");
+  await run(`GOSUMDB='${proxy.sumKey}' go get ${greeting}`);
+  assert.ok(proxy.requests.some(url => url.startsWith("https://sum.golang.org/lookup/")), proxy.requests.join("\n"));
+  await run(`go run . > out.txt && grep -qx 'hello module' out.txt && grep -qx '200 module ${greeting}' out.txt`);
 });

@@ -76,7 +76,9 @@ semantics, and lifecycle rules matter more than a high-level wrapper API.
   belongs to the page and must remain enforceable after complete Wasm
   compromise.
 - No value of the userspace reaches a browser sink that loads or runs code,
-  markup or a URL.
+  markup or a URL. One exception, `href@0` on a page that allows it
+  (`openLinks`): a web address a program gives is the link of the page's own
+  note, which shows it whole and which only the user's click opens, in a new tab.
 - The perimeter is the running image's. A build runs a recipe its user chose:
   `dolly-build`'s steps reach what the building machine reaches.
 - Programs share the same in-memory filesystem regardless of their source

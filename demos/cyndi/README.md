@@ -14,37 +14,50 @@ flowchart LR
 
 ## Use
 
-- `cyndi-sales` opens it on `~/explore.py`: four cells over `~/data/sales.csv`. On the desktop,
+- `cyndi-sales` opens it on `~/explore.py`: four cells over `~/data/sales.csv`, with the results of
+  the run its image was built with, marked so, until a cell runs. On the desktop,
   `amy install cyndi` (Programming, in amy-gui) opens it in an X window. `cyndi [FILE]` opens a file,
   else `explore.py` in `HOME`.
 - Ctrl+Enter runs the cell under the cursor, Shift+Enter runs it and goes to the next,
   Ctrl+Shift+Enter runs them all and stops at an error. Ctrl+L clears the transcript, Ctrl+S saves;
-  the file saves itself a second after an edit and before each run. The quit button ends it.
-  The file's Python is coloured in the site's palette: keywords in the accent, builtins and
-  decorators in its darker shade, strings and numbers in the alert's, comments quiet. A rule
-  marks each `# %%` line, and a faint band the cell under the cursor.
+  the file saves itself a second after an edit and before each run.
+- One leader key as cher's: `` ` ``, then a letter. Its panel, which the button at the bar's right end
+  opens too, lists every command: the cells (`j`, `k` go to the next and the one before), code,
+  results or both, packages, files, the console, restart, vim, larger and smaller text, quit. The
+  leader twice types itself; in the console it is a key like any other.
+- The file's PEP 723 block shows as one line, "needs pandas, matplotlib", until a press on it or the
+  cursor opens it; the file is not changed.
+- Beside each cell's title a sign says what its last run came to: ran, ran but the text has changed
+  since, failed, waiting; a press on it runs the cell. The line between the panes moves. In a window
+  under 720 pixels one pane shows at a time, and a finger scrolls what it moves over.
 - A cell's last expression is shown, unless the cell ends with `;`, and so is `show(value)`, which
   exists only in cyndi. A DataFrame or Series is a table of twelve rows a page, which its arrows
   turn and its headers sort, whatever its size: the kernel sends each page. A figure is its pixels,
   drawn no wider than the transcript: each pyplot figure shows when its cell ends, or at
-  `plt.show()`. Each block has a copy button; tables save as CSV and figures as PNG, offered as
+  `plt.show()`. Matplotlib starts with the window's colours and font (`plt.style.use("default")` gives
+  its own), and a legend it may place where it likes (`loc="best"`) stands beside the plot. Text has a copy button under the pointer; tables save as CSV and figures as PNG, offered as
   downloads.
-- Ctrl+. interrupts: Python code at once, a native call (a NumPy sort) when it returns. A cell
+- Once the window stands, Python loads the installed packages the file imports, so the first run
+  need not; the status line names them. A cell run meanwhile waits for the one that loads.
+- Ctrl+. interrupts the running cell and those that wait behind it, also while Python starts
+  (while a package loads, once it is in):
+  Python code at once, a native call (a NumPy sort) when it returns. A cell
   waiting in a system call (`time.sleep`, a child process) needs a second Ctrl+., a second or more
   later, which sends SIGINT; that also ends a kernel computing in native code, as a restart would
-  (Dolly ends a process that does not take a signal within 500 ms).
-- The pip line takes `pip install`'s arguments. A name in amy's index that is one of its Python
+  (Dolly ends a process that does not take a signal within 500 ms). A package whose import a cell
+  began and Ctrl+. broke off may need a restart.
+- The packages panel takes `pip install`'s arguments. A name in amy's index that is one of its Python
   packages installs with `amy install` first (SciPy, built in Dolly), then pip; the new module
   imports with no restart, and the requirement joins the file's PEP 723 block. A cell run during
   an install waits for it to end. A file opened with
-  requirements not installed shows them, with an Install button. The installed button lists every
-  installed distribution and its version, with a filter.
+  requirements not installed shows them, with an Install button. The panel lists every installed
+  distribution and its version, with a filter.
 - Installed packages, files and data survive a reload once the session is saved (Ctrl+Shift+S, the
   page's); the kernel's variables do not: run all rebuilds them.
-- Files come in with upload: it opens the browser's picker and saves the file you choose beside
-  the file, under its own name (never over a file of that name). They go out with download,
-  which lists the files in `HOME` and beside the file, with a filter, and offers the one you pick
-  to the browser as a download; each table's save csv and each figure's save png do the same
+- Files come in with the files panel's upload: it opens the browser's picker and saves the file you choose beside
+  the file, under its own name (never over a file of that name). They go out with the same
+  panel, which lists the files in `HOME` and beside the file, with a filter, and offers the one you pick
+  to the browser as a download; each table's CSV and each figure's PNG button do the same
   for theirs. `pd.read_csv(URL)` fetches through
   the page's HTTP policy. `cyndi-sales` has no `HTTP` rows, so PyPI and any HTTPS
   URL are reachable there, and so an installed package can send what it reads anywhere.
@@ -63,7 +76,7 @@ flowchart LR
 
 ## Vim keys
 
-The vim button turns them on (they start off); the status line shows the mode. They are a few
+The leader's `v` turns them on (they start off); the status line shows the mode. They are a few
 of vim's, not vim:
 
 - normal mode: `h j k l`, `w b e`, `0 $`, `gg G` (a count makes them a line number), with
@@ -96,12 +109,13 @@ It stays small: these are left out on purpose.
 
 ## Key files
 
-- [`cyndi.zig`](cyndi.zig): the window, cells, transcript, tables, the pip line;
+- [`cyndi.zig`](cyndi.zig): the window, cells, transcript, tables, panels, the leader;
   [`cyndi-io.c`](cyndi-io.c): ImGui's settings, the editor's callback and vim keys, and on the
   page the clipboard (`clipboard@0`) and the interrupt key as a key;
   [`cyndi-console.c`](cyndi-console.c): the console; [`pi-skill.md`](pi-skill.md): what Pi reads
   of the `cyndi` command.
-- [`kernel.py`](kernel.py): the kernel and its protocol, described at its head.
+- [`kernel.py`](kernel.py): the kernel and its protocol, described at its head;
+  [`record.py`](record.py) keeps a file's run for cyndi to open with.
 - Tests: [`test/kernel-check.py`](test/kernel-check.py) drives the kernel over its pipes;
   [`test/cyndi-browser.mjs`](test/cyndi-browser.mjs) runs it and the app,
   [`test/cyndi-console-browser.mjs`](test/cyndi-console-browser.mjs) the console in

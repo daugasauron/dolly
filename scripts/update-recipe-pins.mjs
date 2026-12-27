@@ -9,9 +9,9 @@ import { sitePath } from "../page/static-asset.mjs";
 import { sha256File } from "./sha256.mjs";
 import { discoverImageDefinitions, selectImageDefinitions } from "./image-definitions.mjs";
 
-// Writes the pins. SOURCES selects the images whose source pins are refreshed
-// (DOLLY_BUILD_IMAGES syntax, "all" for every image): preparation stages only
-// their closure.
+// Writes the pins. A file of the checkout is always there to hash; SOURCES selects the images
+// whose staged sources (dist/static) are pinned too (DOLLY_BUILD_IMAGES syntax, "all" for every
+// image): preparation stages only their closure.
 export async function updateRecipePins(projectDir, sources) {
   const active = new Set(), pinned = new Map();
   const files = await recipeFiles(projectDir);
@@ -49,10 +49,10 @@ export async function updateRecipePins(projectDir, sources) {
       }
       throw new Error(`${location}:${row.line}: cannot locate recipe pin`);
     }
-    if (refreshed.has(files.get(location))) for (const source of recipe.sources) {
-      const path = sitePath(source.location);
-      if (path === null) continue;
-      if (!path.startsWith("/dist/static/") && !publishedHostFiles.has(path) && !publishedDocument(path)) {
+    for (const source of recipe.sources) {
+      const path = sitePath(source.location), staged = path?.startsWith("/dist/static/");
+      if (path === null || staged && !refreshed.has(files.get(location))) continue;
+      if (!staged && !publishedHostFiles.has(path) && !publishedDocument(path)) {
         throw new Error(`${location}: ${source.location} is outside trusted build inputs`);
       }
       replace(source, await sha256File(resolve(projectDir, path.slice(1))));

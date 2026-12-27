@@ -82,28 +82,10 @@ fn setStatus(line: []const u8) void {
 // says how much of each package has come as it comes, as on a terminal.
 fn amy(first: [*:0]const u8, second: ?[*:0]const u8) void {
     if (running != 0) return;
-    var fds: [2]c_int = undefined;
-    if (c.pipe(&fds) != 0) return;
     var arguments = [_:null]?[*:0]const u8{ "amy", first, second, null };
     if (std.mem.orderZ(u8, first, "install") == .eq) arguments = .{ "amy", first, "--progress", second };
-    var actions: c.posix_spawn_file_actions_t = undefined;
-    _ = c.posix_spawn_file_actions_init(&actions);
-    _ = c.posix_spawn_file_actions_adddup2(&actions, fds[1], 1);
-    _ = c.posix_spawn_file_actions_adddup2(&actions, fds[1], 2);
-    _ = c.posix_spawn_file_actions_addclose(&actions, fds[0]);
-    _ = c.posix_spawn_file_actions_addclose(&actions, fds[1]);
-    var pid: c.pid_t = 0;
-    const failed = c.posix_spawnp(&pid, "amy", &actions, null, @ptrCast(&arguments), c.environ);
-    _ = c.posix_spawn_file_actions_destroy(&actions);
-    _ = c.close(fds[1]);
-    if (failed != 0) {
-        _ = c.close(fds[0]);
-        setStatus("cannot start amy");
-        return;
-    }
-    _ = c.fcntl(fds[0], c.F_SETFL, c.O_NONBLOCK);
-    running = pid;
-    output_fd = fds[0];
+    running = c.amy_gui_start(@ptrCast(&arguments), &output_fd);
+    if (running == 0) return setStatus("cannot start amy");
     output.clearRetainingCapacity();
     asked = if (std.mem.orderZ(u8, first, "list") == .eq) .list else if (std.mem.orderZ(u8, first, "applications") == .eq) .applications else .change;
     then_list = asked == .change;
@@ -117,7 +99,7 @@ fn poll() void {
     if (running == 0) return;
     var bytes: [4096]u8 = undefined;
     while (true) {
-        const count = c.read(output_fd, &bytes, bytes.len);
+        const count = std.c.read(output_fd, &bytes, bytes.len);
         if (count > 0) {
             output.appendSlice(allocator, bytes[0..@intCast(count)]) catch return;
             const written = std.mem.trimEnd(u8, output.items, "\n");
@@ -140,8 +122,8 @@ fn poll() void {
         // status line until the list is read.
         if (status == 0) {
             var update = [_:null]?[*:0]const u8{"update-desktop-database"};
-            var pid: c.pid_t = 0;
-            if (c.posix_spawnp(&pid, update[0], null, null, @ptrCast(&update), c.environ) == 0) _ = c.waitpid(pid, null, 0);
+            const pid = c.amy_gui_start(@ptrCast(&update), null);
+            if (pid != 0) _ = c.waitpid(pid, null, 0);
             amy("list", null);
         }
     } else if (status == 0 and asked == .list) {
@@ -287,8 +269,7 @@ fn open(entry: Entry) void {
         start(entry.command.?[1..]);
     } else if (entry.command) |command| {
         var arguments = [_:null]?[*:0]const u8{ "ghostty", if (command.len > 0) "-e" else null, if (command.len > 0) command.ptr else null };
-        var pid: c.pid_t = 0;
-        if (c.posix_spawnp(&pid, "ghostty", null, null, @ptrCast(&arguments), c.environ) != 0) setStatus("cannot start ghostty");
+        if (c.amy_gui_start(@ptrCast(&arguments), null) == 0) setStatus("cannot start ghostty");
     } else if (find(entry.package)) |package| {
         if (package.applications.len > 0) start(package.applications[0].exec) else setStatus("it brings no application");
     }
@@ -318,8 +299,7 @@ fn start(exec: []const u8) void {
         arguments[count] = allocator.dupeSentinel(u8, word, 0) catch return;
         count += 1;
     }
-    var pid: c.pid_t = 0;
-    if (count == 0 or c.posix_spawnp(&pid, arguments[0], null, null, @ptrCast(&arguments), c.environ) != 0) setStatus("cannot start it");
+    if (count == 0 or c.amy_gui_start(@ptrCast(&arguments), null) == 0) setStatus("cannot start it");
     for (arguments[0..count]) |argument| allocator.free(std.mem.span(argument.?));
 }
 

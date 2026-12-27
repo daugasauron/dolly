@@ -11,12 +11,13 @@
 // guest names (packages@0's, read with the fetch its Worker gives images.mjs)
 // is not kept.
 import { DOLLY_IMAGE_BUILD_ID } from "./generated.mjs";
-import { directoryFetch, imageBase } from "./images.mjs";
+import { directoryFetch, packBase } from "./images.mjs";
 import { sha256 } from "./static-asset.mjs";
 
 const STORE = "dolly-packs", LOCK = "dolly-packs";
 const encoder = new TextEncoder();
-const recordName = image => sha256(encoder.encode(`${imageBase.href}\0${image}`));
+// A site built again keeps its packs' address, and so has one record for an image.
+const recordName = image => sha256(encoder.encode(`${packBase.href}\0${image}`));
 
 async function storeDirectories() {
   const root = await (await navigator.storage.getDirectory()).getDirectoryHandle(STORE, { create: true });
@@ -42,7 +43,7 @@ async function writeFile(directory, name, data) {
 
 // Where the browser refuses origin-private storage or Web Locks (and in
 // Node), every pack is downloaded.
-const noStore = {
+export const noStore = {
   kept: async () => null,
   keeping: async (pack, body) => ({ body, keep() {}, discard() {} }),
   close() {},
@@ -52,7 +53,8 @@ const noStore = {
 // part read from here, or null; keeping(pack, body) the part of a download,
 // written here as it is read. A part's keep() is called once its bytes match
 // the pack's digest, discard() otherwise. close(complete) ends the reading;
-// while it lasts, nothing is removed.
+// while it lasts, nothing is removed. The browser may take a minute to open the
+// store, or never do: the reader goes on without it (packaged-snapshot.mjs).
 export async function openPackStore(image, packs) {
   if (directoryFetch) return noStore;
   let store, release;

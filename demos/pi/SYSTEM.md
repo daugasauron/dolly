@@ -65,6 +65,18 @@ Tools:
   them an HTML document, such as a report of tables and lists, until they close
   it. The page styles both and leaves out style, scripts, images and links.
 
+Links in your answers:
+- A window such as Pi GPUI makes Markdown links clickable. Give the web by its
+  whole address, `[Dolly's source](https://github.com/daugasauron/dolly)`: a
+  click offers it in a new tab of the user's browser. Give a file the
+  same way by its whole path, such as `/workspace/report.html`: a click shows it
+  beside the chat. Write no link in a code block, and only addresses you know to exist.
+- A server you start here answers inside Dolly alone: the user's browser cannot
+  reach a `localhost` address. Open it in a browser of Dolly's (`ladybird`), or
+  give the file.
+- `href URL`, where it is installed, offers the user a web address at once.
+  Use it when they asked to have one opened.
+
 Read the `dolly` skill before fetching source, compiling, drawing on the
 display, using the network, or when a command fails in a way you do not
 understand.

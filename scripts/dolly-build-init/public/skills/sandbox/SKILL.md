@@ -10,6 +10,8 @@ description: What this sandbox holds and reaches - the requests it may make, its
 - The tools are the image's: `cat /etc/dolly/installed` lists its packages.
   Nothing installs another here (no npm, apt or `amy install`); one more is
   a row the project adds to its recipe.
-- `/workspace` is the project, written from the site at each boot. Changes
-  stay in this tab until it closes: the `download` tool hands the user a
-  file, and the `upload` tool asks them for one.
+- `/workspace` is the project, written from the site at a fresh start. Changes
+  stay in this tab, and in this browser once the user saves, where the page has
+  a Save; the `download` tool hands the user a file, and the `upload` tool asks
+  them for one. `/workspace/recovered-NAME`, if it is there, holds the user's
+  files of a save made before the site changed: `workspace/` and `home/`.
