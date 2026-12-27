@@ -31,7 +31,7 @@ INSTALL /Dollyfile-nena 5ef8637929e8b7552705403c8abfab037ab4f172f1d3f0ee6cdc9e8d
 # Pi with its provider of the models it runs in the tab (pi-dolly and
 # dolly-llama). No model is bundled: Pi opens with the choice of one, and
 # downloads it then.
-INSTALL /demos/local-llm/Dollyfile-pi-llm 7790dbfed5f8cfe8f46d98c9fcbbde3e09958684f5b57abf435a66e3f538aa7c
+INSTALL /demos/local-llm/Dollyfile-pi-llm 2b94be3b83eed418ad6a59c196d9f8b436a9658b650c48bfb183c6d0c50b6625
 FILE /home/dolly/.pi/agent/settings.json
     {"enableInstallTelemetry":false,"images":{"autoResize":false},"shellPath":"/bin/slop","theme":"dolly","tuiMode":"regular","quietStartup":"header","defaultProvider":"webgpu","defaultModel":"qwen3.5-2b","defaultThinkingLevel":"off","compaction":{"reserveTokens":8192,"keepRecentTokens":12288}}
 

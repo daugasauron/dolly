@@ -23,11 +23,11 @@ INSTALL /Dollyfile-nena 5ef8637929e8b7552705403c8abfab037ab4f172f1d3f0ee6cdc9e8d
 INSTALL /demos/cher/Dollyfile-cher-build 975854b7d9ac07382ae58726025808e258fbbfe5114db3d3d4582e2497f55759
 INSTALL /demos/mojo-terminal/Dollyfile-mojo-terminal f17619b02b590d3c291e6a07d0e91396320fbff019bd5863a3342026dfdfc94c
 INSTALL /demos/desktop/Dollyfile-amy-categories 4bb779c342ac490f201d8ce2026fc82c8179ccf97664b91e1b49269ed8ac7e69
-INSTALL /demos/landing/Dollyfile-landing-home d57242ca705845b10106123d7e2bf1d03c90a5c5d94ea4c157868ea8bd748f0e
+INSTALL /demos/landing/Dollyfile-landing-home 9a7193839377673b3b6d01076e3e784274dad867385a70d9c4bfcecd95abde2a
 REQUIRES TOOL foreground
 
 # cher's keys for the landing: demos/landing/keys, which landing-home holds.
-COPY /demos/landing/Dollyfile-landing-home d57242ca705845b10106123d7e2bf1d03c90a5c5d94ea4c157868ea8bd748f0e /usr/share/landing/keys /home/dolly/.config/cher/keys
+COPY /demos/landing/Dollyfile-landing-home 9a7193839377673b3b6d01076e3e784274dad867385a70d9c4bfcecd95abde2a /usr/share/landing/keys /home/dolly/.config/cher/keys
 FILE /home/dolly/.config/cher/keys
 # cher is the image's program, with no shell before it; the bar and home are its children (cher
 # COMMAND, by the shell: tabs & home), so what home starts may take the page over cher.

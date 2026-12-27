@@ -13,7 +13,7 @@ REQUIRES HOST upload@0
 # installs no model and chooses none: pi-local bundles Qwen3.5-2B and chooses it.
 FROM /Dollyfile-system-build d4c1931ad75222edbccb91ddebb27885f415283ad3768da4441b46d18572cc93
 USE /Dollyfile-libdolly-gpu 251ccf6777a13084f02e69f40b85d2a75a1b96d94e4751486615abf61305221b
-INSTALL /demos/pi/Dollyfile-pi-dolly d57dde227415eb8a02493fe4cd7c0a1809f1b586401170d8316d8f92197c3ddb
+INSTALL /demos/pi/Dollyfile-pi-dolly de59e8eca56bfe5be92dcae4f290543f2cc04eac657083085cfac5e671c1ebc0
 INSTALL /demos/local-llm/Dollyfile-llama 9c214a2eac8b566191f1eeab537fcb7a91648585394e860acfb3c8b265975b34
 
 REQUIRES TOOL tar
