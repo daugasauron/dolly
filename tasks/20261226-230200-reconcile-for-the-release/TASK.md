@@ -303,3 +303,12 @@ Read as: these four, then the merge to main and everything made ready. Publishin
 - Merged into local main; the release is commit 406ff02a8 (`work/swarm/round` stands on it). Not pushed.
 - npm: 137 packages in `scratch-R4/npm-6`, installed and run in Chrome and Firefox. Site: `scratch-R4/site-3`, being accepted. Notes: `work/release-0.1.12/NOTES.md`.
 - Left: the deployment put together and booted, then the owner's go for push, tag, GitHub release and Pages; npm needs the owner's sign-in.
+
+## 27 December, 16:33: ready for the owner's go
+
+- Site from 406ff02a8 sealed and accepted (381 images), on http://127.0.0.1:9743. Deployment `round/build/pages-v0.1.12`: 14,922 files; 0.1.11 and 0.1.12 boot from it in
+  Chrome and Firefox. No credential in the commits or images; the four seeds have their pinned bytes. Not met, as before: `round.sh verdict` (built in parts, not in one round).
+- npm: 137 packages and the short name `dolly-build`, tried by `npx` from a local registry. Nothing is on npm yet.
+- The steps are in `work/release-0.1.12/publish.sh`: git, site, check, archive by the agent after the go; npm with the owner's sign-in.
+- The Cloudflare token was printed into the session's output by mistake at about 16:25: to be replaced after the deployment (it ends on 29 December anyway).
+- The seven new demos have no recording yet; the notes say so.
