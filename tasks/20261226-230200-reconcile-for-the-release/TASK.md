@@ -245,3 +245,13 @@ round/unlock faf5c93e9. To try: http://127.0.0.1:9600 (preview) and http://127.0
 - **After the owner's yes:** merge round/unlock into main; pack the site and npm from that commit (the seal names the commit; about 10 and 2 minutes); npm tests (7 minutes);
   deployment and boot (2 minutes); then the owner's commands: tag and push, GitHub release with the seeds, npm, Pages.
 - Deleted, replaced by newer ones: scratch-R4/site-1 (9455), npm-2, npm-4, the trial deployment, tree-record/build/padu-sources, one leftover file of pi-roam.
+
+## The owner, 27 December, about 14:30, after testing the candidate
+
+"I want a more detailed explanation of what was done, what was postponed, and what is still a problem. My feedback after testing a bit is that it's good, Ctrl C in a terminal in the house of windows is a bit weird so fix that (currently cancels the whole GUI?). Also, The landing page should run in dolly, not HTML... How much work is it to rewrite the landing page to run in dolly?"
+
+- **Ctrl+C:** seen on the candidate: it ended the house, which started again. The house shares cher's piece that takes the key from the terminal, but its start script
+  left it no terminal (input closed, output to a log). One redirect in `demos/shakira/Dollyfile-shakira`; its test presses Ctrl+C now. cher, the rising city, Every byte and the
+  X11 desktop were tried too and pass the key to their terminals.
+- **Landing page:** `/landing/` (demos/landing/home.c, 957 lines) is a running Dolly and in the candidate; it was the front page in 0.1.11, and became HTML on 25 December (983784efa).
+  It lacks the demos' cards, their pictures and the page's newer list. The estimate went to the owner; not begun.
