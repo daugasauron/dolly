@@ -877,7 +877,7 @@ int main(void) {
         /* A press that moves far is a scroll, not a tap: a finger's drag, or the mouse's. */
         if (scroll_move(&scroll, record->y, now_ms())) scroll_want = scroll.top;
         const int over = scroll.dragging ? -1 : tile_at(record->x, record->y);
-        if (over != hovered && !scroll.down) {
+        if (over != hovered && (!scroll.down || scroll.dragging)) { /* a finger that scrolls lights nothing */
           const int before = hovered;
           hovered = over;
           if (before >= 0) draw_tile(before);

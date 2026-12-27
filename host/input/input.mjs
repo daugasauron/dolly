@@ -949,11 +949,15 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, pageBu
     bar.style.display = programButtons || paste || (phone && !fingersTaken) || own.childElementCount ? "flex" : "none";
   };
   bar.append(pasteButton, ...keys, own);
-  // A finger counts once lifted, and the bar changes after the event's own
-  // handlers: a press and its release land in one layout.
-  const pointerSeen = ({ pointerType, type }) => {
+  // A finger counts once lifted where it came down: one that only scrolls asks for no keys. The bar changes
+  // after the event's own handlers: a press and its release land in one layout.
+  let landed = null;
+  const pointerSeen = ({ pointerType, type, clientX, clientY }) => {
+    if (type === "pointerdown") landed = { clientX, clientY };
     if (pointerType === "mouse" && !moused) moused = true;
-    else if (pointerType === "touch" && type === "pointerup") touched = true; // Each lift: a module may have been enabled since.
+    else if (pointerType === "touch" && type === "pointerup") { // Each lift: a module may have been enabled since.
+      if (landed && Math.hypot(clientX - landed.clientX, clientY - landed.clientY) < 12) touched = true;
+    }
     else return;
     setTimeout(showBar);
   };
