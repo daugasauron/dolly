@@ -39,6 +39,8 @@
 - A file dropped on Dolly goes into the sandbox: into `/workspace`, or to the program that waits for one in the upload
   dialog. Several at once too; a name that is taken gets a number. The image needs `upload@0` and the `upload` command.
 - On a phone, `Save` in the row of buttons below an image keeps the session, as `Ctrl+Shift+S` does.
+- A build at `/custom/` no longer ends with `Quota exceeded` where the browser has little room left for the site: old
+  built images make room, and else the image is held in memory.
 - `README.md` alone leads to a sandbox of your own: "A sandbox of your own" has every step, a complete example, and what
   to do when something fails.
 - `dolly-build init NAME TOOLS` in an empty folder makes the project's folder. `npm start` builds, serves and builds again

@@ -3,24 +3,14 @@
 // without it; a program opens a link of the page's only right after the visitor's press, else the page asks; the HTML is what is left where the image does not come, and what ?plain asks for.
 // Usage: node demos/landing/test/front-live-browser.mjs [chromium|firefox ...]
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
-import { siteContentSecurityPolicy } from "../../../scripts/serve.mjs";
 import { browserTest } from "../../../test/browser.mjs";
 import { delay } from "../../browser.mjs";
+import { frontServer } from "./landing.mjs";
 
-const domain = new URL("../../../sites/slopshare.dev/", import.meta.url);
 let gone = false; // the image's page does not come
-async function handle(request, response, path, headers) {
-  if (gone && path === "/landing") return response.writeHead(404, headers).end(), true;
-  const picture = /^\/front\/[\w-]+\.webp$/.test(path);
-  if (path !== "" && !picture) return false;
-  response.writeHead(200, { ...headers, "content-type": picture ? "image/webp" : "text/html; charset=utf-8" })
-    .end(await readFile(new URL(picture ? path.slice(1) : "index.html", domain)));
-  return true;
-}
 
 await browserTest("the front page in Dolly", { image: "landing", timeout: 120_000,
-  server: { handle, responseHeaders: { "content-security-policy": siteContentSecurityPolicy } } }, async ({ name, browser, server }) => {
+  server: frontServer(() => gone) }, async ({ name, browser, server }) => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   const shown = () => page.waitForFunction(() => /\b(live|plain)\b/.exec(document.documentElement.className)?.[0], null, { timeout: 60_000 }).then(found => found.jsonValue());
   await page.goto(`${server.origin}/`);

@@ -1,6 +1,8 @@
 // What the landing's tests share: cher's frame read as the display painted it, a shell of the test's
 // own in the session, and home's tiles.
 import { statSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import { siteContentSecurityPolicy } from "../../../scripts/serve.mjs";
 import { delay, pageState } from "../../browser.mjs";
 
 const projectDir = new URL("../../..", import.meta.url).pathname;
@@ -8,6 +10,20 @@ const projectDir = new URL("../../..", import.meta.url).pathname;
 // Chrome with no adapter, as on a computer without a graphics card. One in software loses its device, after which
 // the front page starts the image again (site/front.mjs), but the image alone does not.
 export const noCard = { chromium: ["--disable-software-rasterizer"] };
+
+// A test's server with slopshare.dev's front page at its root, under the site's own policy; while GONE() the
+// image's page does not come.
+export function frontServer(gone = () => false) {
+  const domain = new URL("../../../sites/slopshare.dev/", import.meta.url);
+  return { responseHeaders: { "content-security-policy": siteContentSecurityPolicy }, async handle(request, response, path, headers) {
+    if (gone() && path === "/landing") return response.writeHead(404, headers).end(), true;
+    const picture = /^\/front\/[\w-]+\.webp$/.test(path);
+    if (path !== "" && !picture) return false;
+    response.writeHead(200, { ...headers, "content-type": picture ? "image/webp" : "text/html; charset=utf-8" })
+      .end(await readFile(new URL(picture ? path.slice(1) : "index.html", domain)));
+    return true;
+  } };
+}
 
 export const accent = [0xf2, 0xd4, 0x5c];
 export const seconds = milliseconds => (milliseconds / 1000).toFixed(1);

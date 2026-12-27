@@ -28,21 +28,25 @@
       a { color: inherit; text-decoration-color: #f2d45c; text-underline-offset: 0.22em; }
       a:hover, a:focus-visible { color: #f2d45c; }
       .lead { max-width: 47rem; font-size: 1.1rem; }
-      .routes { overflow-x: auto; }
-      table { width: 100%; min-width: 48rem; border-collapse: collapse; table-layout: fixed; font-size: 0.9rem; }
-      .name-column { width: 11rem; }
-      .links-column { width: 14rem; }
-      th, td { padding: 0.4rem 0.6rem; border-bottom: 1px solid #55524c; text-align: left; white-space: nowrap; }
+      table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+      th, td { padding: 0.4rem 0.6rem; border-bottom: 1px solid #55524c; text-align: left; vertical-align: top; }
       thead th { color: #b7b1a6; font-weight: inherit; }
-      .image th { color: #f2d45c; font-weight: inherit; }
-      .description { color: #b7b1a6; overflow: hidden; text-overflow: ellipsis; }
-      .image-links { display: flex; gap: 1rem; }
+      .image th { color: #f2d45c; font-weight: inherit; white-space: nowrap; }
+      .description { width: 100%; color: #b7b1a6; }
+      .image-links { display: flex; gap: 1rem; white-space: nowrap; }
       .unavailable { color: #6f6a61; text-decoration: underline; text-decoration-color: #6f6a61; text-underline-offset: 0.22em; cursor: not-allowed; }
       .group th { padding-top: 1.2rem; color: #f2d45c; font-weight: inherit; }
       .image:hover { background: #30302c; }
       #shortcuts dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.5rem 1.5rem; }
       #shortcuts dd { margin: 0; }
       kbd { font: inherit; white-space: nowrap; }
+      /* On a phone an image's name, its words and its links stand one below the other. */
+      @media (max-width: 50rem) {
+        thead { display: none; }
+        .image, .image > * { display: block; width: auto; }
+        .image { padding: 0.5rem 0; border-bottom: 1px solid #55524c; }
+        .image > * { padding: 0.1rem 0.6rem; border: 0; }
+      }
     </style>
   </head>
   <body>
@@ -55,9 +59,8 @@
       <h2>Images</h2>
       <p id="pages"><a href="./changelog/">Changelog</a> · <a href="./licences/">Licences and sources</a> · <a href="./amy-index.txt">Package index</a> · <a href="./custom/">Run a Dollyfile →</a> · <a href="./sessions/">Saved sessions →</a> · <a href="#shortcuts">Shortcuts</a></p>
       <p>An application opens in this page. A package is added to a running image, such as default, with <code>amy install NAME</code>. A toolchain is an image that recipes build on.</p>
-      <nav class="routes" aria-label="Dolly images" tabindex="0">
+      <nav aria-label="Dolly images">
         <table>
-          <colgroup><col class="name-column"><col><col class="links-column"></colgroup>
           <thead><tr><th scope="col">Image</th><th scope="col">Includes</th><th scope="col">Links</th></tr></thead>
           <tbody>
           </tbody>
