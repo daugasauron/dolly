@@ -1,5 +1,5 @@
 // Links out of the page. A program asks for one and the page offers it in a note of its own, which
-// only the user's click opens, in a new tab: nothing here opens a tab itself. The embedding lists
+// only the user's click opens, in a new tab. The embedding lists
 // links by name (boot()'s `links`: { NAME: { href, text, open } }), and with `openLinks: true` also lets a
 // program give an address. No Wasm import: the module owns a reserved origin of the HTTP broker
 // (host/http/local-services.mjs), as build@0 does.

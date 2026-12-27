@@ -226,8 +226,9 @@ async function bootVersions(site, names, browsers, readSources) {
       });
       await page.goto(root.href);
       await page.waitForURL(url => url.pathname === `${root.pathname}${newest}/`);
-      // A front page that is a running system (the landing) starts.
+      // A front page that is a running system starts: 0.1.11's own, or the one in its frame (site/front.mjs).
       if (await page.locator("main#terminal").count()) await started(page, "the front page");
+      if (await page.locator('script[src$="site/front.mjs"]').count()) await page.waitForFunction(() => document.documentElement.classList.contains("live"));
       const unversioned = await page.request.get(new URL("default/", root).href);
       if (root.pathname === "/") assert.equal(new URL(unversioned.url()).pathname, `/${newest}/default/`, "an unversioned page does not lead to the newest version's");
       else assert.equal(unversioned.status(), 404, "an unversioned path is served");

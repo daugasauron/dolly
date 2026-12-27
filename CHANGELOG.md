@@ -15,8 +15,10 @@
 - Work saved in the browser with 0.1.11 does not open in 0.1.12. On the site it still opens at
   `/v0.1.11/`. A page of your own can start afresh with the old save's files (`recover` of `boot()`): its `/home`
   and `/workspace` are then in `/workspace/recovered-NAME`.
-- The front page is a web page of pictures, one per demo. A demo or a program opens in a window of the page, which can be
-  moved, resized and closed; `Desktop` opens cher. The start page drawn by Dolly itself is still at `/landing/`.
+- The front page is a program: Dolly draws it, with its cards, pictures and links. A terminal, Python and most other programs
+  open there as windows of that same computer; a demo or a whole desktop opens in a window of the page, which can be moved, resized
+  and closed. Where a browser does not run Dolly, or with `/?plain`, the same page is there in HTML.
+- `boot()`: a link of `links` with an `open` function is opened by it when the user's own press led a program to ask for it.
 - New demos, their programs built inside Dolly; each needs WebGPU:
   - `world`: a land that is twenty lines of C, to change and to fly over.
   - `gravity`: a city made of the source of the physics engine that holds it up: click a house to read it, shoot at it with Space, and what falls builds itself again.

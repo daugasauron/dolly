@@ -45,7 +45,7 @@ npm install @daugasauron/dolly-host-gpu @daugasauron/dolly-host-microphone @daug
 | `site` | A site serving Dolly's own pages (sessions, docs) |
 | `session` | A saved session to open ([sessions](sessions.md)) |
 | `recover` | In place of `session`, a saved session, of any version, whose files to take: a fresh start with `files`, and the save's `/home` and `/workspace` under `/workspace/recovered-NAME`; the handle's `recovered` then names that folder |
-| `links` | `{ name: { href, text } }`: the links out of the page. A program names one (`href@0`); the page offers it in a note of its own, and the user's click there opens it in a new tab |
+| `links` | `{ name: { href, text, open } }`: the links out of the page. A program names one (`href@0`); the page offers it in a note of its own, and the user's click there opens it in a new tab. With `open`, a function, the page opens that link by it at once, without the note, while the browser counts a press or key as the user's own |
 | `openLinks` | `true` also lets a program give any web address (`href URL`, a click on a link in Pi GPUI): the page's note shows it whole, and only the user's click opens it in a new tab. Off unless given |
 | `memory` | `{ kernel, threads }`: the kernel's memory, and the address limit processes start with, which ceils a threaded program's shared memory; bytes, or `"4G"`, `"512M"` ([processes](process-model.md)) |
 

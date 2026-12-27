@@ -78,7 +78,7 @@ node scripts/site-release.mjs verify "${domain}" . ||
 # The domain's pages (scripts/package-domain.mjs) are the version's from its first deployment: a
 # published one takes only more videos, so its front page could not change later.
 [[ -f "${domain}/agents/index.html" ]] || stop "${domain} has not the domain's pages: bash scripts/package-pages.sh RELEASES slopshare.dev"
-grep -q 'src="./site/windows.mjs"' "${domain}/index.html" && [[ -f "${domain}/images/index.html" ]] ||
+grep -q 'src="./site/front.mjs"' "${domain}/index.html" && [[ -f "${domain}/site/front.mjs" && -f "${domain}/landing/index.html" ]] && [[ -f "${domain}/images/index.html" ]] ||
   stop "${domain}'s front page is not sites/slopshare.dev/index.html, with the menu of images at images/"
 # The demos with a card there to which no recording links.
 cards="$(sed -n '/id="demos"/,/<\/nav>/p' "${domain}/index.html" | grep -o 'href="\./[^/"]*/' | cut -d/ -f2 | sort -u)" ||
