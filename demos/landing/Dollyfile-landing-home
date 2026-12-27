@@ -28,7 +28,7 @@ REQUIRES TOOL mkdir
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/landing/source.tar a4317ac872864e54e42ea7c773898167182501d143530bad910faec21ac89548 /tmp/landing.tar
+SOURCE /dist/static/landing/source.tar 3262511b7937dce0ba1b3b3f63607687ec2f5f6d4bfcdf9422d665a6703b2789 /tmp/landing.tar
 SLOP tar -xf /tmp/landing.tar -C /
 SOURCE /dist/static/default/stb_truetype.h 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f /tmp/landing/stb_truetype.h
 SOURCE /dist/static/default/stb_image.h dfc2aadda6295f67f677587773f25e5bf8c8ad427ed0db7c518525c91e72e020 /tmp/landing/stb_image.h
